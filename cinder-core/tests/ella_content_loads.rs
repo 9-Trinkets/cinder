@@ -18,3 +18,155 @@ fn ella_pack_loads_and_validates() {
         }
     }
 }
+
+#[test]
+fn ella_kitchen_dad_crafts_and_player_consumes_snack_en() {
+    let pack = load_named_pack("ella", Some("en")).expect("ella pack loads");
+    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+    state.current_room_id = "kitchen".to_string();
+    state.active_objective_stage_ids = vec!["choose-snack".to_string()];
+    state.active_menu_id = Some("late-night-snack".to_string());
+
+    let runtime = cinder_core::engine::runtime::CinderRuntime::from_state(pack, state, false)
+        .expect("runtime creates");
+
+    // 1. Initial counter is ready with 0 noodles
+    assert_eq!(
+        runtime
+            .export_state()
+            .unwrap()
+            .feature_state(runtime.content(), "kitchen", "prep-counter"),
+        Some("ready".to_string())
+    );
+    assert_eq!(
+        runtime
+            .feature_item_count("kitchen", "prep-counter", "midnight-scallion-noodles")
+            .unwrap(),
+        0
+    );
+
+    // 2. Select Midnight Scallion Noodles from Dad's snack menu
+    let menu_outcome = runtime.run_turn("1").expect("menu selection runs");
+    assert!(
+        menu_outcome
+            .text()
+            .contains("expertly preparing Midnight Scallion Noodles")
+    );
+
+    // 3. Dad crafted and served the snack on the counter
+    assert_eq!(
+        runtime
+            .export_state()
+            .unwrap()
+            .feature_state(runtime.content(), "kitchen", "prep-counter"),
+        Some("served".to_string())
+    );
+    assert_eq!(
+        runtime
+            .feature_item_count("kitchen", "prep-counter", "midnight-scallion-noodles")
+            .unwrap(),
+        1
+    );
+
+    // 4. Consume directly from counter via interaction command or alias
+    let eat_outcome = runtime
+        .run_turn("do prep-counter:eat-snack")
+        .expect("eat turn runs");
+    assert!(eat_outcome.text().contains("sharing the hot snack"));
+
+    // 5. Item is gone from counter, and counter is wiped clean
+    assert_eq!(
+        runtime
+            .feature_item_count("kitchen", "prep-counter", "midnight-scallion-noodles")
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        runtime
+            .export_state()
+            .unwrap()
+            .feature_state(runtime.content(), "kitchen", "prep-counter"),
+        Some("clean".to_string())
+    );
+    assert!(
+        runtime
+            .export_state()
+            .unwrap()
+            .active_objective_stage_ids
+            .contains(&"snack-afterglow".to_string())
+    );
+}
+
+#[test]
+fn ella_kitchen_dad_crafts_and_player_consumes_snack_zh_tw() {
+    let pack = load_named_pack("ella", Some("zh-TW")).expect("ella pack loads");
+    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+    state.current_room_id = "kitchen".to_string();
+    state.active_objective_stage_ids = vec!["choose-snack".to_string()];
+    state.active_menu_id = Some("late-night-snack".to_string());
+
+    let runtime = cinder_core::engine::runtime::CinderRuntime::from_state(pack, state, false)
+        .expect("runtime creates");
+
+    // 1. Initial counter is ready with 0 noodles
+    assert_eq!(
+        runtime
+            .export_state()
+            .unwrap()
+            .feature_state(runtime.content(), "kitchen", "prep-counter"),
+        Some("ready".to_string())
+    );
+    assert_eq!(
+        runtime
+            .feature_item_count("kitchen", "prep-counter", "midnight-scallion-noodles")
+            .unwrap(),
+        0
+    );
+
+    // 2. Select 蔥油拌麵 from Dad's snack menu
+    let menu_outcome = runtime.run_turn("1").expect("menu selection runs");
+    assert!(menu_outcome.text().contains("熟練俐落地做起蔥油拌麵"));
+
+    // 3. Dad crafted and served the snack on the counter
+    assert_eq!(
+        runtime
+            .export_state()
+            .unwrap()
+            .feature_state(runtime.content(), "kitchen", "prep-counter"),
+        Some("served".to_string())
+    );
+    assert_eq!(
+        runtime
+            .feature_item_count("kitchen", "prep-counter", "midnight-scallion-noodles")
+            .unwrap(),
+        1
+    );
+
+    // 4. Consume directly from counter via interaction command
+    let eat_outcome = runtime
+        .run_turn("do prep-counter:eat-snack")
+        .expect("eat turn runs");
+    assert!(eat_outcome.text().contains("和爸爸一起靠在料理檯邊"));
+
+    // 5. Item is gone from counter, and counter is wiped clean
+    assert_eq!(
+        runtime
+            .feature_item_count("kitchen", "prep-counter", "midnight-scallion-noodles")
+            .unwrap(),
+        0
+    );
+    assert_eq!(
+        runtime
+            .export_state()
+            .unwrap()
+            .feature_state(runtime.content(), "kitchen", "prep-counter"),
+        Some("clean".to_string())
+    );
+    assert!(
+        runtime
+            .export_state()
+            .unwrap()
+            .active_objective_stage_ids
+            .contains(&"snack-afterglow".to_string())
+    );
+}

@@ -10,9 +10,16 @@
     },
     {
       "id": "late-night-snack-choice",
-      "stage_ids": ["talk-with-dad", "choose-snack"],
+      "stage_ids": [
+        "talk-with-dad",
+        "choose-snack",
+        "cook-snack",
+        "eat-scallion-noodles",
+        "eat-toast",
+        "eat-tangyuan"
+      ],
       "guidance": {
-        "prompt_note_if_actor_incomplete": "This kitchen scene is about choosing a small late-night snack with Dad. Keep the energy practical and affectionate, and move toward deciding what to make together.",
+        "prompt_note_if_actor_incomplete": "This kitchen scene is about choosing and sharing a small late-night snack with Dad at the counter. Keep the energy practical and affectionate.",
         "prompt_note_if_others_incomplete": ""
       }
     }

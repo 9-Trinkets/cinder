@@ -172,6 +172,97 @@
         "label": "食譜書",
         "aliases": ["食譜", "食譜書", "cookbooks", "books", "kitchen books", "recipes"],
         "inspect_text": "旁邊夾著幾本食譜書和手寫菜單。有些是照著做的，有些早就做熟到不必再翻。"
+      },
+      {
+        "id": "prep-counter",
+        "label": "料理檯",
+        "aliases": ["料理檯", "流理台", "流理臺", "檯面", "切菜板", "砧板", "counter", "prep counter"],
+        "inspect_text": "水槽旁的層壓檯面擦得很乾淨。乾淨的瓷碗和料理筷整齊地靠在調味料架旁等待著。",
+        "states": ["ready", "served", "clean"],
+        "state": "ready",
+        "items": {
+          "midnight-scallion-noodles": 0,
+          "crispy-egg-toast": 0,
+          "sweet-sesame-tangyuan": 0
+        },
+        "descriptions": [
+          {
+            "when": ["feature:prep-counter=served"],
+            "inspect_text": "剛起鍋的熱食靜靜擺在檯面上，熱氣與香氣在安靜的廚房裡飄散開來。"
+          },
+          {
+            "when": ["feature:prep-counter=clean"],
+            "inspect_text": "碗已經泡在水槽裡，檯面擦得乾乾淨淨，飄著洗碗精的淡淡香氣與宵夜後的安心感。"
+          }
+        ],
+        "interactions": [
+          {
+            "id": "eat-snack",
+            "label": "和爸爸一起享用消夜",
+            "aliases": ["吃宵夜", "吃消夜", "吃東西", "享用宵夜", "吃麵", "吃吐司", "吃湯圓", "吃", "eat snack", "eat"],
+            "when": ["feature:prep-counter=served"],
+            "lines": [
+              "你和爸爸一起靠在料理檯邊，一人一雙筷子分著剛起鍋的熱宵夜。",
+              "第一口熱氣騰騰又暖胃，把你整個晚上胸口那點說不出的悶慢慢化開了。",
+              "爸爸看你又吃了一口，臉上露出踏實又滿意的笑，才跟著夾了一塊。兩個人就著熱氣慢慢吃，誰也沒提明天打包或是飛機的事。"
+            ],
+            "effects": [
+              {
+                "kind": "set_feature_state",
+                "feature": "prep-counter",
+                "state": "clean"
+              },
+              {
+                "kind": "set_feature_items",
+                "feature": "prep-counter",
+                "items": {}
+              },
+              {
+                "kind": "set_feature_state",
+                "feature": "gas-stove",
+                "state": "cool"
+              },
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "hunger",
+                "delta": -4
+              },
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "stamina",
+                "delta": 2
+              },
+              {
+                "kind": "adjust_pair_stat",
+                "participant_a_id": "player",
+                "participant_b_id": "dad",
+                "stat": "connection",
+                "delta": 2
+              },
+              {
+                "kind": "emit_signal",
+                "signal": "snack_eaten"
+              }
+            ],
+            "repeatable": false
+          }
+        ]
+      },
+      {
+        "id": "gas-stove",
+        "label": "瓦斯爐",
+        "aliases": ["瓦斯爐", "爐子", "爐台", "stove", "burner", "gas stove"],
+        "inspect_text": "四口火眼的瓦斯爐，爐架上放著養得很油亮的熟鐵炒鍋和平底鍋。",
+        "states": ["idle", "cool"],
+        "state": "idle",
+        "descriptions": [
+          {
+            "when": ["feature:gas-stove=cool"],
+            "inspect_text": "爐火已經關掉，金屬在高處排油煙機的暖光下微微發熱，漸漸冷卻。"
+          }
+        ]
       }
     ],
     "exits": [

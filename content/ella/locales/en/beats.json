@@ -102,7 +102,131 @@
       "beat_note": "Ella has a few quick late-night snack options and needs to pick one.",
       "update_message": "Pick a late-night snack to make with Dad.",
       "advance_signals": [
+        {
+          "signal": "menu_selected:late-night-snack",
+          "conditions": [
+            "snack_choice_id=midnight-scallion-noodles"
+          ],
+          "next_stage_ids": [
+            "eat-scallion-noodles"
+          ]
+        },
+        {
+          "signal": "menu_selected:late-night-snack",
+          "conditions": [
+            "snack_choice_id=crispy-egg-toast"
+          ],
+          "next_stage_ids": [
+            "eat-toast"
+          ]
+        },
+        {
+          "signal": "menu_selected:late-night-snack",
+          "conditions": [
+            "snack_choice_id=sweet-sesame-tangyuan"
+          ],
+          "next_stage_ids": [
+            "eat-tangyuan"
+          ]
+        },
         "menu_selected:late-night-snack"
+      ],
+      "next_stage_ids": [
+        "cook-snack"
+      ]
+    },
+    {
+      "id": "cook-snack",
+      "summary": "Enjoy {snack_title} with Dad at the counter.",
+      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share.",
+      "update_message": "Enjoy {snack_title} with Dad at the counter.",
+      "on_advance_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "kitchen/prep-counter",
+          "state": "served"
+        }
+      ],
+      "advance_signals": [
+        "snack_eaten"
+      ],
+      "next_stage_ids": [
+        "snack-afterglow"
+      ]
+    },
+    {
+      "id": "eat-scallion-noodles",
+      "summary": "Enjoy {snack_title} with Dad at the counter.",
+      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share.",
+      "update_message": "Enjoy {snack_title} with Dad at the counter.",
+      "on_advance_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "kitchen/prep-counter",
+          "state": "served"
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "kitchen/prep-counter",
+          "items": {
+            "midnight-scallion-noodles": 1
+          }
+        }
+      ],
+      "advance_signals": [
+        "snack_eaten"
+      ],
+      "next_stage_ids": [
+        "snack-afterglow"
+      ]
+    },
+    {
+      "id": "eat-toast",
+      "summary": "Enjoy {snack_title} with Dad at the counter.",
+      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share.",
+      "update_message": "Enjoy {snack_title} with Dad at the counter.",
+      "on_advance_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "kitchen/prep-counter",
+          "state": "served"
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "kitchen/prep-counter",
+          "items": {
+            "crispy-egg-toast": 1
+          }
+        }
+      ],
+      "advance_signals": [
+        "snack_eaten"
+      ],
+      "next_stage_ids": [
+        "snack-afterglow"
+      ]
+    },
+    {
+      "id": "eat-tangyuan",
+      "summary": "Enjoy {snack_title} with Dad at the counter.",
+      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share.",
+      "update_message": "Enjoy {snack_title} with Dad at the counter.",
+      "on_advance_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "kitchen/prep-counter",
+          "state": "served"
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "kitchen/prep-counter",
+          "items": {
+            "sweet-sesame-tangyuan": 1
+          }
+        }
+      ],
+      "advance_signals": [
+        "snack_eaten"
       ],
       "next_stage_ids": [
         "snack-afterglow"

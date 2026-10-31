@@ -172,6 +172,97 @@
         "label": "cookbooks",
         "aliases": ["books", "kitchen books", "recipes"],
         "inspect_text": "A few cookbooks and handwritten recipes sit wedged together on a small shelf. Some were bought, some were copied, and some were simply remembered into existence."
+      },
+      {
+        "id": "prep-counter",
+        "label": "prep counter",
+        "aliases": ["counter", "prep counter", "countertop"],
+        "inspect_text": "A laminate countertop beside the sink. Clean bowls and cooking chopsticks wait neatly on the surface.",
+        "states": ["ready", "served", "clean"],
+        "state": "ready",
+        "items": {
+          "midnight-scallion-noodles": 0,
+          "crispy-egg-toast": 0,
+          "sweet-sesame-tangyuan": 0
+        },
+        "descriptions": [
+          {
+            "when": ["feature:prep-counter=served"],
+            "inspect_text": "Freshly made food rests on the counter, sending up comforting steam into the quiet kitchen."
+          },
+          {
+            "when": ["feature:prep-counter=clean"],
+            "inspect_text": "The bowls are in the sink and the counter is wiped down, smelling softly of dish soap and late-night comfort."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "eat-snack",
+            "label": "Enjoy snack with Dad",
+            "aliases": ["eat snack", "eat", "share snack", "eat noodles", "eat toast", "eat tangyuan"],
+            "when": ["feature:prep-counter=served"],
+            "lines": [
+              "You and Dad lean against the counter side by side, sharing the hot snack fresh from the stove.",
+              "The first bite is piping hot and deeply comforting, melting away the quiet knot of tension that had been sitting in your chest all evening.",
+              "Dad watches you take a second bite, nodding with quiet satisfaction before taking a taste himself. Neither of you says anything about packing or planes for a little while."
+            ],
+            "effects": [
+              {
+                "kind": "set_feature_state",
+                "feature": "prep-counter",
+                "state": "clean"
+              },
+              {
+                "kind": "set_feature_items",
+                "feature": "prep-counter",
+                "items": {}
+              },
+              {
+                "kind": "set_feature_state",
+                "feature": "gas-stove",
+                "state": "cool"
+              },
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "hunger",
+                "delta": -4
+              },
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "stamina",
+                "delta": 2
+              },
+              {
+                "kind": "adjust_pair_stat",
+                "participant_a_id": "player",
+                "participant_b_id": "dad",
+                "stat": "connection",
+                "delta": 2
+              },
+              {
+                "kind": "emit_signal",
+                "signal": "snack_eaten"
+              }
+            ],
+            "repeatable": false
+          }
+        ]
+      },
+      {
+        "id": "gas-stove",
+        "label": "gas stove",
+        "aliases": ["stove", "burner", "range"],
+        "inspect_text": "A four-burner gas range with a seasoned carbon steel wok and a skillet ready on the grates.",
+        "states": ["idle", "cool"],
+        "state": "idle",
+        "descriptions": [
+          {
+            "when": ["feature:gas-stove=cool"],
+            "inspect_text": "The burner is switched off, clicking softly as the metal cools under the warm range hood light."
+          }
+        ]
       }
     ],
     "exits": [

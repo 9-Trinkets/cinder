@@ -102,7 +102,131 @@
       "beat_note": "爸爸已經把問題丟回來了，現在看艾拉想吃什麼。",
       "update_message": "選一樣跟爸爸一起弄的宵夜。",
       "advance_signals": [
+        {
+          "signal": "menu_selected:late-night-snack",
+          "conditions": [
+            "snack_choice_id=midnight-scallion-noodles"
+          ],
+          "next_stage_ids": [
+            "eat-scallion-noodles"
+          ]
+        },
+        {
+          "signal": "menu_selected:late-night-snack",
+          "conditions": [
+            "snack_choice_id=crispy-egg-toast"
+          ],
+          "next_stage_ids": [
+            "eat-toast"
+          ]
+        },
+        {
+          "signal": "menu_selected:late-night-snack",
+          "conditions": [
+            "snack_choice_id=sweet-sesame-tangyuan"
+          ],
+          "next_stage_ids": [
+            "eat-tangyuan"
+          ]
+        },
         "menu_selected:late-night-snack"
+      ],
+      "next_stage_ids": [
+        "cook-snack"
+      ]
+    },
+    {
+      "id": "cook-snack",
+      "summary": "和爸爸一起在料理檯邊享用 {snack_title}。",
+      "beat_note": "爸爸已經做好了 {snack_title} 端在料理檯上，兩個人可以一起吃了。",
+      "update_message": "和爸爸一起在料理檯邊享用 {snack_title}。",
+      "on_advance_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "kitchen/prep-counter",
+          "state": "served"
+        }
+      ],
+      "advance_signals": [
+        "snack_eaten"
+      ],
+      "next_stage_ids": [
+        "snack-afterglow"
+      ]
+    },
+    {
+      "id": "eat-scallion-noodles",
+      "summary": "和爸爸一起在料理檯邊享用 {snack_title}。",
+      "beat_note": "爸爸已經做好了 {snack_title} 端在料理檯上，兩個人可以一起吃了。",
+      "update_message": "和爸爸一起在料理檯邊享用 {snack_title}。",
+      "on_advance_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "kitchen/prep-counter",
+          "state": "served"
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "kitchen/prep-counter",
+          "items": {
+            "midnight-scallion-noodles": 1
+          }
+        }
+      ],
+      "advance_signals": [
+        "snack_eaten"
+      ],
+      "next_stage_ids": [
+        "snack-afterglow"
+      ]
+    },
+    {
+      "id": "eat-toast",
+      "summary": "和爸爸一起在料理檯邊享用 {snack_title}。",
+      "beat_note": "爸爸已經做好了 {snack_title} 端在料理檯上，兩個人可以一起吃了。",
+      "update_message": "和爸爸一起在料理檯邊享用 {snack_title}。",
+      "on_advance_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "kitchen/prep-counter",
+          "state": "served"
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "kitchen/prep-counter",
+          "items": {
+            "crispy-egg-toast": 1
+          }
+        }
+      ],
+      "advance_signals": [
+        "snack_eaten"
+      ],
+      "next_stage_ids": [
+        "snack-afterglow"
+      ]
+    },
+    {
+      "id": "eat-tangyuan",
+      "summary": "和爸爸一起在料理檯邊享用 {snack_title}。",
+      "beat_note": "爸爸已經做好了 {snack_title} 端在料理檯上，兩個人可以一起吃了。",
+      "update_message": "和爸爸一起在料理檯邊享用 {snack_title}。",
+      "on_advance_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "kitchen/prep-counter",
+          "state": "served"
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "kitchen/prep-counter",
+          "items": {
+            "sweet-sesame-tangyuan": 1
+          }
+        }
+      ],
+      "advance_signals": [
+        "snack_eaten"
       ],
       "next_stage_ids": [
         "snack-afterglow"
