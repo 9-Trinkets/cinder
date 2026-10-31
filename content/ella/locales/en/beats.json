@@ -60,11 +60,12 @@
       "elapsed_minutes": 95,
       "projector_sequence_var_key": "movie_choice_id",
       "narrative_lines": [
-        "The lights go low, the projector hums, and {movie_title} washes the living room wall in flickering color.",
+        "Outside the window, a quiet snow begins to drift down between the brick buildings.",
+        "Ninety minutes pass under the steady glow of {movie_title} — tea cooling on the table, fruit slices disappearing one by one.",
         "Every now and then one of them leans forward to point at the wall, then settles back before the moment can turn into commentary.",
         "Halfway through, Mom starts laughing about old weekend rentals and the cheap DVDs they used to borrow from the corner store.",
         "Mom and Dad end up laughing about the first movie they ever took Ella to see, because she fell asleep almost immediately and slept through the entire thing.",
-        "By the time the movie ends, the room feels warmer. The three of them have wandered into a pocket of shared memory that makes tomorrow seem farther away for a little while.",
+        "By the time the credits roll, the room feels warmer. The three of them have wandered into a pocket of shared memory that makes tomorrow seem farther away for a little while.",
         "Dad: Give me a minute. I should get these fruit dishes to the sink before they start sticking."
       ],
       "advance_signals": [
