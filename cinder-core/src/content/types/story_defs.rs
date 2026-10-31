@@ -473,11 +473,9 @@ pub struct OpeningMenuOptionDefinition {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MovieStyle {
-    /// Monospace frames on black, as for an ASCII clip.
-    #[default]
-    Frames,
     /// A card in the pack's own look that covers the transcript: a page, a title
     /// card, a passing of time. Each frame fades into the next.
+    #[default]
     Card,
 }
 
@@ -547,8 +545,6 @@ pub struct OpeningMovieFrameDefinition {
     /// player has already read without writing it twice.
     #[serde(default)]
     pub text_item: String,
-    #[serde(default)]
-    pub text_path: String,
     #[serde(default)]
     pub duration_ms: u64,
     /// Hold this frame until the player clicks or taps, however long it takes to

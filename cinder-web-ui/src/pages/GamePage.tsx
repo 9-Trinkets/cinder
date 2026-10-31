@@ -349,7 +349,7 @@ export default function GamePage() {
             }}
             onDismissGameClosure={() => setGameClosure(null)}
             overlay={
-              movie?.style === 'card' ? (
+              movie ? (
                 <MovieModal
                   contained
                   movie={movie}
@@ -584,21 +584,6 @@ export default function GamePage() {
             onOpenPanel={panel => { setShowFolio(false); setQuickPanel(panel) }}
           />
         </Modal>
-      )}
-
-      {movie && movie.style !== 'card' && (
-        <MovieModal
-          movie={movie}
-          frame={movieFrame}
-          onAdvance={() => {
-            if (movieFrame < movie.frames.length - 1) {
-              setMovieFrame(prev => prev + 1)
-            } else {
-              closeMovie()
-            }
-          }}
-          onClose={closeMovie}
-        />
       )}
 
       {showExitConfirm && (

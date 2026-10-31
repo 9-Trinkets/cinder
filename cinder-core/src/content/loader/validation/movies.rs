@@ -1,5 +1,5 @@
 use super::{ContentValidator, Diagnostics};
-use crate::content::types::{ContentPack, MovieStyle};
+use crate::content::types::ContentPack;
 
 const FONTS: &[&str] = &["", "prose", "mono", "hand"];
 const ALIGNS: &[&str] = &["", "center", "left"];
@@ -28,9 +28,6 @@ impl ContentValidator for MoviesValidator {
                         movie.id, frame.text_item
                     ));
                 }
-            }
-            if movie.style != MovieStyle::Card {
-                continue;
             }
             if movie.frames.is_empty() {
                 diagnostics.push(format!("card movie '{}' has no frames", movie.id));
@@ -64,7 +61,7 @@ impl ContentValidator for MoviesValidator {
 mod tests {
     use super::*;
     use crate::content::types::{
-        BeatDefinition, OpeningMovieDefinition, OpeningMovieFrameDefinition,
+        BeatDefinition, MovieStyle, OpeningMovieDefinition, OpeningMovieFrameDefinition,
     };
     use crate::engine::test_fixtures::minimal_test_pack;
 

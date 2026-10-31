@@ -131,7 +131,7 @@ pub fn load_pack_from_dir_with_locale(
     let menus = paths
         .read_optional::<Vec<OpeningMenuDefinition>>("menus.json")?
         .unwrap_or_default();
-    let mut movies = paths
+    let movies = paths
         .read_optional::<Vec<OpeningMovieDefinition>>("movies.json")?
         .unwrap_or_default();
     let presentation = paths
@@ -141,13 +141,6 @@ pub fn load_pack_from_dir_with_locale(
         .read_optional::<Vec<MapDefinition>>("maps.json")?
         .unwrap_or_default();
     let messages = read_messages(&paths)?;
-    for movie in &mut movies {
-        for frame in &mut movie.frames {
-            if !frame.text_path.is_empty() {
-                frame.text = std_fs::read_to_string(path.join(&frame.text_path))?;
-            }
-        }
-    }
     let rooms = paths.read_required::<Vec<RoomDefinition>>("rooms.json")?;
     let actors = paths.read_required::<Vec<ActorDefinition>>("actors.json")?;
     let stats = read_optional_json::<StatsDefinition>(path, "stats.json")?.unwrap_or_default();

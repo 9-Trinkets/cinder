@@ -102,7 +102,6 @@ pub fn consume_projector_sequence(runtime: &CinderRuntime) -> Option<MovieData> 
         })
         .collect();
     let style = match sequence.style {
-        cinder_core::content::types::MovieStyle::Frames => "frames",
         cinder_core::content::types::MovieStyle::Card => "card",
     };
     Some(MovieData {

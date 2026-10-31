@@ -124,8 +124,8 @@ export interface MovieCardData {
 
 export interface MovieData {
   title: string
-  /** `frames` (monospace frames on black) or `card` (full-screen cards in the pack's look). */
-  style: 'frames' | 'card'
+  /** `card` (cards in the pack's look covering the transcript). */
+  style: 'card'
   card: MovieCardData
   frames: MovieFrameData[]
   narrative_lines: string[]
