@@ -5,10 +5,10 @@
     "stage_id": "talk-with-mom",
     "trigger_mode": "intent_clarified",
     "proposal_line": "Okay. If we're really doing this, let's do it properly. Pick one and we'll make a whole night of it.",
-    "intent_guidance": "Open this menu only if Ella is clearly agreeing that she wants to watch a movie with Mom right now. Do not open it for unrelated questions, emotional disclosures, or vague small talk.",
+    "intent_guidance": "Open this menu if Ella clearly expresses that she wants to watch a movie with Mom, suggests watching a movie, or agrees to watch one right now. Do not open it for unrelated questions, emotional disclosures, or vague small talk.",
     "selection_prompt": "Choose a movie:",
     "invalid_choice_text": "Mom is still waiting on a movie pick. Choose 1-3 or type one of the titles.",
-    "selection_confirmation": "Ella picks {selection_title}.",
+    "selection_confirmation": "You pick {selection_title}.",
     "selection_var_key": "movie_title",
     "selection_id_var_key": "movie_choice_id",
     "narrative_lines": [
@@ -18,17 +18,17 @@
       {
         "id": "wind-over-the-valley",
         "title": "Wind over the Valley",
-        "menu_text": "Wind over the Valley - wide skies and drifting clouds."
+        "menu_text": "Wide skies and drifting clouds."
       },
       {
         "id": "castle-in-the-clouds",
         "title": "Castle in the Clouds",
-        "menu_text": "Castle in the Clouds - floating ruins, bright skies, and the kind of adventure that makes the whole room lean in."
+        "menu_text": "Floating ruins, bright skies, and the kind of adventure that makes the whole room lean in."
       },
       {
         "id": "my-neighbor-flufforo",
         "title": "My Neighbor Flufforo",
-        "menu_text": "My Neighbor Flufforo - soft, quiet, and easy to sit with together."
+        "menu_text": "Soft, quiet, and easy to sit with together."
       }
     ]
   },
@@ -41,11 +41,11 @@
     "intent_guidance": "Open this menu only if Ella is clearly saying she wants food, a snack, or to make something quick with Dad right now. Do not open it for small talk, emotional check-ins, or unrelated questions.",
     "selection_prompt": "Choose a late-night snack:",
     "invalid_choice_text": "Dad is waiting on a snack pick. Choose 1-3 or type one of the options.",
-    "selection_confirmation": "They settle on {selection_title}.",
+    "selection_confirmation": "You settle on {selection_title}.",
     "selection_var_key": "snack_title",
     "selection_id_var_key": "snack_choice_id",
     "opening_narrative_lines": [
-      "Dad opens the fridge, glances back at Ella, and waits."
+      "Dad opens the fridge, glances back at you, and waits."
     ],
     "narrative_lines": [
       "Dad smiles softly and turns to the stove, quickly and expertly preparing {selection_title}.",
@@ -55,17 +55,17 @@
       {
         "id": "midnight-scallion-noodles",
         "title": "Midnight Scallion Noodles",
-        "menu_text": "Midnight Scallion Noodles - fast, savory, and the kind of thing that tastes better after everyone should already be asleep."
+        "menu_text": "Fast, savory, and the kind of thing that tastes better after everyone should already be asleep."
       },
       {
         "id": "crispy-egg-toast",
         "title": "Crispy Egg Toast",
-        "menu_text": "Crispy Egg Toast - simple, buttery, and easy to make together without turning it into a whole project."
+        "menu_text": "Simple, buttery, and easy to make together without turning it into a whole project."
       },
       {
         "id": "sweet-sesame-tangyuan",
         "title": "Sweet Sesame Tangyuan",
-        "menu_text": "Sweet Sesame Tangyuan - soft, warm, and just sentimental enough for a last-night snack."
+        "menu_text": "Soft, warm, and just sentimental enough for a last-night snack."
       }
     ]
   }

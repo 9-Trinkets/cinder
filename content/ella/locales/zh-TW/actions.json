@@ -1,6 +1,96 @@
 {
   "actions": [
     {
+      "id": "look",
+      "label": "查看",
+      "phrases": [
+        "查看",
+        "看",
+        "看看",
+        "環顧",
+        "觀察",
+        "檢查",
+        "查看四周",
+        "環顧四周"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "環顧四周",
+          "prompt": "有什麼吸引了你的目光？"
+        }
+      },
+      "player_command": {
+        "usage": "look（查看四周）",
+        "example": "查看四周"
+      }
+    },
+    {
+      "id": "move",
+      "label": "移動",
+      "phrases": [
+        "前往",
+        "去",
+        "往",
+        "走",
+        "移動",
+        "進入"
+      ],
+      "event_text": "{actor_name}前往{target_room_title}。",
+      "ui": {
+        "panel_config": {
+          "title": "要去哪裡？",
+          "prompt": "選擇一個方向"
+        }
+      },
+      "player_command": {
+        "usage": "go <room>（前往 <房間>）",
+        "example": "前往 客廳"
+      }
+    },
+    {
+      "id": "speak",
+      "label": "交談",
+      "phrases": [
+        "交談",
+        "對話",
+        "說話",
+        "談話",
+        "說",
+        "跟",
+        "對",
+        "告訴"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "你想跟誰說話？",
+          "prompt": "選擇要交談的對象"
+        }
+      },
+      "player_command": {
+        "usage": "speak <person> [message]（交談 <人物> [內容]）",
+        "example": "交談 爸爸"
+      }
+    },
+    {
+      "id": "do",
+      "label": "行動",
+      "phrases": [
+        "做",
+        "互動",
+        "行動"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "你要做什麼？",
+          "prompt": ""
+        }
+      },
+      "player_command": {
+        "usage": "do <what to do>（行動 <事項>）",
+        "example": "行動 stove:cook"
+      }
+    },
+    {
       "id": "hug",
       "label": "擁抱",
       "phrases": [
@@ -16,7 +106,7 @@
         }
       },
       "player_command": {
-        "usage": "hug <人物>（擁抱 <人物>）",
+        "usage": "hug <person>（擁抱 <人物>）",
         "example": "擁抱 爸爸"
       }
     }

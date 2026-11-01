@@ -1,9 +1,9 @@
 [
   {
     "id": "bedroom",
-    "title": "Her Bedroom",
+    "title": "Your Bedroom",
     "summary": "A narrow bedroom sits under warm lamplight. An open suitcase waits on the bed. Posters, books, and small personal things are still spread across the room.",
-    "inspect_text": "This room still feels like it belongs to a younger version of her. A half-packed suitcase lies open on the bed. A desk is crowded with school papers, pens, books, and small things she forgot to sort. Posters cover one wall. A heart-shaped neon light casts a soft glow. The room is not messy, exactly. It is suspended between staying and a cross-country move.",
+    "inspect_text": "This room still feels like it belongs to a younger version of you. A half-packed suitcase lies open on the bed. A desk is crowded with school papers, pens, books, and small things you forgot to sort. Posters cover one wall. A heart-shaped neon light casts a soft glow. The room is not messy, exactly. It is suspended between staying and a cross-country move.",
     "features": [
       {
         "id": "suitcase",
@@ -15,37 +15,37 @@
         "id": "desk",
         "label": "crowded desk",
         "aliases": ["desk", "papers", "school papers"],
-        "inspect_text": "The desk is crowded with pens, notes, and school papers from the life she is about to leave behind. Nothing on it is priceless, but all of it feels specific to this room."
+        "inspect_text": "The desk is crowded with pens, notes, and school papers from the life you are about to leave behind. Nothing on it is priceless, but all of it feels specific to this room."
       },
       {
         "id": "posters",
         "label": "k-pop posters",
         "aliases": ["posters", "bands", "kpop posters", "k-pop bands"],
-        "inspect_text": "The posters of k-pop bands have been on the wall for years. Their corners are starting to curl. They make the room feel like the version of herself she built in private."
+        "inspect_text": "The posters of k-pop bands have been on the wall for years. Their corners are starting to curl. They make the room feel like the version of yourself you built in private."
       },
       {
         "id": "neon-light",
         "label": "heart-shaped neon light",
         "aliases": ["neon light", "light", "our glowing hearts", "heart light"],
-        "inspect_text": "The heart-shaped neon light is from Our Glowing Hearts. It throws a soft pink glow across the room. It is a little sentimental and a little embarrassing, which is probably why she loves it."
+        "inspect_text": "The heart-shaped neon light is from Our Glowing Hearts. It throws a soft pink glow across the room. It is a little sentimental and a little embarrassing, which is probably why you love it."
       },
       {
         "id": "allergy-meds",
         "label": "allergy meds",
         "aliases": ["meds", "medicine", "allergy medicine", "allergies"],
-        "inspect_text": "Her allergy meds are sitting where she will not forget them. They are exactly the kind of ordinary necessity that could ruin a week if she leaves them behind."
+        "inspect_text": "Your allergy meds are sitting where you will not forget them. They are exactly the kind of ordinary necessity that could ruin a week if you leave them behind."
       },
       {
         "id": "bookshelf",
         "label": "bookshelf",
         "aliases": ["bookshelves", "books", "shelf"],
-        "inspect_text": "The bookshelf holds old school books, manga, paperbacks, and a few titles she once thought would explain who she was. The mix feels more honest than organized."
+        "inspect_text": "The bookshelf holds old school books, manga, paperbacks, and a few titles you once thought would explain who you were. The mix feels more honest than organized."
       },
       {
         "id": "memory-box",
         "label": "memory box",
         "aliases": ["box", "keepsakes", "keepsake box", "memories"],
-        "inspect_text": "A small box holds ticket stubs, notes, and tiny things that can remember her life here for her if she cannot carry every detail by herself."
+        "inspect_text": "A small box holds ticket stubs, notes, and tiny things that can remember your life here for you if you cannot carry every detail by yourself."
       }
     ],
     "exits": [
@@ -60,7 +60,7 @@
     "id": "hallway",
     "title": "Hallway",
     "summary": "A short hallway links the private rooms to the front of the apartment. The air is still, but the whole apartment seems to be listening to tomorrow.",
-    "inspect_text": "The hallway is plain and narrow, with worn floorboards and soft light spilling out from the rooms around it. Her bedroom door is open behind her. Her parents' bedroom is nearby. The kitchen is close enough to carry the smell of food and dish soap. At the far end sits the foyer, where tomorrow will begin.",
+    "inspect_text": "The hallway is plain and narrow, with worn floorboards and soft light spilling out from the rooms around it. Your bedroom door is open behind you. Your parents' bedroom is nearby. The kitchen is close enough to carry the smell of food and dish soap. At the far end sits the foyer, where tomorrow will begin.",
     "features": [
       {
         "id": "floorboards",
@@ -85,7 +85,7 @@
       {
         "room_id": "bedroom",
         "label": "your room",
-        "aliases": ["bedroom", "my room", "room"]
+        "aliases": ["bedroom", "my room", "room", "your room"]
       },
       {
         "room_id": "parents-bedroom",
@@ -107,7 +107,7 @@
   {
     "id": "parents-bedroom",
     "title": "Parents' Bedroom",
-    "summary": "Her parents' room is neat in the careful way of people who have learned to keep too much life in too little space.",
+    "summary": "Your parents' room is neat in the careful way of people who have learned to keep too much life in too little space.",
     "inspect_text": "Their bedroom is compact and orderly. Extra blankets are folded with care. A folder of papers sits on a dresser beside medicine and old receipts. The room feels practical first, private second. It carries the long habit of making things work without complaint.",
     "features": [
       {
@@ -153,7 +153,7 @@
         "id": "rice-cooker",
         "label": "rice cooker",
         "aliases": ["cooker", "rice"],
-        "inspect_text": "The rice cooker is ordinary enough to disappear into the room until she imagines living without it. It feels like one of the machines that quietly held the household together."
+        "inspect_text": "The rice cooker is ordinary enough to disappear into the room until you imagine living without it. It feels like one of the machines that quietly held the household together."
       },
       {
         "id": "dish-rack",
@@ -288,7 +288,7 @@
         "id": "table",
         "label": "small table",
         "aliases": ["table", "dining table"],
-        "inspect_text": "The table has served as desk, office, dinner table, and negotiation space. It looks plain until she remembers how much life has passed over it."
+        "inspect_text": "The table has served as desk, office, dinner table, and negotiation space. It looks plain until you remember how much life has passed over it."
       },
       {
         "id": "bench",

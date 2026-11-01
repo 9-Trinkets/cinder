@@ -9,7 +9,7 @@
     "dialogue_unavailable": "{actor_name} 現在沒有回應。對話錯誤：{error}"
   },
   "presentation_text": {
-    "room_observation": "== {room_title} ==\n{body}{features}{people}{exits}",
+    "room_observation": "{body}{features}{items}{people}{exits}",
     "objective": "\n\n現在要做的事：\n{objective}",
     "features": "\n\n你注意到：{features}。",
     "people": "\n\n這裡的人：{people}。",

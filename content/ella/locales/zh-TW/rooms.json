@@ -1,9 +1,9 @@
 [
   {
     "id": "bedroom",
-    "title": "她的房間",
+    "title": "你的房間",
     "summary": "窄窄的房間亮著暖燈，床上攤著還沒收完的行李箱。海報、書和各種小東西都還在原來的位置。",
-    "inspect_text": "這房間還是很像以前的她。行李箱只收了一半，書桌上散著講義、筆和一堆小東西。牆上貼滿海報，心形霓虹燈把整個房間染得粉粉的。說亂也不算亂，只是還沒準備好真的變成「離開前一晚」。",
+    "inspect_text": "這房間還是很像以前的你。行李箱只收了一半，書桌上散著講義、筆和一堆小東西。牆上貼滿海報，心形霓虹燈把整個房間染得粉粉的。說亂也不算亂，只是還沒準備好真的變成「離開前一晚」。",
     "features": [
       {
         "id": "suitcase",
@@ -21,25 +21,25 @@
         "id": "posters",
         "label": "K-pop 海報",
         "aliases": ["海報", "kpop", "k-pop", "posters", "bands", "kpop posters", "k-pop bands"],
-        "inspect_text": "那些 K-pop 海報貼了很多年，邊角都有點翹了。她每次看到，還是會想到以前躲在房裡聽歌的自己。"
+        "inspect_text": "那些 K-pop 海報貼了很多年，邊角都有點翹了。你每次看到，還是會想到以前躲在房裡聽歌的自己。"
       },
       {
         "id": "neon-light",
         "label": "心形霓虹燈",
         "aliases": ["霓虹燈", "燈", "心形燈", "neon light", "light", "our glowing hearts", "heart light"],
-        "inspect_text": "這盞心形霓虹燈是《Our Glowing Hearts》的周邊，亮起來會把房間染成淡淡的粉色。有點少女，有點好笑，但她就是很愛。"
+        "inspect_text": "這盞心形霓虹燈是《Our Glowing Hearts》的周邊，亮起來會把房間染成淡淡的粉色。有點少女，有點好笑，但你就是很愛。"
       },
       {
         "id": "allergy-meds",
         "label": "過敏藥",
         "aliases": ["過敏藥", "藥", "藥物", "meds", "medicine", "allergy medicine", "allergies"],
-        "inspect_text": "過敏藥擺在她一伸手就拿得到的地方。平常最不起眼的東西，往往才是最不能漏帶的。"
+        "inspect_text": "過敏藥擺在你一伸手就拿得到的地方。平常最不起眼的東西，往往才是最不能漏帶的。"
       },
       {
         "id": "bookshelf",
         "label": "書架",
         "aliases": ["書架", "書", "bookshelf", "bookshelves", "books", "shelf"],
-        "inspect_text": "書架上有課本、漫畫、小說，還有幾本她當年很認真買回來、以為能看懂自己人生的書。"
+        "inspect_text": "書架上有課本、漫畫、小說，還有幾本你當年很認真買回來、以為能看懂自己人生的書。"
       },
       {
         "id": "memory-box",
@@ -60,7 +60,7 @@
     "id": "hallway",
     "title": "走廊",
     "summary": "短短一條走廊，把每個房間和公寓前段串在一起。整間屋子都很安靜，安靜得像在等明天。",
-    "inspect_text": "走廊不長，也沒什麼特別，就是家裡最日常的那一段。她的房門開著，爸媽房間在旁邊，廚房那頭飄來一點食物和洗碗精的味道。再往前就是玄關，到了明天，一切都會從那裡開始。",
+    "inspect_text": "走廊不長，也沒什麼特別，就是家裡最日常的那一段。你的房門開著，爸媽房間在旁邊，廚房那頭飄來一點食物和洗碗精的味道。再往前就是玄關，到了明天，一切都會從那裡開始。",
     "features": [
       {
         "id": "floorboards",
@@ -85,7 +85,7 @@
       {
         "room_id": "bedroom",
         "label": "你的房間",
-        "aliases": ["bedroom", "my room", "room", "她的房間", "房間"]
+        "aliases": ["bedroom", "my room", "room", "你的房間", "她的房間", "房間"]
       },
       {
         "room_id": "parents-bedroom",
@@ -165,7 +165,7 @@
         "id": "leftovers",
         "label": "保鮮盒裡的剩菜",
         "aliases": ["剩菜", "保鮮盒", "leftovers", "containers", "food containers"],
-        "inspect_text": "冰箱裡那幾盒東西一看就知道是先替她想好的。怕她忙，怕她懶，怕她嘴上說沒事其實根本沒好好吃飯。"
+        "inspect_text": "冰箱裡那幾盒東西一看就知道是先替你想好的。怕你忙，怕你懶，怕你嘴上說沒事其實根本沒好好吃飯。"
       },
       {
         "id": "cookbooks",
@@ -198,7 +198,7 @@
         "interactions": [
           {
             "id": "eat-snack",
-            "label": "和爸爸一起享用消夜",
+            "label": "和爸爸一起享用宵夜",
             "aliases": ["吃宵夜", "吃消夜", "吃東西", "享用宵夜", "吃麵", "吃吐司", "吃湯圓", "吃", "eat snack", "eat"],
             "when": ["feature:prep-counter=served"],
             "lines": [
@@ -325,7 +325,7 @@
   {
     "id": "foyer",
     "title": "玄關",
-    "summary": "玄關又小又擠，鞋子、鑰匙、袋子都擠在這裡。明天，她就會從這裡真正出門。",
+    "summary": "玄關又小又擠，鞋子、鑰匙、袋子都擠在這裡。明天，你就會從這裡真正出門。",
     "inspect_text": "這裡幾乎不能算一個房間，可它就是這個家的門口。鞋子排得勉強算整齊，袋子掛在鉤子上，厚重的大門外是公寓走廊和電梯。平常只是出門回家的地方，偏偏今晚看起來特別像分界線。",
     "features": [
       {

@@ -66,6 +66,26 @@ pub(crate) fn build_active_menu(runtime: &CinderRuntime) -> Result<Option<Active
 /// A single-select menu answers with the option's position. A multi-select
 /// menu toggles each option and ends with a Done option, using the engine's
 /// `toggle:<id>` and `done` commands.
+fn clean_menu_subtitle(title: &str, menu_text: &str) -> Option<String> {
+    let trimmed = menu_text.trim();
+    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case(title) {
+        return None;
+    }
+    let rest = if let Some(after) = trimmed.strip_prefix(title) {
+        after.trim_start_matches(|c: char| {
+            c == ' ' || c == '-' || c == '—' || c == '–' || c == ':' || c == '：'
+        })
+    } else {
+        trimmed
+    };
+    let rest = rest.trim();
+    if rest.is_empty() {
+        None
+    } else {
+        Some(rest.to_string())
+    }
+}
+
 pub(crate) fn menu_action(
     content: &ContentPack,
     menu: &ActiveMenuData,
@@ -78,9 +98,7 @@ pub(crate) fn menu_action(
         .map(|(index, option)| PanelOptionData {
             id: option.id.clone(),
             title: option.title.clone(),
-            subtitle: (!option.menu_text.trim().is_empty()
-                && !option.menu_text.eq_ignore_ascii_case(&option.title))
-            .then(|| option.menu_text.clone()),
+            subtitle: clean_menu_subtitle(&option.title, &option.menu_text),
             command: Some(if multi {
                 format!("toggle:{}", option.id)
             } else {
@@ -227,6 +245,23 @@ mod tests {
                 "South Through the Store",
                 "steam pipes",
             ]
+        );
+    }
+
+    #[test]
+    fn cleans_menu_subtitle_when_title_is_repeated() {
+        assert_eq!(
+            clean_menu_subtitle("風過山谷", "風過山谷——天空很大，節奏很慢。"),
+            Some("天空很大，節奏很慢。".to_string())
+        );
+        assert_eq!(
+            clean_menu_subtitle("Wind over the Valley", "Wind over the Valley - wide skies"),
+            Some("wide skies".to_string())
+        );
+        assert_eq!(clean_menu_subtitle("風過山谷", "風過山谷"), None);
+        assert_eq!(
+            clean_menu_subtitle("風過山谷", "天空很大，節奏很慢。"),
+            Some("天空很大，節奏很慢。".to_string())
         );
     }
 }

@@ -69,14 +69,27 @@ fn match_actor_reference<'a>(
         for reference in actor_references(state, actor) {
             let reference_lower = reference.to_ascii_lowercase();
             let exact = lower == reference_lower;
-            let prefix = lower
-                .strip_prefix(&reference_lower)
-                .and_then(|rest| rest.strip_prefix(' '));
+            let prefix = lower.strip_prefix(&reference_lower).and_then(|rest| {
+                if let Some(after_space) = rest.strip_prefix(' ') {
+                    Some(after_space)
+                } else {
+                    let ends_wide = reference_lower
+                        .chars()
+                        .next_back()
+                        .is_some_and(|c| !c.is_ascii());
+                    (ends_wide && !rest.is_empty()).then_some(rest)
+                }
+            });
             if exact || prefix.is_some() {
                 let player_message = if exact {
                     None
                 } else {
-                    let tail = trimmed[reference.len()..].trim();
+                    let mut tail = trimmed[reference.len()..].trim();
+                    if let Some(after) = tail.strip_prefix(|c: char| {
+                        c == '說' || c == '講' || c == ':' || c == '：' || c == ',' || c == '，'
+                    }) {
+                        tail = after.trim();
+                    }
                     if tail.is_empty() {
                         None
                     } else {
@@ -104,4 +117,32 @@ fn actor_references(state: &WorldState, actor: &ActorDefinition) -> Vec<String> 
     ];
     refs.extend(actor.aliases.iter().cloned());
     refs
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matches_wide_character_actor_reference_without_space() {
+        let pack = crate::engine::test_fixtures::minimal_test_pack();
+        let state = WorldState::new(&pack);
+        let mom = ActorDefinition {
+            id: "mom".to_string(),
+            name: "媽媽".to_string(),
+            aliases: vec!["媽".to_string()],
+            ..Default::default()
+        };
+        let actors = vec![mom];
+
+        let (matched, message) =
+            match_actor_reference(&state, &actors, "媽媽我想看電影").expect("matches actor");
+        assert_eq!(matched.id, "mom");
+        assert_eq!(message.as_deref(), Some("我想看電影"));
+
+        let (matched, message) = match_actor_reference(&state, &actors, "媽媽說我想看電影")
+            .expect("matches actor with 說");
+        assert_eq!(matched.id, "mom");
+        assert_eq!(message.as_deref(), Some("我想看電影"));
+    }
 }
