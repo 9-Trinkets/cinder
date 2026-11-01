@@ -11,19 +11,10 @@
         "aliases": [
           "radar",
           "screen",
-          "console"
+          "console",
+          "cathode"
         ],
-        "inspect_text": "A bulky rounded steel desk housing a curved cathode tube. A bright phosphor sweep rotates slowly across a 3-room grid. The screen is clear—no hostile blips currently in the perimeter.",
-        "interactions": [
-          {
-            "id": "tap_radar",
-            "label": "Tap the radar casing",
-            "lines": [
-              "You tap the glass with a gloved knuckle. The cathode line sweeps smoothly across the dark circle. All sectors quiet."
-            ],
-            "repeatable": true
-          }
-        ]
+        "inspect_text": "A bulky rounded steel desk housing a curved cathode tube. A bright phosphor sweep rotates across the tactical sectors:\n\n[SECTOR 3 - MIST]: CLEAR\n[SECTOR 2 - DITCH]: CLEAR\n[SECTOR 1 - GATE]: CLEAR\n\nThe border is quiet. Any approaching targets will appear as blips here and on your minimap."
       },
       {
         "id": "sniper_rail",

@@ -8,9 +8,12 @@
       "phrases": [
         "look",
         "l",
+        "look at",
         "look room",
         "look around",
         "inspect room",
+        "inspect",
+        "examine",
         "x"
       ],
       "player_enabled": true,
@@ -34,9 +37,12 @@
         }
       },
       "player_command": {
-        "usage": "look",
+        "usage": "look [at <thing or person>]",
         "example": "look around",
-        "advances_time": false
+        "advances_time": false,
+        "input": {
+          "required": false
+        }
       }
     },
     {
@@ -83,40 +89,6 @@
       }
     },
     {
-      "id": "inspect_feature",
-      "command": "INSPECT FEATURE",
-      "label": "Inspect Feature",
-      "group": "observation",
-      "phrases": [
-        "look at",
-        "inspect",
-        "examine"
-      ],
-      "player_enabled": true,
-      "target_mode": "feature",
-      "effects": [
-        "observe_feature"
-      ],
-      "event_text": "{actor_name} inspects the {feature_label}.",
-      "player_event_text": "You inspect the {feature_label}.",
-      "player_command": {
-        "target_mode": "actor_or_feature_reference",
-        "usage": "inspect <feature>",
-        "example": "inspect radar",
-        "advances_time": false,
-        "input": {
-          "required": true
-        }
-      },
-      "available": {},
-      "ui": {
-        "bar": false,
-        "overflow": true,
-        "group": "observe",
-        "sort_order": 3
-      }
-    },
-    {
       "id": "do",
       "command": "DO",
       "label": "Do",
@@ -141,7 +113,7 @@
           "on_select": "execute_command"
         },
         "group": "interact",
-        "sort_order": 4,
+        "sort_order": 3,
         "shortcut": 3
       },
       "player_command": {

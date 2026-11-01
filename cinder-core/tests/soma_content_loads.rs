@@ -24,10 +24,13 @@ fn soma_tour_around_all_rooms() {
     let outcome = runtime.run_turn("look").expect("look succeeds");
     assert!(outcome.text().contains("Watchtower 7"));
 
-    // 3. Inspect radar console
+    // 3. Inspect radar console via "x radar" and "look at radar"
+    let outcome = runtime.run_turn("x radar").expect("x radar succeeds");
+    assert!(outcome.text().contains("cathode"));
+
     let outcome = runtime
-        .run_turn("inspect radar")
-        .expect("inspect radar succeeds");
+        .run_turn("look at radar")
+        .expect("look at radar succeeds");
     assert!(outcome.text().contains("cathode"));
 
     // 4. Go downstairs to gatehouse_lower
@@ -37,10 +40,8 @@ fn soma_tour_around_all_rooms() {
     assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
     assert!(outcome.text().contains("Gatehouse & Staging Bay"));
 
-    // 5. Inspect bot stalls
-    let outcome = runtime
-        .run_turn("inspect stalls")
-        .expect("inspect stalls succeeds");
+    // 5. Inspect bot stalls via "x stalls"
+    let outcome = runtime.run_turn("x stalls").expect("x stalls succeeds");
     assert!(outcome.text().contains("galvanized sheet metal"));
 
     // 6. Go outside to exterior_gate
@@ -62,10 +63,10 @@ fn soma_tour_around_all_rooms() {
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
     assert!(outcome.text().contains("The Perimeter Mist"));
 
-    // 9. Inspect permafrost
+    // 9. Inspect permafrost via "x permafrost"
     let outcome = runtime
-        .run_turn("inspect permafrost")
-        .expect("inspect permafrost succeeds");
+        .run_turn("x permafrost")
+        .expect("x permafrost succeeds");
     assert!(outcome.text().contains("frozen ground"));
 
     // 10. Walk all the way back to the battlement
