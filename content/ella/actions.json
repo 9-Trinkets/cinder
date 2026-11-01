@@ -135,7 +135,7 @@
     {
       "id": "do",
       "command": "DO",
-      "label": "Do",
+      "label": "Interact",
       "group": "interaction",
       "phrases": [
         "do",
@@ -149,7 +149,7 @@
       ],
       "player_command": {
         "usage": "do <what to do>",
-        "example": "do stove:cook",
+        "example": "do prep-counter:eat-snack",
         "advances_time": true,
         "input": {
           "required": true
@@ -160,8 +160,8 @@
         "bar": true,
         "overflow": false,
         "group": "interaction",
-        "sort_order": 4,
-        "shortcut": 4,
+        "sort_order": 5,
+        "shortcut": 5,
         "panel": "do",
         "panel_config": {
           "title": "What do you do?",
@@ -204,8 +204,8 @@
         "bar": true,
         "overflow": false,
         "group": "social",
-        "sort_order": 5,
-        "shortcut": 5,
+        "sort_order": 4,
+        "shortcut": 4,
         "panel": "hug",
         "panel_config": {
           "title": "Who do you want to hug?",

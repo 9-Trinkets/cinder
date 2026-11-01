@@ -161,6 +161,20 @@ pub(super) fn build_ui_snapshot(
         panel_options.insert("menu".to_string(), options);
     }
 
+    // If an interaction action (such as 'do') has exactly one option in the current room,
+    // specialize its action bar label to that option's title (e.g. "Enjoy snack with Dad")
+    // so the player immediately knows what action will be taken.
+    for action in &mut action_bar_actions {
+        let panel_key = action.panel.as_deref().unwrap_or(&action.id);
+        if action.id == "do" || panel_key == "do" {
+            if let Some(options) = panel_options.get(panel_key) {
+                if options.len() == 1 {
+                    action.label = options[0].title.clone();
+                }
+            }
+        }
+    }
+
     let sidebar_sections = content.visible_sidebar_sections(&state);
     let show_map = sidebar_sections.iter().any(|id| id == "map");
     let show_quests = sidebar_sections.iter().any(|id| id == "quests");
@@ -590,5 +604,66 @@ mod tests {
             !snapshot_f4.objectives.is_empty(),
             "objectives must be visible on floor 4"
         );
+    }
+
+    #[test]
+    fn ella_minimap_is_fully_revealed_and_action_bar_dynamic_label() {
+        let pack = cinder_core::loader::load_named_pack("ella", Some("en")).expect("ella loads");
+        let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
+
+        // 1. Verify minimap is enabled with no fog of war (7 rooms, fully revealed)
+        let snapshot = build_ui_snapshot(&runtime, "ella", &[]).expect("snapshot builds");
+        let minimap = snapshot.minimap.expect("minimap exists for ella");
+        assert_eq!(minimap.id, "apartment");
+        assert_eq!(minimap.rooms.len(), 7);
+        assert!(
+            minimap.fully_revealed,
+            "fog of war must be cleared for ella"
+        );
+
+        // 2. Initial action bar in bedroom (alone) has 2 actions: Look, Move (Speak, Hug, Do are hidden because no targets)
+        let action_labels: Vec<_> = snapshot
+            .action_bar_actions
+            .iter()
+            .map(|a| a.label.as_str())
+            .collect();
+        assert_eq!(action_labels, vec!["Look", "Move"]);
+
+        // 3. In living-room with Mom present: Look, Move, Speak, Hug
+        let mut state = runtime.export_state().unwrap();
+        state.current_room_id = "living-room".to_string();
+        let runtime_living =
+            CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+        let snapshot_living = build_ui_snapshot(&runtime_living, "ella", &[]).expect("snapshot");
+        let action_labels_living: Vec<_> = snapshot_living
+            .action_bar_actions
+            .iter()
+            .map(|a| a.label.as_str())
+            .collect();
+        assert_eq!(action_labels_living, vec!["Look", "Move", "Speak", "Hug"]);
+
+        // 4. In kitchen with Dad present and food served on prep counter:
+        // Action bar dynamically specializes the interaction button from "Interact" to "Enjoy snack with Dad"!
+        let mut state = runtime.export_state().unwrap();
+        state.current_room_id = "kitchen".to_string();
+        state.set_feature_state(&pack, "kitchen", "prep-counter", "served");
+        let runtime_served = CinderRuntime::from_state(pack, state, false).expect("runtime");
+
+        let snapshot_served = build_ui_snapshot(&runtime_served, "ella", &[]).expect("snapshot");
+        let action_labels_served: Vec<_> = snapshot_served
+            .action_bar_actions
+            .iter()
+            .map(|a| a.label.as_str())
+            .collect();
+        assert_eq!(
+            action_labels_served,
+            vec!["Look", "Move", "Speak", "Hug", "Enjoy snack with Dad"]
+        );
+        let do_action = snapshot_served
+            .action_bar_actions
+            .iter()
+            .find(|a| a.id == "do")
+            .expect("do action present");
+        assert_eq!(do_action.shortcut, Some(5));
     }
 }
