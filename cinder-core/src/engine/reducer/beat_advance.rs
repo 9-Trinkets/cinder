@@ -179,6 +179,17 @@ pub(crate) fn advance_objective_for_signal(
         content,
         state,
     ) {
+        if let Some(fallback_stage) = content.beats.stages.iter().find(|s| s.id == stage_id) {
+            apply_stage_effects(
+                state,
+                content,
+                &fallback_stage.on_advance_effects,
+                &mut messages,
+            );
+            if !fallback_stage.open_menu.is_empty() {
+                state.active_menu_id = Some(fallback_stage.open_menu.clone());
+            }
+        }
         state.active_objective_stage_ids.push(stage_id.clone());
         state
             .stage_started_minutes
@@ -337,6 +348,10 @@ fn apply_stage_effect(
         }
         AdvanceEffect::SetFollowsPlayer { actor_id, follows } => {
             state.set_follows_player(actor_id, *follows);
+            return Ok(());
+        }
+        AdvanceEffect::SetPartyOrder { actor_id, order } => {
+            state.set_authored_party_order(actor_id, order.clone());
             return Ok(());
         }
         AdvanceEffect::ResolveSurvivorRewards {

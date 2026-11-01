@@ -148,6 +148,11 @@ pub enum AdvanceEffect {
         #[serde(default = "default_follows")]
         follows: bool,
     },
+    /// Assigns an order to an actor (e.g. `deploy <room>`, `guard`, `patrol`).
+    SetPartyOrder {
+        actor_id: String,
+        order: String,
+    },
     ResolveSurvivorRewards {
         rewards: Vec<SurvivorRewardDefinition>,
         survivor_count_story_var: String,

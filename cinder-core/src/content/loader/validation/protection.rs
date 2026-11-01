@@ -194,6 +194,7 @@ fn validate_stage_effects(
             | AdvanceEffect::EmitSignal { .. }
             | AdvanceEffect::SetStoryVar { .. }
             | AdvanceEffect::SetFollowsPlayer { .. }
+            | AdvanceEffect::SetPartyOrder { .. }
             | AdvanceEffect::SetFeatureState { .. }
             | AdvanceEffect::QueueSequence { .. } => {}
         }

@@ -206,3 +206,175 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_zh_tw() {
             .contains(&"snack-afterglow".to_string())
     );
 }
+
+#[test]
+fn ella_movie_dad_deploys_to_living_room_and_returns_to_kitchen() {
+    let pack = load_named_pack("ella", Some("en")).expect("ella pack loads");
+    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+    state.current_room_id = "living-room".to_string();
+    state.active_objective_stage_ids = vec!["choose-movie".to_string()];
+    state.active_menu_id = Some("movie-night".to_string());
+
+    let runtime = cinder_core::engine::runtime::CinderRuntime::from_state(pack, state, false)
+        .expect("runtime creates");
+
+    assert_eq!(
+        runtime
+            .export_state()
+            .unwrap()
+            .actor_room_id("dad", "kitchen"),
+        "kitchen"
+    );
+
+    // 1. Player chooses movie
+    let outcome = runtime.run_turn("1").expect("movie selection runs");
+    assert!(outcome.text().contains("slicing fruit"));
+
+    let state = runtime.export_state().unwrap();
+    assert!(
+        state
+            .active_objective_stage_ids
+            .contains(&"dad-brings-fruit".to_string())
+    );
+    assert_eq!(
+        state.party_order(runtime.content(), "dad"),
+        Some("deploy living-room".to_string())
+    );
+
+    // 2. Dad steps toward living-room: kitchen -> hallway -> foyer -> living-room
+    let dad = runtime.content().actor("dad").unwrap().clone();
+    let rules = runtime.content().movement_rules("dad");
+
+    // Step 1: kitchen -> hallway
+    let events = cinder_core::engine::actor_turn::run_actor_turn(
+        std::sync::Arc::new(runtime.content().clone()),
+        &state,
+        &dad,
+        &rules,
+    )
+    .expect("dad moves step 1");
+    assert_eq!(events.len(), 1);
+    let cinder_core::engine::events::WorldEvent::ActorMoved { to_room_id, .. } = &events[0] else {
+        panic!("expected ActorMoved");
+    };
+    assert_eq!(to_room_id, "hallway");
+
+    let mut state = state;
+    cinder_core::engine::reducer::apply_events(
+        &mut state,
+        runtime.content(),
+        &[cinder_core::engine::events::TimestampedWorldEvent::now(
+            events[0].clone(),
+        )],
+    );
+
+    // Step 2: hallway -> foyer
+    let events = cinder_core::engine::actor_turn::run_actor_turn(
+        std::sync::Arc::new(runtime.content().clone()),
+        &state,
+        &dad,
+        &rules,
+    )
+    .expect("dad moves step 2");
+    assert_eq!(events.len(), 1);
+    let cinder_core::engine::events::WorldEvent::ActorMoved { to_room_id, .. } = &events[0] else {
+        panic!("expected ActorMoved");
+    };
+    assert_eq!(to_room_id, "foyer");
+
+    cinder_core::engine::reducer::apply_events(
+        &mut state,
+        runtime.content(),
+        &[cinder_core::engine::events::TimestampedWorldEvent::now(
+            events[0].clone(),
+        )],
+    );
+
+    // Step 3: foyer -> living-room (Dad arrives! actor_entered:dad:living-room advances to movie-afterglow)
+    let events = cinder_core::engine::actor_turn::run_actor_turn(
+        std::sync::Arc::new(runtime.content().clone()),
+        &state,
+        &dad,
+        &rules,
+    )
+    .expect("dad moves step 3");
+    assert_eq!(events.len(), 1);
+    let cinder_core::engine::events::WorldEvent::ActorMoved { to_room_id, .. } = &events[0] else {
+        panic!("expected ActorMoved");
+    };
+    assert_eq!(to_room_id, "living-room");
+
+    let _reduced = cinder_core::engine::reducer::apply_events(
+        &mut state,
+        runtime.content(),
+        &[cinder_core::engine::events::TimestampedWorldEvent::now(
+            events[0].clone(),
+        )],
+    );
+
+    // Arrival triggers movie-afterglow and gives Dad the order to return to kitchen
+    assert!(
+        state
+            .active_objective_stage_ids
+            .contains(&"movie-afterglow".to_string())
+    );
+    assert_eq!(
+        state.party_order(runtime.content(), "dad"),
+        Some("deploy kitchen".to_string())
+    );
+    assert!(
+        state
+            .pending_projector_narrative_lines
+            .iter()
+            .any(|line| line.contains("Dad: Give me a minute"))
+    );
+}
+
+#[test]
+fn ella_bedtime_parents_deploy_to_bedroom() {
+    let pack = load_named_pack("ella", Some("en")).expect("ella pack loads");
+    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+    state.current_room_id = "kitchen".to_string();
+    state
+        .story_vars
+        .set_unchecked("movie_title", "Wind over the Valley");
+    state
+        .story_vars
+        .set_unchecked("snack_title", "Crispy Egg Toast");
+    for completed in [
+        "join-mom",
+        "talk-with-mom",
+        "choose-movie",
+        "dad-brings-fruit",
+        "movie-afterglow",
+        "go-to-kitchen",
+        "talk-with-dad",
+        "choose-snack",
+        "cook-snack",
+    ] {
+        state.completed_stage_ids.insert(completed.to_string());
+    }
+    state.active_objective_stage_ids = vec!["snack-afterglow".to_string()];
+
+    let runtime = cinder_core::engine::runtime::CinderRuntime::from_state(pack, state, false)
+        .expect("runtime creates");
+
+    // Completing snack-afterglow with movie_title already set triggers fallback to go-to-bed
+    let outcome = runtime.run_turn("hug dad").expect("hug turn runs");
+    assert!(outcome.text().contains("Go get some rest now, okay?"));
+
+    let state = runtime.export_state().unwrap();
+    assert!(
+        state
+            .active_objective_stage_ids
+            .contains(&"go-to-bed".to_string())
+    );
+    assert_eq!(
+        state.party_order(runtime.content(), "mom"),
+        Some("deploy bedroom".to_string())
+    );
+    assert_eq!(
+        state.party_order(runtime.content(), "dad"),
+        Some("deploy bedroom".to_string())
+    );
+}

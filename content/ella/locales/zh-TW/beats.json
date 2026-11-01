@@ -45,6 +45,13 @@
       "summary": "爸爸在切水果，等他過來再一起開始。",
       "beat_note": "爸爸還在廚房忙，電影還沒真正開場。",
       "update_message": "爸爸在切水果，等他過來再一起開始。",
+      "on_advance_effects": [
+        {
+          "kind": "set_party_order",
+          "actor_id": "dad",
+          "order": "deploy living-room"
+        }
+      ],
       "advance_signals": [
         "actor_entered:dad:living-room"
       ],
@@ -57,6 +64,13 @@
       "summary": "《{movie_title}》剛播完，再陪家人坐一下。",
       "beat_note": "電影剛看完，三個人都還捨不得立刻散。",
       "update_message": "《{movie_title}》剛播完，再陪家人坐一下。",
+      "on_advance_effects": [
+        {
+          "kind": "set_party_order",
+          "actor_id": "dad",
+          "order": "deploy kitchen"
+        }
+      ],
       "elapsed_minutes": 95,
       "projector_sequence_var_key": "movie_choice_id",
       "narrative_lines": [
@@ -250,6 +264,18 @@
       "summary": "回房間準備睡。",
       "beat_note": "今晚差不多了，只剩回房間，讓心也慢慢靜下來。",
       "update_message": "",
+      "on_advance_effects": [
+        {
+          "kind": "set_party_order",
+          "actor_id": "mom",
+          "order": "deploy bedroom"
+        },
+        {
+          "kind": "set_party_order",
+          "actor_id": "dad",
+          "order": "deploy bedroom"
+        }
+      ],
       "advance_signals": [
         "room_entered:bedroom"
       ],
@@ -263,18 +289,8 @@
       "beat_note": "爸媽等一下會來跟艾拉道晚安。",
       "next_chapter_preview": "明天就是離開的日子。下一章會從早晨道別、最後幾個小小的日常動作，還有真正踏出家門的那一刻開始。",
       "update_message": "",
-      "actor_relocations": [
-        {
-          "actor_id": "mom",
-          "to_room_id": "bedroom"
-        },
-        {
-          "actor_id": "dad",
-          "to_room_id": "bedroom"
-        }
-      ],
       "elapsed_minutes": 8,
-      "end_act": true,
+      "end_act": false,
       "narrative_lines": [
         "過了一會兒，媽媽先在門口敲了兩下，爸爸跟在她後面。",
         "媽媽走近一點，捧著艾拉的臉看了看，像是想把這一刻多記久一點，才低頭親了她一下。",
@@ -285,7 +301,8 @@
         "爸爸拍了拍她的肩。",
         "爸爸：這裡永遠是你家。你的房間也是。",
         "他們又站了一下才出去，把門口那點聲音也一起帶走。房裡只剩下睡前最後那種熟悉的安靜。"
-      ]
+      ],
+      "end_game": true
     }
   ]
 }

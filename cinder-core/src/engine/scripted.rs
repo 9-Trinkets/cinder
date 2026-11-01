@@ -208,6 +208,7 @@ fn completion_effect_events(sequence: &ScriptedSequence) -> Vec<WorldEvent> {
             AdvanceEffect::GrantItem { .. }
             | AdvanceEffect::RemoveItem { .. }
             | AdvanceEffect::SetFollowsPlayer { .. }
+            | AdvanceEffect::SetPartyOrder { .. }
             | AdvanceEffect::QueueSequence { .. }
             | AdvanceEffect::SetFeatureState { .. }
             | AdvanceEffect::SetFeatureItems { .. }

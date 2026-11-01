@@ -45,6 +45,13 @@
       "summary": "Dad is bringing fruit over. Wait for him to join you before the movie starts.",
       "beat_note": "Dad is still in the kitchen pulling together fruit before he joins the movie night in the living room.",
       "update_message": "Dad is bringing fruit over. Wait for him to join you before the movie starts.",
+      "on_advance_effects": [
+        {
+          "kind": "set_party_order",
+          "actor_id": "dad",
+          "order": "deploy living-room"
+        }
+      ],
       "advance_signals": [
         "actor_entered:dad:living-room"
       ],
@@ -57,6 +64,13 @@
       "summary": "Movie night wrapped up with {movie_title}. Stay with the family for a bit.",
       "beat_note": "The family has just finished watching {movie_title} together and is lingering in the afterglow.",
       "update_message": "Movie night wrapped up with {movie_title}. Stay with the family for a bit.",
+      "on_advance_effects": [
+        {
+          "kind": "set_party_order",
+          "actor_id": "dad",
+          "order": "deploy kitchen"
+        }
+      ],
       "elapsed_minutes": 95,
       "projector_sequence_var_key": "movie_choice_id",
       "narrative_lines": [
@@ -250,6 +264,18 @@
       "summary": "Go back to your room and get ready for bed.",
       "beat_note": "The last thing left tonight is heading back to her room and letting the night wind down.",
       "update_message": "",
+      "on_advance_effects": [
+        {
+          "kind": "set_party_order",
+          "actor_id": "mom",
+          "order": "deploy bedroom"
+        },
+        {
+          "kind": "set_party_order",
+          "actor_id": "dad",
+          "order": "deploy bedroom"
+        }
+      ],
       "advance_signals": [
         "room_entered:bedroom"
       ],
@@ -263,16 +289,6 @@
       "beat_note": "Mom and Dad come by to say good night before Ella leaves in the morning.",
       "next_chapter_preview": "Tomorrow is departure day. The next chapter begins with the morning goodbye, the final small routines, and the moment leaving becomes real.",
       "update_message": "",
-      "actor_relocations": [
-        {
-          "actor_id": "mom",
-          "to_room_id": "bedroom"
-        },
-        {
-          "actor_id": "dad",
-          "to_room_id": "bedroom"
-        }
-      ],
       "elapsed_minutes": 8,
       "end_act": false,
       "narrative_lines": [
