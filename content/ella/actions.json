@@ -186,7 +186,7 @@
       "effects": [
         "remember_with_target_actor"
       ],
-      "event_text": "{actor_name} steps forward and gives {target_actor_name} a warm, lingering hug. {target_actor_name} holds you close for a long moment, patting your back gently: 'Go get some rest now, okay?'",
+      "event_text": "{actor_name} steps forward and gives {target_actor_name} a warm, lingering hug. {target_actor_name} holds you close for a long moment, patting your back gently.\n\n{target_actor_name}: Go get some rest now, okay?",
       "hook_id": "actor.hugged",
       "player_command": {
         "target_mode": "actor_reference",

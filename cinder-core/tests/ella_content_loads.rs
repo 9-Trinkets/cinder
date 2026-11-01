@@ -100,6 +100,11 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_en() {
     let hug_outcome = runtime.run_turn("hug dad").expect("hug turn runs");
     assert!(hug_outcome.text().contains("warm, lingering hug"));
     assert!(
+        hug_outcome
+            .text()
+            .contains("Dad: Go get some rest now, okay?")
+    );
+    assert!(
         !runtime
             .export_state()
             .unwrap()
@@ -184,6 +189,14 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_zh_tw() {
     // 6. Hug Dad goodnight to complete the scene in zh-TW
     let hug_outcome = runtime.run_turn("hug dad").expect("hug turn runs");
     assert!(hug_outcome.text().contains("輕輕擁抱") || hug_outcome.text().contains("拍了拍你的背"));
+    assert!(
+        hug_outcome
+            .text()
+            .contains("爸爸：快去睡吧，明天還要趕路呢。")
+            || hug_outcome
+                .text()
+                .contains("Dad：快去睡吧，明天還要趕路呢。")
+    );
     assert!(
         !runtime
             .export_state()
