@@ -1,0 +1,279 @@
+[
+  {
+    "id": "watchtower_top",
+    "title": "Watchtower 7: Battlement",
+    "summary": "You stand on the high stone parapet of Watchtower 7. A biting wind sweeps across the granite battlements. A brass sniper mount rests in the northern embrasure beside a humming radar console and a flared loudspeaker horn.",
+    "inspect_text": "The high battlement overlooks the sheer drop of the Great Wall. Centuried granite blocks, black and salt-streaked, form the notched parapet. Bolted into the stone is an articulated brass gun-mount with a painted yellow foot-line: 'STAND FIRM, LITTLE RANGER!'. An oversized green radar screen sweeps in silent circles beside an analog Star Point counter and the brass loudspeaker horn.",
+    "features": [
+      {
+        "id": "radar_console",
+        "label": "radar console",
+        "aliases": [
+          "radar",
+          "screen",
+          "console"
+        ],
+        "inspect_text": "A bulky rounded steel desk housing a curved cathode tube. A bright phosphor sweep rotates slowly across a 3-room grid. The screen is clear—no hostile blips currently in the perimeter.",
+        "interactions": [
+          {
+            "id": "tap_radar",
+            "label": "Tap the radar casing",
+            "lines": [
+              "You tap the glass with a gloved knuckle. The cathode line sweeps smoothly across the dark circle. All sectors quiet."
+            ],
+            "repeatable": true
+          }
+        ]
+      },
+      {
+        "id": "sniper_rail",
+        "label": "brass sniper mount",
+        "aliases": [
+          "mount",
+          "rail",
+          "sniper rail",
+          "gun mount"
+        ],
+        "inspect_text": "A notched stone embrasure reinforced with polished brass gimbal hardware. It provides a wide, commanding angle of fire down into the ditch and out across the tundra flats."
+      },
+      {
+        "id": "loudspeaker",
+        "label": "loudspeaker horn",
+        "aliases": [
+          "horn",
+          "speaker",
+          "pa"
+        ],
+        "inspect_text": "A flared brass horn mounted to the roof strut. A cheerful yellow enamel sunburst is painted on its bell. It hums with faint, warm carrier static from Solar Command."
+      },
+      {
+        "id": "star_counter",
+        "label": "star point counter",
+        "aliases": [
+          "counter",
+          "points",
+          "star points"
+        ],
+        "inspect_text": "An analog mechanical rolling tally counter in the style of an old pinball machine. The digits currently read: 0 0 0 0. A stencil underneath reads: 'KEEP YOUR SCORE SHINING!'"
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "gatehouse_lower",
+        "label": "downstairs",
+        "aliases": [
+          "down",
+          "stairs",
+          "gatehouse"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gatehouse_lower",
+    "title": "Gatehouse & Staging Bay",
+    "summary": "The ground-level interior of the watchtower smells of machine grease, cold concrete, and damp burlap. Two galvanized metal stalls stand along the eastern wall opposite a heavy red gate lever and a bright yellow gear locker.",
+    "inspect_text": "The ground station is cold and shadowed. Massive square-cut granite pillars support the vaulted ceiling. Set into the east wall are two narrow containment stalls labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron neck-collar tether rings. A counterweighted red iron lever controls the massive outer portcullis. A spiral stone staircase winds back up to the battlement.",
+    "features": [
+      {
+        "id": "bot_stalls",
+        "label": "helper bot stalls",
+        "aliases": [
+          "stalls",
+          "stall",
+          "bays",
+          "slots"
+        ],
+        "inspect_text": "Two narrow vertical stalls lined with galvanized sheet metal. Heavy iron rings hang at collar height. A water trough and a pile of coarse grease rags sit at the base. They currently stand empty, awaiting today's assigned helpers."
+      },
+      {
+        "id": "gate_lever",
+        "label": "heavy red gate lever",
+        "aliases": [
+          "lever",
+          "gate lever",
+          "switch"
+        ],
+        "inspect_text": "A waist-high iron throw-lever painted bright industrial red. Heavy greased chains run from its housing into the floorboards and up to the counterweight pulleys of the main gate."
+      },
+      {
+        "id": "gear_locker",
+        "label": "yellow gear locker",
+        "aliases": [
+          "locker",
+          "gear",
+          "box"
+        ],
+        "inspect_text": "A stamped steel footlocker painted canary yellow with a laughing sun decal. Inside rests an empty cradle for your Force Shield battery and a rack of spare fuse cartridges."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "watchtower_top",
+        "label": "upstairs",
+        "aliases": [
+          "up",
+          "stairs",
+          "battlement",
+          "tower"
+        ]
+      },
+      {
+        "room_id": "exterior_gate",
+        "label": "outside",
+        "aliases": [
+          "out",
+          "north",
+          "gate"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "exterior_gate",
+    "title": "The Gate Threshold",
+    "summary": "You stand just outside the massive iron portcullis, under the looming shadow of the Great Wall. Churned mud is frozen solid into jagged black ridges. The open ditch lies immediately ahead to the north.",
+    "inspect_text": "The sheer stone face of the Great Wall rises forty feet straight up, blocking out the southern sky. Heavy iron portcullis teeth hang suspended in the stone archway behind you. The ground is a churn of frozen mud and black slag, scarred by old scorch marks. The sub-zero wind cuts through your uniform.",
+    "features": [
+      {
+        "id": "granite_wall",
+        "label": "the great wall",
+        "aliases": [
+          "wall",
+          "granite",
+          "masonry"
+        ],
+        "inspect_text": "Centuries-old black granite ashlar blocks, each as wide as a cart. High above, the stone teeth of Watchtower 7's battlement cut against the gray clouds."
+      },
+      {
+        "id": "mud_ruts",
+        "label": "frozen mud ruts",
+        "aliases": [
+          "mud",
+          "ruts",
+          "ground"
+        ],
+        "inspect_text": "Deep tracks in the permafrost, frozen hard as iron. Among the blackened ice are faint impressions: ribbed boot treads, heavy iron skids, and narrow, ragged footprints."
+      },
+      {
+        "id": "portcullis",
+        "label": "iron portcullis",
+        "aliases": [
+          "gate",
+          "door",
+          "teeth"
+        ],
+        "inspect_text": "Four inches of riveted plate iron with jagged spikes lining the bottom edge. It seals the gateway through the wall."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "gatehouse_lower",
+        "label": "inside",
+        "aliases": [
+          "in",
+          "south",
+          "gatehouse"
+        ]
+      },
+      {
+        "room_id": "exterior_ditch",
+        "label": "into the ditch",
+        "aliases": [
+          "north",
+          "ditch",
+          "down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "exterior_ditch",
+    "title": "The Sunken Ditch",
+    "summary": "A steep fifteen-foot dry moat cut into the permafrost. Jagged snarls of rusted concertina wire and wooden anti-tank stakes poke up through drifting snow. To the south looms the wall; to the north, the ground climbs toward the mist.",
+    "inspect_text": "The sunken ditch forms the primary barrier before the wall. Its steep icy banks make rapid climbing impossible. Drifts of gray powder snow partially conceal coils of barbed concertina wire. From here, you have no cover if someone were firing from the watchtower rail above.",
+    "features": [
+      {
+        "id": "rusted_wire",
+        "label": "coils of concertina wire",
+        "aliases": [
+          "wire",
+          "barbed wire",
+          "coils"
+        ],
+        "inspect_text": "Spirals of razor wire, rusted orange and stiff with frost. Tattered scraps of frozen fabric are snagged on the barbs—strips of faded calico, brown burlap, and coarse gray wool."
+      },
+      {
+        "id": "frozen_slopes",
+        "label": "steep icy slopes",
+        "aliases": [
+          "slopes",
+          "banks",
+          "ditch walls"
+        ],
+        "inspect_text": "Carved out of hard permafrost and sheeted in glaze ice. Climbing out requires slow, deliberate footing."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "exterior_gate",
+        "label": "toward the wall",
+        "aliases": [
+          "south",
+          "gate",
+          "wall"
+        ]
+      },
+      {
+        "room_id": "exterior_mist",
+        "label": "into the mist",
+        "aliases": [
+          "north",
+          "mist",
+          "tundra"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "exterior_mist",
+    "title": "The Perimeter Mist",
+    "summary": "The edge of the watchtower's defensive sweep. The flat tundra stretches endlessly into a dense, freezing white fog. The faint yellow hum of the tower searchlights dissolves into the mist behind you.",
+    "inspect_text": "You stand on the open tundra at the extreme limit of the watchtower's light. The ground is gravelly permafrost dusted with wind-scoured snow. Ahead, the white fog is impenetrable, deadening all sound except the whistling arctic wind. Beyond this line lies the uncharted waste.",
+    "features": [
+      {
+        "id": "tundra_permafrost",
+        "label": "gravelly permafrost",
+        "aliases": [
+          "ground",
+          "snow",
+          "gravel",
+          "permafrost"
+        ],
+        "inspect_text": "Barren, frozen ground. A few stalks of dead yellow steppe grass rattle stiffly in the arctic draft."
+      },
+      {
+        "id": "searchlight_edge",
+        "label": "fading searchlight beams",
+        "aliases": [
+          "light",
+          "lights",
+          "fog",
+          "mist"
+        ],
+        "inspect_text": "The twin halogen beams from Watchtower 7 produce pale, milky cones in the fog before fading into darkness."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "exterior_ditch",
+        "label": "back to the ditch",
+        "aliases": [
+          "south",
+          "ditch",
+          "wall"
+        ]
+      }
+    ]
+  }
+]

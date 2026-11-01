@@ -1,0 +1,41 @@
+{
+  "title": "Soma",
+  "tagline": "The Border is sacred. Keep the Wall shiny!",
+  "description": "Stationed at Watchtower 7 on the Great Wall, Junior Ranger Soma stands watch over the frozen frontier.",
+  "tags": [
+    "Border Watch",
+    "Tower Defense",
+    "Psychological Horror"
+  ],
+  "default_language": "en",
+  "actor_tick_scope": "current_board",
+  "sidebar": {
+    "sections": [
+      { "id": "location" },
+      { "id": "map" },
+      { "id": "party" },
+      { "id": "inventory" },
+      { "id": "room_items" }
+    ]
+  },
+  "theme": {
+    "base": "#0c0f13",
+    "surface": "#151a21",
+    "overlay": "#1f2631",
+    "muted": "#5b6677",
+    "text": "#d4dbe4",
+    "love": "#c0392b",
+    "gold": "#f39c12",
+    "rose": "#e74c3c",
+    "pine": "#27ae60",
+    "foam": "#00d2d3",
+    "iris": "#9b59b6",
+    "highlight_high": "#283445",
+    "crafted_highlight": "#f39c12",
+    "crt_glow": "#54a0ff",
+    "crt_dim": "#2e86de",
+    "crt_bez": "#07090c",
+    "font_prose": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    "font_mono": "ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, monospace"
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "actions": [
+    {
+      "id": "look",
+      "command": "LOOK",
+      "label": "Look",
+      "group": "observation",
+      "phrases": [
+        "look",
+        "l",
+        "look room",
+        "look around",
+        "inspect room",
+        "x"
+      ],
+      "player_enabled": true,
+      "target_mode": "none",
+      "effects": [
+        "observe_room"
+      ],
+      "available": {},
+      "ui": {
+        "bar": true,
+        "overflow": false,
+        "group": "observe",
+        "sort_order": 1,
+        "shortcut": 1,
+        "panel": "look",
+        "panel_config": {
+          "title": "Look Around",
+          "prompt": "What catches your eye?",
+          "data_source": "features",
+          "on_select": "execute_command"
+        }
+      },
+      "player_command": {
+        "usage": "look",
+        "example": "look around",
+        "advances_time": false
+      }
+    },
+    {
+      "id": "move",
+      "command": "MOVE",
+      "label": "Move",
+      "group": "movement",
+      "phrases": [
+        "go to",
+        "go",
+        "enter",
+        "move to",
+        "move"
+      ],
+      "player_enabled": true,
+      "target_mode": "room",
+      "effects": [
+        "move_actor"
+      ],
+      "event_text": "{actor_name} heads to {target_room_title}.",
+      "player_command": {
+        "target_mode": "room_reference",
+        "usage": "go <room>",
+        "example": "go downstairs",
+        "advances_time": true,
+        "input": {
+          "required": true
+        }
+      },
+      "available": {},
+      "ui": {
+        "bar": true,
+        "overflow": false,
+        "group": "move",
+        "sort_order": 2,
+        "shortcut": 2,
+        "panel": "move",
+        "panel_config": {
+          "title": "Where next?",
+          "prompt": "Choose a direction",
+          "data_source": "exits",
+          "on_select": "execute_command"
+        }
+      }
+    },
+    {
+      "id": "inspect_feature",
+      "command": "INSPECT FEATURE",
+      "label": "Inspect Feature",
+      "group": "observation",
+      "phrases": [
+        "look at",
+        "inspect",
+        "examine"
+      ],
+      "player_enabled": true,
+      "target_mode": "feature",
+      "effects": [
+        "observe_feature"
+      ],
+      "event_text": "{actor_name} inspects the {feature_label}.",
+      "player_event_text": "You inspect the {feature_label}.",
+      "player_command": {
+        "target_mode": "actor_or_feature_reference",
+        "usage": "inspect <feature>",
+        "example": "inspect radar",
+        "advances_time": false,
+        "input": {
+          "required": true
+        }
+      },
+      "available": {},
+      "ui": {
+        "bar": false,
+        "overflow": true,
+        "group": "observe",
+        "sort_order": 3
+      }
+    },
+    {
+      "id": "do",
+      "command": "DO",
+      "label": "Do",
+      "group": "interaction",
+      "phrases": [
+        "do"
+      ],
+      "player_enabled": true,
+      "target_mode": "none",
+      "effects": [
+        "use_interaction"
+      ],
+      "available": {},
+      "ui": {
+        "bar": true,
+        "overflow": false,
+        "panel": "do",
+        "panel_config": {
+          "title": "What do you do?",
+          "prompt": "Select an action",
+          "data_source": "feature_interactions",
+          "on_select": "execute_command"
+        },
+        "group": "interact",
+        "sort_order": 4,
+        "shortcut": 3
+      },
+      "player_command": {
+        "usage": "do <interaction>",
+        "example": "do check radar",
+        "advances_time": true,
+        "input": {
+          "required": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+[
+  {
+    "id": "watchtower",
+    "label": "Watchtower 7",
+    "fog": false,
+    "rooms": [
+      {
+        "room_id": "watchtower_top",
+        "x": 0.0,
+        "y": 0.0,
+        "has_stairs": true
+      },
+      {
+        "room_id": "gatehouse_lower",
+        "x": 0.0,
+        "y": 1.0,
+        "has_stairs": true
+      },
+      {
+        "room_id": "exterior_gate",
+        "x": 0.0,
+        "y": 2.0
+      },
+      {
+        "room_id": "exterior_ditch",
+        "x": 0.0,
+        "y": 3.0
+      },
+      {
+        "room_id": "exterior_mist",
+        "x": 0.0,
+        "y": 4.0
+      }
+    ]
+  }
+]
