@@ -238,6 +238,7 @@
       "beat_note": "吃完{snack_title}，廚房收拾乾淨了。回房睡覺前，和爸爸好好擁抱道個晚安。",
       "update_message": "去睡覺前給爸爸一個溫暖的擁抱。",
       "elapsed_minutes": 5,
+      "completion_message": "stage.snack_afterglow_complete",
       "advance_signals": [
         "actor_command:player:hug",
         "actor_command:hug",

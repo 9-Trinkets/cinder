@@ -238,6 +238,7 @@
       "beat_note": "The kitchen is clean and quiet after {snack_title}. Ella and Dad share a quiet moment together before calling it a night.",
       "update_message": "Give Dad a warm goodnight hug before heading off to bed.",
       "elapsed_minutes": 5,
+      "completion_message": "stage.snack_afterglow_complete",
       "advance_signals": [
         "actor_command:player:hug",
         "actor_command:hug",

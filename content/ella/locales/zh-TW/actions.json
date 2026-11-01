@@ -8,7 +8,7 @@
         "抱",
         "抱抱"
       ],
-      "event_text": "{actor_name}上前輕輕擁抱了{target_actor_name}。{target_actor_name}溫柔地拍了拍你的背。\n\n{target_actor_name}：快去睡吧，明天還要趕路呢。",
+      "event_text": "{actor_name}上前給了{target_actor_name}一個溫暖的擁抱。",
       "ui": {
         "panel_config": {
           "title": "你想擁抱誰？",

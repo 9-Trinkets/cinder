@@ -96,9 +96,14 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_en() {
             .contains(&"snack-afterglow".to_string())
     );
 
-    // 6. Hug Dad goodnight to complete the scene
+    // 6. Hug Dad goodnight to complete the scene: generic action text + specific quest completion
     let hug_outcome = runtime.run_turn("hug dad").expect("hug turn runs");
-    assert!(hug_outcome.text().contains("warm, lingering hug"));
+    assert!(hug_outcome.text().contains("gives Dad a warm hug"));
+    assert!(
+        hug_outcome
+            .text()
+            .contains("Dad holds you close for a long moment")
+    );
     assert!(
         hug_outcome
             .text()
@@ -186,17 +191,13 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_zh_tw() {
             .contains(&"snack-afterglow".to_string())
     );
 
-    // 6. Hug Dad goodnight to complete the scene in zh-TW
+    // 6. Hug Dad goodnight to complete the scene in zh-TW: generic action text + specific quest completion
     let hug_outcome = runtime.run_turn("hug dad").expect("hug turn runs");
-    assert!(hug_outcome.text().contains("輕輕擁抱") || hug_outcome.text().contains("拍了拍你的背"));
     assert!(
-        hug_outcome
-            .text()
-            .contains("爸爸：快去睡吧，明天還要趕路呢。")
-            || hug_outcome
-                .text()
-                .contains("Dad：快去睡吧，明天還要趕路呢。")
+        hug_outcome.text().contains("一個溫暖的擁抱") || hug_outcome.text().contains("上前給了")
     );
+    assert!(hug_outcome.text().contains("拍了拍你的背"));
+    assert!(hug_outcome.text().contains("快去睡吧，明天還要趕路呢。"));
     assert!(
         !runtime
             .export_state()
