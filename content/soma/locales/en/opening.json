@@ -2,6 +2,6 @@
   "id": "soma",
   "title": "Soma",
   "start_room_id": "watchtower_top",
-  "intro_text": "The wind howls along the granite spine of the Great Wall. You stand at the parapet of Watchtower 7, your white flight tunic zipped tight, your cobalt visor gleaming under the rotating green sweep of the radar screen. The loudspeaker horn above your head crackles with cheerful morning static.\n\nEverything is quiet along the border. For now.",
-  "help_text": "Frequently used commands:\n- look: survey your surroundings\n- inspect <thing>: examine something closely\n- go <direction>: move to another room\n- do <action>: interact with equipment\n- ? opens the menu"
+  "intro_text": "The cold wind blows along the Great Wall. You stand at the top of Watchtower 7 in your clean white jacket and bright yellow pants. Your blue helmet visor glows in the dark. Above your head, the loudspeaker buzzes with happy morning static.\n\nEverything is quiet along the border. For now.",
+  "help_text": "Commands:\n- look: look around the room\n- x <thing>: examine something closely\n- go <direction>: move to another room\n- ? opens the menu"
 }

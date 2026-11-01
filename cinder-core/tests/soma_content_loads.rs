@@ -26,48 +26,46 @@ fn soma_tour_around_all_rooms() {
 
     // 3. Inspect radar console via "x radar" and "look at radar"
     let outcome = runtime.run_turn("x radar").expect("x radar succeeds");
-    assert!(outcome.text().contains("cathode"));
+    assert!(outcome.text().contains("green screen"));
 
     let outcome = runtime
         .run_turn("look at radar")
         .expect("look at radar succeeds");
-    assert!(outcome.text().contains("cathode"));
+    assert!(outcome.text().contains("green screen"));
 
     // 4. Go downstairs to gatehouse_lower
     let outcome = runtime
         .run_turn("go downstairs")
         .expect("go downstairs succeeds");
     assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
-    assert!(outcome.text().contains("Gatehouse & Staging Bay"));
+    assert!(outcome.text().contains("Downstairs"));
 
     // 5. Inspect bot stalls via "x stalls"
     let outcome = runtime.run_turn("x stalls").expect("x stalls succeeds");
-    assert!(outcome.text().contains("galvanized sheet metal"));
+    assert!(outcome.text().contains("metal stalls"));
 
     // 6. Go outside to exterior_gate
     let outcome = runtime.run_turn("go outside").expect("go outside succeeds");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_gate");
-    assert!(outcome.text().contains("The Gate Threshold"));
+    assert!(outcome.text().contains("Outside the Gate"));
 
     // 7. Go into the ditch
     let outcome = runtime
         .run_turn("go into the ditch")
         .expect("go ditch succeeds");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_ditch");
-    assert!(outcome.text().contains("The Sunken Ditch"));
+    assert!(outcome.text().contains("The Ditch"));
 
     // 8. Go into the mist
     let outcome = runtime
         .run_turn("go into the mist")
         .expect("go mist succeeds");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
-    assert!(outcome.text().contains("The Perimeter Mist"));
+    assert!(outcome.text().contains("The Edge of the Mist"));
 
-    // 9. Inspect permafrost via "x permafrost"
-    let outcome = runtime
-        .run_turn("x permafrost")
-        .expect("x permafrost succeeds");
-    assert!(outcome.text().contains("frozen ground"));
+    // 9. Inspect permafrost via "x ground"
+    let outcome = runtime.run_turn("x ground").expect("x ground succeeds");
+    assert!(outcome.text().contains("frozen dirt"));
 
     // 10. Walk all the way back to the battlement
     runtime
