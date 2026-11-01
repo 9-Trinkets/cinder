@@ -28,6 +28,10 @@ export default function App() {
           <ErrorBoundary>
             <Routes>
               <Route path="/login" element={<RedirectIfLoggedIn />} />
+              <Route path="/zh-TW" element={<RedirectIfLoggedIn />} />
+              <Route path="/zh-TW/login" element={<RedirectIfLoggedIn />} />
+              <Route path="/en" element={<RedirectIfLoggedIn />} />
+              <Route path="/en/login" element={<RedirectIfLoggedIn />} />
               <Route path="/games" element={<ProtectedRoute><GamesPage /></ProtectedRoute>} />
               <Route path="/games/pack/:packId" element={<ProtectedRoute><PackDetailPage /></ProtectedRoute>} />
               <Route path="/games/:id" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />

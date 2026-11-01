@@ -11,7 +11,13 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import * as api from '../api'
 import type { LocaleItem } from '../api'
-import { LOCALES, resolveLocale, type MessageKey } from './strings'
+import {
+  LOCALES,
+  resolveLocale,
+  localeFromPath,
+  DEFAULT_LOCALE_OPTIONS,
+  type MessageKey,
+} from './strings'
 
 const STORAGE_KEY = 'uiLocale'
 
@@ -33,6 +39,10 @@ interface I18nValue {
 const I18nContext = createContext<I18nValue | null>(null)
 
 function initialLocale(): string {
+  if (typeof window !== 'undefined') {
+    const fromUrl = localeFromPath(window.location.pathname)
+    if (fromUrl) return fromUrl
+  }
   const stored = localStorage.getItem(STORAGE_KEY)
   if (stored) return resolveLocale(stored)
   if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('zh')) {
@@ -56,10 +66,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [localeOptions, setLocaleOptions] = useState<LocaleItem[]>([])
   const [ready, setReady] = useState(false)
 
-  // Keep <html lang> in step with the UI language so the browser picks the right
+  // Keep <html lang> and document.title in step with the UI language so the browser picks the right
   // CJK glyph variants (Traditional vs. Japanese/Simplified) and hyphenation.
   useEffect(() => {
     document.documentElement.lang = locale
+    document.title = (LOCALES[locale] ?? LOCALES.en)['common.appName']
   }, [locale])
 
   const applyLocale = useCallback((next: string | null) => {
@@ -79,13 +90,29 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setLocaleOptions(profile.locale_options)
       if (profile.preferred_locale) {
         applyLocale(profile.preferred_locale)
+      } else if (locale) {
+        // Sync optimistic pre-login choice to new account
+        void api.updateMe(token, locale).then(updated => {
+          setPreferredLocale(updated.preferred_locale)
+          if (updated.locale_options.length > 0) {
+            setLocaleOptions(updated.locale_options)
+          }
+        }).catch(() => {})
       }
     } catch {
       // Non-fatal: keep the locally detected locale.
     } finally {
       setReady(true)
     }
-  }, [token, applyLocale])
+  }, [token, applyLocale, locale])
+
+  // Sync with URL when navigating to locale-prefixed routes (e.g. /zh-TW/ or /en/)
+  useEffect(() => {
+    const urlLocale = localeFromPath(pathname)
+    if (urlLocale && urlLocale !== locale) {
+      applyLocale(urlLocale)
+    }
+  }, [pathname, applyLocale, locale])
 
   // Re-sync on navigation so an in-game language change (which also updates the
   // account preference) is reflected in the library chrome.
@@ -130,7 +157,7 @@ export function useI18n(): I18nValue {
   return ctx
 }
 
-export { LOCALE_LABELS } from './strings'
+export { LOCALE_LABELS, DEFAULT_LOCALE_OPTIONS, localeFromPath } from './strings'
 
 /** Wraps a pull-quote in the locale's quotation marks (「」 for Chinese). */
 export function quote(text: string, locale: string): string {

@@ -3,11 +3,12 @@ import { useAuth } from '../auth'
 import { useI18n } from '../i18n'
 import Button from '../components/Button'
 import Input from '../components/Input'
+import LanguagePicker from '../components/LanguagePicker'
 import { toErrorMessage } from '../utils/error'
 
 export default function LoginPage() {
   const { login, signup } = useAuth()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -26,7 +27,7 @@ export default function LoginPage() {
         await signup(username.trim(), password)
       }
     } catch (err: unknown) {
-      setError(toErrorMessage(err, t('login.requestFailed')))
+      setError(toErrorMessage(err, t('login.requestFailed'), locale))
     } finally {
       setBusy(false)
     }
@@ -38,12 +39,10 @@ export default function LoginPage() {
         <div className="flex items-center gap-2.5">
           <span className="w-2 h-2 rounded-full bg-rose shrink-0" aria-hidden="true" />
           <span className="font-mono text-xs font-semibold tracking-widest uppercase text-rose">
-            Cinder
+            {t('common.appName')}
           </span>
         </div>
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
-          {t('login.archiveAccess')}
-        </span>
+        <LanguagePicker />
       </header>
 
       <main className="w-full max-w-sm mx-auto my-auto py-8">

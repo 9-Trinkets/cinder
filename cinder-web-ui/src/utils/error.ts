@@ -25,9 +25,10 @@ function currentLocale(): string {
   }
 }
 
-export function toErrorMessage(err: unknown, fallback: string): string {
+export function toErrorMessage(err: unknown, fallback: string, localeOverride?: string): string {
   if (!(err instanceof Error) || !err.message) return fallback
   const hit = SERVER_MESSAGES.find(([pattern]) => pattern.test(err.message.trim()))
   if (!hit) return err.message
-  return (LOCALES[currentLocale()] ?? LOCALES.en)[hit[1]]
+  const loc = localeOverride ? resolveLocale(localeOverride) : currentLocale()
+  return (LOCALES[loc] ?? LOCALES.en)[hit[1]]
 }

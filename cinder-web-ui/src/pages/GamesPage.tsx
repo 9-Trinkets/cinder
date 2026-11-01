@@ -39,12 +39,17 @@ export default function GamesPage() {
           <div className="flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-rose shrink-0" aria-hidden="true" />
             <span className="font-mono text-xs font-semibold tracking-widest uppercase text-rose">
-              Cinder
+              {t('common.appName')}
             </span>
           </div>
           <div className="flex items-center gap-4">
             <LanguagePicker />
-            <Button variant="ghost" size="sm" onClick={logout} className="text-xs text-muted hover:text-text cursor-pointer">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={logout}
+              className="font-mono text-xs uppercase tracking-wider text-muted hover:text-text cursor-pointer"
+            >
               {t('common.logout')}
             </Button>
           </div>

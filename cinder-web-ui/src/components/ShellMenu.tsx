@@ -153,7 +153,7 @@ export default function ShellMenu({
               <span className="text-sm">{l.label}</span>
               {l.code === ui.current_locale && (
                 <span className="text-xs font-mono uppercase tracking-wider text-foam bg-pine/15 px-2 py-0.5 rounded border border-pine/30">
-                  {i18n('common.active')}
+                  {i18n('common.current')}
                 </span>
               )}
             </button>

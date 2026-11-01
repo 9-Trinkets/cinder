@@ -134,7 +134,12 @@ export default function PackDetailPage() {
           >
             &lsaquo; {t('common.library')}
           </button>
-          <Button variant="ghost" size="sm" onClick={logout} className="text-xs text-muted hover:text-text cursor-pointer">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={logout}
+            className="font-mono text-xs uppercase tracking-wider text-muted hover:text-text cursor-pointer"
+          >
             {t('common.logout')}
           </Button>
         </div>

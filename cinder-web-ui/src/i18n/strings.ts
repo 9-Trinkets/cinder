@@ -7,7 +7,11 @@ export const en = {
   'common.logout': 'Log out',
   'common.library': 'Library',
   'common.active': 'Active',
+  'common.current': 'Current',
   'common.failedToLoad': 'failed to load',
+  'common.appName': 'Cinder',
+  'common.language': 'Language',
+  'common.displayLanguage': 'Display language',
 
   'login.archiveAccess': 'Archive Access',
   'login.frontispiece': 'Frontispiece • Access',
@@ -272,7 +276,11 @@ export const zhTW: Record<MessageKey, string> = {
   'common.logout': '登出',
   'common.library': '書庫',
   'common.active': '進行中',
+  'common.current': '目前',
   'common.failedToLoad': '載入失敗',
+  'common.appName': '餘燼',
+  'common.language': '語言',
+  'common.displayLanguage': '顯示語言',
 
   'login.archiveAccess': '書庫入口',
   'login.frontispiece': '書庫 • 登入',
@@ -293,7 +301,7 @@ export const zhTW: Record<MessageKey, string> = {
   'login.registerLink': '註冊帳號',
   'login.haveAccountPrompt': '已經有帳號了？',
   'login.signInLink': '登入',
-  'login.footer': 'Cinder • 互動小說系統',
+  'login.footer': '餘燼 • 互動小說系統',
   'login.requestFailed': '請求失敗',
 
   'games.anthology': '選集 • 典藏故事',
@@ -542,8 +550,26 @@ export const LOCALE_LABELS: Record<string, string> = {
   'zh-TW': '繁體中文',
 }
 
+export const DEFAULT_LOCALE_OPTIONS: { code: string; label: string }[] = Object.entries(
+  LOCALE_LABELS,
+).map(([code, label]) => ({ code, label }))
+
 /** Falls back to the default locale when the UI has no strings for `code`. */
 export function resolveLocale(code: string | null | undefined): string {
   if (code && LOCALES[code]) return code
   return DEFAULT_UI_LOCALE
+}
+
+/**
+ * Extracts a supported locale from the leading path segment of a URL, e.g.
+ * `/zh-TW/login` -> `'zh-TW'` or `/en/` -> `'en'`. Returns null if the path has
+ * no supported locale prefix.
+ */
+export function localeFromPath(pathname: string): string | null {
+  const segment = pathname.split('/').filter(Boolean)[0]
+  if (!segment) return null
+  const lower = segment.toLowerCase()
+  if (lower === 'zh-tw' || lower === 'zh_tw') return 'zh-TW'
+  if (lower === 'en') return 'en'
+  return null
 }
