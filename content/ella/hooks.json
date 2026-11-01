@@ -181,7 +181,7 @@
             "kind": "adjust_pair_stat",
             "participant_a_id": "$input.actor_id",
             "participant_b_id": "$input.target_actor_id",
-            "stat": "attraction",
+            "stat": "connection",
             "delta": 1
           }
         }

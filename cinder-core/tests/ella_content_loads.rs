@@ -95,6 +95,17 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_en() {
             .active_objective_stage_ids
             .contains(&"snack-afterglow".to_string())
     );
+
+    // 6. Hug Dad goodnight to complete the scene
+    let hug_outcome = runtime.run_turn("hug dad").expect("hug turn runs");
+    assert!(hug_outcome.text().contains("warm, lingering hug"));
+    assert!(
+        !runtime
+            .export_state()
+            .unwrap()
+            .active_objective_stage_ids
+            .contains(&"snack-afterglow".to_string())
+    );
 }
 
 #[test]
@@ -164,6 +175,17 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_zh_tw() {
     );
     assert!(
         runtime
+            .export_state()
+            .unwrap()
+            .active_objective_stage_ids
+            .contains(&"snack-afterglow".to_string())
+    );
+
+    // 6. Hug Dad goodnight to complete the scene in zh-TW
+    let hug_outcome = runtime.run_turn("hug dad").expect("hug turn runs");
+    assert!(hug_outcome.text().contains("輕輕擁抱") || hug_outcome.text().contains("拍了拍你的背"));
+    assert!(
+        !runtime
             .export_state()
             .unwrap()
             .active_objective_stage_ids

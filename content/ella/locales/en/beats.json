@@ -234,11 +234,13 @@
     },
     {
       "id": "snack-afterglow",
-      "summary": "You and Dad just made {snack_title} together. Stay with him for a bit.",
-      "beat_note": "The kitchen still smells like {snack_title}, and the two of you are lingering in the shared memory of making it together.",
-      "update_message": "You and Dad just made {snack_title} together. Stay with him for a bit.",
-      "elapsed_minutes": 25,
+      "summary": "Give Dad a warm goodnight hug before heading off to bed.",
+      "beat_note": "The kitchen is clean and quiet after {snack_title}. Ella and Dad share a quiet moment together before calling it a night.",
+      "update_message": "Give Dad a warm goodnight hug before heading off to bed.",
+      "elapsed_minutes": 5,
       "advance_signals": [
+        "actor_command:player:hug",
+        "actor_command:hug",
         "room_left:kitchen"
       ]
     },

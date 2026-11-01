@@ -82,6 +82,7 @@ fn plan_command_effects(
         CommandEffect::ObserveActor,
         CommandEffect::MoveActor,
         CommandEffect::AttackTarget,
+        CommandEffect::RememberWithTargetActor,
     ]) {
         plan_targeted_state_command(content, action, input, context, planned)
     } else if action.has_effect(CommandEffect::UseInteraction) {
