@@ -264,18 +264,6 @@
       "summary": "Go back to your room and get ready for bed.",
       "beat_note": "The last thing left tonight is heading back to her room and letting the night wind down.",
       "update_message": "",
-      "on_advance_effects": [
-        {
-          "kind": "set_party_order",
-          "actor_id": "mom",
-          "order": "deploy bedroom"
-        },
-        {
-          "kind": "set_party_order",
-          "actor_id": "dad",
-          "order": "deploy bedroom"
-        }
-      ],
       "advance_signals": [
         "room_entered:bedroom"
       ],
@@ -289,6 +277,28 @@
       "beat_note": "Mom and Dad come by to say good night before Ella leaves in the morning.",
       "next_chapter_preview": "Tomorrow is departure day. The next chapter begins with the morning goodbye, the final small routines, and the moment leaving becomes real.",
       "update_message": "",
+      "actor_relocations": [
+        {
+          "actor_id": "mom",
+          "to_room_id": "bedroom"
+        },
+        {
+          "actor_id": "dad",
+          "to_room_id": "bedroom"
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "set_party_order",
+          "actor_id": "mom",
+          "order": "deploy bedroom"
+        },
+        {
+          "kind": "set_party_order",
+          "actor_id": "dad",
+          "order": "deploy bedroom"
+        }
+      ],
       "elapsed_minutes": 8,
       "end_act": false,
       "narrative_lines": [

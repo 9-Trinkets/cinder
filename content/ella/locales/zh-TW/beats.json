@@ -264,18 +264,6 @@
       "summary": "回房間準備睡。",
       "beat_note": "今晚差不多了，只剩回房間，讓心也慢慢靜下來。",
       "update_message": "",
-      "on_advance_effects": [
-        {
-          "kind": "set_party_order",
-          "actor_id": "mom",
-          "order": "deploy bedroom"
-        },
-        {
-          "kind": "set_party_order",
-          "actor_id": "dad",
-          "order": "deploy bedroom"
-        }
-      ],
       "advance_signals": [
         "room_entered:bedroom"
       ],
@@ -289,6 +277,28 @@
       "beat_note": "爸媽等一下會來跟艾拉道晚安。",
       "next_chapter_preview": "明天就是離開的日子。下一章會從早晨道別、最後幾個小小的日常動作，還有真正踏出家門的那一刻開始。",
       "update_message": "",
+      "actor_relocations": [
+        {
+          "actor_id": "mom",
+          "to_room_id": "bedroom"
+        },
+        {
+          "actor_id": "dad",
+          "to_room_id": "bedroom"
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "set_party_order",
+          "actor_id": "mom",
+          "order": "deploy bedroom"
+        },
+        {
+          "kind": "set_party_order",
+          "actor_id": "dad",
+          "order": "deploy bedroom"
+        }
+      ],
       "elapsed_minutes": 8,
       "end_act": false,
       "narrative_lines": [

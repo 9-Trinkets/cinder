@@ -98,7 +98,7 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_en() {
 
     // 6. Hug Dad goodnight to complete the scene: generic action text + specific quest completion
     let hug_outcome = runtime.run_turn("hug dad").expect("hug turn runs");
-    assert!(hug_outcome.text().contains("gives Dad a warm hug"));
+    assert!(hug_outcome.text().contains("give Dad a warm hug"));
     assert!(
         hug_outcome
             .text()
@@ -194,8 +194,11 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_zh_tw() {
     // 6. Hug Dad goodnight to complete the scene in zh-TW: generic action text + specific quest completion
     let hug_outcome = runtime.run_turn("hug dad").expect("hug turn runs");
     assert!(
-        hug_outcome.text().contains("一個溫暖的擁抱") || hug_outcome.text().contains("上前給了")
+        hug_outcome
+            .text()
+            .contains("你上前給了爸爸一個溫暖的擁抱。")
     );
+    assert!(!hug_outcome.text().contains("艾拉上前給了"));
     assert!(hug_outcome.text().contains("拍了拍你的背"));
     assert!(hug_outcome.text().contains("快去睡吧，明天還要趕路呢。"));
     assert!(
@@ -369,12 +372,123 @@ fn ella_bedtime_parents_deploy_to_bedroom() {
             .active_objective_stage_ids
             .contains(&"go-to-bed".to_string())
     );
+    // While Ella is walking back to her room, parents stay in their places
+    assert_eq!(state.actor_room_id("mom", "living-room"), "living-room");
+    assert_eq!(state.actor_room_id("dad", "kitchen"), "kitchen");
+
+    // Player walks kitchen -> hallway -> bedroom
+    let runtime = cinder_core::engine::runtime::CinderRuntime::from_state(
+        runtime.content().clone(),
+        state,
+        false,
+    )
+    .unwrap();
+    let _out = runtime.run_turn("go hallway").unwrap();
+    let out = runtime.run_turn("go your room").unwrap();
+    assert!(out.text().contains("Mom taps softly on the doorframe"));
+
+    let state = runtime.export_state().unwrap();
+    assert_eq!(state.actor_room_id("mom", "living-room"), "bedroom");
+    assert_eq!(state.actor_room_id("dad", "kitchen"), "bedroom");
     assert_eq!(
-        state.party_order(runtime.content(), "mom"),
-        Some("deploy bedroom".to_string())
+        state.phase,
+        cinder_core::engine::state::GamePhase::GameEnded
     );
-    assert_eq!(
-        state.party_order(runtime.content(), "dad"),
-        Some("deploy bedroom".to_string())
-    );
+}
+
+#[test]
+fn ella_hug_action_voice_distinction_en_and_zh_tw() {
+    for (locale, player_hug_expected, npc_hug_player_expected, npc_hug_npc_expected) in [
+        (
+            "en",
+            "You step forward and give Dad a warm hug.",
+            "Dad steps forward and gives you a warm hug.",
+            "Mom steps forward and gives Dad a warm hug.",
+        ),
+        (
+            "zh-TW",
+            "你上前給了爸爸一個溫暖的擁抱。",
+            "爸爸上前給了你一個溫暖的擁抱。",
+            "媽媽上前給了爸爸一個溫暖的擁抱。",
+        ),
+    ] {
+        let pack = load_named_pack("ella", Some(locale)).expect("ella pack loads");
+        let (dad_name, mom_name, player_name) = if locale == "zh-TW" {
+            ("爸爸", "媽媽", "艾拉")
+        } else {
+            ("Dad", "Mom", "Ella")
+        };
+
+        // 1. Player hugs Dad
+        let mut state = cinder_core::engine::state::WorldState::new(&pack);
+        state.current_room_id = "kitchen".to_string();
+        let reduced = cinder_core::engine::reducer::apply_events(
+            &mut state,
+            &pack,
+            &[cinder_core::engine::events::TimestampedWorldEvent::now(
+                cinder_core::engine::events::WorldEvent::ActorCommandUsed {
+                    actor_id: "player".to_string(),
+                    actor_name: player_name.to_string(),
+                    room_id: "kitchen".to_string(),
+                    command_id: "hug".to_string(),
+                    target_room_id: None,
+                    target_actor_id: Some("dad".to_string()),
+                    target_actor_name: Some(dad_name.to_string()),
+                    context_label: None,
+                    feature_id: None,
+                    consumable_id: None,
+                    freeform_text: None,
+                },
+            )],
+        );
+        assert_eq!(reduced.lines[0].text, player_hug_expected);
+
+        // 2. Dad hugs player
+        let mut state = cinder_core::engine::state::WorldState::new(&pack);
+        state.current_room_id = "kitchen".to_string();
+        let reduced = cinder_core::engine::reducer::apply_events(
+            &mut state,
+            &pack,
+            &[cinder_core::engine::events::TimestampedWorldEvent::now(
+                cinder_core::engine::events::WorldEvent::ActorCommandUsed {
+                    actor_id: "dad".to_string(),
+                    actor_name: dad_name.to_string(),
+                    room_id: "kitchen".to_string(),
+                    command_id: "hug".to_string(),
+                    target_room_id: None,
+                    target_actor_id: Some("player".to_string()),
+                    target_actor_name: Some(player_name.to_string()),
+                    context_label: None,
+                    feature_id: None,
+                    consumable_id: None,
+                    freeform_text: None,
+                },
+            )],
+        );
+        assert_eq!(reduced.lines[0].text, npc_hug_player_expected);
+
+        // 3. Mom hugs Dad
+        let mut state = cinder_core::engine::state::WorldState::new(&pack);
+        state.current_room_id = "kitchen".to_string();
+        let reduced = cinder_core::engine::reducer::apply_events(
+            &mut state,
+            &pack,
+            &[cinder_core::engine::events::TimestampedWorldEvent::now(
+                cinder_core::engine::events::WorldEvent::ActorCommandUsed {
+                    actor_id: "mom".to_string(),
+                    actor_name: mom_name.to_string(),
+                    room_id: "kitchen".to_string(),
+                    command_id: "hug".to_string(),
+                    target_room_id: None,
+                    target_actor_id: Some("dad".to_string()),
+                    target_actor_name: Some(dad_name.to_string()),
+                    context_label: None,
+                    feature_id: None,
+                    consumable_id: None,
+                    freeform_text: None,
+                },
+            )],
+        );
+        assert_eq!(reduced.lines[0].text, npc_hug_npc_expected);
+    }
 }

@@ -362,27 +362,50 @@ pub(super) fn render_actor_command_text(
         CommandInputMode::FreeformText => context.freeform_text.and_then(|text| {
             crate::engine::events::render_actor_action_text(context.actor_name, text).ok()
         }),
-        _ if command.event_text.is_empty() => None,
-        _ => Some(
-            content.render_template(
-                &command.event_text,
-                &[
-                    ("actor_name", context.actor_name),
-                    ("target_actor_name", context.target_actor_name.unwrap_or("")),
-                    ("context_label", context.context_label.unwrap_or("")),
-                    ("feature_label", feature_label),
-                    ("item_label", item_label),
-                    (
-                        "target_room_title",
-                        context
-                            .target_room_id
-                            .and_then(|room_id| content.room(room_id))
-                            .map(|room| room.title.as_str())
-                            .unwrap_or(""),
-                    ),
-                ],
-            ),
-        ),
+        _ if command.event_text.is_empty()
+            && command.player_event_text.is_empty()
+            && command.target_player_event_text.is_empty() =>
+        {
+            None
+        }
+        _ => {
+            let template = if content.is_player_actor(context.actor_id)
+                && !command.player_event_text.is_empty()
+            {
+                &command.player_event_text
+            } else if context
+                .target_actor_id
+                .is_some_and(|id| content.is_player_actor(id))
+                && !command.target_player_event_text.is_empty()
+            {
+                &command.target_player_event_text
+            } else {
+                &command.event_text
+            };
+            if template.is_empty() {
+                return None;
+            }
+            Some(
+                content.render_template(
+                    template,
+                    &[
+                        ("actor_name", context.actor_name),
+                        ("target_actor_name", context.target_actor_name.unwrap_or("")),
+                        ("context_label", context.context_label.unwrap_or("")),
+                        ("feature_label", feature_label),
+                        ("item_label", item_label),
+                        (
+                            "target_room_title",
+                            context
+                                .target_room_id
+                                .and_then(|room_id| content.room(room_id))
+                                .map(|room| room.title.as_str())
+                                .unwrap_or(""),
+                        ),
+                    ],
+                ),
+            )
+        }
     }
 }
 

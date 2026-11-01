@@ -135,6 +135,10 @@ pub struct ActionContentEvent {
     #[serde(default)]
     pub event_text: String,
     #[serde(default)]
+    pub player_event_text: String,
+    #[serde(default)]
+    pub target_player_event_text: String,
+    #[serde(default)]
     pub hook_id: String,
     #[serde(default)]
     pub signals: Vec<String>,
@@ -245,6 +249,10 @@ pub struct ActionDefinition {
     pub item_id: String,
     #[serde(default)]
     pub event_text: String,
+    #[serde(default)]
+    pub player_event_text: String,
+    #[serde(default)]
+    pub target_player_event_text: String,
     #[serde(default)]
     pub hook_id: String,
     #[serde(default)]

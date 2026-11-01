@@ -99,6 +99,8 @@
         "抱抱"
       ],
       "event_text": "{actor_name}上前給了{target_actor_name}一個溫暖的擁抱。",
+      "player_event_text": "你上前給了{target_actor_name}一個溫暖的擁抱。",
+      "target_player_event_text": "{actor_name}上前給了你一個溫暖的擁抱。",
       "ui": {
         "panel_config": {
           "title": "你想擁抱誰？",

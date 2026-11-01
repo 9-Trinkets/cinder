@@ -187,6 +187,8 @@
         "remember_with_target_actor"
       ],
       "event_text": "{actor_name} steps forward and gives {target_actor_name} a warm hug.",
+      "player_event_text": "You step forward and give {target_actor_name} a warm hug.",
+      "target_player_event_text": "{actor_name} steps forward and gives you a warm hug.",
       "hook_id": "actor.hugged",
       "player_command": {
         "target_mode": "actor_reference",
@@ -229,6 +231,7 @@
         "remember_in_room"
       ],
       "event_text": "{actor_name} takes a quiet moment to rest on the {context_label}.",
+      "player_event_text": "You take a quiet moment to rest on the {context_label}.",
       "hook_id": "actor.rested",
       "available": {},
       "ui": {
@@ -340,6 +343,7 @@
         "observe_feature"
       ],
       "event_text": "{actor_name} studies the {feature_label}.",
+      "player_event_text": "You study the {feature_label}.",
       "player_command": {
         "target_mode": "actor_or_feature_reference",
         "usage": "inspect <thing or person>",
@@ -378,6 +382,8 @@
         "observe_actor"
       ],
       "event_text": "{actor_name} studies {target_actor_name} more closely.",
+      "player_event_text": "You study {target_actor_name} more closely.",
+      "target_player_event_text": "{actor_name} studies you more closely.",
       "available": {},
       "ui": {
         "bar": false,
