@@ -7,7 +7,7 @@
     {
       "id": "join-mom",
       "summary": "Go to the living room and join Mom.",
-      "beat_note": "Ella still needs to join her mother in the living room.",
+      "beat_note": "Ellie still needs to join her mother in the living room.",
       "update_message": "",
       "advance_signals": [
         "room_entered:living-room"
@@ -19,7 +19,7 @@
     {
       "id": "talk-with-mom",
       "summary": "Tell Mom you're up for a movie night.",
-      "beat_note": "Ella is deciding whether to say yes to a movie night with her mother.",
+      "beat_note": "Ellie is deciding whether to say yes to a movie night with her mother.",
       "update_message": "Tell Mom you're up for a movie night.",
       "advance_signals": [
         "menu_opened:movie-night"
@@ -31,7 +31,7 @@
     {
       "id": "choose-movie",
       "summary": "Pick a movie from Mom's list.",
-      "beat_note": "Mom has offered a few movies, and Ella needs to pick one.",
+      "beat_note": "Mom has offered a few movies, and Ellie needs to pick one.",
       "update_message": "Pick a movie from Mom's list.",
       "advance_signals": [
         "menu_selected:movie-night"
@@ -89,7 +89,7 @@
     {
       "id": "go-to-kitchen",
       "summary": "Go to the kitchen and check in with Dad.",
-      "beat_note": "Ella still needs to go to the kitchen and check in about a late-night snack.",
+      "beat_note": "Ellie still needs to go to the kitchen and check in about a late-night snack.",
       "update_message": "Go to the kitchen and check in with Dad.",
       "advance_signals": [
         "room_entered:kitchen"
@@ -101,7 +101,7 @@
     {
       "id": "talk-with-dad",
       "summary": "Talk to Dad about a late-night snack.",
-      "beat_note": "Ella is checking in about a quick late-night snack in the kitchen.",
+      "beat_note": "Ellie is checking in about a quick late-night snack in the kitchen.",
       "update_message": "Talk to Dad about a late-night snack.",
       "advance_signals": [
         "menu_opened:late-night-snack"
@@ -113,7 +113,7 @@
     {
       "id": "choose-snack",
       "summary": "Pick a late-night snack to make with Dad.",
-      "beat_note": "Ella has a few quick late-night snack options and needs to pick one.",
+      "beat_note": "Ellie has a few quick late-night snack options and needs to pick one.",
       "update_message": "Pick a late-night snack to make with Dad.",
       "advance_signals": [
         {
@@ -249,7 +249,7 @@
     {
       "id": "snack-afterglow",
       "summary": "Give Dad a warm goodnight hug before heading off to bed.",
-      "beat_note": "The kitchen is clean and quiet after {snack_title}. Ella and Dad share a quiet moment together before calling it a night.",
+      "beat_note": "The kitchen is clean and quiet after {snack_title}. Ellie and Dad share a quiet moment together before calling it a night.",
       "update_message": "Give Dad a warm goodnight hug before heading off to bed.",
       "elapsed_minutes": 5,
       "completion_message": "stage.snack_afterglow_complete",
@@ -262,7 +262,7 @@
     {
       "id": "go-to-bed",
       "summary": "Go back to your room and get ready for bed.",
-      "beat_note": "The last thing left tonight is heading back to her room and letting the night wind down.",
+      "beat_note": "The last thing left tonight is heading back to your room and letting the night wind down.",
       "update_message": "",
       "advance_signals": [
         "room_entered:bedroom"
@@ -274,7 +274,7 @@
     {
       "id": "goodnight-ending",
       "summary": "",
-      "beat_note": "Mom and Dad come by to say good night before Ella leaves in the morning.",
+      "beat_note": "Mom and Dad come by to say good night before Ellie leaves in the morning.",
       "next_chapter_preview": "Tomorrow is departure day. The next chapter begins with the morning goodbye, the final small routines, and the moment leaving becomes real.",
       "update_message": "",
       "actor_relocations": [

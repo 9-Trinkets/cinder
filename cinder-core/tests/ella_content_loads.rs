@@ -198,6 +198,7 @@ fn ella_kitchen_dad_crafts_and_player_consumes_snack_zh_tw() {
             .text()
             .contains("你上前給了爸爸一個溫暖的擁抱。")
     );
+    assert!(!hug_outcome.text().contains("艾莉上前給了"));
     assert!(!hug_outcome.text().contains("艾拉上前給了"));
     assert!(hug_outcome.text().contains("拍了拍你的背"));
     assert!(hug_outcome.text().contains("快去睡吧，明天還要趕路呢。"));
@@ -414,9 +415,9 @@ fn ella_hug_action_voice_distinction_en_and_zh_tw() {
     ] {
         let pack = load_named_pack("ella", Some(locale)).expect("ella pack loads");
         let (dad_name, mom_name, player_name) = if locale == "zh-TW" {
-            ("爸爸", "媽媽", "艾拉")
+            ("爸爸", "媽媽", "艾莉")
         } else {
-            ("Dad", "Mom", "Ella")
+            ("Dad", "Mom", "Ellie")
         };
 
         // 1. Player hugs Dad

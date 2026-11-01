@@ -105,7 +105,7 @@
       "player_command": {
         "target_mode": "actor_reference",
         "usage": "speak <person> [message]",
-        "example": "talk to ella hi",
+        "example": "talk to ellie hi",
         "advances_time": true,
         "input": {
           "required": true

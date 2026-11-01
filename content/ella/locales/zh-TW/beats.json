@@ -19,7 +19,7 @@
     {
       "id": "talk-with-mom",
       "summary": "跟媽媽說，好，今晚一起看電影。",
-      "beat_note": "媽媽提了電影的事，艾拉還沒真正答應。",
+      "beat_note": "媽媽提了電影的事，艾莉還沒真正答應。",
       "update_message": "跟媽媽說今晚一起看電影。",
       "advance_signals": [
         "menu_opened:movie-night"
@@ -31,7 +31,7 @@
     {
       "id": "choose-movie",
       "summary": "從媽媽想看的片單裡挑一部。",
-      "beat_note": "媽媽把選擇丟給她了，現在輪到艾拉決定。",
+      "beat_note": "媽媽把選擇丟給她了，現在輪到艾莉決定。",
       "update_message": "從媽媽想看的片單裡挑一部。",
       "advance_signals": [
         "menu_selected:movie-night"
@@ -89,7 +89,7 @@
     {
       "id": "go-to-kitchen",
       "summary": "去廚房找爸爸。",
-      "beat_note": "爸爸還在廚房，艾拉還沒去跟他說話。",
+      "beat_note": "爸爸還在廚房，艾莉還沒去跟他說話。",
       "update_message": "去廚房找爸爸。",
       "advance_signals": [
         "room_entered:kitchen"
@@ -101,7 +101,7 @@
     {
       "id": "talk-with-dad",
       "summary": "跟爸爸決定要不要弄點宵夜。",
-      "beat_note": "爸爸就在廚房，艾拉只要開口，今晚的宵夜就會真的開始。",
+      "beat_note": "爸爸就在廚房，艾莉只要開口，今晚的宵夜就會真的開始。",
       "update_message": "跟爸爸決定要不要弄點宵夜。",
       "advance_signals": [
         "menu_opened:late-night-snack"
@@ -113,7 +113,7 @@
     {
       "id": "choose-snack",
       "summary": "選一樣跟爸爸一起弄的宵夜。",
-      "beat_note": "爸爸已經把問題丟回來了，現在看艾拉想吃什麼。",
+      "beat_note": "爸爸已經把問題丟回來了，現在看艾莉想吃什麼。",
       "update_message": "選一樣跟爸爸一起弄的宵夜。",
       "advance_signals": [
         {
@@ -274,7 +274,7 @@
     {
       "id": "goodnight-ending",
       "summary": "",
-      "beat_note": "爸媽等一下會來跟艾拉道晚安。",
+      "beat_note": "爸媽等一下會來跟艾莉道晚安。",
       "next_chapter_preview": "明天就是離開的日子。下一章會從早晨道別、最後幾個小小的日常動作，還有真正踏出家門的那一刻開始。",
       "update_message": "",
       "actor_relocations": [
