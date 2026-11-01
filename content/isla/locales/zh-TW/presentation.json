@@ -1,0 +1,26 @@
+{
+  "error_text": {
+    "room_missing": "找不到該空間的資料。",
+    "cannot_go": "你無法從這裡前往{target}。",
+    "actor_not_here": "{actor_name}現在不在這裡。",
+    "actor_unknown": "這裡沒有看見叫作{target}的人。",
+    "feature_unknown": "這裡沒有看見叫作{target}的物品。",
+    "unknown_input": "我還不知道該怎麼「{raw_input}」。可以試試：{available_commands}。",
+    "dialogue_unavailable": "{actor_name}現在沒有回答。對話錯誤：{error}"
+  },
+  "presentation_text": {
+    "room_observation": "{body}{features}{items}{people}{exits}",
+    "features": "\n\n這裡看得到：{features}。",
+    "people": "\n\n這裡還有：{people}。",
+    "exits": "",
+    "feature_items": "\n\n{feature_label}上擺著：{items}。",
+    "actor_speech": "{actor_name}：{text}",
+    "actor_targeted_speech": "{actor_name}（對{target_name}）：{text}",
+    "actor_departed": "{actor_name}動身前往{room_title}。",
+    "actor_arrived": "{actor_name}從{room_title}回來了。",
+    "act_ended": "",
+    "loose_items": "\n\n地上放著：{items}。",
+    "party": "身邊陪伴：{party}。",
+    "objective": "\n\n當前重心：\n{objective}"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "title": "艾拉",
+  "tagline": "先聽故事。玩具在睡覺。",
+  "description": "你是艾拉，費城街角老紅磚宅「柳屋」的兒童臨床心理師。陪著孩子安靜坐下，翻開一本繪本，靜靜看著他們如何對待那本書。",
+  "tags": [
+    "繪本治療",
+    "療癒敘事",
+    "分支故事"
+  ],
+  "channels": [
+    {
+      "id": "phone-mom",
+      "kind": "direct",
+      "privacy": "private",
+      "participants": [
+        "player",
+        "nadia"
+      ],
+      "label": "手機"
+    },
+    {
+      "id": "phone-claire",
+      "kind": "direct",
+      "privacy": "private",
+      "participants": [
+        "player",
+        "claire"
+      ],
+      "label": "手機"
+    },
+    {
+      "id": "phone-gloria",
+      "kind": "direct",
+      "privacy": "private",
+      "participants": [
+        "player",
+        "gloria"
+      ],
+      "label": "手機"
+    }
+  ]
+}

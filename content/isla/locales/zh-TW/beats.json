@@ -1,0 +1,2728 @@
+{
+  "initial_stage_ids": [
+    "stage-read-notes"
+  ],
+  "stages": [
+    {
+      "id": "stage-read-notes",
+      "quest_id": "read-notes",
+      "quest_title": "閱讀筆記",
+      "quest_kind": "main",
+      "summary": "閱讀關於芮恩的筆記。筆記收在你的手帳裡。使用「查看」。",
+      "advance_signals": [
+        {
+          "signal": "item_observed:note-intake",
+          "next_stage_ids": [
+            "stage-waiting"
+          ]
+        },
+        {
+          "signal": "item_observed:note-referral",
+          "next_stage_ids": [
+            "stage-waiting"
+          ]
+        },
+        {
+          "signal": "item_observed:note-session-one",
+          "next_stage_ids": [
+            "stage-waiting"
+          ]
+        },
+        {
+          "signal": "item_observed:note-session-two",
+          "next_stage_ids": [
+            "stage-waiting"
+          ]
+        },
+        {
+          "signal": "item_observed:note-schedule",
+          "next_stage_ids": [
+            "stage-waiting"
+          ]
+        },
+        {
+          "signal": "interaction_done:wren:greet",
+          "next_stage_ids": [
+            "stage-meet"
+          ]
+        }
+      ],
+      "next_stage_ids": [],
+      "narrative_lines": []
+    },
+    {
+      "id": "stage-waiting",
+      "summary": "向芮恩打聲招呼。在候診室使用「交談」。",
+      "narrative_lines": [],
+      "advance_signals": [
+        "interaction_done:wren:greet"
+      ],
+      "next_stage_ids": [
+        "stage-meet"
+      ],
+      "quest_id": "greet-wren",
+      "quest_title": "招呼芮恩",
+      "quest_kind": "main"
+    },
+    {
+      "id": "stage-meet",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "回應芮恩。",
+      "narrative_lines": [],
+      "open_menu": "meet",
+      "advance_signals": [
+        "menu_selected:meet"
+      ],
+      "next_stage_ids": [
+        "stage-follow"
+      ]
+    },
+    {
+      "id": "stage-follow",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "帶芮恩前往遊戲室。",
+      "narrative_lines": [
+        "芮恩滑下木椅，把比斯吉夾在手臂下，另一手拎起自己的布鞋。她落後你一步，等著你在前面帶路。"
+      ],
+      "advance_signals": [
+        "room_entered:playroom"
+      ],
+      "next_stage_ids": [
+        "stage-bins"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "set_follows_player",
+          "actor_id": "wren",
+          "follows": true
+        }
+      ]
+    },
+    {
+      "id": "stage-bins",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "午後的陽光斜斜灑在地毯上的小鎮道路上。芮恩逕直走到架子盡頭的兩個帶蓋箱子前，開始在兩箱之間搬移小木動物。一隻乳牛、一隻小豬、一隻棕色的小木馬。",
+        "芮恩（對艾拉）：一、二、三……",
+        "她突然意識到自己數出了聲音，猛地停下。她把乳牛放進左邊的箱子，拿出來，又放進右邊那箱，好讓兩邊數量完全一樣。",
+        "芮恩（對艾拉）：這些住在這個家，那些住在那個家。"
+      ],
+      "open_menu": "bins",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:bins",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-snack-have"
+          ]
+        },
+        {
+          "signal": "menu_selected:bins",
+          "next_stage_ids": [
+            "stage-snack-none"
+          ]
+        }
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "wren",
+          "to_room_id": "playroom"
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "set_follows_player",
+          "actor_id": "wren",
+          "follows": false
+        },
+        {
+          "kind": "set_story_var",
+          "key": "wren_left_waiting_room",
+          "value": "true"
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-snack-have",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "回應芮恩。",
+      "narrative_lines": [
+        "等兩邊箱子都完全相等之後，芮恩左右各確認了一遍，雙手輕輕拍了拍。",
+        "芮恩（對艾拉）：妳今天有那種小橘子嗎？",
+        "芮恩（對艾拉）：如果有餅乾的話，我的可以切成正方形嗎？"
+      ],
+      "open_menu": "snack-have",
+      "completion_effects": [
+        {
+          "kind": "remove_item",
+          "item_id": "snack"
+        }
+      ],
+      "advance_signals": [
+        {
+          "signal": "menu_selected:snack-have",
+          "conditions": [
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 2
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bag"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-have",
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ],
+          "conditions": [
+            {
+              "path": "inventory.book-bird",
+              "operator": "gte",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-have",
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ],
+          "conditions": [
+            {
+              "path": "inventory.book-bear",
+              "operator": "gte",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-have",
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ],
+          "conditions": [
+            {
+              "path": "inventory.book-fox",
+              "operator": "gte",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-have",
+          "next_stage_ids": [
+            "stage-pick-book"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-snack-none",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "回應芮恩。",
+      "narrative_lines": [
+        "等兩邊箱子都完全相等之後，芮恩左右各確認了一遍，雙手輕輕拍了拍。",
+        "芮恩（對艾拉）：妳今天有那種小橘子嗎？",
+        "芮恩（對艾拉）：如果有餅乾的話，我的可以切成正方形嗎？"
+      ],
+      "open_menu": "snack-none",
+      "completion_effects": [
+        {
+          "kind": "remove_item",
+          "item_id": "snack"
+        }
+      ],
+      "advance_signals": [
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-reassure"
+            },
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 2
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bag"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-reassure"
+            },
+            {
+              "path": "inventory.book-bird",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-reassure"
+            },
+            {
+              "path": "inventory.book-bear",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-reassure"
+            },
+            {
+              "path": "inventory.book-fox",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-reassure"
+            }
+          ],
+          "next_stage_ids": [
+            "stage-pick-book"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-probe"
+            },
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 2
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bag"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-probe"
+            },
+            {
+              "path": "inventory.book-bird",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-probe"
+            },
+            {
+              "path": "inventory.book-bear",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-probe"
+            },
+            {
+              "path": "inventory.book-fox",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.snack_none_choice",
+              "operator": "equal",
+              "value": "snack-none-probe"
+            }
+          ],
+          "next_stage_ids": [
+            "stage-pick-book"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 2
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bag"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "inventory.book-bird",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "inventory.book-bear",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "inventory.book-fox",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-pick-book"
+          ]
+        },
+        {
+          "signal": "menu_selected:snack-none",
+          "next_stage_ids": [
+            "stage-fetch-snack"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-fetch-snack",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "去廚房拿蜜柑與蘇打餅乾，然後回遊戲室找芮恩。",
+      "narrative_lines": [],
+      "completion_message": "session.snack_returned",
+      "completion_effects": [
+        {
+          "kind": "remove_item",
+          "item_id": "snack"
+        }
+      ],
+      "advance_signals": [
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 2
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bag"
+          ]
+        },
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "inventory.book-bird",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "inventory.book-bear",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "inventory.book-fox",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.snack",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-pick-book"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-bag",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "芮恩把剝下來的橘子皮沿著餐巾紙邊緣排成整齊的一條線。最後一塊餅乾吃完後，她把比斯吉的小帆布包拉到膝頭，拉開拉鍊檢查裡面的東西。一支小牙刷、一本小筆記本，還有一隻裡面裹著硬物的捲襪子。她按著完全相同的順序把東西一樣樣收回去。",
+        "芮恩（對艾拉）：我把比斯吉的牙刷也裝進來了，免得我們突然要去另一個家。"
+      ],
+      "open_menu": "bag",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:bag",
+          "conditions": [
+            {
+              "path": "inventory.book-bird",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:bag",
+          "conditions": [
+            {
+              "path": "inventory.book-bear",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:bag",
+          "conditions": [
+            {
+              "path": "inventory.book-fox",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:bag",
+          "next_stage_ids": [
+            "stage-pick-book"
+          ]
+        }
+      ],
+      "next_stage_ids": [
+        "stage-pick-book"
+      ]
+    },
+    {
+      "id": "stage-stories-intro",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "讀故事給芮恩聽。",
+      "narrative_lines": [
+        "你從托特包裡拿出那塊摺好的燕麥色方布，輕輕覆蓋在玩具架上。芮恩看著你做，隨後伸手拉了拉左邊的布角，讓垂下的布緣維持水平筆直。",
+        "艾拉（對芮恩）：先聽故事。玩具可以休息一下了。",
+        "芮恩（對艾拉）：這邊剛才掛得有點歪歪的。",
+        "你擰開懶骨頭旁的暖黃立燈，關掉天花板的大燈。芮恩爬上芥末黃色的座墊，看都沒看旁邊的藍色靠墊一眼，把比斯吉安頓在膝頭。"
+      ],
+      "open_menu": "stories",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:stories",
+          "conditions": [
+            {
+              "path": "inventory.book-bird",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bird-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:stories",
+          "conditions": [
+            {
+              "path": "inventory.book-fox",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-fox-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:stories",
+          "conditions": [
+            {
+              "path": "inventory.book-bear",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bear-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:stories",
+          "next_stage_ids": [
+            "stage-fetch-book"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-bird-1",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "第一頁上，一隻圓滾滾的棕色小鳥停在兩棵高大的樹木中間，用雙翼緊緊把一個細枝編成的鳥巢摟在胸前。",
+        "艾拉（對芮恩）：從前有一隻小鳥，有一個非常棒的鳥巢。早晨她飛去橡樹那裡，下午她飛去楓樹那裡，一整路她都把鳥巢隨身帶著。",
+        "芮恩俯身湊向書頁，用指尖順著小鳥翅膀的弧線輕輕撫過。",
+        "芮恩（對艾拉）：她飛的時候整路都抱著它耶。她的翅膀一定超級酸的。"
+      ],
+      "open_menu": "bird-1",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:bird-1",
+          "conditions": [
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 4
+            }
+          ],
+          "next_stage_ids": [
+            "stage-notebook-bird"
+          ]
+        },
+        {
+          "signal": "menu_selected:bird-1",
+          "next_stage_ids": [
+            "stage-bird-2"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-notebook-bird",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "芮恩伸手摸進比斯吉的帆布包，拿出了那本小筆記本。她在膝頭把它攤平，微微偏向你這一邊。頁面上是一整排工整的蠟筆方格，黃色與綠色交替，每一格都用鉛筆打上了勾。",
+        "芮恩（對艾拉）：看，我自己做的行事曆。黃色是媽媽家，綠色是爸爸公寓。我每天晚上睡覺前都要檢查一遍。"
+      ],
+      "open_menu": "notebook-bird",
+      "advance_signals": [
+        "menu_selected:notebook-bird"
+      ],
+      "next_stage_ids": [
+        "stage-bird-2"
+      ]
+    },
+    {
+      "id": "stage-bird-2",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "你翻過一頁。下一幅插畫裡，一隻兔子和一隻斑點貓頭鷹停在低矮的樹枝上，伸出雙手想幫忙。",
+        "艾拉（對芮恩）：讓我幫妳拿一下鳥巢吧，兔子說，這樣妳可以讓翅膀休息一下。不用了，謝謝你，小鳥說，我必須保護好它。讓我幫妳拿吧，貓頭鷹說。不用了，謝謝你，小鳥說。",
+        "芮恩把視線從書上移開，望向地毯上空著的地方。",
+        "芮恩（對艾拉）：艾拉，我下課的時候學會了連續做三個側翻喔。我不在這裡做，因為這裡有立燈。"
+      ],
+      "open_menu": "bird-2",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:bird-2",
+          "conditions": [
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 6
+            }
+          ],
+          "next_stage_ids": [
+            "stage-quiet"
+          ]
+        },
+        {
+          "signal": "menu_selected:bird-2",
+          "next_stage_ids": [
+            "stage-bird-3"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-quiet",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "在讀下一行之前，芮恩把比斯吉湊到嘴邊，對著他那隻被咬過的小耳朵輕輕說了些什麼。隨後她放下小兔子，抬頭看著你。",
+        "芮恩（對艾拉）：我剛剛跟比斯吉說了一個祕密。我都只跟他說，因為他不會講話。"
+      ],
+      "open_menu": "quiet",
+      "advance_signals": [
+        "menu_selected:quiet"
+      ],
+      "next_stage_ids": [
+        "stage-bird-3"
+      ]
+    },
+    {
+      "id": "stage-bird-3",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "你翻到最後一頁。灰濛濛的細雨落在兩棵大樹之間，那隻小鳥蜷縮在中央長滿苔蘚的泥地上，雙翼收攏，鳥巢安靜地擱在她身旁。",
+        "艾拉（對芮恩）：那天傍晚下起了雨，小鳥的翅膀累得連一吋都飛不動了。於是她把鳥巢放下，擱在兩棵樹正中間柔軟的泥土上。兩棵樹都伸長了枝條替她擋雨，小鳥就這樣睡著了。",
+        "芮恩一動也不動，專注地看著那幅畫。",
+        "芮恩（對艾拉）：她終於放下來了，而且兩棵樹都沒有生氣。"
+      ],
+      "open_menu": "bird-3",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:bird-3",
+          "conditions": [
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 8
+            },
+            {
+              "path": "actor_stats.wren.s3_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-cup"
+          ]
+        },
+        {
+          "signal": "menu_selected:bird-3",
+          "next_stage_ids": [
+            "stage-closing"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-cup",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "長長的一段時間裡，房間裡唯一的聲音是走廊傳來如雨聲般的沙沙低鳴。隨後芮恩拉開比斯吉的包包拉鍊，伸手探到最底層，拿出了那隻捲成一團的襪子。她在膝頭小心翼翼解開襪子。裡面是一整截藍色瓷茶杯的弧形杯耳，完整斷落成一片。",
+        "芮恩（對艾拉）：看。整隻杯耳完整掉下來了。"
+      ],
+      "open_menu": "cup",
+      "advance_signals": [
+        "menu_selected:cup"
+      ],
+      "next_stage_ids": [
+        "stage-closing"
+      ]
+    },
+    {
+      "id": "stage-bear-1",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "第一頁上，一隻大棕熊站在草地上，手裡牽著一顆鮮紅色的氣球。",
+        "艾拉（對芮恩）：大熊有一顆繫在細線上的紅氣球。接著他在柵欄邊找到了兩顆黃氣球，又在池塘邊找到了三顆藍氣球。",
+        "芮恩挺直了背脊，一邊數一邊用手指輕點氣球。",
+        "芮恩（對艾拉）：四、五、六。看，第六顆卡在樹上了。"
+      ],
+      "open_menu": "bear-1",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:bear-1",
+          "conditions": [
+            {
+              "path": "actor_stats.wren.points",
+              "operator": "gte",
+              "value": 4
+            }
+          ],
+          "next_stage_ids": [
+            "stage-notebook-bear"
+          ]
+        },
+        {
+          "signal": "menu_selected:bear-1",
+          "next_stage_ids": [
+            "stage-bear-2"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-notebook-bear",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "芮恩伸手摸進比斯吉的帆布包，拿出了那本小筆記本。她在膝頭把它攤平，微微偏向你這一邊。頁面上是一整排工整的蠟筆方格，黃色與綠色交替，每一格都用鉛筆打上了勾。",
+        "芮恩（對艾拉）：看，我自己做的行事曆。黃色是媽媽家，綠色是爸爸公寓。我每天晚上睡覺前都要檢查一遍。"
+      ],
+      "open_menu": "notebook-bear",
+      "advance_signals": [
+        "menu_selected:notebook-bear"
+      ],
+      "next_stage_ids": [
+        "stage-bear-2"
+      ]
+    },
+    {
+      "id": "stage-bear-2",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "你翻到最後一頁。十顆氣球全部飄向遼闊的暮色天空，大熊在山丘上揮著手。",
+        "艾拉（對芮恩）：九、十。一陣微風吹過，大熊放開了手，讓十顆氣球全部飄上了天空。",
+        "芮恩（對艾拉）：現在他一顆都不剩了。數到十，書就結束了。"
+      ],
+      "open_menu": "bear-2",
+      "advance_signals": [
+        "menu_selected:bear-2"
+      ],
+      "next_stage_ids": [
+        "stage-closing"
+      ]
+    },
+    {
+      "id": "stage-fox-1",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "封面上畫著一隻小紅狐狸站在通往兩棟小房子之間的小徑上。芮恩一動不動地盯著封面看。當你翻開第一頁時，她立刻伸手平平按在文字上。",
+        "芮恩（對艾拉）：我今天不想讀這本。"
+      ],
+      "open_menu": "fox-1",
+      "advance_signals": [
+        "menu_selected:fox-1"
+      ],
+      "next_stage_ids": [
+        "stage-closing"
+      ]
+    },
+    {
+      "id": "stage-closing",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴芮恩。",
+      "narrative_lines": [
+        "架子上的洋梨造型小計時器發出了輕柔的五分鐘預警喀嗒聲。芮恩轉頭看了看它，又回頭看著你。",
+        "芮恩（對艾拉）：這是不是代表我們的時間快結束了？"
+      ],
+      "open_menu": "closing",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:closing",
+          "conditions": [
+            {
+              "path": "actor_stats.wren.s4_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-farewell-high"
+          ]
+        },
+        {
+          "signal": "menu_selected:closing",
+          "conditions": [
+            {
+              "path": "actor_stats.wren.s3_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-farewell-mid"
+          ]
+        },
+        {
+          "signal": "menu_selected:closing",
+          "conditions": [
+            {
+              "path": "actor_stats.wren.s2_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-farewell-mid"
+          ]
+        },
+        {
+          "signal": "menu_selected:closing",
+          "next_stage_ids": [
+            "stage-farewell-low"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-farewell-low",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "坐在後院木台階上。穿過廚房走向後門。",
+      "narrative_lines": [
+        "架子上的計時器發出了一聲清脆輕柔的鈴響。芮恩把比斯吉夾在手肘下站起身來。在門邊，她把布鞋整齊並排放在一起，鞋尖對齊，才把雙腳套進鞋裡。",
+        "走進候診室，葛洛莉亞已經站起身來。芮恩的媽媽就站在正門玄關處，外套的扣子還扣著。",
+        "媽媽（對芮恩）：嗨，寶貝。抱歉我遲到了幾分鐘。準備好回家了嗎？",
+        "芮恩（對艾拉）：艾拉再見。下週四見。",
+        "回到遊戲室，她在矮桌上留下了一張紙。",
+        "那是用蠟筆畫的一張圖。一整排長度完全相同的蠟筆，一隻一隻塗上了顏色。",
+        "前門在他們身後輕輕扣上，老宅重新回到了安靜。"
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "wren",
+          "to_room_id": ""
+        }
+      ],
+      "advance_signals": [
+        "room_entered:back-yard"
+      ],
+      "next_stage_ids": [
+        "stage-steps-low"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "wren-drawing-low",
+          "count": 1,
+          "message": "drawing.tucked"
+        }
+      ]
+    },
+    {
+      "id": "stage-steps-low",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "查看手機。",
+      "narrative_lines": [
+        "後院的木台階透著寒意，午後傍晚的天空一片灰白。你把帆布托特包放在最上一階的靴子旁，坐滿五分鐘，才準備繞到前廊去牽單車。托特包裡的手機輕輕震動了一聲。"
+      ],
+      "open_menu": "phone-1",
+      "advance_signals": [
+        "menu_selected:phone-1"
+      ],
+      "next_stage_ids": [
+        "stage-note"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "queue_sequence",
+          "sequence_id": "after-low"
+        }
+      ]
+    },
+    {
+      "id": "stage-farewell-mid",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "坐在後院木台階上。穿過廚房走向後門。",
+      "narrative_lines": [
+        "架子上的計時器發出了一聲清脆輕柔的鈴響。芮恩把比斯吉夾在手肘下站起身來。在門邊，她把布鞋整齊並排放在一起，鞋尖對齊，才把雙腳套進鞋裡。",
+        "走進候診室，葛洛莉亞已經站起身來。芮恩的媽媽就站在正門玄關處，外套的扣子還扣著。",
+        "媽媽（對芮恩）：嗨，寶貝。抱歉我遲到了幾分鐘。準備好回家了嗎？",
+        "芮恩（對艾拉）：艾拉再見。下週四見。",
+        "回到遊戲室，她在矮桌上留下了一張紙。",
+        "那是用蠟筆畫的一張圖。一隻棕色小鳥用雙翼護著鳥巢，站在兩棵樹中間。比斯吉被畫在頁角的角落裡。",
+        "前門在他們身後輕輕扣上，老宅重新回到了安靜。"
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "wren",
+          "to_room_id": ""
+        }
+      ],
+      "advance_signals": [
+        "room_entered:back-yard"
+      ],
+      "next_stage_ids": [
+        "stage-steps-mid"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "wren-drawing-mid",
+          "count": 1,
+          "message": "drawing.tucked"
+        }
+      ]
+    },
+    {
+      "id": "stage-steps-mid",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "查看手機。",
+      "narrative_lines": [
+        "後院的木台階透著寒意，午後傍晚的天空一片灰白。你把帆布托特包放在最上一階的靴子旁，坐滿五分鐘，才準備繞到前廊去牽單車。托特包裡的手機輕輕震動了一聲。"
+      ],
+      "open_menu": "phone-1",
+      "advance_signals": [
+        "menu_selected:phone-1"
+      ],
+      "next_stage_ids": [
+        "stage-note"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "queue_sequence",
+          "sequence_id": "after-mid"
+        }
+      ]
+    },
+    {
+      "id": "stage-farewell-high",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "坐在後院木台階上。穿過廚房走向後門。",
+      "narrative_lines": [
+        "架子上的計時器發出了一聲清脆輕柔的鈴響。芮恩把比斯吉夾在手肘下站起身來。在門邊，她把布鞋整齊並排放在一起，鞋尖對齊，才把雙腳套進鞋裡。",
+        "走進候診室，葛洛莉亞已經站起身來。芮恩的媽媽就站在正門玄關處，外套的扣子還扣著。",
+        "媽媽（對芮恩）：嗨，寶貝。抱歉我遲到了幾分鐘。準備好回家了嗎？",
+        "芮恩（對艾拉）：艾拉再見。下週四見。",
+        "回到遊戲室，她在矮桌上留下了一張紙。",
+        "那是用蠟筆畫的一張圖。一隻小鳥坐在兩棵樹中間的地上，雙翼裡沒有鳥巢。在牠身旁，一個小小的女孩舉著一個紅色的停步標誌。",
+        "前門在他們身後輕輕扣上，老宅重新回到了安靜。"
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "wren",
+          "to_room_id": ""
+        }
+      ],
+      "advance_signals": [
+        "room_entered:back-yard"
+      ],
+      "next_stage_ids": [
+        "stage-steps-high"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "wren-drawing-high",
+          "count": 1,
+          "message": "drawing.tucked"
+        }
+      ]
+    },
+    {
+      "id": "stage-steps-high",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "查看手機。",
+      "narrative_lines": [
+        "後院的木台階透著寒意，午後傍晚的天空一片灰白。你把帆布托特包放在最上一階的靴子旁，坐滿五分鐘，才準備繞到前廊去牽單車。托特包裡的手機輕輕震動了一聲。"
+      ],
+      "open_menu": "phone-1",
+      "advance_signals": [
+        "menu_selected:phone-1"
+      ],
+      "next_stage_ids": [
+        "stage-note"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "queue_sequence",
+          "sequence_id": "after-high"
+        }
+      ]
+    },
+    {
+      "id": "stage-note",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "寫下筆記。",
+      "narrative_lines": [],
+      "open_menu": "note",
+      "advance_signals": [
+        "menu_selected:note"
+      ],
+      "next_stage_ids": [
+        "stage-read-note"
+      ]
+    },
+    {
+      "id": "stage-read-note",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "閱讀筆記。",
+      "narrative_lines": [],
+      "advance_signals": [
+        {
+          "signal": "item_observed:note-three-low",
+          "next_stage_ids": [
+            "stage-end-low"
+          ]
+        },
+        {
+          "signal": "item_observed:note-three-mid",
+          "next_stage_ids": [
+            "stage-end-mid"
+          ]
+        },
+        {
+          "signal": "item_observed:note-three-high",
+          "next_stage_ids": [
+            "stage-end-high"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-fetch-book",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "到三樓頂樓的藏書室取一本繪本。",
+      "narrative_lines": [
+        "你伸手探進托特包找繪本。裡面只有一截殘芯鉛筆、面紙和計時器，沒有繪本。",
+        "艾拉（對芮恩）：我把書留在樓上了。我馬上回來。"
+      ],
+      "open_menu": "fetch-book",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:fetch-book",
+          "conditions": [
+            {
+              "path": "inventory.book-bird",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bird-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:fetch-book",
+          "conditions": [
+            {
+              "path": "inventory.book-fox",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-fox-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:fetch-book",
+          "conditions": [
+            {
+              "path": "inventory.book-bear",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-bear-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:fetch-book",
+          "next_stage_ids": [
+            "stage-fetch-book"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "id": "stage-pick-book",
+      "summary": "在三樓頂樓的藏書室挑選一本繪本。",
+      "narrative_lines": [
+        "芮恩（對艾拉）：我們要聽故事了嗎？",
+        "艾拉（對芮恩）：對啊。我得先去挑一本。我馬上回來。"
+      ],
+      "advance_signals": [
+        "item_acquired:book-bird",
+        "item_acquired:book-bear",
+        "item_acquired:book-fox"
+      ],
+      "next_stage_ids": [
+        "stage-bring-book"
+      ]
+    },
+    {
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "id": "stage-bring-book",
+      "summary": "把繪本帶回遊戲室給芮恩。",
+      "narrative_lines": [],
+      "advance_signals": [
+        "room_entered:playroom"
+      ],
+      "next_stage_ids": [
+        "stage-stories-intro"
+      ]
+    },
+    {
+      "id": "stage-end-low",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "會談結束。",
+      "narrative_lines": [
+        "你把筆記從頭讀了一遍，隨後闔上手帳。你在最上一階多坐了一會兒，傾聽著公車在卡洛威站牌靠站時發出的氣壓嘆息聲，隨後才繞往前廊去牽你的腳踏車。"
+      ],
+      "movie_id": "episode-end-low",
+      "lines_before_movie": true,
+      "end_act": true,
+      "next_stage_ids": [
+        "stage-leo-open"
+      ],
+      "advance_signals": [
+        "act_continued"
+      ]
+    },
+    {
+      "id": "stage-end-mid",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "會談結束。",
+      "narrative_lines": [
+        "你把筆記從頭讀了一遍，隨後闔上手帳。你在最上一階多坐了一會兒，傾聽著公車在卡洛威站牌靠站時發出的氣壓嘆息聲，隨後才繞往前廊去牽你的腳踏車。"
+      ],
+      "movie_id": "episode-end-mid",
+      "lines_before_movie": true,
+      "end_act": true,
+      "next_stage_ids": [
+        "stage-leo-open"
+      ],
+      "advance_signals": [
+        "act_continued"
+      ]
+    },
+    {
+      "id": "stage-end-high",
+      "quest_id": "session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "會談結束。",
+      "narrative_lines": [
+        "你把筆記從頭讀了一遍，隨後闔上手帳。你在最上一階多坐了一會兒，傾聽著公車在卡洛威站牌靠站時發出的氣壓嘆息聲，隨後才繞往前廊去牽你的腳踏車。"
+      ],
+      "movie_id": "episode-end-high",
+      "lines_before_movie": true,
+      "end_act": true,
+      "next_stage_ids": [
+        "stage-leo-open"
+      ],
+      "advance_signals": [
+        "act_continued"
+      ]
+    },
+    {
+      "id": "stage-leo-open",
+      "quest_id": "leo-arrival",
+      "quest_title": "里歐到了",
+      "quest_kind": "main",
+      "summary": "查看手機。",
+      "narrative_lines": [
+        "二月初的清晨，廚房裡的暖氣片正隨著升溫發出規律的金屬敲擊聲。你站在水槽前沖洗手裡的馬克杯，托特包放在料理台上，包裡的手機突然震動了起來。"
+      ],
+      "advance_signals": [
+        "menu_selected:leo-phone"
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "player",
+          "to_room_id": "kitchen"
+        },
+        {
+          "actor_id": "leo",
+          "to_room_id": "waiting-room"
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "set_story_var",
+          "key": "episode_leo",
+          "value": "true"
+        },
+        {
+          "kind": "remove_item",
+          "item_id": "journal-index"
+        },
+        {
+          "kind": "grant_item",
+          "item_id": "journal-index-two",
+          "count": 1
+        },
+        {
+          "kind": "grant_item",
+          "item_id": "leo-intake",
+          "count": 1
+        },
+        {
+          "kind": "grant_item",
+          "item_id": "leo-referral",
+          "count": 1
+        },
+        {
+          "kind": "grant_item",
+          "item_id": "leo-session-one",
+          "count": 1
+        },
+        {
+          "kind": "grant_item",
+          "item_id": "leo-schedule",
+          "count": 1
+        },
+        {
+          "kind": "remove_item",
+          "item_id": "book-bird"
+        },
+        {
+          "kind": "remove_item",
+          "item_id": "book-bear"
+        },
+        {
+          "kind": "remove_item",
+          "item_id": "book-fox"
+        },
+        {
+          "kind": "remove_item",
+          "item_id": "snack"
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "book-room/book-shelves",
+          "items": {
+            "book-owl": 1,
+            "book-rabbit": 1,
+            "book-clouds": 1
+          }
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "kitchen/snack-shelf",
+          "items": {
+            "leo-snack": 1
+          }
+        },
+        {
+          "kind": "set_feature_items",
+          "feature": "quiet-room/stuffed-animals",
+          "items": {
+            "patient-basket": 1
+          }
+        }
+      ],
+      "next_stage_ids": [
+        "stage-leo-read-notes"
+      ],
+      "open_menu": "leo-phone"
+    },
+    {
+      "id": "stage-leo-read-notes",
+      "quest_id": "leo-notes",
+      "quest_title": "Read your notes",
+      "quest_kind": "main",
+      "summary": "閱讀關於里歐的筆記。筆記收在你的手帳裡。使用「查看」。",
+      "narrative_lines": [],
+      "advance_signals": [
+        {
+          "signal": "item_observed:leo-intake",
+          "next_stage_ids": [
+            "stage-leo-waiting"
+          ]
+        },
+        {
+          "signal": "item_observed:leo-referral",
+          "next_stage_ids": [
+            "stage-leo-waiting"
+          ]
+        },
+        {
+          "signal": "item_observed:leo-session-one",
+          "next_stage_ids": [
+            "stage-leo-waiting"
+          ]
+        },
+        {
+          "signal": "item_observed:leo-schedule",
+          "next_stage_ids": [
+            "stage-leo-waiting"
+          ]
+        },
+        {
+          "signal": "interaction_done:leo:greet",
+          "next_stage_ids": [
+            "stage-leo-meet"
+          ]
+        }
+      ],
+      "next_stage_ids": [],
+      "on_advance_effects": [
+        {
+          "kind": "queue_sequence",
+          "sequence_id": "leo-arrival",
+          "immediate": true
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-waiting",
+      "quest_id": "leo-greet",
+      "quest_title": "招呼里歐",
+      "quest_kind": "main",
+      "summary": "向里歐打聲招呼。在候診室使用「交談」。",
+      "narrative_lines": [],
+      "advance_signals": [
+        "interaction_done:leo:greet"
+      ],
+      "next_stage_ids": [
+        "stage-leo-meet"
+      ]
+    },
+    {
+      "id": "stage-leo-meet",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "回應里歐。",
+      "narrative_lines": [],
+      "open_menu": "leo-meet",
+      "advance_signals": [
+        "menu_selected:leo-meet"
+      ],
+      "next_stage_ids": [
+        "stage-leo-follow"
+      ]
+    },
+    {
+      "id": "stage-leo-follow",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "帶里歐前往遊戲室。",
+      "narrative_lines": [
+        "里歐拉上大衣拉鍊，把聽診器抓在手裡，大步朝走廊邁去。他走得很快，靴子鞋帶拖在地毯上。"
+      ],
+      "advance_signals": [
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.patient-basket",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-clinic"
+          ]
+        },
+        {
+          "signal": "room_entered:playroom",
+          "next_stage_ids": [
+            "stage-leo-fetch-basket"
+          ]
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "set_follows_player",
+          "actor_id": "leo",
+          "follows": true
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-clinic",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "回應里歐。",
+      "narrative_lines": [
+        "冬日慘白的微光透過八角窗灑在道路地毯上。里歐穿著大紅羽絨外套逕直走向玩具架，把醫生診療箱抽了出來。",
+        "他把塑膠聽診器掛在脖子上，把一張圖畫紙與一支紅蠟筆塞進你手裡。",
+        "里歐（對艾拉）：妳是記錄病歷的護理師。我說的每一句話妳都要記下來。",
+        "你把絨毛玩偶籃放在矮桌上。一隻獨眼青蛙、一隻貓頭鷹與一隻小羊從籃子邊緣探出頭來。",
+        "里歐（對艾拉）：第一批病患。青蛙、貓頭鷹、小羊。護理師，記下來。"
+      ],
+      "open_menu": "leo-clinic",
+      "advance_signals": [
+        "menu_selected:leo-clinic"
+      ],
+      "next_stage_ids": [
+        "stage-leo-upright"
+      ],
+      "completion_effects": [
+        {
+          "kind": "remove_item",
+          "item_id": "patient-basket"
+        }
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "leo",
+          "to_room_id": "playroom"
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "set_follows_player",
+          "actor_id": "leo",
+          "follows": false
+        },
+        {
+          "kind": "set_story_var",
+          "key": "leo_left_waiting_room",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-fetch-basket",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "去二樓沉靜室拿那籃絨毛玩偶。",
+      "narrative_lines": [
+        "冬日慘白的微光透過八角窗灑在道路地毯上。里歐穿著大紅羽絨外套逕直走向玩具架，把醫生診療箱抽了出來。",
+        "他把塑膠聽診器掛在脖子上，把一張圖畫紙與一支紅蠟筆塞進你手裡。",
+        "里歐（對艾拉）：妳是記錄病歷的護理師。我說的每一句話妳都要記下來。",
+        "里歐看著你空空的雙手，又看向門口。",
+        "里歐（對艾拉）：護理師！病患都在哪裡？快去拿。快點。",
+        "你想起了他上週特意交代的玩偶籃，就放在二樓的沉靜室裡。"
+      ],
+      "advance_signals": [
+        "item_acquired:patient-basket"
+      ],
+      "next_stage_ids": [
+        "stage-leo-bring-basket"
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "leo",
+          "to_room_id": "playroom"
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "set_follows_player",
+          "actor_id": "leo",
+          "follows": false
+        },
+        {
+          "kind": "set_story_var",
+          "key": "leo_left_waiting_room",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-bring-basket",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "把玩偶籃帶回遊戲室給里歐。",
+      "narrative_lines": [],
+      "advance_signals": [
+        "room_entered:playroom"
+      ],
+      "next_stage_ids": [
+        "stage-leo-clinic-late"
+      ]
+    },
+    {
+      "id": "stage-leo-clinic-late",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "回應里歐。",
+      "narrative_lines": [
+        "你把籃子放在矮桌上。一隻獨眼青蛙、一隻貓頭鷹與一隻小羊從籃子邊緣探出頭來。",
+        "里歐（對艾拉）：總算拿來了，護理師。第一批病患。青蛙、貓頭鷹、小羊。快記下來。"
+      ],
+      "open_menu": "leo-clinic",
+      "advance_signals": [
+        "menu_selected:leo-clinic"
+      ],
+      "next_stage_ids": [
+        "stage-leo-upright"
+      ],
+      "completion_effects": [
+        {
+          "kind": "remove_item",
+          "item_id": "patient-basket"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-upright",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "里歐跪在青蛙身旁，把聽診器按在青蛙的胸口上。他的嘴唇一邊數一邊無聲翕動。",
+        "里歐（對艾拉）：心跳二十四下。記下來。",
+        "他把青蛙扶著坐立在踢腳板前，接著是貓頭鷹，然後是小羊。三隻玩偶排成一列筆直靠牆坐著，面向整個房間。",
+        "里歐（對艾拉）：在我的醫院裡誰都不准躺下。躺下病情只會惡化。"
+      ],
+      "open_menu": "leo-upright",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:leo-upright",
+          "conditions": [
+            {
+              "path": "inventory.leo-snack",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-snack-have"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-upright",
+          "next_stage_ids": [
+            "stage-leo-snack-none"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-snack-have",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "回應里歐。",
+      "narrative_lines": [
+        "里歐把病歷板轉向自己，用手指點過三個名字。",
+        "里歐（對艾拉）：查房結束。醫護人員現在需要補給物資。護理師，去把物資拿來。"
+      ],
+      "open_menu": "leo-snack-have",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:leo-snack-have",
+          "conditions": [
+            {
+              "path": "actor_stats.leo.points",
+              "operator": "gte",
+              "value": 3
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-signs"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-snack-have",
+          "conditions": [
+            {
+              "any": [
+                "item:book-owl",
+                "item:book-rabbit",
+                "item:book-clouds"
+              ]
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-snack-have",
+          "next_stage_ids": [
+            "stage-leo-pick-book"
+          ]
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "remove_item",
+          "item_id": "leo-snack"
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-snack-none",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "回應里歐。",
+      "narrative_lines": [
+        "里歐把病歷板轉向自己，用手指點過三個名字。",
+        "里歐（對艾拉）：查房結束。醫護人員現在需要補給物資。護理師，去把物資拿來。"
+      ],
+      "open_menu": "leo-snack-none",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:leo-snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.leo_snack_choice",
+              "operator": "equal",
+              "value": "leo-snack-none-probe"
+            },
+            {
+              "path": "actor_stats.leo.points",
+              "operator": "gte",
+              "value": 3
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-signs"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.leo_snack_choice",
+              "operator": "equal",
+              "value": "leo-snack-none-probe"
+            },
+            {
+              "any": [
+                "item:book-owl",
+                "item:book-rabbit",
+                "item:book-clouds"
+              ]
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.leo_snack_choice",
+              "operator": "equal",
+              "value": "leo-snack-none-probe"
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-pick-book"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.leo_snack_choice",
+              "operator": "equal",
+              "value": "leo-snack-none-soften"
+            },
+            {
+              "path": "actor_stats.leo.points",
+              "operator": "gte",
+              "value": 3
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-signs"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.leo_snack_choice",
+              "operator": "equal",
+              "value": "leo-snack-none-soften"
+            },
+            {
+              "any": [
+                "item:book-owl",
+                "item:book-rabbit",
+                "item:book-clouds"
+              ]
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-snack-none",
+          "conditions": [
+            {
+              "path": "story_vars.values.leo_snack_choice",
+              "operator": "equal",
+              "value": "leo-snack-none-soften"
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-pick-book"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-snack-none",
+          "next_stage_ids": [
+            "stage-leo-fetch-snack"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-fetch-snack",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "去廚房拿蝴蝶脆餅與燕麥餅乾，然後回遊戲室找里歐。",
+      "narrative_lines": [],
+      "advance_signals": [
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.leo-snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "actor_stats.leo.points",
+              "operator": "gte",
+              "value": 3
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-signs"
+          ]
+        },
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.leo-snack",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "any": [
+                "item:book-owl",
+                "item:book-rabbit",
+                "item:book-clouds"
+              ]
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-stories-intro"
+          ]
+        },
+        {
+          "signal": "room_entered:playroom",
+          "conditions": [
+            {
+              "path": "inventory.leo-snack",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-pick-book"
+          ]
+        }
+      ],
+      "completion_message": "session.leo_snack_returned",
+      "completion_effects": [
+        {
+          "kind": "remove_item",
+          "item_id": "leo-snack"
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-signs",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "里歐把病歷板翻面，在地毯上抹平。他把紅蠟筆塞回你手裡。",
+        "里歐（對艾拉）：現在記錄警訊。在背面。寫貓頭鷹下班回家時眼睛旁邊有皺紋。",
+        "他抓起青蛙，用手指撥開牠耳朵旁邊的綠色絨毛。",
+        "里歐（對艾拉）：還有青蛙這裡有三根白頭髮。她幫我繫鞋帶的時候我數過了。",
+        "里歐（對艾拉）：外公滿頭都是白頭髮。那樣才會變成醫生累，而不是普通的累。"
+      ],
+      "open_menu": "leo-signs",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:leo-signs",
+          "conditions": [
+            {
+              "any": [
+                "item:book-owl",
+                "item:book-rabbit",
+                "item:book-clouds"
+              ]
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-stories-intro"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-signs",
+          "next_stage_ids": [
+            "stage-leo-pick-book"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-pick-book",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "在三樓頂樓的藏書室挑選一本繪本。",
+      "narrative_lines": [
+        "你翻了翻托特包找繪本，裡面卻只有你的工作手帳。",
+        "艾拉（對里歐）：我去幫病患找一本故事，主任醫生。",
+        "里歐（對艾拉）：嗯。好。動作快點。"
+      ],
+      "advance_signals": [
+        "item_acquired:book-owl",
+        "item_acquired:book-rabbit",
+        "item_acquired:book-clouds"
+      ],
+      "next_stage_ids": [
+        "stage-leo-bring-book"
+      ]
+    },
+    {
+      "id": "stage-leo-bring-book",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "把繪本帶回遊戲室給里歐。",
+      "narrative_lines": [],
+      "advance_signals": [
+        "room_entered:playroom"
+      ],
+      "next_stage_ids": [
+        "stage-leo-stories-intro"
+      ]
+    },
+    {
+      "id": "stage-leo-stories-intro",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "讀故事給里歐聽。",
+      "narrative_lines": [
+        "你把燕麥色亞麻布鋪在開放的玩具架上，按亮懶骨頭旁的立燈，順手關掉天花板的大燈。",
+        "里歐爬上窗台座墊，把青蛙筆挺立在膝頭。",
+        "里歐（對艾拉）：只能讀一本。我要監控青蛙的狀況。"
+      ],
+      "open_menu": "leo-stories",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:leo-stories",
+          "conditions": [
+            {
+              "path": "inventory.book-owl",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-owl-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-stories",
+          "conditions": [
+            {
+              "path": "inventory.book-rabbit",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-rabbit-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-stories",
+          "conditions": [
+            {
+              "path": "inventory.book-clouds",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-clouds-1"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-stories",
+          "next_stage_ids": [
+            "stage-leo-pick-book"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-owl-1",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "第一頁上，一隻戴著橡實鋼盔的小貓頭鷹在橡樹枝上來回巡邏邁步。在牠下方，一排小鳥沿著樹皮翅膀挨著翅膀安睡。",
+        "艾拉（對里歐）：小貓頭鷹往樹枝這一頭走。小貓頭鷹往樹枝那一頭走。整整一整夜，沒有一隻小鳥掉下來。",
+        "里歐伸手輕點畫裡的橡實鋼盔。",
+        "里歐（對艾拉）：看吧，總得有人整夜不睡覺。因為只要你一睡著，你根本不知道樹枝是不是快斷了。"
+      ],
+      "open_menu": "leo-owl-1",
+      "advance_signals": [
+        "menu_selected:leo-owl-1"
+      ],
+      "next_stage_ids": [
+        "stage-leo-owl-2"
+      ]
+    },
+    {
+      "id": "stage-leo-owl-2",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "你翻過一頁。天空泛起了灰白，其他小鳥紛紛從羽毛裡抬起頭來。",
+        "艾拉（對里歐）：小貓頭鷹，小鳥們說，你的眼睛快閉上了。快來休息吧。我們會幫你看守樹枝。但小貓頭鷹只是巡邏得更快了。",
+        "不等你讀到最後，里歐就用手掌重重拍在書頁上。",
+        "里歐（對艾拉）：嗶嗶！護理師！青蛙剛剛吞了一整輛消防車！他的肚子在閃紅燈！"
+      ],
+      "open_menu": "leo-owl-2",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:leo-owl-2",
+          "conditions": [
+            {
+              "path": "actor_stats.leo.points",
+              "operator": "gte",
+              "value": 6
+            },
+            {
+              "path": "actor_stats.leo.s2_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-resting"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-owl-2",
+          "next_stage_ids": [
+            "stage-leo-owl-3"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-resting",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "警報聲漸漸平息，里歐安靜坐著，青蛙緊貼在膝頭。他長久地注視著書頁上的小貓頭鷹。",
+        "里歐（對艾拉）：艾拉。大人都會說「我只是在閉目養神」。當他們真的很累的時候。",
+        "里歐（對艾拉）：外公就是這樣說的。救護車來的前一天。",
+        "里歐（對艾拉）：所以只要媽媽下班躺下來這樣說，我就會把樂高箱摔在地上。這樣她就會把眼睛重新睜開了。"
+      ],
+      "open_menu": "leo-resting",
+      "advance_signals": [
+        "menu_selected:leo-resting"
+      ],
+      "next_stage_ids": [
+        "stage-leo-owl-3"
+      ]
+    },
+    {
+      "id": "stage-leo-owl-3",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "最後一頁畫著斷裂的老樹枝落在樹根腳下。暴風雨已經過去，一隻老獾坐在小貓頭鷹旁邊的草地上。",
+        "艾拉（對里歐）：那是暴風雨的緣故，老獾說。樹枝太老了，暴風雨太大了。跟睡覺一點關係也沒有。每個夜晚每隻小鳥都在睡覺，每個夜晚每個人的胸口都會自己上下起伏，一直到天亮。",
+        "在最後一幅畫裡，小貓頭鷹把頭埋進了翅膀下。老獾醒著守在下方的樹枝上。",
+        "里歐（對艾拉）：可是老獾留在下面的樹枝上醒著看守啊。而且他們的胸口會自己動。",
+        "里歐（對艾拉）：現實中真的是這樣嗎？胸口真的自己會動？"
+      ],
+      "open_menu": "leo-owl-3",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:leo-owl-3",
+          "conditions": [
+            {
+              "path": "actor_stats.leo.points",
+              "operator": "gte",
+              "value": 8
+            },
+            {
+              "path": "actor_stats.leo.s3_held",
+              "operator": "gte",
+              "value": 1
+            },
+            {
+              "path": "actor_stats.leo.owl3_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-light"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-owl-3",
+          "next_stage_ids": [
+            "stage-leo-closing"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-light",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "里歐伸手摸向大衣拉鍊，解下那支小巧的紅色塑膠手電筒。他用拳頭包住小燈，拇指按住中間，一束微小的黃色光柱落在青蛙完好的那隻眼睛上。",
+        "里歐（對艾拉）：外公在米勒五金行買給我的。看。只要拇指一放開，光線立刻就會熄掉。",
+        "他鬆開手指，光柱熄滅了。隨後他又按亮了它。",
+        "里歐（對艾拉）：等大家都睡著之後，我會站在走廊爸媽房門口。我會按亮兩秒鐘。剛好足夠看清被子有在上下起伏。"
+      ],
+      "open_menu": "leo-light",
+      "advance_signals": [
+        "menu_selected:leo-light"
+      ],
+      "next_stage_ids": [
+        "stage-leo-closing"
+      ]
+    },
+    {
+      "id": "stage-leo-rabbit-1",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "第一頁上，一隻穿白袍的兔子站在堆滿 OK 繃的櫃台後方。在候診室裡，一整排動物舉著包紮好的腳掌。",
+        "艾拉（對里歐）：兔醫生清點著 OK 繃。打噴嚏貼一片。抓傷貼兩片。撞到鼻子貼三片。",
+        "里歐俯身湊向書頁，數著隊伍裡的動物。",
+        "里歐（對艾拉）：兔子做錯了。OK 繃要看完診之後才算。快記下來。"
+      ],
+      "open_menu": "leo-rabbit-1",
+      "advance_signals": [
+        "menu_selected:leo-rabbit-1"
+      ],
+      "next_stage_ids": [
+        "stage-leo-rabbit-2"
+      ]
+    },
+    {
+      "id": "stage-leo-rabbit-2",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "在最後一頁上，每隻動物都拿著棒棒糖離開了診所，兔醫生把白袍掛在掛鉤上。",
+        "艾拉（對里歐）：接著兔醫生把診所鎖上，回家去了。故事結束。",
+        "里歐端詳著空蕩蕩的候診室插畫。",
+        "里歐（對艾拉）：他根本沒有聽任何人的胸口。一次都沒有。"
+      ],
+      "open_menu": "leo-rabbit-2",
+      "advance_signals": [
+        "menu_selected:leo-rabbit-2"
+      ],
+      "next_stage_ids": [
+        "stage-leo-closing"
+      ]
+    },
+    {
+      "id": "stage-leo-clouds-1",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "你翻開第一頁。一隻老灰熊在新月下的柔軟白雲上坐了下來。",
+        "艾拉（對里歐）：老熊年紀很大了，非常非常累了。所以他在雲朵上躺了下來睡著了，再也沒有醒過來。",
+        "里歐用雙手用力把封面拍合。",
+        "里歐（對艾拉）：那本書是錯的。睡覺跟那個根本不一樣。",
+        "他把青蛙抱回膝頭，繼續專注檢查起心跳。"
+      ],
+      "open_menu": "leo-clouds-1",
+      "advance_signals": [
+        "menu_selected:leo-clouds-1"
+      ],
+      "next_stage_ids": [
+        "stage-leo-closing"
+      ]
+    },
+    {
+      "id": "stage-leo-closing",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "陪伴里歐。",
+      "narrative_lines": [
+        "桌上的洋梨造型小計時器發出了五分鐘預警的喀嗒聲。里歐拿下脖子上的塑膠聽診器，掛回架子上。",
+        "里歐（對艾拉）：那是五分鐘提醒嗎？查房快結束了。"
+      ],
+      "open_menu": "leo-closing",
+      "advance_signals": [
+        {
+          "signal": "menu_selected:leo-closing",
+          "conditions": [
+            {
+              "path": "actor_stats.leo.s4_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-farewell-high"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-closing",
+          "conditions": [
+            {
+              "path": "actor_stats.leo.s3_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-farewell-mid"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-closing",
+          "conditions": [
+            {
+              "path": "actor_stats.leo.s2_held",
+              "operator": "gte",
+              "value": 1
+            }
+          ],
+          "next_stage_ids": [
+            "stage-leo-farewell-mid"
+          ]
+        },
+        {
+          "signal": "menu_selected:leo-closing",
+          "next_stage_ids": [
+            "stage-leo-farewell-low"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-farewell-low",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "坐在後院木台階上。穿過廚房走向後門。",
+      "narrative_lines": [
+        "計時器輕響了一聲。里歐把紅色大衣的拉鍊一直拉到下巴，從袖子裡抽出一頂毛線帽。",
+        "在前廳，克萊兒正站在葛洛莉亞的接待桌旁等候，冬裝大衣下露出了藍綠色的工作服。她蹲下身替他繫好鬆脫的靴子鞋帶，順手把頭髮撥到耳後——黑髮中隱約露出了三根銀白髮絲。",
+        "克萊兒（對里歐）：嗨，寶貝。手套塞在袖子裡。今天有讓艾拉忙個不停嗎？",
+        "里歐（對艾拉）：護理師再見。下週二同一個時間見。記得把病患帶來。",
+        "回到遊戲室，病歷板留在矮桌上，頂端用紅蠟筆大字寫著「心跳 24 下」。青蛙、貓頭鷹與小羊依然筆挺靠著踢腳板坐著。",
+        "他們的雪靴踩在濕濘的前門階梯上發出咯吱聲，大門在他們身後輕輕扣上。"
+      ],
+      "advance_signals": [
+        "room_entered:back-yard"
+      ],
+      "next_stage_ids": [
+        "stage-leo-steps-low"
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "leo",
+          "to_room_id": ""
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "leo-chart-low",
+          "count": 1,
+          "message": "chart.tucked"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-steps-low",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "查看手機。",
+      "narrative_lines": [
+        "來到後院，老雪凝結的冰霜積在前廊欄杆上。你隨手拂去最上一階的積雪，把托特包放在靴子旁，迎著冷冽的空氣深呼吸了一口氣。",
+        "包裡的手機輕輕震動了一聲。"
+      ],
+      "open_menu": "phone-1",
+      "advance_signals": [
+        "menu_selected:phone-1"
+      ],
+      "next_stage_ids": [
+        "stage-leo-note"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "queue_sequence",
+          "sequence_id": "after-leo-low"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-farewell-mid",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "坐在後院木台階上。穿過廚房走向後門。",
+      "narrative_lines": [
+        "計時器輕響了一聲。里歐把紅色大衣的拉鍊一直拉到下巴，從袖子裡抽出一頂毛線帽。",
+        "在前廳，克萊兒正站在葛洛莉亞的接待桌旁等候，冬裝大衣下露出了藍綠色的工作服。她蹲下身替他繫好鬆脫的靴子鞋帶，順手把頭髮撥到耳後——黑髮中隱約露出了三根銀白髮絲。",
+        "克萊兒（對里歐）：嗨，寶貝。手套塞在袖子裡。今天有讓艾拉忙個不停嗎？",
+        "里歐（對艾拉）：護理師再見。下週二同一個時間見。記得把病患帶來。",
+        "回到遊戲室，病歷板留在矮桌上。背面有你的字跡寫著「貓頭鷹，皺紋」以及「青蛙，三根白髮」，在下方用綠蠟筆寫著「普通的累」。",
+        "他們的雪靴踩在濕濘的前門階梯上發出咯吱聲，大門在他們身後輕輕扣上。"
+      ],
+      "advance_signals": [
+        "room_entered:back-yard"
+      ],
+      "next_stage_ids": [
+        "stage-leo-steps-mid"
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "leo",
+          "to_room_id": ""
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "leo-chart-mid",
+          "count": 1,
+          "message": "chart.tucked"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-steps-mid",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "查看手機。",
+      "narrative_lines": [
+        "來到後院，老雪凝結的冰霜積在前廊欄杆上。你隨手拂去最上一階的積雪，把托特包放在靴子旁，迎著冷冽的空氣深呼吸了一口氣。",
+        "包裡的手機輕輕震動了一聲。"
+      ],
+      "open_menu": "phone-1",
+      "advance_signals": [
+        "menu_selected:phone-1"
+      ],
+      "next_stage_ids": [
+        "stage-leo-note"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "queue_sequence",
+          "sequence_id": "after-leo-mid"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-farewell-high",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "坐在後院木台階上。穿過廚房走向後門。",
+      "narrative_lines": [
+        "計時器輕響了一聲。里歐把紅色大衣的拉鍊一直拉到下巴，從袖子裡抽出一頂毛線帽。",
+        "在前廳，克萊兒正站在葛洛莉亞的接待桌旁等候，冬裝大衣下露出了藍綠色的工作服。她蹲下身替他繫好鬆脫的靴子鞋帶，順手把頭髮撥到耳後——黑髮中隱約露出了三根銀白髮絲。",
+        "克萊兒（對里歐）：嗨，寶貝。手套塞在袖子裡。今天有讓艾拉忙個不停嗎？",
+        "里歐（對艾拉）：艾拉再見。下週二同一個時間見。",
+        "在矮桌上，里歐把燕麥色亞麻布折成了一個枕頭，讓那隻獨眼青蛙仰面平平躺在上面。旁邊用膠帶貼著的病歷寫著：在睡覺。胸口自己會動。會醒來。",
+        "他們的雪靴踩在濕濘的前門階梯上發出咯吱聲，大門在他們身後輕輕扣上。"
+      ],
+      "advance_signals": [
+        "room_entered:back-yard"
+      ],
+      "next_stage_ids": [
+        "stage-leo-steps-high"
+      ],
+      "actor_relocations": [
+        {
+          "actor_id": "leo",
+          "to_room_id": ""
+        }
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "leo-chart-high",
+          "count": 1,
+          "message": "chart.tucked"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-steps-high",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "查看手機。",
+      "narrative_lines": [
+        "來到後院，老雪凝結的冰霜積在前廊欄杆上。你隨手拂去最上一階的積雪，把托特包放在靴子旁，迎著冷冽的空氣深呼吸了一口氣。",
+        "包裡的手機輕輕震動了一聲。"
+      ],
+      "open_menu": "phone-1",
+      "advance_signals": [
+        "menu_selected:phone-1"
+      ],
+      "next_stage_ids": [
+        "stage-leo-note"
+      ],
+      "on_advance_effects": [
+        {
+          "kind": "queue_sequence",
+          "sequence_id": "after-leo-high"
+        }
+      ]
+    },
+    {
+      "id": "stage-leo-note",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "寫下筆記。",
+      "narrative_lines": [],
+      "open_menu": "note",
+      "advance_signals": [
+        "menu_selected:note"
+      ],
+      "next_stage_ids": [
+        "stage-leo-read-note"
+      ]
+    },
+    {
+      "id": "stage-leo-read-note",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "閱讀筆記。",
+      "narrative_lines": [],
+      "advance_signals": [
+        {
+          "signal": "item_observed:note-leo-low",
+          "next_stage_ids": [
+            "stage-leo-end-low"
+          ]
+        },
+        {
+          "signal": "item_observed:note-leo-mid",
+          "next_stage_ids": [
+            "stage-leo-end-mid"
+          ]
+        },
+        {
+          "signal": "item_observed:note-leo-high",
+          "next_stage_ids": [
+            "stage-leo-end-high"
+          ]
+        }
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-end-low",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "會談結束。",
+      "narrative_lines": [
+        "你用拇指吸乾最後一行墨水，把鬆緊帶套回手帳上。當你起身準備去解開單車鐵鍊時，細小的初雪正開始穿過柳樹的枝葉紛紛落下。"
+      ],
+      "end_game": true,
+      "movie_id": "leo-end-low",
+      "lines_before_movie": true,
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-end-mid",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "會談結束。",
+      "narrative_lines": [
+        "你用拇指吸乾最後一行墨水，把鬆緊帶套回手帳上。當你起身準備去解開單車鐵鍊時，細小的初雪正開始穿過柳樹的枝葉紛紛落下。"
+      ],
+      "end_game": true,
+      "movie_id": "leo-end-mid",
+      "lines_before_movie": true,
+      "next_stage_ids": []
+    },
+    {
+      "id": "stage-leo-end-high",
+      "quest_id": "leo-session",
+      "quest_title": "The session",
+      "quest_kind": "main",
+      "summary": "會談結束。",
+      "narrative_lines": [
+        "你用拇指吸乾最後一行墨水，把鬆緊帶套回手帳上。當你起身準備去解開單車鐵鍊時，細小的初雪正開始穿過柳樹的枝葉紛紛落下。"
+      ],
+      "end_game": true,
+      "movie_id": "leo-end-high",
+      "lines_before_movie": true,
+      "next_stage_ids": []
+    }
+  ]
+}

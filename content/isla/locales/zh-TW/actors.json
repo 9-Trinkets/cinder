@@ -1,0 +1,235 @@
+[
+  {
+    "id": "player",
+    "name": "艾拉",
+    "initial_stats": {},
+    "aliases": [
+      "isla",
+      "me",
+      "myself",
+      "艾拉",
+      "我"
+    ],
+    "inspect_text": "你端詳著自己。袖口沾著墨水漬的針織開襟衫、平底皮靴，老花眼鏡推在頭髮上。",
+    "prompt_context": {
+      "character_notes": [],
+      "subtext_notes": [],
+      "response_notes": [],
+      "behavior_examples": []
+    },
+    "room_id": "porch",
+    "initial_inventory": {
+      "note-intake": 1,
+      "note-referral": 1,
+      "note-session-one": 1,
+      "note-session-two": 1,
+      "note-schedule": 1,
+      "journal-index": 1
+    }
+  },
+  {
+    "id": "wren",
+    "name": "芮恩",
+    "initial_stats": {},
+    "aliases": [
+      "wren",
+      "girl",
+      "child",
+      "芮恩",
+      "女孩",
+      "孩子"
+    ],
+    "inspect_text": "芮恩六歲半。她挺直背脊坐在矮椅上，膝頭放著一隻灰色的絨毛兔，一隻耳朵被咬得扁扁的。她脫下了鞋子，整整齊齊並排放在腳邊地上，鞋尖嚴格對齊。",
+    "prompt_context": {
+      "character_notes": [],
+      "subtext_notes": [],
+      "response_notes": [],
+      "behavior_examples": []
+    },
+    "room_id": "waiting-room",
+    "interactions": [
+      {
+        "id": "greet",
+        "label": "招呼芮恩",
+        "lines": [
+          "你在她旁邊的矮椅上坐下，中間特意留了一點距離。她沒有立刻抬頭，只是把手裡的絨毛兔轉了個方向，讓牠能看著魚缸。",
+          "艾拉（對芮恩）：嗨，芮恩。看來小兔子搶到了看魚的最佳位置呢。",
+          "芮恩（對艾拉）：他叫比斯吉。他喜歡看蝸牛。",
+          "她拉開膝頭上那個帆布小包的拉鍊，確認了一下裡面的小筆記本，又拉上拉鍊。",
+          "芮恩（對艾拉）：今天是星期四，對吧？今天是我爸爸送我來的。",
+          "她的雙腳懸空碰不到地面。在椅腳旁，她的布鞋並排擺放著，鞋尖對得整整齊齊。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo",
+    "name": "里歐",
+    "initial_stats": {},
+    "aliases": [
+      "leo",
+      "boy",
+      "child",
+      "里歐",
+      "男孩",
+      "孩子"
+    ],
+    "inspect_text": "里歐七歲半，同齡孩子裡算個頭高的，身上套著一件沒拉開拉鍊的厚紅羽絨外套。一顆下門牙長得歪歪的，一隻靴子的鞋帶鬆開了。他的拉鍊上夾著一支小小的紅色手電筒。",
+    "prompt_context": {
+      "character_notes": [],
+      "subtext_notes": [],
+      "response_notes": [],
+      "behavior_examples": []
+    },
+    "room_id": "waiting-room",
+    "starts_away": true,
+    "interactions": [
+      {
+        "id": "greet",
+        "label": "招呼里歐",
+        "lines": [
+          "你推開綠色大門走進去。里歐穿著厚厚的紅羽絨外套站在魚缸前，一根手指平貼在玻璃上，正對著裡面的水蝸牛。",
+          "艾拉（對里歐）：嗨，里歐。蝸牛動了嗎？",
+          "里歐（對艾拉）：我在看他是睡著了還是卡住了。光從外面看根本看不出來。",
+          "他又敲了一下玻璃，然後轉過身來。",
+          "里歐（對艾拉）：好。今天診所開門了。妳把病患都準備好了嗎？"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gloria",
+    "name": "葛洛莉亞",
+    "room_id": "waiting-room",
+    "initial_stats": {},
+    "aliases": [
+      "gloria",
+      "receptionist",
+      "office manager",
+      "葛洛莉亞",
+      "櫃檯",
+      "行政"
+    ],
+    "inspect_text": "葛洛莉亞・桑托斯坐在這張接待桌後十九年了。她的老花眼鏡掛在串珠鍊上，肩膀夾著電話聽筒，正用紅筆在紙上記著什麼。她沒抬頭，只是朝你點了點頭。",
+    "prompt_context": {
+      "character_notes": [],
+      "subtext_notes": [],
+      "response_notes": [],
+      "behavior_examples": []
+    },
+    "interactions": [
+      {
+        "id": "about-wren",
+        "label": "向葛洛莉亞詢問芮恩",
+        "when": [
+          "!episode_leo",
+          "!wren_left_waiting_room"
+        ],
+        "lines": [
+          "艾拉（對葛洛莉亞）：她在外頭還好嗎？",
+          "葛洛莉亞（對艾拉）：她走到櫃檯問了我兩次今天是不是真的是星期四。親愛的，我兩次都跟她說是。",
+          "葛洛莉亞（對艾拉）：從那之後她就一直坐在那裡數魚缸裡的石頭。水蝸牛看起來倒是不介意有人陪著。"
+        ]
+      },
+      {
+        "id": "about-leo",
+        "label": "向葛洛莉亞詢問里歐",
+        "when": [
+          "episode_leo",
+          "!leo_left_waiting_room"
+        ],
+        "lines": [
+          "艾拉（對葛洛莉亞）：他等很久了嗎？",
+          "葛洛莉亞（對艾拉）：十分鐘吧，親愛的。他一直站在魚缸前，想弄清楚那隻蝸牛到底是睡著了還是卡住了。",
+          "葛洛莉亞（對艾拉）：然後他還非要我幫他檢查外套拉鍊。明明好得很。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dr-bell",
+    "name": "貝爾主任",
+    "initial_stats": {},
+    "aliases": [
+      "dr bell",
+      "bell",
+      "marguerite",
+      "director",
+      "主任",
+      "貝爾"
+    ],
+    "inspect_text": "貝爾主任在三樓，正在講電話。",
+    "prompt_context": {
+      "character_notes": [],
+      "subtext_notes": [],
+      "response_notes": [],
+      "behavior_examples": []
+    },
+    "tags": [
+      "offstage"
+    ]
+  },
+  {
+    "id": "nadia",
+    "name": "媽媽",
+    "initial_stats": {},
+    "aliases": [
+      "mom",
+      "nadia",
+      "媽媽",
+      "娜迪亞"
+    ],
+    "inspect_text": "芮恩的媽媽還沒到。",
+    "prompt_context": {
+      "character_notes": [],
+      "subtext_notes": [],
+      "response_notes": [],
+      "behavior_examples": []
+    },
+    "tags": [
+      "offstage"
+    ]
+  },
+  {
+    "id": "ben",
+    "name": "爸爸",
+    "initial_stats": {},
+    "aliases": [
+      "dad",
+      "ben",
+      "爸爸",
+      "班"
+    ],
+    "inspect_text": "芮恩的爸爸已經離開了。",
+    "prompt_context": {
+      "character_notes": [],
+      "subtext_notes": [],
+      "response_notes": [],
+      "behavior_examples": []
+    },
+    "tags": [
+      "offstage"
+    ]
+  },
+  {
+    "id": "claire",
+    "name": "克萊兒",
+    "initial_stats": {},
+    "aliases": [
+      "claire",
+      "leo's mom",
+      "克萊兒",
+      "里歐媽媽"
+    ],
+    "inspect_text": "里歐的媽媽還沒進來。",
+    "prompt_context": {
+      "character_notes": [],
+      "subtext_notes": [],
+      "response_notes": [],
+      "behavior_examples": []
+    },
+    "tags": [
+      "offstage"
+    ]
+  }
+]

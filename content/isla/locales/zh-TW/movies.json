@@ -1,0 +1,152 @@
+[
+  {
+    "id": "episode-end-low",
+    "title": "工作手帳",
+    "style": "card",
+    "card": {
+      "background": "#efe6d2",
+      "text_color": "#3b3128",
+      "font": "hand",
+      "align": "left",
+      "ambient": "none",
+      "reveal": "type",
+      "fade_ms": 1200
+    },
+    "frames": [
+      {
+        "heading": "11 月 21 日，星期四",
+        "text_item": "note-three-low",
+        "wait_for_click": true,
+        "duration_ms": 4000
+      },
+      {
+        "heading": "2 月 4 日，星期二",
+        "tint": "#1e2630",
+        "text_color": "text",
+        "ambient": "snow",
+        "duration_ms": 3500
+      }
+    ]
+  },
+  {
+    "id": "episode-end-mid",
+    "title": "工作手帳",
+    "style": "card",
+    "card": {
+      "background": "#efe6d2",
+      "text_color": "#3b3128",
+      "font": "hand",
+      "align": "left",
+      "ambient": "none",
+      "reveal": "type",
+      "fade_ms": 1200
+    },
+    "frames": [
+      {
+        "heading": "11 月 21 日，星期四",
+        "text_item": "note-three-mid",
+        "wait_for_click": true,
+        "duration_ms": 4000
+      },
+      {
+        "heading": "2 月 4 日，星期二",
+        "tint": "#1e2630",
+        "text_color": "text",
+        "ambient": "snow",
+        "duration_ms": 3500
+      }
+    ]
+  },
+  {
+    "id": "episode-end-high",
+    "title": "工作手帳",
+    "style": "card",
+    "card": {
+      "background": "#efe6d2",
+      "text_color": "#3b3128",
+      "font": "hand",
+      "align": "left",
+      "ambient": "none",
+      "reveal": "type",
+      "fade_ms": 1200
+    },
+    "frames": [
+      {
+        "heading": "11 月 21 日，星期四",
+        "text_item": "note-three-high",
+        "wait_for_click": true,
+        "duration_ms": 4000
+      },
+      {
+        "heading": "2 月 4 日，星期二",
+        "tint": "#1e2630",
+        "text_color": "text",
+        "ambient": "snow",
+        "duration_ms": 3500
+      }
+    ]
+  },
+  {
+    "id": "leo-end-low",
+    "title": "工作手帳",
+    "style": "card",
+    "card": {
+      "background": "#efe6d2",
+      "text_color": "#3b3128",
+      "font": "hand",
+      "align": "left",
+      "ambient": "none",
+      "reveal": "type",
+      "fade_ms": 1200
+    },
+    "frames": [
+      {
+        "heading": "2 月 4 日，星期二",
+        "text_item": "note-leo-low",
+        "duration_ms": 4000
+      }
+    ]
+  },
+  {
+    "id": "leo-end-mid",
+    "title": "工作手帳",
+    "style": "card",
+    "card": {
+      "background": "#efe6d2",
+      "text_color": "#3b3128",
+      "font": "hand",
+      "align": "left",
+      "ambient": "none",
+      "reveal": "type",
+      "fade_ms": 1200
+    },
+    "frames": [
+      {
+        "heading": "2 月 4 日，星期二",
+        "text_item": "note-leo-mid",
+        "duration_ms": 4000
+      }
+    ]
+  },
+  {
+    "id": "leo-end-high",
+    "title": "工作手帳",
+    "style": "card",
+    "card": {
+      "background": "#efe6d2",
+      "text_color": "#3b3128",
+      "font": "hand",
+      "align": "left",
+      "ambient": "none",
+      "reveal": "type",
+      "fade_ms": 1200
+    },
+    "frames": [
+      {
+        "heading": "2 月 4 日，星期二",
+        "text_item": "note-leo-high",
+        "duration_ms": 4000
+      }
+    ]
+  }
+]

@@ -248,6 +248,10 @@ pub(crate) fn format_cannot_go_target(raw: &str) -> String {
         return dir.to_string();
     }
 
+    if cleaned.chars().any(|c| c > '\x7f') {
+        return cleaned.to_string();
+    }
+
     let cleaned_lower = cleaned.to_ascii_lowercase();
 
     if cleaned_lower.starts_with("through ")

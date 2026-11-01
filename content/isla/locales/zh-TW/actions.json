@@ -1,0 +1,135 @@
+{
+  "actions": [
+    {
+      "id": "look",
+      "label": "查看",
+      "phrases": [
+        "查看",
+        "看",
+        "看看",
+        "環顧",
+        "觀察",
+        "檢查",
+        "查看四周",
+        "環顧四周"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "環顧四周",
+          "prompt": "有什麼吸引了你的目光？"
+        }
+      },
+      "player_command": {
+        "usage": "look（查看四周）",
+        "example": "查看四周"
+      }
+    },
+    {
+      "id": "move",
+      "label": "移動",
+      "phrases": [
+        "前往",
+        "去",
+        "往",
+        "走",
+        "移動",
+        "進入"
+      ],
+      "event_text": "{actor_name}前往{target_room_title}。",
+      "ui": {
+        "panel_config": {
+          "title": "要去哪裡？",
+          "prompt": "選擇一個方向"
+        }
+      },
+      "player_command": {
+        "usage": "go <room>（前往 <房間>）",
+        "example": "前往 候診室"
+      }
+    },
+    {
+      "id": "inspect_feature",
+      "label": "查看物品",
+      "phrases": [
+        "查看",
+        "端詳",
+        "看"
+      ],
+      "event_text": "{actor_name}仔細端詳{feature_label}。"
+    },
+    {
+      "id": "inspect_actor",
+      "label": "觀察人物",
+      "phrases": [
+        "觀察",
+        "端詳",
+        "看"
+      ],
+      "event_text": "{actor_name}細細端詳{target_actor_name}。"
+    },
+    {
+      "id": "talk",
+      "label": "交談",
+      "phrases": [
+        "交談",
+        "對話",
+        "說話",
+        "談話",
+        "說",
+        "跟",
+        "對"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "你想說什麼？",
+          "prompt": ""
+        }
+      },
+      "player_command": {
+        "usage": "say <想說的話>",
+        "example": "say 打招呼"
+      }
+    },
+    {
+      "id": "do",
+      "label": "互動",
+      "phrases": [
+        "做",
+        "動手",
+        "使用",
+        "互動"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "你想做什麼？",
+          "prompt": ""
+        }
+      },
+      "player_command": {
+        "usage": "do <動作>",
+        "example": "do 關小檯燈"
+      }
+    },
+    {
+      "id": "take",
+      "label": "拾取",
+      "phrases": [
+        "拿",
+        "拿取",
+        "拿起",
+        "撿起",
+        "收下"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "房間裡的物品",
+          "prompt": ""
+        }
+      },
+      "player_command": {
+        "usage": "take <物品>",
+        "example": "take 蜜柑與蘇打餅乾"
+      }
+    }
+  ]
+}

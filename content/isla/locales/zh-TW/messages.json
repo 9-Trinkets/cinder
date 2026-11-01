@@ -1,0 +1,11 @@
+{
+  "follow.actor_follows": "{actor}走在你身旁。",
+  "follow.party_follows": "{actors}走在你身旁。",
+  "item.taken": "你拿起了{label}。",
+  "item.swapped": "你把{returned}放回架上，拿下了{label}。",
+  "note.written": "你把紙張收進托特包裡，和其他資料放在一起。",
+  "session.snack_returned": "你把餐巾紙平鋪在你們之間的矮桌上，擺上一顆剝好的蜜柑與四片正方形蘇打餅乾。\n\n芮恩（對艾拉）：謝謝。四塊剛好。",
+  "drawing.tucked": "你把這張畫收進工作手帳，夾在這一週的頁面之間。",
+  "session.leo_snack_returned": "你把蝴蝶脆餅與燕麥餅乾放到矮桌上。里歐拿起一根餅乾，湊到青蛙的嘴邊。\n\n里歐（對艾拉）：九十八度。他還是溫的。",
+  "chart.tucked": "你把這張病歷紙折好收進工作手帳，夾在這一週的頁面之間。"
+}

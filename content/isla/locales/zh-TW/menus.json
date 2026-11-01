@@ -1,0 +1,1700 @@
+[
+  {
+    "id": "meet",
+    "actor_id": "wren",
+    "stage_id": "stage-meet",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "meet-reassure",
+        "title": "沒關係。我們還是照常過我們這段時間。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：沒關係。我們還是照常過我們這段時間。",
+          "芮恩（對艾拉）：好。",
+          "她低頭看著自己的布鞋，沒再多說什麼。"
+        ]
+      },
+      {
+        "id": "meet-reflect",
+        "title": "平常星期四都是媽媽送妳過來的。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：平常星期四都是媽媽送妳過來的。",
+          "她輕輕點了點頭，手掌貼在比斯吉的耳朵上。",
+          "芮恩（對艾拉）：爸爸城西那頭有木工活，所以先順路送我過來。"
+        ]
+      },
+      {
+        "id": "meet-wait",
+        "title": "給她一點安靜的緩衝時間。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在她身旁安靜坐著，魚缸的過濾器發出細微的嗡嗡聲。芮恩小聲數著底部的鵝卵石，數到四，然後抬起頭來。",
+          "芮恩（對艾拉）：媽媽星期四通常會送我，但爸爸今天在城西有工作。"
+        ]
+      },
+      {
+        "id": "meet-probe",
+        "title": "今天怎麼是爸爸送妳，而不是媽媽呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：今天怎麼是爸爸送妳，而不是媽媽呢？",
+          "芮恩（對艾拉）：我不知道。就剛好是這樣。",
+          "她又拉了拉比斯吉包包的拉鍊，儘管拉鍊明明已經拉得嚴嚴實實了。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bins",
+    "actor_id": "wren",
+    "stage_id": "stage-bins",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩正忙著整理玩具箱。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "bins-probe",
+        "title": "這兩個箱子，是不是就像媽媽的家和爸爸的家？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：這兩個箱子，是不是就像媽媽的家和爸爸的家？",
+          "芮恩（對艾拉）：不是，它們只是裝動物的盒子。",
+          "她把乳牛又拿了出來，放在兩個箱子中間的地上。"
+        ]
+      },
+      {
+        "id": "bins-join",
+        "title": "拿起小木馬，問她這隻該分進哪一個箱子。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你拿起那隻棕色的小木馬，懸在兩個箱子上方，等著她發號施令。",
+          "芮恩（對艾拉）：放左邊那箱。右邊已經有三隻了，這樣不公平。",
+          "她把小木馬在小豬旁邊排成整齊的一列。"
+        ]
+      },
+      {
+        "id": "bins-wait",
+        "title": "盤腿坐在地毯邊緣看著她整理。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在地毯邊緣盤腿坐下，面對著架子，好讓出足夠的空間讓她忙。芮恩伸出一根手指，一隻隻清點每個箱子裡的動物。",
+          "芮恩（對艾拉）：這箱五隻，那箱也是五隻。現在誰也沒有被落下了。"
+        ]
+      },
+      {
+        "id": "bins-reflect",
+        "title": "妳在確認兩個家分到的數量完全一樣多。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳在確認兩個家分到的數量完全一樣多。",
+          "芮恩（對艾拉）：對，不然其中一邊會很孤單。",
+          "她把小豬收進左邊的箱子裡，再次仔細核對了兩邊。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "snack-have",
+    "actor_id": "wren",
+    "stage_id": "stage-snack-have",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "snack-have-offer",
+        "title": "把蜜柑與正方形蘇打餅乾擺在矮桌上。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你從托特包裡拿出摺好的餐巾紙，平鋪在你們之間的矮桌上，擺上一顆蜜柑與四片正方形蘇打餅乾。",
+          "芮恩（對艾拉）：四塊正方形。這是最好的一種。"
+        ]
+      },
+      {
+        "id": "snack-have-probe",
+        "title": "怎麼只喜歡正方形的呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：怎麼只喜歡正方形的呢？",
+          "芮恩（對艾拉）：就只是喜歡。",
+          "她盯著桌上的餐巾紙看了一會兒，隨後默默剝開蜜柑，一次吃下一瓣。"
+        ]
+      },
+      {
+        "id": "snack-have-reassure",
+        "title": "當然好。想吃多少就吃多少，不吃也沒關係。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：當然好。想吃多少就吃多少，不吃也沒關係。",
+          "芮恩（對艾拉）：好，謝謝妳。",
+          "她小心翼翼地把每一片吃乾淨，碎屑都輕輕拍進餐巾紙裡。"
+        ]
+      },
+      {
+        "id": "snack-have-reflect",
+        "title": "從廚房幫妳拿來了，剛好切成了正方形。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：從廚房幫妳拿來了，剛好切成了正方形。",
+          "你在矮桌上攤開餐巾紙，露出一顆蜜柑與四片小巧的正方形餅乾。",
+          "芮恩（對艾拉）：四塊正方形。妳都記住了。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "snack-none",
+    "actor_id": "wren",
+    "stage_id": "stage-snack-none",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "selection_id_var_key": "snack_none_choice",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "snack-none-reassure",
+        "title": "我今天剛好忘了帶點心下樓，等一下再吃好嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：我今天剛好忘了帶點心下樓，等一下再吃好嗎？",
+          "芮恩（對艾拉）：沒關係。我其實也沒有那麼餓。",
+          "她坐在懶骨頭邊緣，雙手規矩地夾在兩膝之間。"
+        ]
+      },
+      {
+        "id": "snack-none-offer",
+        "title": "我去廚房一趟，幫妳拿點心來。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：我去廚房一趟，幫妳拿點心來。",
+          "芮恩（對艾拉）：好。我跟比斯吉在這裡等妳。"
+        ]
+      },
+      {
+        "id": "snack-none-probe",
+        "title": "為什麼一定要正方形，不能是三角形的呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：為什麼一定要正方形，不能是三角形的呢？",
+          "芮恩（對艾拉）：因為正方形是平整的。",
+          "艾拉（對芮恩）：我今天忘了帶點心下樓。我們先聽故事吧。",
+          "她坐在懶骨頭邊緣，雙手規矩地夾在兩膝之間。"
+        ]
+      },
+      {
+        "id": "snack-none-reflect",
+        "title": "一顆蜜柑，加上正方形餅乾。我馬上回來。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：一顆蜜柑，加上正方形餅乾。我馬上回來。",
+          "芮恩（對艾拉）：好。我跟比斯吉在這裡等妳。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bag",
+    "actor_id": "wren",
+    "stage_id": "stage-bag",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "bag-probe",
+        "title": "那隻襪子裡面包著什麼呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：那隻襪子裡面包著什麼呢？",
+          "芮恩（對艾拉）：沒有什麼，只是比斯吉的東西。",
+          "她把包包的拉鍊拉到底，塞到手肘後方藏起來。"
+        ]
+      },
+      {
+        "id": "bag-wait",
+        "title": "安靜等待她收好小包包。",
+        "menu_text": "",
+        "narrative_lines": [
+          "角落的暖氣片敲擊著，你靜靜坐著陪伴她。芮恩等著金屬敲擊聲停歇，雙手平放在帆布袋蓋上。",
+          "芮恩（對艾拉）：比斯吉永遠不會被丟在錯的家裡，因為他隨時都跟我裝在包包裡到處走。"
+        ]
+      },
+      {
+        "id": "bag-reassure",
+        "title": "爸爸媽媽隨時都會幫妳顧好妳需要的東西。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：爸爸媽媽隨時都會幫妳顧好妳需要的東西。",
+          "芮恩（對艾拉）：嗯，我知道。可是有時候大人會忘記。",
+          "她一手平平按在包包頂端。"
+        ]
+      },
+      {
+        "id": "bag-reflect",
+        "title": "這樣不管去哪一個家，比斯吉需要的東西就隨時都在身邊了。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：這樣不管去哪一個家，比斯吉需要的東西就隨時都在身邊了。",
+          "芮恩（對艾拉）：嗯。他永遠不用落下任何東西，因為他的包包全都裝得下。",
+          "她把小包貼緊自己的膝蓋，好隨時確認它的存在。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stories",
+    "actor_id": "wren",
+    "stage_id": "stage-stories-intro",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩正等著聽故事。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "stories-read",
+        "title": "翻開繪本。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在她身旁的矮椅上坐下，把書攤開在膝蓋上，讓她能清楚看見書頁。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bird-1",
+    "actor_id": "wren",
+    "stage_id": "stage-bird-1",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "bird-1-probe",
+        "title": "妳覺得她為什麼不把鳥巢放在其中一棵樹上呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳覺得她為什麼不把鳥巢放在其中一棵樹上呢？",
+          "芮恩（對艾拉）：我不知道。也許書裡會寫。",
+          "她縮回手指，輕輕摩挲著比斯吉的耳朵。"
+        ]
+      },
+      {
+        "id": "bird-1-wait",
+        "title": "讓她多端詳一會兒插畫。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你讓書頁敞開在膝頭。芮恩看著橡樹又看著楓樹，嘴唇無聲地數著樹枝。"
+        ]
+      },
+      {
+        "id": "bird-1-reflect",
+        "title": "一整天這樣飛來飛去搬著，一定很重吧。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：一整天這樣飛來飛去搬著，一定很重吧。",
+          "芮恩（對艾拉）：對啊，因為如果一邊飛一邊掉下去，所有小樹枝都會散開。",
+          "她鬆開手指動了動，隨後輕輕搭在書頁邊緣。"
+        ]
+      },
+      {
+        "id": "bird-1-join",
+        "title": "指著畫面兩側各一棵樹。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你輕觸頁面兩側的兩棵樹。芮恩把手指放在正中央，停在小鳥的翅膀上。",
+          "芮恩（對艾拉）：如果她把鳥巢放在那一棵樹上，另一棵樹就沒有了。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "notebook-bird",
+    "actor_id": "wren",
+    "stage_id": "stage-notebook-bird",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "notebook-bird-probe",
+        "title": "要是忘記打勾的話會怎麼樣？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：要是忘記打勾的話會怎麼樣？",
+          "芮恩（對艾拉）：我不會忘記。",
+          "她闔上小筆記本，塞回比斯吉的帆布包裡。"
+        ]
+      },
+      {
+        "id": "notebook-bird-reassure",
+        "title": "把行程弄清楚是大人的工作，不是妳的責任喔。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：把行程弄清楚是大人的工作，不是妳的責任喔。",
+          "芮恩（對艾拉）：可是我很喜歡自己弄。",
+          "她闔上筆記本，緊緊抱在膝頭。"
+        ]
+      },
+      {
+        "id": "notebook-bird-reflect",
+        "title": "妳每天晚上都確認一遍，這樣就知道明天該去哪扇大門了。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳每天晚上都確認一遍，這樣就知道明天該去哪扇大門了。",
+          "芮恩（對艾拉）：嗯。因為第一週放學時，我跟老師講錯了家。爸爸在前門台階等，媽媽在家裡等，誰也不知道我在哪裡，直到喬姑姑來接我。",
+          "她用拇指撫平那一頁，才輕輕闔上筆記本。"
+        ]
+      },
+      {
+        "id": "notebook-bird-wait",
+        "title": "靜靜陪她看著那一排排彩色的方格子。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你陪著她安靜端詳那一排排列整齊的黃色與綠色方格，沒有催促。芮恩往前翻了一頁，停在一個旁邊有鉛筆用力塗擦痕跡的綠色方格上。",
+          "芮恩（對艾拉）：那天我把哪一個家搞混了。爸爸在階梯上等，媽媽在家裡等，學校都沒人來，直到喬姑姑帶著馬斯達來接我。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bird-2",
+    "actor_id": "wren",
+    "stage_id": "stage-bird-2",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "bird-2-wait",
+        "title": "等待她從書頁的情緒中緩和一下。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你把翻開的繪本擱在膝頭，給她片刻安靜。深吸了一口氣後，芮恩低頭自己伸手翻了頁。"
+        ]
+      },
+      {
+        "id": "bird-2-follow",
+        "title": "連續三個側翻很厲害耶。外面的草地一定更適合側翻。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：連續三個側翻很厲害耶。外面的草地一定更適合側翻。",
+          "芮恩（對艾拉）：瑪麗索幫我數的。我的腳從頭到尾都沒著地喔。",
+          "片刻之後，她靠回軟墊上，自己伸手翻了頁。"
+        ]
+      },
+      {
+        "id": "bird-2-probe",
+        "title": "這個故事是不是讓妳想到了什麼難過的事？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：這個故事是不是讓妳想到了什麼難過的事？",
+          "芮恩（對艾拉）：沒有。我只是在講下課時間的事。",
+          "她溜下軟墊，走過去把架子上的一塊積木排正，才又爬了回來。"
+        ]
+      },
+      {
+        "id": "bird-2-reassure",
+        "title": "別擔心，小鳥最後一定會沒事的。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：別擔心，小鳥最後一定會沒事的。",
+          "芮恩（對艾拉）：我知道。",
+          "她快速翻過這一頁，看都沒看那隻貓頭鷹一眼。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiet",
+    "actor_id": "wren",
+    "stage_id": "stage-quiet",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "quiet-probe",
+        "title": "妳可以跟我說妳剛才悄悄跟他說了什麼嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳可以跟我說妳剛才悄悄跟他說了什麼嗎？",
+          "芮恩（對艾拉）：說出來就不是祕密了。",
+          "她雙手緊緊把比斯吉抱在懷裡。"
+        ]
+      },
+      {
+        "id": "quiet-reassure",
+        "title": "在這間房間裡，妳想說什麼都可以，外頭沒有人聽得見。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：在這間房間裡，妳想說什麼都可以，外頭沒有人聽得見。",
+          "芮恩（對艾拉）：比斯吉說他現在想先替我收著。",
+          "她用拇指壓扁比斯吉那隻被咬過的小耳朵。"
+        ]
+      },
+      {
+        "id": "quiet-wait",
+        "title": "點點頭，讓她把祕密留給比斯吉，除非她自己想說。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你輕輕點了下頭，沒有追問。芮恩看著比斯吉的小腳掌，隨後用非常輕的聲音開口。",
+          "芮恩（對艾拉）：在爸爸公寓的時候，我都不提媽媽。因為只要我一提，他們的表情就會變得很安靜。"
+        ]
+      },
+      {
+        "id": "quiet-reflect",
+        "title": "比斯吉是個很會保守祕密的好夥伴。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：比斯吉是個很會保守祕密的好夥伴。",
+          "芮恩（對艾拉）：嗯。因為在媽媽家我不能說爸爸，在爸爸家不能說媽媽。只要一說，他們的臉就會變得很奇怪、很安靜。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bird-3",
+    "actor_id": "wren",
+    "stage_id": "stage-bird-3",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "bird-3-probe",
+        "title": "妳有時候會不會也覺得像小鳥一樣，捧著東西好累？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳有時候會不會也覺得像小鳥一樣，捧著東西好累？",
+          "芮恩（對艾拉）：我又沒有鳥巢。",
+          "她伸手伸向蠟筆籃，碰了碰那截紅色殘芯，隨後又縮回了手。"
+        ]
+      },
+      {
+        "id": "bird-3-wait",
+        "title": "靜靜陪著她端詳最後一幅插畫。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在她身旁安靜坐著。芮恩的手指輕輕滑過兩棵樹之間長滿苔蘚的泥土，又滑過雨絲，最後停在小鳥收攏的翅膀上。"
+        ]
+      },
+      {
+        "id": "bird-3-reflect",
+        "title": "她把鳥巢放下在正中間，兩棵樹都還好好地在那裡呢。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：她把鳥巢放下在正中間，兩棵樹都還好好地在那裡呢。",
+          "芮恩（對艾拉）：而且她的翅膀也不痛了。",
+          "她伸出一根手指，停在插畫裡兩棵樹之間平整的地面上。"
+        ]
+      },
+      {
+        "id": "bird-3-close",
+        "title": "把繪本攤開在膝頭，讓她隨意端詳。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你把繪本翻在最後一頁，安靜地擱在膝蓋上。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cup",
+    "actor_id": "wren",
+    "stage_id": "stage-cup",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "cup-reflect",
+        "title": "妳一直把它小心翼翼收在比斯吉的包包裡。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳一直把它小心翼翼收在比斯吉的包包裡。",
+          "芮恩（對艾拉）：那是媽媽最喜歡的藍瓷茶杯。那天早上我看她好難過，想泡茶給她喝，我明明用兩隻手端著，卻還是在廚房門口打破了。",
+          "她手指翻轉著那一整截深藍色的瓷杯耳碎片。",
+          "芮恩（對艾拉）：茶杯打破之後，媽媽哭了，然後他們在廚房好大聲地吵架。接著爸爸就搬到麵包店樓上的公寓了。",
+          "她非常小心地把襪子重新包好那個杯耳。"
+        ]
+      },
+      {
+        "id": "cup-wait",
+        "title": "保持靜默，專注傾聽。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在她身旁一動不動地坐著。暖氣管在角落輕輕敲響，芮恩用雙手捧著那個藍瓷杯耳。",
+          "芮恩（對艾拉）：那是媽媽最喜歡的杯子。我想端茶給她，卻在廚房門口摔破了。打破之後，他們就大聲吵架，然後我們就變成兩個家了。"
+        ]
+      },
+      {
+        "id": "cup-probe",
+        "title": "為什麼把杯耳留到現在呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：為什麼把杯耳留到現在呢？",
+          "芮恩（對艾拉）：因為我不想讓人在垃圾桶裡看見它。",
+          "她把杯耳包回襪子裡，推到包包的最底層。"
+        ]
+      },
+      {
+        "id": "cup-reassure",
+        "title": "芮恩，打破一個杯子不會讓爸爸媽媽分開的。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：芮恩，打破一個杯子不會讓爸爸媽媽分開的。",
+          "芮恩（對艾拉）：他們也是這樣說的。",
+          "她把杯耳包回襪子裡，拉上了包包拉鍊。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bear-1",
+    "actor_id": "wren",
+    "stage_id": "stage-bear-1",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "bear-1-probe",
+        "title": "妳最喜歡哪一個顏色的氣球？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳最喜歡哪一個顏色的氣球？",
+          "芮恩（對艾拉）：下一頁橘色的那一顆。",
+          "她有點心急地翻動著頁角。"
+        ]
+      },
+      {
+        "id": "bear-1-join",
+        "title": "陪她一起輕點下一頁上的氣球。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你陪著她輕點下一頁上的氣球，刻意慢了半拍，讓她領頭數數。",
+          "芮恩（對艾拉）：七、八！妳漏掉了躲在他耳朵後面那一顆小的。"
+        ]
+      },
+      {
+        "id": "bear-1-reflect",
+        "title": "真的耶，就藏在樹枝裡。找得真好。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：真的耶，就藏在樹枝裡。找得真好。",
+          "芮恩（對艾拉）：大熊不太會爬細細的樹枝，所以他必須伸手搆。",
+          "她用手指把這一頁剩下的氣球數完。"
+        ]
+      },
+      {
+        "id": "bear-1-wait",
+        "title": "讓她按照自己的節奏把這一頁數完。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你安靜等待芮恩按順序逐一碰觸頁面上的每一顆氣球，嘴裡小聲數著數，一路數到了十。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "notebook-bear",
+    "actor_id": "wren",
+    "stage_id": "stage-notebook-bear",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "notebook-bear-probe",
+        "title": "要是忘記打勾的話會怎麼樣？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：要是忘記打勾的話會怎麼樣？",
+          "芮恩（對艾拉）：我不會忘記。",
+          "她闔上小筆記本，塞回比斯吉的帆布包裡。"
+        ]
+      },
+      {
+        "id": "notebook-bear-reflect",
+        "title": "妳每天晚上都確認一遍，這樣就知道明天該去哪扇大門了。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳每天晚上都確認一遍，這樣就知道明天該去哪扇大門了。",
+          "芮恩（對艾拉）：嗯。因為第一週放學時，我跟老師講錯了家。爸爸在前門台階等，媽媽在家裡等，誰也不知道我在哪裡，直到喬姑姑來接我。",
+          "她用拇指撫平那一頁，才輕輕闔上筆記本。"
+        ]
+      },
+      {
+        "id": "notebook-bear-reassure",
+        "title": "把行程弄清楚是大人的工作，不是妳的責任喔。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：把行程弄清楚是大人的工作，不是妳的責任喔。",
+          "芮恩（對艾拉）：可是我很喜歡自己弄。",
+          "她闔上筆記本，緊緊抱在膝頭。"
+        ]
+      },
+      {
+        "id": "notebook-bear-wait",
+        "title": "靜靜陪她看著那一排排彩色的方格子。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你陪著她安靜端詳那一排排列整齊的黃色與綠色方格，沒有催促。芮恩往前翻了一頁，停在一個旁邊有鉛筆用力塗擦痕跡的綠色方格上。",
+          "芮恩（對艾拉）：那天我把哪一個家搞混了。爸爸在階梯上等，媽媽在家裡等，學校都沒人來，直到喬姑姑帶著馬斯達來接我。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bear-2",
+    "actor_id": "wren",
+    "stage_id": "stage-bear-2",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "bear-2-offer",
+        "title": "如果妳想讓大熊把氣球拿回來，我們可以翻回第一頁喔。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：如果妳想讓大熊把氣球拿回來，我們可以翻回第一頁喔。",
+          "芮恩（對艾拉）：好啊。翻回他十顆都還拿著的那一頁。"
+        ]
+      },
+      {
+        "id": "bear-2-probe",
+        "title": "氣球飛走了，妳會覺得難過嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：氣球飛走了，妳會覺得難過嗎？",
+          "芮恩（對艾拉）：不會，這只是一幅畫而已。"
+        ]
+      },
+      {
+        "id": "bear-2-wait",
+        "title": "安靜等待她看著天空中的氣球。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你安靜等待芮恩順著延伸到天空中的十條細線一一撫過，隨後她輕輕闔上了封面。"
+        ]
+      },
+      {
+        "id": "bear-2-reflect",
+        "title": "十顆氣球全部一起飄上去了。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：十顆氣球全部一起飄上去了。",
+          "芮恩（對艾拉）：至少一顆都沒有破掉。而且只要把書重翻一遍，他就又都拿回來了。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fox-1",
+    "actor_id": "wren",
+    "stage_id": "stage-fox-1",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "fox-1-wait",
+        "title": "一句話也不說，直接闔上書本。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你闔上封面把書放到一旁。芮恩溜下軟墊走回那兩個箱子前，又開始在兩箱之間搬移小木動物。"
+        ]
+      },
+      {
+        "id": "fox-1-reflect",
+        "title": "這本我們不用讀。現在就可以闔上。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：這本我們不用讀。現在就可以闔上。",
+          "你闔上書本，封面朝下擱在懶骨頭旁。芮恩滑下軟墊走回箱子前，又開始重新分類動物。"
+        ]
+      },
+      {
+        "id": "fox-1-probe",
+        "title": "我們就只看第一頁，看看裡面畫什麼就好。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：我們就只看第一頁，看看裡面畫什麼就好。",
+          "芮恩（對艾拉）：不用了，謝謝妳。",
+          "她站起身走回箱子旁，開始把動物從這一邊搬到另一邊。你闔上了書本。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "closing",
+    "actor_id": "wren",
+    "stage_id": "stage-closing",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "closing-probe",
+        "title": "妳覺得今天來這裡感覺好嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：妳覺得今天來這裡感覺好嗎？",
+          "芮恩（對艾拉）：還不錯。"
+        ]
+      },
+      {
+        "id": "closing-again",
+        "title": "下週四所有東西都還會在原來這個地方喔。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：下週四所有東西都還會在原來這個地方喔。",
+          "芮恩（對艾拉）：連小木馬跟蠟筆也是嗎？",
+          "艾拉（對芮恩）：連小木馬跟蠟筆也是。"
+        ]
+      },
+      {
+        "id": "closing-wait",
+        "title": "給她一分鐘安靜的時間，讓她按自己的節奏收尾。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你給了她安靜的一分鐘。芮恩把玩具架上的燕麥色布整齊摺成四方塊，擺在你的托特包旁。"
+        ]
+      },
+      {
+        "id": "closing-plain",
+        "title": "那只是五分鐘前的一聲提醒。計時器響起時才代表時間到了。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對芮恩）：那只是五分鐘前的一聲提醒。計時器響起時才代表時間到了。",
+          "芮恩（對艾拉）：好。那就好。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "phone-1",
+    "actor_id": "wren",
+    "stage_id": "stage-steps-low",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": false,
+    "selection_prompt": "",
+    "invalid_choice_text": "你的手機在托特包裡。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "phone-1-open",
+        "title": "拿出手機。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你從托特包裡拿出手機。螢幕上有一則新訊息等著你閱讀。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "note",
+    "actor_id": "wren",
+    "stage_id": "stage-note",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": false,
+    "selection_prompt": "",
+    "invalid_choice_text": "你的紀錄正等著寫下。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "note-write",
+        "title": "寫下筆記。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你從托特包裡取出削短的鉛筆，一如往常會談結束後那樣，把手帳平放在膝蓋上寫字。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fetch-book",
+    "actor_id": "wren",
+    "stage_id": "stage-fetch-book",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "芮恩正等著聽故事。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "fetch-book-read",
+        "title": "翻開繪本。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在她身旁的矮椅上坐下，把書攤開在膝蓋上，讓她能清楚看見書頁。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-meet",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-meet",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-meet-probe",
+        "title": "你怎麼一直在看那隻水蝸牛是不是睡著了呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你怎麼一直在看那隻水蝸牛是不是睡著了呢？",
+          "里歐（對艾拉）：護理師不會問這個。護理師會說：遵命，醫生。",
+          "他旋過腳跟，不等回答就直接朝走廊走去。"
+        ]
+      },
+      {
+        "id": "leo-meet-play",
+        "title": "艾拉護理師前來報到，醫生。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：艾拉護理師前來報到，醫生。",
+          "里歐（對艾拉）：很好。我是主任醫生。妳是護理師。跟著我。",
+          "他經過魚缸時俐落地朝水蝸牛敬了個禮。"
+        ]
+      },
+      {
+        "id": "leo-meet-soften",
+        "title": "你今天來這裡感覺怎麼樣？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你今天來這裡感覺怎麼樣？",
+          "里歐（對艾拉）：我覺得是時候開診了。快點。",
+          "他已經走到走廊正中央了。"
+        ]
+      },
+      {
+        "id": "leo-meet-ready",
+        "title": "診所為您準備好了，醫生。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：診所為您準備好了，醫生。",
+          "里歐（對艾拉）：主任永遠走在前面，護理師跟在後面。記下來。",
+          "你摸了摸口袋找鉛筆。里歐嘆了口氣，逕自朝走廊走去。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-clinic",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-clinic",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-clinic-probe",
+        "title": "我們今天為什麼要玩開醫院的遊戲呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：我們今天為什麼要玩開醫院的遊戲呢？",
+          "里歐（對艾拉）：這不是玩。這是一間真正的診所。快寫名字。",
+          "你寫下了名字。"
+        ]
+      },
+      {
+        "id": "leo-clinic-join",
+        "title": "在病歷紙上一一工整寫下三個名字。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在紙上直排寫下「青蛙」、「貓頭鷹」與「小羊」。里歐湊在你手臂邊看，用蠟筆的一端敲了敲每個名字。",
+          "里歐（對艾拉）：字寫得很好。現在我們要量生命徵象。"
+        ]
+      },
+      {
+        "id": "leo-clinic-soften",
+        "title": "如果你想做別的事，我們也可以玩別的喔。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：如果你想做別的事，我們也可以玩別的喔。",
+          "里歐（對艾拉）：不要。病患都來了。快寫名字。",
+          "他一直敲著紙面，直到你照辦為止。"
+        ]
+      },
+      {
+        "id": "leo-clinic-play",
+        "title": "青蛙、貓頭鷹、小羊。遵命，主任醫生。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：青蛙、貓頭鷹、小羊。遵命，主任醫生。",
+          "你在病歷紙頂端工整寫下三個名字。里歐湊在你手臂旁看著，對每個名字點頭。",
+          "里歐（對艾拉）：字寫得很好。現在我們要量生命徵象。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-upright",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-upright",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-upright-cushion",
+        "title": "拿懶骨頭上的靠墊給小羊墊著。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你從懶骨頭上拿了一個靠墊，朝小羊遞了過去。",
+          "里歐從你手裡拿走靠墊，直接扔到了背後。",
+          "里歐（對艾拉）：誰都不准躺下。我說過了。"
+        ]
+      },
+      {
+        "id": "leo-upright-wait",
+        "title": "一語不發地把這條規則寫在病歷板上。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在病歷板頂端寫下「全體病患一律坐立」。里歐全程緊盯著蠟筆劃過的筆跡。",
+          "里歐（對艾拉）：畫底線。"
+        ]
+      },
+      {
+        "id": "leo-upright-probe",
+        "title": "要是病患躺下來會怎麼樣？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：要是病患躺下來會怎麼樣？",
+          "里歐（對艾拉）：病情只會惡化。我說過了。護理師要認真聽。",
+          "他把靠在牆邊的貓頭鷹扶得更直了一些。"
+        ]
+      },
+      {
+        "id": "leo-upright-reflect",
+        "title": "在這間診所裡，所有病患都必須保持坐姿。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：在這間診所裡，所有病患都必須保持坐姿。",
+          "里歐（對艾拉）：對。基本上這就是第一條規定。寫在病歷上。",
+          "你把這句話寫在病歷頂部，他一個字一個字檢查。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-snack-have",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-snack-have",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-snack-have-probe",
+        "title": "為什麼要先幫他量體溫呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：為什麼要先幫他量體溫呢？",
+          "里歐（對艾拉）：因為本來就應該這樣。這不是很明顯嗎。",
+          "他還是抓了一根蝴蝶脆餅，檢查了一下青蛙，然後吃了起來。"
+        ]
+      },
+      {
+        "id": "leo-snack-have-join",
+        "title": "遞給他一根蝴蝶脆餅，像遞體溫計那樣拿著。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你遞出一根蝴蝶脆餅，筆直端著，就像護理師遞上體溫計那樣。",
+          "里歐接過去，湊到青蛙的嘴邊。",
+          "里歐（對艾拉）：九十八度。他還是溫的。",
+          "他把這支體溫計咬斷成兩截，嚼了起來。"
+        ]
+      },
+      {
+        "id": "leo-snack-have-soften",
+        "title": "我們也可以單純吃點心聊聊天，如果你想的話。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：我們也可以單純吃點心聊聊天，如果你想的話。",
+          "里歐（對艾拉）：這是診所物資點心。不一樣。",
+          "他拿了一根蝴蝶脆餅，確認了一下青蛙的體溫，一語不發地吃了起來。"
+        ]
+      },
+      {
+        "id": "leo-snack-have-play",
+        "title": "蝴蝶脆餅與燕麥餅乾準備妥當了，醫生。請用。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：蝴蝶脆餅與燕麥餅乾準備妥當了，醫生。請用。",
+          "你把點心放在矮桌上。里歐拿起一根蝴蝶脆餅，湊到青蛙嘴邊。",
+          "里歐（對艾拉）：九十八度。他還是溫的。",
+          "他把這支體溫計咬斷成兩截，嚼了起來。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-snack-none",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-snack-none",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "selection_id_var_key": "leo_snack_choice",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-snack-none-probe",
+        "title": "為什麼醫護人員現在需要補給物資呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：為什麼醫護人員現在需要補給物資呢？",
+          "里歐（對艾拉）：因為需要就是需要。算了。下一位病患。",
+          "他轉頭回到青蛙面前。"
+        ]
+      },
+      {
+        "id": "leo-snack-none-play",
+        "title": "我立刻去拿，主任醫生。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：我立刻去拿，主任醫生。",
+          "里歐（對艾拉）：快一點。醫護人員肚子餓了。"
+        ]
+      },
+      {
+        "id": "leo-snack-none-soften",
+        "title": "我們今天也可以先不吃點心。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：我們今天也可以先不吃點心。",
+          "里歐（對艾拉）：好啊。反正青蛙也不會吃東西。",
+          "他轉頭回到青蛙面前。"
+        ]
+      },
+      {
+        "id": "leo-snack-none-join",
+        "title": "起身動身前往廚房。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你站起身走向門口。里歐在背後大聲交代。",
+          "里歐（對艾拉）：蝴蝶脆餅！還有燕麥餅乾！"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-signs",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-signs",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-signs-fix",
+        "title": "每個人年紀變大都會長白頭髮的，里歐。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：每個人年紀變大都會長白頭髮的，里歐。",
+          "里歐（對艾拉）：外公滿頭都是白頭髮。",
+          "他把青蛙緊緊摟在胸口。"
+        ]
+      },
+      {
+        "id": "leo-signs-reflect",
+        "title": "普通的累睡醒之後就會好起來了。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：普通的累睡醒之後就會好起來了。",
+          "你在病歷背面寫下「貓頭鷹，皺紋」與「青蛙，三根白髮」。",
+          "里歐（對艾拉）：最底下寫普通的累。用綠色。",
+          "他拿走綠色蠟筆，在你的橫線下方大字寫下「普通的累」。"
+        ]
+      },
+      {
+        "id": "leo-signs-wait",
+        "title": "寫在病歷背面，然後安靜等待。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在病歷板背面寫下「貓頭鷹，皺紋」，接著寫下「青蛙，三根白髮」。里歐湊上前確認那個「三」寫得對不對。",
+          "里歐（對艾拉）：最底下寫普通的累。用綠色。",
+          "他拿走綠色蠟筆，在你的橫線下方大字寫下「普通的累」。"
+        ]
+      },
+      {
+        "id": "leo-signs-probe",
+        "title": "你每天都會檢查他們的頭髮嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你每天都會檢查他們的頭髮嗎？",
+          "里歐（對艾拉）：護理師。這不是病歷上該問的問題。",
+          "他把病歷翻回正面，輕輕敲了敲。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-stories",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-stories-intro",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐正等著聽故事。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-stories-read",
+        "title": "翻開繪本。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在他身旁的矮椅上坐下，把書攤開在膝蓋上，讓他能清楚看見書頁。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-owl-1",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-owl-1",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-owl-1-probe",
+        "title": "你會像小貓頭鷹一樣整晚都不睡覺嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你會像小貓頭鷹一樣整晚都不睡覺嗎？",
+          "里歐（對艾拉）：這是一本書，護理師。翻頁。",
+          "他把青蛙抱得更緊了一點。"
+        ]
+      },
+      {
+        "id": "leo-owl-1-wait",
+        "title": "讓畫面在兩人之間停留片刻。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你讓繪本安靜攤開在你們之間。里歐小聲數著樹上睡著的小鳥，數到了九。"
+        ]
+      },
+      {
+        "id": "leo-owl-1-reflect",
+        "title": "小貓頭鷹在值班巡邏，這樣就沒有人會掉下去了。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：小貓頭鷹在值班巡邏，這樣就沒有人會掉下去了。",
+          "里歐（對艾拉）：對。這就是他的職責。一頁都不准跳過。"
+        ]
+      },
+      {
+        "id": "leo-owl-1-join",
+        "title": "輕觸他手指指著的樹枝。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在插畫裡的樹枝上輕點了一下，就在他的手指旁邊。",
+          "里歐把手指移到樹枝末端一塊深色的樹瘤上。",
+          "里歐（對艾拉）：這裡。這裡是最容易斷掉的地方。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-owl-2",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-owl-2",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-owl-2-reassure",
+        "title": "小貓頭鷹現在可以休息了，里歐。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：小貓頭鷹現在可以休息了，里歐。",
+          "里歐（對艾拉）：妳怎麼知道。根本沒有人去檢查過。",
+          "他在膝頭把青蛙扶得筆挺。"
+        ]
+      },
+      {
+        "id": "leo-owl-2-wait",
+        "title": "等待警報聲的風暴過去。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你靜靜等待里歐拉長了嗓音發出警報鳴笛聲，雙手緊緊按住青蛙的肚子。",
+          "直到氣力用盡，他才整個人仰倒在軟墊上。",
+          "里歐（對艾拉）：青蛙現在生命徵象穩定了。"
+        ]
+      },
+      {
+        "id": "leo-owl-2-follow",
+        "title": "警報在哪裡，醫生？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：警報在哪裡，醫生？",
+          "里歐（對艾拉）：嗚——嗚——！快按住他的肚子！別讓消防車衝出來！",
+          "你幫忙穩穩按住青蛙，里歐發出震得玻璃窗微微發顫的警報聲。直到氣力用盡，他才整個人仰倒在軟墊上。",
+          "里歐（對艾拉）：好了。消防車出來了。青蛙生命徵象穩定了。"
+        ]
+      },
+      {
+        "id": "leo-owl-2-push",
+        "title": "我們先把這一頁讀完，好嗎，里歐？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：我們先把這一頁讀完，好嗎，里歐？",
+          "里歐（對艾拉）：不行！消防車還在裡面！",
+          "他抓著青蛙的雙腳朝你使勁搖晃。隨後才無力地讓牠掉回膝頭。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-resting",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-resting",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-resting-reassure",
+        "title": "媽媽只是上班累了而已，里歐。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：媽媽只是上班累了而已，里歐。",
+          "里歐（對艾拉）：妳又不知道。",
+          "他把青蛙貼在胸口，自己伸手翻了頁。"
+        ]
+      },
+      {
+        "id": "leo-resting-probe",
+        "title": "只要她閉上眼睛，你每一次都會把積木箱摔在地上嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：只要她閉上眼睛，你每一次都會把積木箱摔在地上嗎？",
+          "里歐（對艾拉）：這不是護理師該問的問題。妳問超綱了。",
+          "他伸手過去自己翻了頁。"
+        ]
+      },
+      {
+        "id": "leo-resting-wait",
+        "title": "安靜陪伴在身旁，讓書頁停留。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你在他身旁保持沉默。里歐用拇指沿著青蛙的手臂來回撫摸，始終沒有抬頭。"
+        ]
+      },
+      {
+        "id": "leo-resting-reflect",
+        "title": "只要她說出跟外公一樣的話，你一定要確認她會醒過來。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：只要她說出跟外公一樣的話，你一定要確認她會醒過來。",
+          "里歐（對艾拉）：對。每一次都要。就算我必須把整箱積木摔在地上也一樣。",
+          "他把青蛙重新扶正，筆直立在膝頭。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-owl-3",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-owl-3",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-owl-3-vague",
+        "title": "每個人都只需要好好睡一覺而已，里歐。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：每個人都只需要好好睡一覺而已，里歐。",
+          "里歐（對艾拉）：這根本不是答案。",
+          "他把書轉向自己那一邊。"
+        ]
+      },
+      {
+        "id": "leo-owl-3-plain",
+        "title": "我們睡覺的時候，呼吸整晚都會自己進行，根本不用去管。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：我們睡覺的時候，呼吸整晚都會自己進行，根本不用去管。",
+          "里歐（對艾拉）：自己會動。把這句寫在病歷上。",
+          "他緊盯著你用紅蠟筆工整寫下這句話。"
+        ]
+      },
+      {
+        "id": "leo-owl-3-probe",
+        "title": "是什麼讓你想知道這件事的呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：是什麼讓你想知道這件事的呢？",
+          "里歐（對艾拉）：書上寫的啊，護理師。翻頁。",
+          "後面已經沒有更多頁了。他轉而研究起蝴蝶頁的花紋。"
+        ]
+      },
+      {
+        "id": "leo-owl-3-chest",
+        "title": "你現在自己的胸口就在自己呼吸喔。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你現在自己的胸口就在自己呼吸喔。",
+          "里歐把手掌平平貼在厚大衣的胸口上，按著感受。",
+          "里歐（對艾拉）：自己會動。把這句寫在病歷上。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-light",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-light",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-light-probe",
+        "title": "你每天晚上都這樣做嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你每天晚上都這樣做嗎？",
+          "里歐（對艾拉）：護理師。病患的眼睛需要檢查。",
+          "他把光束重新對準青蛙，沒有抬頭。"
+        ]
+      },
+      {
+        "id": "leo-light-wait",
+        "title": "保持安靜，陪他看著那道光束。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你保持安靜。紅光在他拇指按壓的地方微微顫抖，隨後平穩地定格在青蛙的眼睛上。",
+          "兩個人都沒有說話，直到里歐鬆開拇指，房間重新回到了柔和的黃色立燈光芒中。"
+        ]
+      },
+      {
+        "id": "leo-light-fix",
+        "title": "你不用每天去幫爸爸媽媽站崗檢查的，里歐。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你不用每天去幫爸爸媽媽站崗檢查的，里歐。",
+          "里歐（對艾拉）：總得有人去。我說了算。",
+          "他把小燈重新夾回拉鍊上，把大衣拉鍊一直拉到下巴。"
+        ]
+      },
+      {
+        "id": "leo-light-reflect",
+        "title": "你在走廊上站崗，是為了親眼確認他們胸口有在呼吸。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你在走廊上站崗，是為了親眼確認他們胸口有在呼吸。",
+          "里歐（對艾拉）：兩秒鐘。然後我就會回房間睡覺。",
+          "他又按亮了一次小燈，光束穩穩停在青蛙的眼睛上。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-rabbit-1",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-rabbit-1",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-rabbit-1-probe",
+        "title": "為什麼什麼時候清點數量那麼重要呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：為什麼什麼時候清點數量那麼重要呢？",
+          "里歐（對艾拉）：因為重要就是重要。翻頁。"
+        ]
+      },
+      {
+        "id": "leo-rabbit-1-join",
+        "title": "陪他一起數櫃台上的 OK 繃。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你伸出手指，陪他順著櫃台一一數著上面的 OK 繃。",
+          "里歐（對艾拉）：十二個。我們數字一致。記下來。"
+        ]
+      },
+      {
+        "id": "leo-rabbit-1-play",
+        "title": "看診完再貼 OK 繃，醫生，我會記在病歷上的。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：看診完再貼 OK 繃，醫生，我會記在病歷上的。",
+          "你在病歷上寫下「看診完再貼 OK 繃」。里歐反覆讀了兩遍。"
+        ]
+      },
+      {
+        "id": "leo-rabbit-1-wait",
+        "title": "等他把整排動物都數完。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你安靜等待。里歐數完了隊伍裡的每一隻動物，然後又重新數了一遍。",
+          "里歐（對艾拉）：七隻。兔醫生需要更多 OK 繃。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-rabbit-2",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-rabbit-2",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-rabbit-2-wait",
+        "title": "給他在最後一頁停留沉澱的時間。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你讓繪本安靜攤開。里歐看著空蕩蕩的候診室，又看著掛在掛鉤上的那件白袍。"
+        ]
+      },
+      {
+        "id": "leo-rabbit-2-reassure",
+        "title": "我相信在故事開始前，兔醫生就已經仔細檢查過每個人了。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：我相信在故事開始前，兔醫生就已經仔細檢查過每個人了。",
+          "里歐（對艾拉）：妳又不能確定。書裡根本沒寫。"
+        ]
+      },
+      {
+        "id": "leo-rabbit-2-play",
+        "title": "兔醫生真該請你這樣的主任醫生去坐鎮才對。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：兔醫生真該請你這樣的主任醫生去坐鎮才對。",
+          "里歐（對艾拉）：我很忙。我自己有診所要管。",
+          "他把青蛙夾在腋下。"
+        ]
+      },
+      {
+        "id": "leo-rabbit-2-probe",
+        "title": "你會擔心醫生到底有沒有好好檢查每個人嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你會擔心醫生到底有沒有好好檢查每個人嗎？",
+          "里歐（對艾拉）：那是兔子耶，護理師。兔子又不是真正的醫生。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-clouds-1",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-clouds-1",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-clouds-1-probe",
+        "title": "書裡的哪一部分讓你覺得不對勁呢？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：書裡的哪一部分讓你覺得不對勁呢？",
+          "里歐（對艾拉）：全部都不對。今天不讀書了，護理師。",
+          "他把聽診器貼在青蛙的胸口，嘴裡小聲數著數。"
+        ]
+      },
+      {
+        "id": "leo-clouds-1-close",
+        "title": "闔上繪本放到一旁。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你闔上封面，把書正面朝下放在地毯上。里歐沒再看它一眼。"
+        ]
+      },
+      {
+        "id": "leo-clouds-1-agree",
+        "title": "睡著跟死掉本來就不一樣。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：睡著跟死掉本來就不一樣。",
+          "里歐（對艾拉）：本來就不一樣。",
+          "他又把聽診器按在青蛙的胸口，嘴裡小聲數著心跳。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-closing",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-closing",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": true,
+    "selection_prompt": "",
+    "invalid_choice_text": "里歐在等你。請選擇其中一個選項。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-closing-probe",
+        "title": "你今天喜歡當醫生嗎？",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：你今天喜歡當醫生嗎？",
+          "里歐（對艾拉）：醫生沒有在講喜不喜歡的。他們只是做該做的事。"
+        ]
+      },
+      {
+        "id": "leo-closing-play",
+        "title": "最後一次查房了，主任醫生，查完我就來完成病歷。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：最後一次查房了，主任醫生，查完我就來完成病歷。",
+          "里歐（對艾拉）：很好。妳去檢查小羊。我已經檢查完青蛙了。"
+        ]
+      },
+      {
+        "id": "leo-closing-wait",
+        "title": "讓他把醫療器材好好收妥。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你安靜等他收尾。里歐把叩診槌在木製注射筒旁邊排好，把一卷紙膠帶規矩地對齊擺在旁邊。"
+        ]
+      },
+      {
+        "id": "leo-closing-plain",
+        "title": "那是結束前的五分鐘提醒。",
+        "menu_text": "",
+        "narrative_lines": [
+          "艾拉（對里歐）：那是結束前的五分鐘提醒。",
+          "里歐（對艾拉）：好。那我還有五分鐘的查房時間。"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "leo-phone",
+    "actor_id": "leo",
+    "stage_id": "stage-leo-open",
+    "trigger_mode": "any_speak",
+    "dynamic": false,
+    "requires_actor_present": false,
+    "selection_prompt": "",
+    "invalid_choice_text": "你的手機在托特包裡。",
+    "selection_confirmation": "",
+    "options": [
+      {
+        "id": "leo-phone-open",
+        "title": "拿出手機。",
+        "menu_text": "",
+        "narrative_lines": [
+          "你擦乾雙手，從托特包裡拿出手機。"
+        ]
+      }
+    ]
+  }
+]

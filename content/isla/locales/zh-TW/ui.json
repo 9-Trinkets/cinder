@@ -1,0 +1,76 @@
+{
+  "language_name": "繁體中文（台灣）",
+  "menu_button_label": "? 選單",
+  "act_ended_title": "會談結束",
+  "commands_group_act": "會談",
+  "game_over_hint": "↑/↓ 或 PageUp/PageDown 捲動",
+  "menu_option_list_title": "請選擇一個選項",
+  "menu_choice_hint": "使用 ↑/↓ 選擇，按 Enter 確認。",
+  "menu_choice_transcript": "選了 {title}",
+  "shell_menu_title": "選單",
+  "shell_menu_close_hint": "使用 ↑/↓ 選擇，按 Enter 確認。Esc 關閉。",
+  "help_label": "說明",
+  "resume_label": "繼續",
+  "language_menu_label": "語言",
+  "bookmark_menu_label": "書籤",
+  "bookmark_modal_title": "書籤",
+  "create_bookmark_label": "+ 書籤此時刻",
+  "bookmark_empty": "尚無書籤。點擊上方即可為此時刻加入書籤。",
+  "about_label": "關於",
+  "exit_label": "離開",
+  "about_body": "艾拉\n柳屋的兒童心理師，以及她所陪伴的孩子們。",
+  "language_modal_title": "顯示語言",
+  "language_changed_text": "顯示語言已切換為 {language_name}。",
+  "modal_close_hint": "按 Enter 或 Esc 關閉。",
+  "look_group_room": "地點",
+  "look_group_things": "物品",
+  "look_group_people": "人物",
+  "exit_confirm_title": "要離開這次會談嗎？",
+  "exit_confirm_body": "返回藏書閣？你的進度已儲存。",
+  "projector_skip_hint": "按 Enter 可直接跳到最後。Esc 關閉。",
+  "projector_title_prefix": "放映機",
+  "error_prefix": "錯誤：",
+  "response_worker_disconnected": "回應工作執行緒已中斷。",
+  "menu_unavailable": "那個選單已經不能用了。",
+  "shell_menu": {
+    "items": [
+      {
+        "id": "resume",
+        "label": "繼續"
+      },
+      {
+        "id": "bookmarks",
+        "label": "書籤"
+      },
+      {
+        "id": "settings",
+        "label": "設定",
+        "children": [
+          {
+            "id": "language",
+            "label": "語言"
+          },
+          {
+            "id": "about",
+            "label": "關於"
+          }
+        ]
+      },
+      {
+        "id": "exit",
+        "label": "離開"
+      }
+    ]
+  },
+  "look_panel_title": "查看",
+  "channel_header_label": "訊息 • {speaker}",
+  "look_group_items": "托特包",
+  "quests_sidebar_label": "待辦",
+  "quests_menu_title": "待辦事項",
+  "quests_active_label": "未完成",
+  "quests_completed_label": "已完成",
+  "quests_empty": "目前沒有待辦事項。",
+  "item_groups": {
+    "journal": "工作手帳"
+  }
+}

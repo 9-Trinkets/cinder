@@ -669,13 +669,16 @@ mod tests {
         assert_eq!(codes.first().copied(), Some("en"), "en sorts first");
 
         let isla = pack_locale_options("isla");
-        assert_eq!(
-            isla.iter()
-                .map(|option| option.code.as_str())
-                .collect::<Vec<_>>(),
-            vec!["en"],
-            "isla ships English only"
+        let isla_codes: Vec<&str> = isla.iter().map(|option| option.code.as_str()).collect();
+        assert!(
+            isla_codes.contains(&"en"),
+            "isla must ship en: {isla_codes:?}"
         );
+        assert!(
+            isla_codes.contains(&"zh-TW"),
+            "isla must ship zh-TW: {isla_codes:?}"
+        );
+        assert_eq!(isla_codes.first().copied(), Some("en"), "en sorts first");
 
         // A pack without a locales/ directory still reports the default fallback.
         assert_eq!(

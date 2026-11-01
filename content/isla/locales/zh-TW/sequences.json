@@ -1,0 +1,147 @@
+{
+  "sequences": [
+    {
+      "id": "after-low",
+      "label": "媽媽的訊息（低）",
+      "steps": [
+        {
+          "voice": "channel",
+          "channel_id": "phone-mom",
+          "speaker_id": "nadia",
+          "recipient_id": "player",
+          "line": "艾拉妳好，謝謝妳今天陪她。回家的路上她在車裡很安靜，不過老實說，她最近放學後通常都很安靜。總之，我們下週四見。"
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "note-three-low",
+          "count": 1,
+          "message": "note.written"
+        }
+      ]
+    },
+    {
+      "id": "after-mid",
+      "label": "媽媽的訊息（中）",
+      "steps": [
+        {
+          "voice": "channel",
+          "channel_id": "phone-mom",
+          "speaker_id": "nadia",
+          "recipient_id": "player",
+          "line": "艾拉妳好，只是想跟妳說一聲，她今晚主動要我把走廊的燈留著，而不是像平常那樣把每個開關都關得死死的。而且她還把筆記本拿出來放在餐桌上給我看。謝謝妳今天的陪伴。"
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "note-three-mid",
+          "count": 1,
+          "message": "note.written"
+        }
+      ]
+    },
+    {
+      "id": "after-high",
+      "label": "媽媽的訊息（高）",
+      "steps": [
+        {
+          "voice": "channel",
+          "channel_id": "phone-mom",
+          "speaker_id": "nadia",
+          "recipient_id": "player",
+          "line": "回家的路上，她在車裡一路哼著歌。那是以前每到週五晚上，她爸爸跟我常放的那首老歌。自從春天以來，我就再也沒聽過她哼這首歌了。我一句話都沒敢說，就怕打斷她。艾拉，謝謝妳。"
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "note-three-high",
+          "count": 1,
+          "message": "note.written"
+        }
+      ]
+    },
+    {
+      "id": "after-leo-low",
+      "label": "克萊兒的訊息（低）",
+      "steps": [
+        {
+          "voice": "channel",
+          "channel_id": "phone-claire",
+          "speaker_id": "claire",
+          "recipient_id": "player",
+          "line": "我們剛搭公車回到家。里歐整趟車都在喋喋不休聊他的青蛙醫院。晚餐前我閉目養神時，他跑進廚房問了兩次他的雪靴在哪。週二見，非常感謝妳。"
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "note-leo-low",
+          "count": 1,
+          "message": "note.written"
+        }
+      ]
+    },
+    {
+      "id": "after-leo-mid",
+      "label": "克萊兒的訊息（中）",
+      "steps": [
+        {
+          "voice": "channel",
+          "channel_id": "phone-claire",
+          "speaker_id": "claire",
+          "recipient_id": "player",
+          "line": "今晚晚餐後發生了一件有趣的事。我坐在沙發上，里歐直挺挺走過來，開門見山問我是普通累還是醫生累。當我跟他說是普通累時，他竟然真的讓我把眼睛閉上了整整十分鐘。"
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "note-leo-mid",
+          "count": 1,
+          "message": "note.written"
+        }
+      ]
+    },
+    {
+      "id": "after-leo-high",
+      "label": "克萊兒的訊息（高）",
+      "steps": [
+        {
+          "voice": "channel",
+          "channel_id": "phone-claire",
+          "speaker_id": "claire",
+          "recipient_id": "player",
+          "line": "晚餐後我躺在沙發上閉上眼睛，心裡等著他像十二月以來每個晚上那樣把樂高摔在地上或戳醒我。結果他反而扯過毛毯蓋在我的腿上，把那支五金行送的小紅手電筒留在茶几上，然後自己回房間玩積木了。這是我兩個月來第一次完整睡了二十分鐘的午覺。"
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "note-leo-high",
+          "count": 1,
+          "message": "note.written"
+        }
+      ]
+    },
+    {
+      "id": "leo-arrival",
+      "label": "葛洛莉亞：里歐到了",
+      "steps": [
+        {
+          "voice": "channel",
+          "channel_id": "phone-gloria",
+          "speaker_id": "gloria",
+          "recipient_id": "player",
+          "line": "小里歐到了，親愛的。他媽媽剛才親了一下他的毛線帽頂，就回車上補眠了。他現在正站在魚缸前，問那隻螺到底是卡住了還是睡著了。妳準備好隨時可以過來。"
+        },
+        {
+          "voice": "narrate",
+          "line": "上週初談的筆記收在妳的托特包裡，走去候診室之前如果想先翻翻看的話。"
+        }
+      ]
+    }
+  ]
+}
