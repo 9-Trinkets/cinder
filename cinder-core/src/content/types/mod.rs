@@ -1,6 +1,5 @@
 pub use super::text_defs::{
-    ActClosureDefinition, ActClosureSectionDefinition, ActClosureSource, ShellMenuDefinition,
-    ShellMenuItem, SystemTextDefinition, UiTextDefinition,
+    ShellMenuDefinition, ShellMenuItem, SystemTextDefinition, UiTextDefinition,
 };
 
 use serde_json::Value;

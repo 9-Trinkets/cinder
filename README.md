@@ -38,8 +38,7 @@ The engine is organized by responsibility:
 - `cinder-core/src/engine/state/` — mutable world state (clock, rooms, stats,
   inventory, relationships, conversation memory, story vars, act cast, seeding).
 - `cinder-core/src/engine/runtime/` — session orchestration, actor ticks, queries,
-  menus (driven by a generic data-driven panel system), act closure, perspective
-  review, stage assignment.
+  menus (driven by a generic data-driven panel system), stage assignment.
 - `cinder-core/src/engine/turn_runner/` — the player-turn pipeline, including the
   `planning/` domain modules and the shared `plan_dialogue_command` dispatcher.
 - `cinder-core/src/engine/actor_turn/` — autonomous NPC turns: builder, movement,

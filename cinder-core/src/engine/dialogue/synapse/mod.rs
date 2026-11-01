@@ -17,13 +17,11 @@ use super::parsing::{
     parse_hostility_plan, parse_menu_intent_label,
 };
 use super::prompts::{
-    actor_turn_decider_system_prompt, build_chapter_relationship_summary_prompt,
-    build_chapter_script_summary_prompt, build_comms_dispatch_prompt,
-    build_stage_assignment_prompt, build_transition_commentary_prompt,
-    chapter_relationship_summarizer_system_prompt, chapter_script_summarizer_system_prompt,
-    comms_dispatch_system_prompt, conversation_memory_summarizer_system_prompt,
-    dialogue_system_prompt, direct_speech_intent_system_prompt, hostility_planner_system_prompt,
-    menu_intent_system_prompt, sanitize_statement, transition_commentary_system_prompt,
+    actor_turn_decider_system_prompt, build_comms_dispatch_prompt, build_stage_assignment_prompt,
+    build_transition_commentary_prompt, comms_dispatch_system_prompt,
+    conversation_memory_summarizer_system_prompt, dialogue_system_prompt,
+    direct_speech_intent_system_prompt, hostility_planner_system_prompt, menu_intent_system_prompt,
+    sanitize_statement, transition_commentary_system_prompt,
 };
 use super::types::*;
 
@@ -32,10 +30,7 @@ const MENU_INTENT_CLARIFIER_ROLE: &str = "menu_intent_clarifier";
 const ACTOR_TURN_DECIDER_ROLE: &str = "actor_turn_decider";
 const HOSTILITY_PLANNER_ROLE: &str = "hostility_planner";
 const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarizer";
-const CHAPTER_SCRIPT_SUMMARIZER_ROLE: &str = "chapter_script_summarizer";
-const CHAPTER_RELATIONSHIP_SUMMARIZER_ROLE: &str = "chapter_relationship_summarizer";
 const DIRECT_SPEECH_ATTRACTION_INTENT_ROLE: &str = "direct_speech_intent";
-const PERSPECTIVE_REVIEW_ROLE: &str = "perspective_review";
 const STAGE_ASSIGNMENT_ROLE: &str = "stage_assignment";
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
@@ -150,48 +145,6 @@ impl SynapseDialogueGenerator {
     }
 }
 
-pub struct SynapseChapterSummaryGenerator {
-    workflow: WorkflowDefinition,
-    service: NeuronRoleService,
-}
-
-impl SynapseChapterSummaryGenerator {
-    pub fn new(workflow: WorkflowDefinition) -> Result<Self, String> {
-        let service = build_role_service()?;
-        Ok(Self { workflow, service })
-    }
-
-    pub fn summarize_script(
-        &self,
-        request: &ChapterScriptSummaryRequest,
-    ) -> Result<String, String> {
-        self.service
-            .execute_role(
-                &self.workflow,
-                CHAPTER_SCRIPT_SUMMARIZER_ROLE,
-                build_chapter_script_summary_prompt(request),
-                Some(chapter_script_summarizer_system_prompt(request).to_string()),
-            )
-            .map(|text| text.trim().to_string())
-            .map_err(|error| error.to_string())
-    }
-
-    pub fn summarize_relationships(
-        &self,
-        request: &ChapterRelationshipSummaryRequest,
-    ) -> Result<String, String> {
-        self.service
-            .execute_role(
-                &self.workflow,
-                CHAPTER_RELATIONSHIP_SUMMARIZER_ROLE,
-                build_chapter_relationship_summary_prompt(request),
-                Some(chapter_relationship_summarizer_system_prompt(request).to_string()),
-            )
-            .map(|text| text.trim().to_string())
-            .map_err(|error| error.to_string())
-    }
-}
-
 impl DialogueGenerator for SynapseDialogueGenerator {
     fn build_prompt(&self, request: &DialogueRequest) -> String {
         super::prompts::build_scene_brief_dialogue_prompt(request)
@@ -292,30 +245,6 @@ impl DialogueGenerator for SynapseDialogueGenerator {
             direct_speech_intent_system_prompt(request).to_string(),
         )?;
         parse_direct_speech_intent_label(&response)
-    }
-
-    fn generate_perspective_review(
-        &self,
-        request: &PerspectiveReviewRequest,
-    ) -> Result<PerspectiveReview, String> {
-        let prompt = request
-            .ui_text
-            .perspective_review_prompt
-            .replace("{actor_name}", &request.actor_name)
-            .replace("{other_person_name}", &request.other_person_name)
-            .replace("{stats_context}", &request.stats_context)
-            .replace("{act_summary}", &request.act_summary)
-            .replace(
-                "{relationship_lines}",
-                &request.relationship_lines.join("\n"),
-            );
-        let response = self.run_text_role(
-            PERSPECTIVE_REVIEW_ROLE,
-            prompt,
-            request.ui_text.perspective_review_system.clone(),
-        )?;
-        serde_json::from_str::<PerspectiveReview>(&response)
-            .map_err(|e| format!("failed to parse perspective review: {e}"))
     }
 
     fn assign_stage_participants(

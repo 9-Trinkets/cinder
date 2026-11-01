@@ -1,8 +1,5 @@
-mod closure;
-pub use closure::{
-    ActClosureDefinition, ActClosureSectionDefinition, ActClosureSource, ShellMenuDefinition,
-    ShellMenuItem,
-};
+mod shell_menu;
+pub use shell_menu::{ShellMenuDefinition, ShellMenuItem};
 
 mod ui_text;
 pub use ui_text::UiTextDefinition;

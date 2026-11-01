@@ -32,8 +32,6 @@ export function usePlay() {
   const [panelBusy, setPanelBusy] = useState(false)
   const [tickGenerating, setTickGenerating] = useState(false)
   const [tickSpeaker, setTickSpeaker] = useState<string | null>(null)
-  const [actClosure, setActClosure] = useState<api.ActClosureData | null>(null)
-  const [gameClosure, setGameClosure] = useState<api.ActClosureData | null>(null)
   const [showMenu, setShowMenu] = useState(false)
   const [quickPanel, setQuickPanel] = useState<QuickPanel>(null)
   const [showStatusModal, setShowStatusModal] = useState(false)
@@ -95,7 +93,7 @@ export function usePlay() {
     api.fetchPlayUi(token, id).then(snap => {
       setUiSnapshot(snap)
       setActiveMenu(snap.active_menu ?? null)
-      setGameOver(snap.game_over ?? snap.game_closure !== null)
+      setGameOver(snap.game_over ?? false)
     }).catch(() => {}).finally(() => {
       refreshInFlightRef.current = false
       if (refreshQueuedRef.current) {
@@ -131,12 +129,6 @@ export function usePlay() {
       setActiveMenu(res.ui_snapshot.active_menu ?? null)
     } else {
       refreshSnapshot()
-    }
-    if (res.act_closure) {
-      setActClosure(prev => prev ?? res.act_closure)
-    }
-    if (res.game_closure) {
-      setGameClosure(prev => prev ?? res.game_closure)
     }
     if (res.movie) {
       setMovie(res.movie)
@@ -264,7 +256,7 @@ export function usePlay() {
       setLines(res.lines.map(l => ({ text: l.text, kind: l.kind as api.LineKind, key: nextKey.current++ })))
       setUiSnapshot(res.snapshot)
       setActiveMenu(res.snapshot.active_menu ?? null)
-      setGameOver(res.snapshot.game_over ?? res.snapshot.game_closure !== null)
+      setGameOver(res.snapshot.game_over ?? false)
       setShowMenu(false)
       showToast(t('hud.bookmarkReturned'), 'info')
       return true
@@ -440,7 +432,7 @@ export function usePlay() {
       .then(snap => {
         setUiSnapshot(snap)
         setActiveMenu(snap.active_menu ?? null)
-        setGameOver(snap.game_over ?? snap.game_closure !== null)
+        setGameOver(snap.game_over ?? false)
       })
       .catch(() => {})
 
@@ -515,10 +507,6 @@ export function usePlay() {
     busy,
     busyLabel,
     initializing,
-    actClosure,
-    setActClosure,
-    gameClosure,
-    setGameClosure,
     uiSnapshot,
     activeMenu,
     activeMenuTitle,

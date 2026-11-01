@@ -554,7 +554,6 @@ async fn handle_ws(
                         if resp.lines.is_empty()
                             && resp.movie.is_none()
                             && !resp.game_over
-                            && resp.act_closure.is_none()
                             && resp.ui_snapshot.is_none()
                         {
                             continue;

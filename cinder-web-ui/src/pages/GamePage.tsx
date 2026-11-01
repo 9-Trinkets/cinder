@@ -25,14 +25,10 @@ export default function GamePage() {
     busy,
     lines,
     busyLabel,
-    actClosure,
-    gameClosure,
     gameOver,
     applyCommandResponse,
     token,
     id,
-    setActClosure,
-    setGameClosure,
     transcriptRef,
     bottomRef,
     handleTranscriptScroll,
@@ -330,8 +326,6 @@ export default function GamePage() {
           <TranscriptPane
             lines={lines}
             busyLabel={busyLabel}
-            actClosure={actClosure}
-            gameClosure={gameClosure}
             gameOver={gameOver}
             craftedLabels={uiSnapshot?.crafted_consumable_labels ?? []}
             interactableLabels={uiSnapshot?.interactable_labels ?? []}
@@ -339,15 +333,6 @@ export default function GamePage() {
             transcriptRef={transcriptRef}
             bottomRef={bottomRef}
             onScroll={handleTranscriptScroll}
-            onDismissClosure={() => {
-              setActClosure(null)
-              if (token && id) {
-                api.continuePlay(token, id).then(res => {
-                  applyCommandResponse(res)
-                }).catch(() => {})
-              }
-            }}
-            onDismissGameClosure={() => setGameClosure(null)}
             overlay={
               movie ? (
                 <MovieModal

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::closure::{ActClosureDefinition, ShellMenuDefinition};
+use super::shell_menu::ShellMenuDefinition;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UiTextDefinition {
@@ -60,28 +60,6 @@ pub struct UiTextDefinition {
     pub language_changed_text: String,
     #[serde(default = "default_modal_close_hint")]
     pub modal_close_hint: String,
-    #[serde(default = "default_act_closure_title")]
-    pub act_closure_title: String,
-    #[serde(default = "default_act_closure_current_focus_label")]
-    pub act_closure_current_focus_label: String,
-    #[serde(default = "default_act_closure_highlights_label")]
-    pub act_closure_highlights_label: String,
-    #[serde(default = "default_act_closure_relationships_label")]
-    pub act_closure_relationships_label: String,
-    #[serde(default = "default_act_closure_empty_highlights")]
-    pub act_closure_empty_highlights: String,
-    #[serde(default = "default_act_closure_empty_relationships")]
-    pub act_closure_empty_relationships: String,
-    #[serde(default = "default_final_summary_title")]
-    pub final_summary_title: String,
-    #[serde(default = "default_final_summary_highlights_label")]
-    pub final_summary_highlights_label: String,
-    #[serde(default = "default_final_summary_relationships_label")]
-    pub final_summary_relationships_label: String,
-    #[serde(default = "default_final_summary_preview_label")]
-    pub final_summary_preview_label: String,
-    #[serde(default = "default_final_summary_empty_preview")]
-    pub final_summary_empty_preview: String,
     #[serde(default = "default_exit_confirm_title")]
     pub exit_confirm_title: String,
     #[serde(default = "default_exit_confirm_body")]
@@ -148,10 +126,6 @@ pub struct UiTextDefinition {
     pub look_group_people: String,
     #[serde(default = "default_look_group_party")]
     pub look_group_party: String,
-    #[serde(default = "default_perspective_review_prompt")]
-    pub perspective_review_prompt: String,
-    #[serde(default = "default_perspective_review_system")]
-    pub perspective_review_system: String,
     #[serde(default = "default_book_recommender_instructions")]
     pub book_recommender_instructions: String,
     #[serde(default = "default_dynamic_menu_context_label")]
@@ -188,10 +162,6 @@ pub struct UiTextDefinition {
     pub equipment_prompt: String,
     #[serde(default = "default_give_prompt")]
     pub give_prompt: String,
-    #[serde(default)]
-    pub act_closure: ActClosureDefinition,
-    #[serde(default)]
-    pub game_closure: ActClosureDefinition,
     #[serde(default)]
     pub shell_menu: ShellMenuDefinition,
 }
@@ -296,50 +266,6 @@ pub(super) fn default_modal_close_hint() -> String {
     "Press Enter or Esc to close.".to_string()
 }
 
-pub(super) fn default_act_closure_title() -> String {
-    "End of Day {day_number}".to_string()
-}
-
-pub(super) fn default_act_closure_current_focus_label() -> String {
-    "Current focus".to_string()
-}
-
-pub(super) fn default_act_closure_highlights_label() -> String {
-    "Highlights".to_string()
-}
-
-pub(super) fn default_act_closure_relationships_label() -> String {
-    "Relationship status".to_string()
-}
-
-pub(super) fn default_act_closure_empty_highlights() -> String {
-    "A quiet stretch, mostly observation and drift.".to_string()
-}
-
-pub(super) fn default_act_closure_empty_relationships() -> String {
-    "No clear relationship shifts yet.".to_string()
-}
-
-pub(super) fn default_final_summary_title() -> String {
-    "Chapter Recap".to_string()
-}
-
-pub(super) fn default_final_summary_highlights_label() -> String {
-    "What happened".to_string()
-}
-
-pub(super) fn default_final_summary_relationships_label() -> String {
-    "Relationship status".to_string()
-}
-
-pub(super) fn default_final_summary_preview_label() -> String {
-    "Next chapter".to_string()
-}
-
-pub(super) fn default_final_summary_empty_preview() -> String {
-    "The next chapter is still taking shape.".to_string()
-}
-
 pub(super) fn default_exit_confirm_title() -> String {
     "Leave Chronicle?".to_string()
 }
@@ -426,32 +352,6 @@ pub(super) fn default_look_group_people() -> String {
 
 pub(super) fn default_look_group_party() -> String {
     "Party Members".to_string()
-}
-
-pub(super) fn default_perspective_review_prompt() -> String {
-    r#"Cast Member: {actor_name}
-Other: {other_person_name}
-
-Outcome
-{stats_context}
-
-Summary
-{act_summary}
-
-Relationship Notes
-{relationship_lines}
-
-Write a short review from {actor_name}'s perspective about their experience with {other_person_name}. Be specific and in character.
-
-Return ONLY valid JSON (no markdown, no backticks) with a rating field (1-5 integer) and a review_text field (string).
-The rating should reflect the cast member's genuine experience based on the outcome.
-The review text should be 2-5 sentences in the cast member's voice — honest and specific."#
-        .to_string()
-}
-
-pub(super) fn default_perspective_review_system() -> String {
-    "You write a short review from a cast member's perspective. Respond only with valid JSON."
-        .to_string()
 }
 
 pub(super) fn default_book_recommender_instructions() -> String {

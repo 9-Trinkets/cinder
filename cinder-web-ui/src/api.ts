@@ -142,8 +142,6 @@ export interface CommandResponse {
   lines: NarrativeLine[]
   game_over: boolean
   movie: MovieData | null
-  act_closure: ActClosureData | null
-  game_closure: ActClosureData | null
   ui_snapshot: UiSnapshot | null
 }
 
@@ -235,25 +233,6 @@ export interface ActiveMenuData {
   min_selections?: number
   selected_ids?: string[]
 }
-
-export interface ActClosureData {
-  title: string
-  subtitle: string | null
-  sections: ActClosureSection[]
-}
-
-export type ActClosureSection =
-  | {
-      kind: 'text'
-      title: string
-      body: string
-    }
-  | {
-      kind: 'rating'
-      title: string
-      value: number
-      max: number
-    }
 
 export interface InventoryItem {
   label: string
@@ -429,8 +408,6 @@ export interface UiSnapshot {
   talk_options: MenuOptionItem[]
   panel_options: Record<string, PanelOptionData[]>
   active_menu: ActiveMenuData | null
-  act_closure: ActClosureData | null
-  game_closure: ActClosureData | null
   game_over?: boolean
   inventory: InventoryItem[]
   equipped_items: EquippedItem[]

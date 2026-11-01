@@ -4,9 +4,8 @@ use super::join_non_empty_sections;
 use super::render_prompt_template;
 use super::{
     ActorTurnActionRequest, ActorTurnAffordanceOption, ActorTurnAffordanceTarget,
-    ActorTurnCommandInvocation, ActorTurnSpeakCandidate, ChapterRelationshipSummaryRequest,
-    ChapterScriptSummaryRequest, ConversationMemorySummaryRequest, DialogueRequest,
-    DirectSpeechIntentRequest, MenuIntentRequest, TransitionCommentaryRequest,
+    ActorTurnCommandInvocation, ActorTurnSpeakCandidate, ConversationMemorySummaryRequest,
+    DialogueRequest, DirectSpeechIntentRequest, MenuIntentRequest, TransitionCommentaryRequest,
 };
 use crate::content::types::{ActionDefinition, CommandInputMode, SystemTextDefinition};
 
@@ -348,24 +347,6 @@ pub(crate) fn conversation_memory_summarizer_system_prompt(
     request
         .system_text
         .conversation_memory_summarizer_system_prompt
-        .as_str()
-}
-
-pub(crate) fn chapter_script_summarizer_system_prompt(
-    request: &ChapterScriptSummaryRequest,
-) -> &str {
-    request
-        .system_text
-        .chapter_script_summarizer_system_prompt
-        .as_str()
-}
-
-pub(crate) fn chapter_relationship_summarizer_system_prompt(
-    request: &ChapterRelationshipSummaryRequest,
-) -> &str {
-    request
-        .system_text
-        .chapter_relationship_summarizer_system_prompt
         .as_str()
 }
 

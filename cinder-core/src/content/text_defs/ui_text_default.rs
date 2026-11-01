@@ -1,4 +1,4 @@
-use super::closure::{ActClosureDefinition, ShellMenuDefinition};
+use super::shell_menu::ShellMenuDefinition;
 use super::ui_text::*;
 
 impl Default for super::ui_text::UiTextDefinition {
@@ -38,17 +38,6 @@ impl Default for super::ui_text::UiTextDefinition {
             language_modal_title: default_language_modal_title(),
             language_changed_text: default_language_changed_text(),
             modal_close_hint: default_modal_close_hint(),
-            act_closure_title: default_act_closure_title(),
-            act_closure_current_focus_label: default_act_closure_current_focus_label(),
-            act_closure_highlights_label: default_act_closure_highlights_label(),
-            act_closure_relationships_label: default_act_closure_relationships_label(),
-            act_closure_empty_highlights: default_act_closure_empty_highlights(),
-            act_closure_empty_relationships: default_act_closure_empty_relationships(),
-            final_summary_title: default_final_summary_title(),
-            final_summary_highlights_label: default_final_summary_highlights_label(),
-            final_summary_relationships_label: default_final_summary_relationships_label(),
-            final_summary_preview_label: default_final_summary_preview_label(),
-            final_summary_empty_preview: default_final_summary_empty_preview(),
             exit_confirm_title: default_exit_confirm_title(),
             exit_confirm_body: default_exit_confirm_body(),
             projector_skip_hint: default_projector_skip_hint(),
@@ -71,8 +60,6 @@ impl Default for super::ui_text::UiTextDefinition {
             look_group_things: default_look_group_things(),
             look_group_people: default_look_group_people(),
             look_group_party: default_look_group_party(),
-            perspective_review_prompt: default_perspective_review_prompt(),
-            perspective_review_system: default_perspective_review_system(),
             book_recommender_instructions: default_book_recommender_instructions(),
             dynamic_menu_context_label: default_dynamic_menu_context_label(),
             room_items_sidebar_label: default_room_items_sidebar_label(),
@@ -88,8 +75,6 @@ impl Default for super::ui_text::UiTextDefinition {
             equipment_label: default_equipment_label(),
             equipment_prompt: default_equipment_prompt(),
             give_prompt: default_give_prompt(),
-            act_closure: ActClosureDefinition::default(),
-            game_closure: ActClosureDefinition::default(),
             shell_menu: ShellMenuDefinition::default(),
         }
     }

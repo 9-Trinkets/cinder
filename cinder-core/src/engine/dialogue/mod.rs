@@ -6,7 +6,7 @@ pub mod types;
 
 pub use types::*;
 
-pub use self::synapse::{SynapseChapterSummaryGenerator, SynapseDialogueGenerator};
+pub use self::synapse::SynapseDialogueGenerator;
 
 pub use scripted::ScriptedDialogueGenerator;
 
@@ -95,11 +95,6 @@ pub trait DialogueGenerator: Send + Sync {
         &self,
         request: &DynamicMenuRequest,
     ) -> Result<Vec<DynamicMenuOptionOutput>, String>;
-
-    fn generate_perspective_review(
-        &self,
-        request: &PerspectiveReviewRequest,
-    ) -> Result<PerspectiveReview, String>;
 
     fn assign_stage_participants(
         &self,

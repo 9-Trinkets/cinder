@@ -1,5 +1,5 @@
 use cinder_core::content::types::{PanelDataSource, SkillKind, ThemeDefinition, UiTextDefinition};
-use cinder_core::engine::runtime::{ActClosure, PanelOption, RelationshipPair};
+use cinder_core::engine::runtime::{PanelOption, RelationshipPair};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -333,10 +333,7 @@ pub struct UiSnapshot {
     pub panel_options: BTreeMap<String, Vec<PanelOptionData>>,
     pub active_menu: Option<ActiveMenuData>,
     pub ui_text: UiTextDefinition,
-    pub act_closure: Option<ActClosure>,
-    pub game_closure: Option<ActClosure>,
-    /// Whether the game has ended (phase-derived, independent of whether any
-    /// game-closure text is configured). The single source of truth the web UI
+    /// Whether the game has ended (phase-derived). The single source of truth the web UI
     /// uses to lock command input at game over.
     #[serde(default)]
     pub game_over: bool,

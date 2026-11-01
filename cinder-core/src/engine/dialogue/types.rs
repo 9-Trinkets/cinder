@@ -69,20 +69,6 @@ pub struct ConversationMemorySummaryRequest {
     pub recent_lines: Vec<ConversationMemoryLine>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChapterScriptSummaryRequest {
-    pub locale: String,
-    pub system_text: SystemTextDefinition,
-    pub transcript_lines: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ChapterRelationshipSummaryRequest {
-    pub locale: String,
-    pub system_text: SystemTextDefinition,
-    pub pair_stat_lines: Vec<String>,
-}
-
 /// Request for the transition-commentary upgrade: generate commentary for the
 /// player moving from a completed area into a destination area, in the pack's
 /// voice. Triggered by a pack-declared `narrate_message` hook effect carrying
@@ -319,24 +305,6 @@ pub struct DynamicMenuOptionOutput {
     pub id: String,
     pub title: String,
     pub menu_text: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PerspectiveReviewRequest {
-    pub locale: String,
-    pub system_text: SystemTextDefinition,
-    pub ui_text: UiTextDefinition,
-    pub actor_name: String,
-    pub other_person_name: String,
-    pub stats_context: String,
-    pub act_summary: String,
-    pub relationship_lines: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PerspectiveReview {
-    pub rating: u32,
-    pub review_text: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

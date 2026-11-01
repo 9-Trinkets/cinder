@@ -42,7 +42,6 @@
     }
   ],
   "feedback_channel_id": "handler-comms",
-  "show_act_closure": false,
   "minimap_entity_tracking_when": [
     { "any": ["has_sensory_enhancer", "map_entity_tracking"] }
   ],

@@ -9,7 +9,6 @@ use super::db::{
     MAX_PLAY_WRITE_RETRIES, PendingTranscriptEntry, insert_transcript_entries, load_play_row,
     load_play_row_unlocked, narrative_role, parse_uuid,
 };
-use super::response::{act_closure_data, game_closure_data};
 use super::ui::build_ui_snapshot;
 use super::{CommandResponse, build_runtime_impl, consume_projector_sequence, with_runtime};
 
@@ -151,7 +150,6 @@ pub async fn run_command(
                 let ui_snapshot = build_ui_snapshot(runtime, pack_id, transcript_lines)?;
                 let response = CommandResponse {
                     game_over: true,
-                    game_closure: ui_snapshot.game_closure.clone(),
                     ui_snapshot: Some(ui_snapshot),
                     ..Default::default()
                 };
@@ -182,19 +180,6 @@ pub async fn run_command(
                 }
             }
 
-            let act_closure = if outcome.phase == GamePhase::ActEnded
-                && runtime.content().settings.show_act_closure
-            {
-                act_closure_data(runtime, transcript_lines)
-            } else {
-                None
-            };
-            let game_closure = if outcome.phase == GamePhase::GameEnded {
-                game_closure_data(runtime, transcript_lines)
-            } else {
-                None
-            };
-
             if outcome.phase == GamePhase::ActEnded {
                 // The world carries on into the next act; only act-scoped
                 // variables are cleared.
@@ -215,8 +200,6 @@ pub async fn run_command(
                 lines: narrative.clone(),
                 game_over: is_game_over,
                 movie,
-                act_closure,
-                game_closure,
                 ui_snapshot: Some(ui_snapshot),
             };
             let transcript_entries = {
@@ -273,18 +256,6 @@ where
                 on_speaker(&speaker);
             }
             let mut outcome = runtime.run_tick().map_err(|e| format!("tick error: {e}"))?;
-            let act_closure = if outcome.phase == GamePhase::ActEnded
-                && runtime.content().settings.show_act_closure
-            {
-                act_closure_data(runtime, transcript_lines)
-            } else {
-                None
-            };
-            let game_closure = if outcome.phase == GamePhase::GameEnded {
-                game_closure_data(runtime, transcript_lines)
-            } else {
-                None
-            };
             if outcome.phase == GamePhase::ActEnded {
                 // The world carries on into the next act; only act-scoped
                 // variables are cleared.
@@ -301,8 +272,6 @@ where
                 lines: outcome.lines.clone(),
                 game_over: is_game_over,
                 movie,
-                act_closure,
-                game_closure,
                 ui_snapshot: Some(ui_snapshot),
             };
             let transcript_entries: Vec<PendingTranscriptEntry> = response
@@ -407,8 +376,6 @@ pub async fn set_locale(
                 changed_text,
             )],
             game_over: is_game_over,
-            act_closure: ui_snapshot.act_closure.clone(),
-            game_closure: ui_snapshot.game_closure.clone(),
             ui_snapshot: Some(ui_snapshot),
             ..Default::default()
         });

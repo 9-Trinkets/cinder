@@ -3,8 +3,8 @@ use super::types::{
     ActorTurnActionDecision, ActorTurnActionRequest, ConversationMemorySummaryRequest,
     DialogueRequest, DirectSpeechIntentDecision, DirectSpeechIntentRequest,
     DynamicMenuOptionOutput, DynamicMenuRequest, HostilityPlanDecision, HostilityPlanRequest,
-    MenuIntentDecision, MenuIntentRequest, PerspectiveReview, PerspectiveReviewRequest,
-    StageAssignment, StageAssignmentRequest, TransitionCommentaryRequest,
+    MenuIntentDecision, MenuIntentRequest, StageAssignment, StageAssignmentRequest,
+    TransitionCommentaryRequest,
 };
 use crate::content::types::SpeechIntentLabel;
 use std::collections::BTreeMap;
@@ -16,7 +16,6 @@ pub struct ScriptedDialogueGenerator {
     actor_turn_actions: BTreeMap<String, ActorTurnActionDecision>,
     memory_summaries: BTreeMap<String, String>,
     attraction_intents: BTreeMap<String, DirectSpeechIntentDecision>,
-    perspective_reviews: BTreeMap<String, PerspectiveReview>,
     stage_assignments: BTreeMap<String, StageAssignment>,
     transition_commentaries: BTreeMap<String, Vec<String>>,
     comms_dispatches: BTreeMap<String, String>,
@@ -161,21 +160,6 @@ impl DialogueGenerator for ScriptedDialogueGenerator {
             ))
             .cloned()
             .unwrap_or(DirectSpeechIntentDecision("NONE".to_string())))
-    }
-
-    fn generate_perspective_review(
-        &self,
-        request: &PerspectiveReviewRequest,
-    ) -> Result<PerspectiveReview, String> {
-        self.perspective_reviews
-            .get(&request.actor_name)
-            .cloned()
-            .ok_or_else(|| {
-                format!(
-                    "missing scripted perspective review for '{}'",
-                    request.actor_name
-                )
-            })
     }
 
     fn assign_stage_participants(

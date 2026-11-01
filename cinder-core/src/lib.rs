@@ -8,8 +8,5 @@ pub use content::loader;
 pub use content::types::{
     ContentPack, OpeningMovieDefinition, ShellMenuItem, ThemeDefinition, UiTextDefinition,
 };
-pub use engine::dialogue::PerspectiveReview;
-pub use engine::runtime::{
-    ActClosure, ActClosureSection, ActiveMenuInfo, CinderRuntime, FinalChapterSummary, PanelOption,
-};
+pub use engine::runtime::{ActiveMenuInfo, CinderRuntime, PanelOption};
 pub use engine::state::{TransitionSummary, TurnOutcome, WorldState};

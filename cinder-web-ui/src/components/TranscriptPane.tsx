@@ -2,7 +2,6 @@ import { memo, useMemo, useState, type MutableRefObject, type ReactNode, type UI
 import * as api from '../api'
 import TranscriptLine, { type Line } from './TranscriptLine'
 import RoomCard from './RoomCard'
-import ActClosureModal from './ActClosureModal'
 import Skeleton from './Skeleton'
 import { useI18n } from '../i18n'
 
@@ -59,14 +58,10 @@ function groupTranscriptLines(lines: Line[]): TranscriptItem[] {
 const TranscriptPane = memo(function TranscriptPane({
   lines,
   busyLabel,
-  actClosure,
-  gameClosure,
   gameOver,
   transcriptRef,
   bottomRef,
   onScroll,
-  onDismissClosure,
-  onDismissGameClosure,
   craftedLabels,
   interactableLabels,
   channelHeaderLabel,
@@ -74,14 +69,10 @@ const TranscriptPane = memo(function TranscriptPane({
 }: {
   lines: Line[]
   busyLabel: string | null
-  actClosure: api.ActClosureData | null
-  gameClosure: api.ActClosureData | null
   gameOver: boolean
   transcriptRef: MutableRefObject<HTMLDivElement | null>
   bottomRef: MutableRefObject<HTMLDivElement | null>
   onScroll: (event: UIEvent<HTMLDivElement>) => void
-  onDismissClosure: () => void
-  onDismissGameClosure: () => void
   craftedLabels: string[]
   interactableLabels?: string[]
   channelHeaderLabel?: string
@@ -176,13 +167,7 @@ const TranscriptPane = memo(function TranscriptPane({
               <span>{busyLabel}</span>
             </div>
           )}
-          {actClosure && (
-            <ActClosureModal actClosure={actClosure} onDismiss={onDismissClosure} />
-          )}
-          {gameClosure && (
-            <ActClosureModal actClosure={gameClosure} onDismiss={onDismissGameClosure} />
-          )}
-          {gameOver && !actClosure && !gameClosure && (
+          {gameOver && (
             <p className="text-love font-semibold text-center pt-4">{t('hud.theEnd')}</p>
           )}
           <div ref={bottomRef} />

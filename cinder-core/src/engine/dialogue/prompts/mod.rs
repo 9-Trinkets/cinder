@@ -1,9 +1,8 @@
 use super::{
     ActorTurnActionRequest, ActorTurnAffordanceOption, ActorTurnAffordanceTarget,
-    ActorTurnCommandInvocation, ActorTurnSpeakCandidate, ChapterRelationshipSummaryRequest,
-    ChapterScriptSummaryRequest, CommsDispatchRequest, ConversationMemorySummaryRequest,
-    DialogueRequest, DirectSpeechIntentRequest, MenuIntentRequest, StageAssignmentRequest,
-    TransitionCommentaryRequest,
+    ActorTurnCommandInvocation, ActorTurnSpeakCandidate, CommsDispatchRequest,
+    ConversationMemorySummaryRequest, DialogueRequest, DirectSpeechIntentRequest,
+    MenuIntentRequest, StageAssignmentRequest, TransitionCommentaryRequest,
 };
 use crate::content::types::SpeechIntentLabel;
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine};
@@ -163,38 +162,6 @@ pub(crate) fn build_conversation_memory_summary_prompt(
     )
 }
 
-pub(crate) fn build_chapter_script_summary_prompt(request: &ChapterScriptSummaryRequest) -> String {
-    let text = &request.system_text;
-    let template = &text.chapter_script_summary_prompt_template;
-    render_prompt_template(
-        template,
-        &[(
-            "transcript",
-            &format_bullets(
-                &request.transcript_lines,
-                &text.chapter_script_summary_empty,
-            ),
-        )],
-    )
-}
-
-pub(crate) fn build_chapter_relationship_summary_prompt(
-    request: &ChapterRelationshipSummaryRequest,
-) -> String {
-    let text = &request.system_text;
-    let template = &text.chapter_relationship_summary_prompt_template;
-    render_prompt_template(
-        template,
-        &[(
-            "pair_stats",
-            &format_bullets(
-                &request.pair_stat_lines,
-                &text.chapter_relationship_summary_empty,
-            ),
-        )],
-    )
-}
-
 pub(crate) fn build_transition_commentary_prompt(request: &TransitionCommentaryRequest) -> String {
     let text = &request.system_text;
     let template = &text.transition_commentary_prompt_template;
@@ -343,8 +310,7 @@ pub(crate) fn build_stage_assignment_prompt(request: &StageAssignmentRequest) ->
 mod actor_turn;
 mod hostility;
 pub(crate) use actor_turn::{
-    actor_turn_decider_system_prompt, chapter_relationship_summarizer_system_prompt,
-    chapter_script_summarizer_system_prompt, conversation_memory_summarizer_system_prompt,
+    actor_turn_decider_system_prompt, conversation_memory_summarizer_system_prompt,
     dialogue_system_prompt, direct_speech_intent_system_prompt, menu_intent_system_prompt,
     sanitize_statement, transition_commentary_system_prompt,
 };

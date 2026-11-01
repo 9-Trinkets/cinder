@@ -13,7 +13,6 @@
   "autonomous_actor_dialogue": false,
   "actor_tick_scope": "current_board",
   "speech_stamina_cost_floor": 0,
-  "show_act_closure": false,
   "sidebar": {
     "sections": [
       {

@@ -127,8 +127,6 @@ pub struct ContentSettingsDefinition {
     #[serde(default)]
     pub workflow_id: String,
     #[serde(default)]
-    pub closure_perspective_actor_id: String,
-    #[serde(default)]
     pub fallback_stage_id: String,
     /// Conditions under which the minimap also shows allies, hostiles and teleport
     /// anchors. Empty means it never does.
@@ -137,8 +135,6 @@ pub struct ContentSettingsDefinition {
     /// Conditions that must hold before the fallback stage may start.
     #[serde(default)]
     pub fallback_when: Vec<Condition>,
-    #[serde(default = "default_true")]
-    pub show_act_closure: bool,
     /// Declarative sidebar section list. Presence means a section may appear;
     /// order is display order; a section's `when` conditions gate it (see
     /// [`SidebarSectionDefinition`]). Omitting a section hides it entirely.
@@ -221,12 +217,10 @@ impl Default for ContentSettingsDefinition {
             show_player_input: true,
             show_clock: true,
             actor_tick_scope: ActorTickScope::default(),
-            closure_perspective_actor_id: String::default(),
             fallback_stage_id: String::default(),
             minimap_entity_tracking_when: Vec::new(),
             fallback_when: Vec::new(),
             workflow_id: String::default(),
-            show_act_closure: true,
             sidebar: SidebarDefinition::default(),
             autonomous_hostility_mode: AutonomousHostilityMode::Rules,
             periodic_actor_effects: Vec::new(),

@@ -1,4 +1,4 @@
-use cinder_core::engine::runtime::{ActClosure, CinderRuntime};
+use cinder_core::engine::runtime::CinderRuntime;
 use serde::Serialize;
 
 use super::ui::UiSnapshot;
@@ -48,8 +48,6 @@ pub struct CommandResponse {
     pub lines: Vec<cinder_core::engine::narrative::NarrativeLine>,
     pub game_over: bool,
     pub movie: Option<MovieData>,
-    pub act_closure: Option<ActClosure>,
-    pub game_closure: Option<ActClosure>,
     pub ui_snapshot: Option<UiSnapshot>,
 }
 
@@ -66,20 +64,6 @@ impl CommandResponse {
             ..Default::default()
         }
     }
-}
-
-pub(super) fn act_closure_data(
-    runtime: &CinderRuntime,
-    transcript_lines: &[String],
-) -> Option<ActClosure> {
-    runtime.act_closure(transcript_lines).ok().flatten()
-}
-
-pub(super) fn game_closure_data(
-    runtime: &CinderRuntime,
-    transcript_lines: &[String],
-) -> Option<ActClosure> {
-    runtime.game_closure(transcript_lines).ok().flatten()
 }
 
 pub fn consume_projector_sequence(runtime: &CinderRuntime) -> Option<MovieData> {

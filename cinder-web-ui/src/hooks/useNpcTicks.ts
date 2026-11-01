@@ -43,8 +43,6 @@ export function useNpcTicks(params: {
           (res.lines && res.lines.length > 0) ||
           res.movie ||
           res.game_over ||
-          res.act_closure ||
-          res.game_closure ||
           res.ui_snapshot
         ) {
           if (inputValueRef.current.trim().length > 0 && res.lines && res.lines.length > 0) {

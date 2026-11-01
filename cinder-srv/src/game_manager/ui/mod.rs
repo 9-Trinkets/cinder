@@ -11,8 +11,6 @@ use cinder_core::content::types::{ContentPack, PanelDataSource};
 use cinder_core::engine::runtime::{CinderRuntime, PanelOption};
 use cinder_core::engine::state::{GamePhase, WorldState};
 
-use super::response;
-
 use self::minimap::build_minimap;
 pub(crate) use self::panels::shared::msg;
 use self::panels::{
@@ -38,7 +36,7 @@ pub(crate) struct UiContext<'a> {
 pub(super) fn build_ui_snapshot(
     runtime: &CinderRuntime,
     pack_id: &str,
-    transcript_lines: &[String],
+    _transcript_lines: &[String],
 ) -> Result<UiSnapshot, String> {
     let time_label = runtime
         .current_time_label()
@@ -213,12 +211,6 @@ pub(super) fn build_ui_snapshot(
         panel_options,
         active_menu,
         ui_text: content.ui_text.clone(),
-        act_closure: if content.settings.show_act_closure {
-            response::act_closure_data(runtime, transcript_lines)
-        } else {
-            None
-        },
-        game_closure: response::game_closure_data(runtime, transcript_lines),
         game_over: state.phase != GamePhase::Active,
         party,
         player: build_player_status(&state, content),
