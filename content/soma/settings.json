@@ -13,6 +13,8 @@
     "sections": [
       { "id": "location" },
       { "id": "map" },
+      { "id": "vitals" },
+      { "id": "level" },
       { "id": "party" },
       { "id": "inventory" },
       { "id": "room_items" }

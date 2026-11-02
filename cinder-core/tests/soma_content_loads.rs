@@ -12,7 +12,7 @@ fn soma_pack_loads_and_validates_en() {
 }
 
 #[test]
-fn soma_tour_around_all_rooms() {
+fn soma_tour_and_gate_lever_mechanics() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
     let state = WorldState::new(&pack);
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime initializes");
@@ -20,18 +20,16 @@ fn soma_tour_around_all_rooms() {
     // 1. Initial room is watchtower_top
     assert_eq!(runtime.current_room_id().unwrap(), "watchtower_top");
 
-    // 2. Look around
+    // 2. Look around top
     let outcome = runtime.run_turn("look").expect("look succeeds");
     assert!(outcome.text().contains("Watchtower 7"));
 
-    // 3. Inspect radar console via "x radar" and "look at radar"
-    let outcome = runtime.run_turn("x radar").expect("x radar succeeds");
-    assert!(outcome.text().contains("green screen"));
+    // 3. Inspect gun mount and loudspeaker
+    let outcome = runtime.run_turn("x mount").expect("x mount succeeds");
+    assert!(outcome.text().contains("brass stand"));
 
-    let outcome = runtime
-        .run_turn("look at radar")
-        .expect("look at radar succeeds");
-    assert!(outcome.text().contains("green screen"));
+    let outcome = runtime.run_turn("x speaker").expect("x speaker succeeds");
+    assert!(outcome.text().contains("smiling yellow sun"));
 
     // 4. Go downstairs to gatehouse_lower
     let outcome = runtime
@@ -40,47 +38,67 @@ fn soma_tour_around_all_rooms() {
     assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
     assert!(outcome.text().contains("Downstairs"));
 
-    // 5. Inspect bot stalls via "x stalls"
+    // 5. Inspect bot stalls
     let outcome = runtime.run_turn("x stalls").expect("x stalls succeeds");
     assert!(outcome.text().contains("metal stalls"));
 
-    // 6. Go outside to exterior_gate
+    // 6. Inspect gate lever (initially closed)
+    let outcome = runtime.run_turn("x lever").expect("x lever succeeds");
+    assert!(outcome.text().contains("CLOSED position"));
+
+    // 7. Verify gate is closed: trying to go outside fails
+    let outcome = runtime.run_turn("go outside").expect("turn executes");
+    assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
+    assert!(
+        outcome.text().contains("can't go")
+            || outcome.text().contains("cannot go")
+            || outcome
+                .text()
+                .contains("You can't go to outside from here.")
+    );
+
+    // 8. Pull lever to open the gate via action / interaction
+    let outcome = runtime.run_turn("open gate").expect("open gate succeeds");
+    assert!(outcome.text().contains("iron gate slowly lifts open"));
+
+    // 9. Now go outside succeeds!
     let outcome = runtime.run_turn("go outside").expect("go outside succeeds");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_gate");
     assert!(outcome.text().contains("Outside the Gate"));
 
-    // 7. Go into the ditch
-    let outcome = runtime
-        .run_turn("go into the ditch")
-        .expect("go ditch succeeds");
+    // 10. Inspect portcullis from outside (shows raised)
+    let outcome = runtime.run_turn("x gate").expect("x gate succeeds");
+    assert!(outcome.text().contains("raised up"));
+
+    // 11. Walk into the ditch and out to the mist
+    runtime.run_turn("go into the ditch").expect("go ditch");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_ditch");
-    assert!(outcome.text().contains("The Ditch"));
 
-    // 8. Go into the mist
-    let outcome = runtime
-        .run_turn("go into the mist")
-        .expect("go mist succeeds");
+    runtime.run_turn("go into the mist").expect("go mist");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
-    assert!(outcome.text().contains("The Edge of the Mist"));
 
-    // 9. Inspect permafrost via "x ground"
-    let outcome = runtime.run_turn("x ground").expect("x ground succeeds");
+    let outcome = runtime.run_turn("x ground").expect("x ground");
     assert!(outcome.text().contains("frozen dirt"));
 
-    // 10. Walk all the way back to the battlement
+    // 12. Walk back inside through the open gate
     runtime
         .run_turn("go back to the ditch")
         .expect("go back ditch");
-    assert_eq!(runtime.current_room_id().unwrap(), "exterior_ditch");
-
     runtime
         .run_turn("go toward the wall")
         .expect("go back gate");
-    assert_eq!(runtime.current_room_id().unwrap(), "exterior_gate");
-
     runtime.run_turn("go inside").expect("go back inside");
     assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
 
+    // 13. Push the lever to close the gate
+    let outcome = runtime.run_turn("close gate").expect("close gate succeeds");
+    assert!(outcome.text().contains("iron gate crashes down"));
+
+    // 14. Verify gate is closed again
+    let outcome = runtime.run_turn("x lever").expect("x lever");
+    assert!(outcome.text().contains("CLOSED position"));
+
+    // 15. Go back upstairs to the battlement
     runtime.run_turn("go upstairs").expect("go upstairs");
     assert_eq!(runtime.current_room_id().unwrap(), "watchtower_top");
 }

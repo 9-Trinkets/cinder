@@ -1,0 +1,28 @@
+{
+  "default": [
+    {
+      "exp_required": 50,
+      "stat_changes": {
+        "hp": 5,
+        "shield": 5
+      },
+      "unlocks": []
+    },
+    {
+      "exp_required": 100,
+      "stat_changes": {
+        "hp": 5,
+        "shield": 5
+      },
+      "unlocks": []
+    },
+    {
+      "exp_required": 200,
+      "stat_changes": {
+        "hp": 10,
+        "shield": 5
+      },
+      "unlocks": []
+    }
+  ]
+}

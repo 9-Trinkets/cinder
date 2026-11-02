@@ -2,19 +2,9 @@
   {
     "id": "watchtower_top",
     "title": "Watchtower 7: Top",
-    "summary": "You stand at the top of Watchtower 7 on the Great Wall. A cold wind blows across the stone floor. Next to you are a radar screen, a brass gun stand, and a yellow loudspeaker.",
-    "inspect_text": "The top of the tower looks out over the Great Wall. Far below is a deep frozen ditch, and past that is the gray mist. Bolted to the stone is a brass gun stand with yellow paint that reads: 'STAND FIRM, LITTLE RANGER!' A big round radar screen hums softly beside a pinball-style Star Point counter.",
+    "summary": "You stand at the top of Watchtower 7 on the Great Wall. A cold wind blows across the stone floor. Next to the parapet are a brass gun mount and a yellow loudspeaker horn.",
+    "inspect_text": "The top of the tower looks out over the Great Wall. Far below is a deep frozen ditch, and past that is the gray mist. Bolted to the stone wall is a brass gun mount with yellow paint that reads: 'STAND FIRM, LITTLE RANGER!' A big brass horn hangs from the roof beam, humming with quiet static from Command.",
     "features": [
-      {
-        "id": "radar_console",
-        "label": "radar screen",
-        "aliases": [
-          "radar",
-          "screen",
-          "console"
-        ],
-        "inspect_text": "A round metal desk with a glowing green screen. A bright green line sweeps in circles across three areas:\n\n[SECTOR 3 - MIST]: CLEAR\n[SECTOR 2 - DITCH]: CLEAR\n[SECTOR 1 - GATE]: CLEAR\n\nNo monsters in sight right now. Any approaching targets will show up as blips here and on your minimap."
-      },
       {
         "id": "sniper_rail",
         "label": "brass gun mount",
@@ -35,16 +25,6 @@
           "pa"
         ],
         "inspect_text": "A big brass horn bolted to the roof beam. A smiling yellow sun is painted on the side. It buzzes with quiet static from Solar Command."
-      },
-      {
-        "id": "star_counter",
-        "label": "star point counter",
-        "aliases": [
-          "counter",
-          "points",
-          "star points"
-        ],
-        "inspect_text": "A rolling number counter that looks like an old pinball machine. Right now it reads: 0 0 0 0. A bright sign below it says: 'KEEP YOUR SCORE SHINING!'"
       }
     ],
     "exits": [
@@ -63,7 +43,7 @@
     "id": "gatehouse_lower",
     "title": "Watchtower 7: Downstairs",
     "summary": "The ground floor is cold and dark. Two metal stalls stand against the wall. A big red lever sits next to the heavy iron gate, and a yellow locker rests in the corner.",
-    "inspect_text": "The ground floor smells like machine oil and cold stone. Two narrow metal stalls are labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron neck chains. A big red lever opens the front gate. A stone staircase leads back up to the top of the tower.",
+    "inspect_text": "The ground floor smells like machine oil and cold stone. Two narrow metal stalls are labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron neck chains. A big red lever controls the front gate. A stone staircase leads back up to the top of the tower.",
     "features": [
       {
         "id": "bot_stalls",
@@ -84,7 +64,74 @@
           "gate lever",
           "switch"
         ],
-        "inspect_text": "A heavy iron lever painted bright red. Pulling it opens the big iron gate to the outside."
+        "states": [
+          "closed",
+          "open"
+        ],
+        "state": "closed",
+        "inspect_text": "A heavy iron lever painted bright red.",
+        "descriptions": [
+          {
+            "when": [
+              "feature:gate_lever=closed"
+            ],
+            "inspect_text": "A heavy iron lever painted bright red. It is pushed up in the CLOSED position. The big iron gate is shut tight."
+          },
+          {
+            "when": [
+              "feature:gate_lever=open"
+            ],
+            "inspect_text": "A heavy iron lever painted bright red. It is pulled down in the OPEN position. The big iron gate is raised."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "open_gate",
+            "label": "Pull lever to open gate",
+            "aliases": [
+              "pull lever",
+              "open gate",
+              "pull",
+              "open"
+            ],
+            "when": [
+              "feature:gate_lever=closed"
+            ],
+            "lines": [
+              "You pull the heavy red lever down with a loud clank. The chains rattle, and the big iron gate slowly lifts open."
+            ],
+            "effects": [
+              {
+                "kind": "set_feature_state",
+                "state": "open"
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "close_gate",
+            "label": "Push lever to close gate",
+            "aliases": [
+              "push lever",
+              "close gate",
+              "push",
+              "close"
+            ],
+            "when": [
+              "feature:gate_lever=open"
+            ],
+            "lines": [
+              "You push the heavy red lever up. The iron gate crashes down with a heavy boom, sealing the outside shut."
+            ],
+            "effects": [
+              {
+                "kind": "set_feature_state",
+                "state": "closed"
+              }
+            ],
+            "repeatable": true
+          }
+        ]
       },
       {
         "id": "gear_locker",
@@ -115,6 +162,9 @@
           "out",
           "north",
           "gate"
+        ],
+        "when": [
+          "feature:gate_lever=open"
         ]
       }
     ]
@@ -155,7 +205,21 @@
           "spikes",
           "portcullis"
         ],
-        "inspect_text": "A thick iron gate with sharp spikes on the bottom edge. It seals the tunnel through the wall."
+        "descriptions": [
+          {
+            "when": [
+              "feature:gatehouse_lower/gate_lever=open"
+            ],
+            "inspect_text": "The heavy iron gate is raised up into the stone archway, leaving the tunnel open."
+          },
+          {
+            "when": [
+              "feature:gatehouse_lower/gate_lever=closed"
+            ],
+            "inspect_text": "The heavy iron gate is shut tight against the frozen stone, blocking the tunnel inside."
+          }
+        ],
+        "inspect_text": "A thick iron gate with sharp spikes on the bottom edge."
       }
     ],
     "exits": [
@@ -166,6 +230,9 @@
           "in",
           "south",
           "gatehouse"
+        ],
+        "when": [
+          "feature:gatehouse_lower/gate_lever=open"
         ]
       },
       {
