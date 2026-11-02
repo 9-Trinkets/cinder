@@ -1,0 +1,120 @@
+{
+  "skills": [
+    {
+      "id": "wrench_strike",
+      "label": "Wrench Strike",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Pip swings a heavy steel pipe wrench with desperate speed.",
+      "reaction_priority": 20
+    },
+    {
+      "id": "field_repair",
+      "label": "Field Repair",
+      "kind": "support",
+      "target": "self_actor",
+      "description": "Pip welds and braces cracked iron bars, restoring gate durability.",
+      "reaction_priority": 10,
+      "reactions": [
+        {
+          "id": "pip-repair-gate",
+          "skill_id": "field_repair",
+          "tier": "order",
+          "window": "after_hostile_damage",
+          "action": "support",
+          "conditions": [
+            {
+              "condition": "order_is",
+              "orders": [
+                "repair"
+              ]
+            }
+          ],
+          "target": "self_actor",
+          "support_effect": {
+            "effect": "adjust_actor_stat",
+            "stat": "gate",
+            "delta": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "battery_boost",
+      "label": "Battery Boost",
+      "kind": "support",
+      "target": "single_ally",
+      "description": "Pip reroutes an auxiliary battery cell to restore Force Shield.",
+      "reaction_priority": 15
+    },
+    {
+      "id": "heavy_slam",
+      "label": "Heavy Slam",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Bumble charges forward, using his massive frame and weighted cuffs to smash into enemies.",
+      "reaction_priority": 25,
+      "reactions": [
+        {
+          "id": "bumble-counter",
+          "skill_id": "heavy_slam",
+          "tier": "order",
+          "window": "after_hostile_damage",
+          "action": "counterattack",
+          "conditions": [
+            {
+              "condition": "order_is",
+              "orders": [
+                "guard"
+              ]
+            }
+          ],
+          "target": "attacker"
+        }
+      ]
+    },
+    {
+      "id": "intercept",
+      "label": "Intercept",
+      "kind": "defend",
+      "target": "single_ally",
+      "description": "Bumble steps in front of incoming attacks aimed at Soma or Pip, absorbing the blow.",
+      "reaction_priority": 5,
+      "reactions": [
+        {
+          "id": "bumble-intercept",
+          "skill_id": "intercept",
+          "tier": "order",
+          "window": "before_hostile_damage",
+          "action": "intercept",
+          "conditions": [
+            {
+              "condition": "order_is",
+              "orders": [
+                "guard"
+              ]
+            },
+            {
+              "condition": "actor_health_at_least_percent",
+              "percent": 20
+            }
+          ],
+          "target": "player",
+          "candidate_priority": [
+            {
+              "priority": "highest_health_percent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brace_gate",
+      "label": "Brace Gate",
+      "kind": "defend",
+      "target": "self_actor",
+      "description": "Bumble plants his massive frame against the gate to reduce incoming battering damage.",
+      "reaction_priority": 10
+    }
+  ]
+}

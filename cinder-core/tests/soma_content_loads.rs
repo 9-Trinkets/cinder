@@ -7,7 +7,8 @@ fn soma_pack_loads_and_validates_en() {
     let pack = load_named_pack("soma", Some("en"))
         .unwrap_or_else(|e| panic!("soma pack failed to load for en: {e}"));
     assert_eq!(pack.rooms.len(), 5, "soma: expected 5 rooms");
-    assert!(!pack.actors.is_empty(), "soma: expected player actor");
+    assert_eq!(pack.actors.len(), 3, "soma: expected player, pip, bumble");
+    assert_eq!(pack.skills.skills.len(), 6, "soma: expected 6 skills");
     assert_eq!(pack.opening.start_room_id, "watchtower_top");
 
     let state = WorldState::new(&pack);
@@ -15,6 +16,16 @@ fn soma_pack_loads_and_validates_en() {
         state.effective_actor_stat(&pack, "player", "gate"),
         100,
         "player gate stat should default to 100"
+    );
+    assert_eq!(
+        state.effective_actor_stat(&pack, "bot_pip", "hp"),
+        12,
+        "pip hp should default to 12"
+    );
+    assert_eq!(
+        state.effective_actor_stat(&pack, "bot_bumble", "hp"),
+        25,
+        "bumble hp should default to 25"
     );
 }
 
@@ -45,9 +56,15 @@ fn soma_tour_and_gate_lever_mechanics() {
     assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
     assert!(outcome.text().contains("Downstairs"));
 
-    // 5. Inspect bot stalls
+    // 5. Inspect bot stalls, Pip, and Bumble
     let outcome = runtime.run_turn("x stalls").expect("x stalls succeeds");
     assert!(outcome.text().contains("metal stalls"));
+
+    let outcome = runtime.run_turn("x pip").expect("x pip succeeds");
+    assert!(outcome.text().contains("canary-yellow chassis"));
+
+    let outcome = runtime.run_turn("x bumble").expect("x bumble succeeds");
+    assert!(outcome.text().contains("bulldozer bot"));
 
     // 6. Inspect gate lever (initially closed) and gate itself
     let outcome = runtime.run_turn("x lever").expect("x lever succeeds");

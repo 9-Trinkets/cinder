@@ -1,0 +1,20 @@
+[
+  {
+    "id": "player",
+    "controller": "player",
+    "directives": [
+      "guard",
+      "repair",
+      "follow",
+      "standby"
+    ],
+    "members": [
+      "bot_pip",
+      "bot_bumble"
+    ],
+    "initial_orders": {
+      "bot_pip": "guard",
+      "bot_bumble": "guard"
+    }
+  }
+]
