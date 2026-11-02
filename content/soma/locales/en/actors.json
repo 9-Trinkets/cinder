@@ -125,7 +125,7 @@
       "stalker_claw"
     ],
     "drops": {
-      "slime_husk_adult": 1
+      "slime_stalker_husk": 1
     },
     "aliases": [
       "stalker",
@@ -169,7 +169,7 @@
       "mite_bite"
     ],
     "drops": {
-      "slime_husk_child": 1
+      "slime_mite_husk": 1
     },
     "aliases": [
       "sprout",
@@ -212,7 +212,7 @@
       "mite_bite"
     ],
     "drops": {
-      "slime_husk_child": 1
+      "slime_mite_husk": 1
     },
     "aliases": [
       "sprout",

@@ -207,17 +207,18 @@
         "inspect_text": "A massive cast-iron furnace built into the wall, stenciled with a smiling sun: 'FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!' White-hot coals roar behind its iron hatch, venting cozy heat into the lower tower. A wide hopper on top feeds bio-waste directly into the fire.",
         "interactions": [
           {
-            "id": "burn_adult_husk",
-            "label": "Feed Slime Husk into furnace",
+            "id": "burn_stalker_husk",
+            "label": "Feed Slime Stalker Husk into furnace",
             "aliases": [
               "burn husk",
+              "burn stalker husk",
+              "burn slime stalker husk",
               "burn slime husk",
               "feed husk",
-              "burn adult husk",
               "incinerate husk"
             ],
             "when": [
-              "item:slime_husk_adult"
+              "item:slime_stalker_husk"
             ],
             "lines": [
               "You shove the deflated purple slime husk into the roaring furnace hopper. Flames flare bright orange as the rubbery mass incinerates with a loud hiss. A tiny metallic clink echoes as a charred brass wedding ring drops through the grate into the ash trap below.",
@@ -226,7 +227,7 @@
             "effects": [
               {
                 "kind": "consume_item",
-                "item_id": "slime_husk_adult"
+                "item_id": "slime_stalker_husk"
               },
               {
                 "kind": "adjust_actor_stat",
@@ -238,16 +239,18 @@
             "repeatable": true
           },
           {
-            "id": "burn_child_husk",
-            "label": "Feed Slime Sprout Husk into furnace",
+            "id": "burn_mite_husk",
+            "label": "Feed Slime Mite Husk into furnace",
             "aliases": [
+              "burn mite husk",
+              "burn slime mite husk",
               "burn sprout husk",
-              "burn child husk",
+              "feed mite",
               "feed sprout",
-              "incinerate sprout"
+              "incinerate mite"
             ],
             "when": [
-              "item:slime_husk_child"
+              "item:slime_mite_husk"
             ],
             "lines": [
               "You drop the small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A fragment of embroidered floral cloth smolders to gray ash before floating up the chimney.",
@@ -256,7 +259,7 @@
             "effects": [
               {
                 "kind": "consume_item",
-                "item_id": "slime_husk_child"
+                "item_id": "slime_mite_husk"
               },
               {
                 "kind": "adjust_actor_stat",

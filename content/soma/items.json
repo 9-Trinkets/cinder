@@ -1,11 +1,12 @@
 [
   {
-    "id": "slime_husk_adult",
-    "label": "Slime Husk",
+    "id": "slime_stalker_husk",
+    "label": "Slime Stalker Husk",
     "aliases": [
       "husk",
+      "stalker husk",
+      "slime stalker husk",
       "slime husk",
-      "adult husk",
       "corpse",
       "body"
     ],
@@ -17,11 +18,12 @@
     ]
   },
   {
-    "id": "slime_husk_child",
-    "label": "Slime Sprout Husk",
+    "id": "slime_mite_husk",
+    "label": "Slime Mite Husk",
     "aliases": [
+      "mite husk",
+      "slime mite husk",
       "sprout husk",
-      "child husk",
       "small husk",
       "little corpse",
       "sprout"

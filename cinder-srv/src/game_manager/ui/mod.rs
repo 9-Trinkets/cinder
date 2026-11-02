@@ -666,4 +666,59 @@ mod tests {
             .expect("do action present");
         assert_eq!(do_action.shortcut, Some(5));
     }
+
+    #[test]
+    fn soma_minimap_tracks_hostiles_and_order_panels_have_no_repair() {
+        let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+        let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
+
+        let snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("snapshot builds");
+        let minimap = snapshot.minimap.expect("minimap exists for soma");
+        assert!(
+            minimap.entity_tracking,
+            "entity tracking must be enabled on soma minimap"
+        );
+
+        // Verify hostiles tracked in exterior_mist
+        let mist = minimap
+            .rooms
+            .iter()
+            .find(|r| r.id == "exterior_mist")
+            .expect("exterior_mist in minimap");
+        assert_eq!(
+            mist.hostile_count, 3,
+            "exterior_mist should have 3 hostiles"
+        );
+        assert_eq!(
+            mist.hostile_names,
+            vec!["Alpha Slime Stalker", "Slime Sprout", "Slime Sprout"]
+        );
+
+        // Verify allies tracked in gatehouse_lower
+        let gatehouse = minimap
+            .rooms
+            .iter()
+            .find(|r| r.id == "gatehouse_lower")
+            .expect("gatehouse_lower in minimap");
+        assert_eq!(
+            gatehouse.ally_count, 2,
+            "gatehouse_lower should have 2 allies"
+        );
+        assert_eq!(gatehouse.ally_names, vec!["Pip", "Bumble"]);
+
+        // Verify party order panels for Pip and Bumble: only guard, follow, standby (no repair!)
+        let pip_panel = snapshot
+            .panel_options
+            .get("party-order:bot_pip")
+            .expect("pip order panel exists");
+        let pip_order_ids: Vec<_> = pip_panel.iter().map(|opt| opt.id.as_str()).collect();
+        assert_eq!(pip_order_ids, vec!["guard", "follow", "standby"]);
+
+        let bumble_panel = snapshot
+            .panel_options
+            .get("party-order:bot_bumble")
+            .expect("bumble order panel exists");
+        let bumble_order_ids: Vec<_> = bumble_panel.iter().map(|opt| opt.id.as_str()).collect();
+        assert_eq!(bumble_order_ids, vec!["guard", "follow", "standby"]);
+    }
 }

@@ -9,6 +9,9 @@
   ],
   "default_language": "en",
   "actor_tick_scope": "all_rooms",
+  "minimap_entity_tracking_when": [
+    "!game_over"
+  ],
   "sidebar": {
     "sections": [
       { "id": "location" },

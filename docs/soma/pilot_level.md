@@ -90,15 +90,15 @@ Rather than anonymous random mobs, Wave 1 is a single refugee family desperate t
 
 * **Defeated Enemies Leave Stackable Husks**:
   * Defeating enemies leaves physical, portable corpses on the snow:
-    * `slime_husk_adult` (*"Slime Husk"*): Carried or stacked on the ground. Inspecting reveals a tarnished brass wedding ring and a pocket photograph of two smiling children half-melted into the scorched goo.
-    * `slime_husk_child` (*"Slime Sprout Husk"*): Carried or stacked. Inspecting reveals a child's hand-embroidered floral headscarf and a carved wooden sparrow toy.
-  * **Inventory Stacking**: Husks are fully stackable in inventory (`Slime Husk (x2)`) and on the ground, allowing Soma or the bots to haul them back from the approach nodes.
+    * `slime_stalker_husk` (*"Slime Stalker Husk"*): Carried or stacked on the ground. Inspecting reveals a tarnished brass wedding ring and a pocket photograph of two smiling children half-melted into the scorched goo.
+    * `slime_mite_husk` (*"Slime Mite Husk"*): Carried or stacked. Inspecting reveals a child's hand-embroidered floral headscarf and a carved wooden sparrow toy.
+  * **Inventory Stacking**: Husks are fully stackable in inventory (`Slime Stalker Husk (x2)`) and on the ground, allowing Soma or the bots to haul them back from the approach nodes.
 
 * **The Solar Reclamation Furnace (`gatehouse_lower`)**:
   * A roaring cast-iron incinerator stenciled with a smiling sun mascot: *"FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!"*
   * **Disposal Loop**:
     * Soma or the bots bring husks to the furnace and select **"Feed furnace"** from the **Interact** menu.
-    * Burning a husk destroys the evidence, fuels the tower's generators, and awards **Star Points** (+100 for an adult husk, +50 for a sprout husk).
+    * Burning a husk destroys the evidence, fuels the tower's generators, and awards **Star Points** (+100 for a stalker husk, +50 for a mite husk).
     * When burned, harrowing telltale artifacts (the wedding ring, the sparrow toy) clink into the ash grate before vanishing into the smoke.
 
 ---

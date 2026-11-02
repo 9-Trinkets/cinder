@@ -13,8 +13,17 @@ fn soma_pack_loads_and_validates_en() {
         "soma: expected player, pip, bumble, stalker, 2 mites"
     );
     assert_eq!(pack.items.len(), 2, "soma: expected 2 husk items");
+    assert!(pack.item("slime_stalker_husk").is_some());
+    assert!(pack.item("slime_mite_husk").is_some());
     assert_eq!(pack.skills.skills.len(), 8, "soma: expected 8 skills");
     assert_eq!(pack.opening.start_room_id, "watchtower_top");
+
+    let player_party = pack.settings.player_party().expect("player party");
+    assert_eq!(
+        player_party.directives(),
+        vec!["guard", "follow", "standby"],
+        "party directives should only be guard, follow, standby (no repair)"
+    );
 
     let state = WorldState::new(&pack);
     assert_eq!(
@@ -215,5 +224,31 @@ fn soma_alien_wave_advances_toward_gate() {
     assert_eq!(
         state.actor_room_id("slime_stalker", "exterior_mist"),
         "exterior_gate"
+    );
+}
+
+#[test]
+fn soma_combat_narration_renders() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+
+    // Move player downstairs, open gate, and walk outside to the mist where the stalker is
+    runtime.run_turn("go downstairs").expect("downstairs");
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+
+    // Run tick: stalker strikes the player in the same room
+    let tick = runtime.run_tick().expect("tick executes");
+    let text = tick
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        text.contains("Warning!") && text.contains("strikes you!"),
+        "battle narration should appear in narrative text: {text}"
     );
 }
