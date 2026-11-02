@@ -48,8 +48,11 @@ The visual contrast operates across two axes:
 
 ### 2. The "Bots" (*Pip* & *Bumble*) — *The Carnival Automaton Illusion*
 * **What Soma Sees**: Sturdy, cute bipedal helper droids with rounded chassis, painted smiley faces, and large brass wind-up keys on their backs.
-* **The Reality (The Penal Consolation)**:
-  * **Garments**: Heavy, rough-woven brown burlap sackcloth robes, soaked in motor oil and salt water, secured at the waist with frayed hemp cord.
+* **The Reality (Captured Western Penal Conscripts)**:
+  * **Who They Really Are**: White prisoners from the defeated Western powers, dehumanized by the Imperial state into "living tools":
+    * **Pip (Pyotr "Petya" Morozov, age 19)**: A gaunt, blue-eyed Russian youth with straw-blond hair matted under the hood; a former Siberian railway apprentice.
+    * **Bumble (Arthur "Artie" Kowalski, age 54)**: A massive, barrel-chested American laborer from a fallen Detroit/Pacific industrial contingent with a frost-burned graying beard stuffed inside his collar.
+  * **Garments**: Heavy, rough-woven brown burlap sackcloth robes, soaked in motor oil and salt water, secured at the waist with frayed hemp cord. Beneath the burlap, remnants of old Allied naval denim and Soviet wool tunics peek through.
   * **The Mask**: A stiffened burlap hood pulled over the entire head, with two crude eyeholes cut out and a cartoonish smiling red mouth painted on with lead-based enamel.
   * **The "Key"**: A 14-inch hollow stamped-iron wind-up key welded directly to the backplate of an iron neck collar. It serves no mechanical function; it is a humiliating visual prop to maintain the warden's illusion.
   * **The Collar**: A thick, bolted black iron cervical ring containing a pneumatic piston and an electro-shock receiver. If a "bot" retreats or speaks out of turn, the collar delivers an agonizing 50,000-volt discharge.

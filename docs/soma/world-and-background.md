@@ -19,7 +19,7 @@
 ## 2. The Cult of the Solar Dawn
 
 ### Ideology: "The Pure Meridian"
-The Solar Dawn is an extreme isolationist technocratic cult that governs the interior empire. The cult teaches that the outside world is an infected wasteland overrun by extraterrestrial parasites. 
+The Solar Dawn (*Dai Taiyo*) is an alternate-history Imperial Japanese order that triumphed in the mid-20th century, metastasizing into an ultra-isolationist, technocratic sun-worship cult. Having subjugated mainland China, annexed the Russian Far East, and broken Allied naval power, the regime retreated behind titanic fortress walls, convinced that all outside races and nations are biologically corrupted "extraterrestrial parasites."
 
 * **Gamification as Pacification**:
   To prevent border guards from experiencing trauma or questioning orders, the cult treats military service as a children's adventure game:
@@ -29,16 +29,17 @@ The Solar Dawn is an extreme isolationist technocratic cult that governs the int
   * Rations include sugary fruit-flavored sedatives (*"Courage Lozenges"*) that chemically suppress empathy, induce mild euphoria, and distort perception.
 
 ### The Caste Division
-The cult operates on a rigid two-tier caste system:
+The cult operates on a rigid racial and ideological caste system:
 
 1. **The Pureborn (Wardens / Rangers)**:
-   * Indoctrinated from childhood in state creches.
-   * Given clean uniforms, high vantage points, and toy-like weapon systems.
-   * Kept completely insulated from the physical horrors of war.
-2. **The Unclean (The Disposable Fodder)**:
-   * Debtors, dissidents, and lower-class laborers from the agricultural sub-districts.
-   * Stripped of their legal names, fitted with pneumatic obedience collars, and redubbed "Helper Bots" (*Pip*, *Bumble*, *Scamp*).
-   * Deployed at ground level to absorb blows and detonate improvised barriers.
+   * Indoctrinated from childhood in imperial solar creches.
+   * Given clean, toy-like uniforms, high vantage points on the battlements, and directed-energy weapons.
+   * Kept completely insulated from the physical horrors of war through sensory filters and HUD overlays.
+2. **The "Automata" / The Unclean (The Disposable Fodder)**:
+   * White Allied and Soviet prisoners of war, displaced Russian emigres, and captured American laborers.
+   * Legally classified by Imperial edict not as humans, but as "Biological Mechanical Units" (BMUs) or "Helper Bots."
+   * Stripped of their real names, fitted with pneumatic shock collars, masked in burlap sacks with painted clown smiles, and tagged with demeaning toy monikers (*Pip*, *Bumble*, *Scamp*).
+   * Deployed at ground level to absorb blows, weld battered gates, and detonate improvised defensive charges.
 
 ---
 
