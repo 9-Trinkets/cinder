@@ -52,7 +52,7 @@
       "label": "Heavy Slam",
       "kind": "attack",
       "target": "single_enemy",
-      "description": "Bumble charges forward, using his massive frame and weighted cuffs to smash into enemies.",
+      "description": "Bumble charges forward, using heavy bulk and weighted cuffs to smash into enemies.",
       "reaction_priority": 25,
       "reactions": [
         {
@@ -113,7 +113,7 @@
       "label": "Brace Gate",
       "kind": "defend",
       "target": "self_actor",
-      "description": "Bumble plants his massive frame against the gate to reduce incoming battering damage.",
+      "description": "Bumble plants heavy bulk against the gate to reduce incoming battering damage.",
       "reaction_priority": 10
     }
   ]

@@ -51,7 +51,7 @@
       "field_repair",
       "battery_boost"
     ],
-    "inspect_text": "Helper Bot Model A, 'Pip'! A compact scout droid fitted into a cheerful canary-yellow suit with a stamped brass wind-up key on his back and a painted smiling faceplate. He shivers with high-voltage Solar energy, clutching a heavy wrench to his chest.",
+    "inspect_text": "Helper Bot Model A, 'Pip'! A compact scout droid in a bright canary-yellow chassis with a stamped brass wind-up key on the back and a painted smiling faceplate. The unit hums and vibrates with high-voltage Solar power, clutching a heavy wrench.",
     "prompt_context": {
       "character_notes": [
         "You are Pyotr 'Petya' Morozov, a 19-year-old Russian prisoner forced to serve as 'Pip', a helper bot on the Great Wall.",
@@ -96,7 +96,7 @@
       "intercept",
       "brace_gate"
     ],
-    "inspect_text": "Helper Bot Model B, 'Bumble'! A heavy-duty bulldozer droid with a round dome head and a cheerful painted yellow winking eye. His thick padded chassis is locked into an iron support collar with a big wind-up key on his back. He stands silent and unmoving in his stall, conserving his battery for combat.",
+    "inspect_text": "Helper Bot Model B, 'Bumble'! A heavy-duty bulldozer droid with a round dome head and a cheerful painted yellow winking eye. The thick padded chassis is locked into an iron support collar with a big wind-up key on the back. The unit stands silent and unmoving in the stall, conserving battery power for combat.",
     "prompt_context": {
       "character_notes": [
         "You are Arthur 'Artie' Kowalski, a 54-year-old American laborer and prisoner serving as 'Bumble' in the Solar Dawn border forces.",
