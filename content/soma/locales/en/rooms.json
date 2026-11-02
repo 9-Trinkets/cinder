@@ -142,6 +142,31 @@
           "box"
         ],
         "inspect_text": "A bright yellow metal locker with a smiling sun sticker. Inside are spare batteries and a spot for your Force Shield."
+      },
+      {
+        "id": "iron_gate",
+        "label": "iron gate",
+        "aliases": [
+          "gate",
+          "door",
+          "portcullis",
+          "bars"
+        ],
+        "inspect_text": "The massive iron gate protecting the tower.",
+        "descriptions": [
+          {
+            "when": [
+              "feature:gate_lever=closed"
+            ],
+            "inspect_text": "The massive iron gate is lowered shut, bolted to the stone floor. Heavy steel bars keep the outside world out."
+          },
+          {
+            "when": [
+              "feature:gate_lever=open"
+            ],
+            "inspect_text": "The massive iron gate is raised up into the ceiling, leaving the passage outside completely open."
+          }
+        ]
       }
     ],
     "exits": [

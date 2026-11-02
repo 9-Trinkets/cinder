@@ -9,6 +9,13 @@ fn soma_pack_loads_and_validates_en() {
     assert_eq!(pack.rooms.len(), 5, "soma: expected 5 rooms");
     assert!(!pack.actors.is_empty(), "soma: expected player actor");
     assert_eq!(pack.opening.start_room_id, "watchtower_top");
+
+    let state = WorldState::new(&pack);
+    assert_eq!(
+        state.effective_actor_stat(&pack, "player", "gate"),
+        100,
+        "player gate stat should default to 100"
+    );
 }
 
 #[test]
@@ -42,9 +49,12 @@ fn soma_tour_and_gate_lever_mechanics() {
     let outcome = runtime.run_turn("x stalls").expect("x stalls succeeds");
     assert!(outcome.text().contains("metal stalls"));
 
-    // 6. Inspect gate lever (initially closed)
+    // 6. Inspect gate lever (initially closed) and gate itself
     let outcome = runtime.run_turn("x lever").expect("x lever succeeds");
     assert!(outcome.text().contains("CLOSED position"));
+
+    let outcome = runtime.run_turn("x gate").expect("x gate succeeds");
+    assert!(outcome.text().contains("lowered shut"));
 
     // 7. Verify gate is closed: trying to go outside fails
     let outcome = runtime.run_turn("go outside").expect("turn executes");
