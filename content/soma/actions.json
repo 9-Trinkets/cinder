@@ -91,10 +91,11 @@
     {
       "id": "do",
       "command": "DO",
-      "label": "Do",
+      "label": "Interact",
       "group": "interaction",
       "phrases": [
-        "do"
+        "do",
+        "interact"
       ],
       "player_enabled": true,
       "target_mode": "none",
@@ -105,10 +106,10 @@
       "ui": {
         "bar": true,
         "overflow": false,
-        "panel": "do",
+        "panel": "interact",
         "panel_config": {
-          "title": "What do you do?",
-          "prompt": "Select an action",
+          "title": "Interact",
+          "prompt": "What would you like to do?",
           "data_source": "feature_interactions",
           "on_select": "execute_command"
         },
@@ -117,8 +118,8 @@
         "shortcut": 3
       },
       "player_command": {
-        "usage": "do <interaction>",
-        "example": "do check radar",
+        "usage": "interact <action>",
+        "example": "interact open gate",
         "advances_time": true,
         "input": {
           "required": true
