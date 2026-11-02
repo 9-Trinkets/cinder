@@ -7,8 +7,13 @@ fn soma_pack_loads_and_validates_en() {
     let pack = load_named_pack("soma", Some("en"))
         .unwrap_or_else(|e| panic!("soma pack failed to load for en: {e}"));
     assert_eq!(pack.rooms.len(), 5, "soma: expected 5 rooms");
-    assert_eq!(pack.actors.len(), 3, "soma: expected player, pip, bumble");
-    assert_eq!(pack.skills.skills.len(), 6, "soma: expected 6 skills");
+    assert_eq!(
+        pack.actors.len(),
+        6,
+        "soma: expected player, pip, bumble, stalker, 2 mites"
+    );
+    assert_eq!(pack.items.len(), 2, "soma: expected 2 husk items");
+    assert_eq!(pack.skills.skills.len(), 8, "soma: expected 8 skills");
     assert_eq!(pack.opening.start_room_id, "watchtower_top");
 
     let state = WorldState::new(&pack);
@@ -66,6 +71,9 @@ fn soma_tour_and_gate_lever_mechanics() {
     let outcome = runtime.run_turn("x bumble").expect("x bumble succeeds");
     assert!(outcome.text().contains("bulldozer"));
 
+    let outcome = runtime.run_turn("x furnace").expect("x furnace succeeds");
+    assert!(outcome.text().contains("FEED THE SUN"));
+
     // 6. Inspect gate lever (initially closed) and gate itself
     let outcome = runtime.run_turn("x lever").expect("x lever succeeds");
     assert!(outcome.text().contains("CLOSED position"));
@@ -120,6 +128,9 @@ fn soma_tour_and_gate_lever_mechanics() {
 
     let outcome = runtime.run_turn("x ground").expect("x ground");
     assert!(outcome.text().contains("frozen dirt"));
+
+    let outcome = runtime.run_turn("x stalker").expect("x stalker");
+    assert!(outcome.text().contains("Alpha Slime Stalker"));
 
     // 12. Walk back inside through the open gate
     runtime

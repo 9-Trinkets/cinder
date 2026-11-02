@@ -115,6 +115,122 @@
       "target": "self_actor",
       "description": "Bumble plants heavy bulk against the gate to reduce incoming battering damage.",
       "reaction_priority": 10
+    },
+    {
+      "id": "stalker_claw",
+      "label": "Stalker Claw",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "The purple alien lashes out with sharp pseudopods.",
+      "reaction_priority": 20,
+      "autonomous": [
+        {
+          "id": "stalker-strike",
+          "priority": 20,
+          "action": "strike",
+          "target": "player",
+          "rule": {
+            "rule": "effect_table",
+            "rule_config": {
+              "cases_path": "rules",
+              "next_on_match": "complete",
+              "next_on_default": "complete",
+              "default_payload_template": {
+                "effects": []
+              }
+            },
+            "input_overlay": {
+              "rules": [
+                {
+                  "conditions": [
+                    {
+                      "path": "actor.stance",
+                      "operator": "equal",
+                      "value": "hostile"
+                    },
+                    {
+                      "path": "actor.alive",
+                      "operator": "equal",
+                      "value": true
+                    },
+                    {
+                      "path": "world.cooldown_elapsed",
+                      "operator": "equal",
+                      "value": true
+                    },
+                    {
+                      "path": "world.opposing_party_actor_in_room",
+                      "operator": "equal",
+                      "value": true
+                    }
+                  ],
+                  "payload_template": {
+                    "kind": "strike"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "mite_bite",
+      "label": "Mite Bite",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "The small slime mite lunges forward, snapping and biting.",
+      "reaction_priority": 15,
+      "autonomous": [
+        {
+          "id": "mite-strike",
+          "priority": 20,
+          "action": "strike",
+          "target": "player",
+          "rule": {
+            "rule": "effect_table",
+            "rule_config": {
+              "cases_path": "rules",
+              "next_on_match": "complete",
+              "next_on_default": "complete",
+              "default_payload_template": {
+                "effects": []
+              }
+            },
+            "input_overlay": {
+              "rules": [
+                {
+                  "conditions": [
+                    {
+                      "path": "actor.stance",
+                      "operator": "equal",
+                      "value": "hostile"
+                    },
+                    {
+                      "path": "actor.alive",
+                      "operator": "equal",
+                      "value": true
+                    },
+                    {
+                      "path": "world.cooldown_elapsed",
+                      "operator": "equal",
+                      "value": true
+                    },
+                    {
+                      "path": "world.opposing_party_actor_in_room",
+                      "operator": "equal",
+                      "value": true
+                    }
+                  ],
+                  "payload_template": {
+                    "kind": "strike"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,36 @@
+[
+  {
+    "id": "slime_husk_adult",
+    "label": "Slime Husk",
+    "aliases": [
+      "husk",
+      "slime husk",
+      "adult husk",
+      "corpse",
+      "body"
+    ],
+    "description": "A deflated rubbery purple slime husk. Through the scorched residue, a tarnished brass wedding ring glints on a blistered finger, and a scorched photograph of two smiling children is stuck to the charred wool beneath.",
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste"
+    ]
+  },
+  {
+    "id": "slime_husk_child",
+    "label": "Slime Sprout Husk",
+    "aliases": [
+      "sprout husk",
+      "child husk",
+      "small husk",
+      "little corpse",
+      "sprout"
+    ],
+    "description": "A small, rubbery green slime sprout husk. Half-melted into the goo is a hand-knitted woolen headscarf embroidered with yellow flowers and a crudely carved wooden sparrow toy.",
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste"
+    ]
+  }
+]

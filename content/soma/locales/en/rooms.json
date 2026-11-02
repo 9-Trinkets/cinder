@@ -42,8 +42,8 @@
   {
     "id": "gatehouse_lower",
     "title": "Watchtower 7: Downstairs",
-    "summary": "The ground floor is cold and dark. Two metal stalls stand against the wall. A big red lever sits next to the heavy iron gate, and a yellow locker rests in the corner.",
-    "inspect_text": "The ground floor smells like machine oil and cold stone. Two narrow metal stalls are labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron neck chains. A big red lever controls the front gate. A stone staircase leads back up to the top of the tower.",
+    "summary": "The ground floor is cold and dark. Two metal stalls stand against the wall. A big red lever sits next to the heavy iron gate, with a roaring furnace and yellow locker in the corner.",
+    "inspect_text": "The ground floor smells like machine oil, coal smoke, and cold stone. Two narrow metal stalls are labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron neck chains. A big red lever controls the front gate, next to a cast-iron reclamation furnace that vents orange heat into the room. A stone staircase leads back up to the top of the tower.",
     "features": [
       {
         "id": "bot_stalls",
@@ -187,6 +187,82 @@
                 "actor_id": "player",
                 "stat": "gate",
                 "delta": 20
+              }
+            ],
+            "repeatable": true
+          }
+        ]
+      },
+      {
+        "id": "reclamation_furnace",
+        "label": "reclamation furnace",
+        "aliases": [
+          "furnace",
+          "burner",
+          "incinerator",
+          "chute",
+          "stove",
+          "oven"
+        ],
+        "inspect_text": "A massive cast-iron furnace built into the wall, stenciled with a smiling sun: 'FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!' White-hot coals roar behind its iron hatch, venting cozy heat into the lower tower. A wide hopper on top feeds bio-waste directly into the fire.",
+        "interactions": [
+          {
+            "id": "burn_adult_husk",
+            "label": "Feed Slime Husk into furnace",
+            "aliases": [
+              "burn husk",
+              "burn slime husk",
+              "feed husk",
+              "burn adult husk",
+              "incinerate husk"
+            ],
+            "when": [
+              "item:slime_husk_adult"
+            ],
+            "lines": [
+              "You shove the deflated purple slime husk into the roaring furnace hopper. Flames flare bright orange as the rubbery mass incinerates with a loud hiss. A tiny metallic clink echoes as a charred brass wedding ring drops through the grate into the ash trap below.",
+              "+100 Star Points! The Solar Dawn rewards your devotion to purity."
+            ],
+            "effects": [
+              {
+                "kind": "consume_item",
+                "item_id": "slime_husk_adult"
+              },
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "score",
+                "delta": 100
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "burn_child_husk",
+            "label": "Feed Slime Sprout Husk into furnace",
+            "aliases": [
+              "burn sprout husk",
+              "burn child husk",
+              "feed sprout",
+              "incinerate sprout"
+            ],
+            "when": [
+              "item:slime_husk_child"
+            ],
+            "lines": [
+              "You drop the small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A fragment of embroidered floral cloth smolders to gray ash before floating up the chimney.",
+              "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
+            ],
+            "effects": [
+              {
+                "kind": "consume_item",
+                "item_id": "slime_husk_child"
+              },
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "score",
+                "delta": 50
               }
             ],
             "repeatable": true

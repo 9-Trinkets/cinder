@@ -60,18 +60,50 @@ Soma can tackle the wave in two ways:
 
 ---
 
-## 4. The Enemies (Alien Zombies)
+## 4. The Enemies: Wave 1 (The Sorokin Family)
 
-* **Appearance**: Goofy, cartoony, neon-green shamblers groaning silly synthesized noises (*"Blargh... zzzzt..."*).
-* **Movement**: Advance 1 node per turn toward the wall:
-  * **Turn 1**: Spawn at `exterior_mist` (Distance 3).
-  * **Turn 2**: Advance to `exterior_ditch` (Distance 2).
-  * **Turn 3**: Advance to `exterior_gate` (Distance 1).
-  * **Turn 4 (Breach)**: If not destroyed or blocked at the gate, they breach the wall.
+Rather than anonymous random mobs, Wave 1 is a single refugee family desperate to escape the sub-zero permafrost:
+
+* **Mob Types (2 Classes)**:
+  1. **`slime_stalker` (Alpha Slime Stalker — The Mother: Elena, age 36)**:
+     * **HP**: 14.
+     * **HUD Mask**: A towering, neon-purple biped with glowing bulbous eyes and dripping mandibles.
+     * **Reality**: A freezing mother in a patched quilted overcoat, clutching a rusted tire iron to protect her children.
+     * **Behavior**: Guides the family; if the gate is closed, she pounds frantically to be let in out of the storm (-10 Gate Durability per turn).
+  2. **`slime_mite` (Goo Mites x2 — The Children: Ilya, age 11 & Masha, age 6)**:
+     * **HP**: 5 each.
+     * **HUD Mask**: Bouncy neon-green blobs with stubby legs and cartoonish eyes.
+     * **Reality**: Two ragged children clinging to their mother's coat hem.
+     * **Behavior**: Tethered to the mother. If Elena falls, they do not fight; they drop to their knees in the snow weeping over her body.
+
+* **Turn Cadence & Advancement**:
+  * **Turn 1**: Emerge together from `exterior_mist` (Distance 3).
+  * **Turn 2**: Advance together into `exterior_ditch` (Distance 2) under sniper range.
+  * **Turn 3**: Reach `exterior_gate` (Distance 1).
+  * **Turn 4+**:
+    * If Gate is **CLOSED**: Elena pounds on the gate for shelter (-10 Durability/turn).
+    * If Gate is **OPEN**: They rush into `gatehouse_lower` to escape the cold $\rightarrow$ **Protocol Zero trips $\rightarrow$ Instant Game Over**.
 
 ---
 
-## 5. Win / Lose Conditions
+## 5. Corpses, Clues & The Reclamation Furnace
+
+* **Defeated Enemies Leave Stackable Husks**:
+  * Defeating enemies leaves physical, portable corpses on the snow:
+    * `slime_husk_adult` (*"Slime Husk"*): Carried or stacked on the ground. Inspecting reveals a tarnished brass wedding ring and a pocket photograph of two smiling children half-melted into the scorched goo.
+    * `slime_husk_child` (*"Slime Sprout Husk"*): Carried or stacked. Inspecting reveals a child's hand-embroidered floral headscarf and a carved wooden sparrow toy.
+  * **Inventory Stacking**: Husks are fully stackable in inventory (`Slime Husk (x2)`) and on the ground, allowing Soma or the bots to haul them back from the approach nodes.
+
+* **The Solar Reclamation Furnace (`gatehouse_lower`)**:
+  * A roaring cast-iron incinerator stenciled with a smiling sun mascot: *"FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!"*
+  * **Disposal Loop**:
+    * Soma or the bots bring husks to the furnace and select **"Feed furnace"** from the **Interact** menu.
+    * Burning a husk destroys the evidence, fuels the tower's generators, and awards **Star Points** (+100 for an adult husk, +50 for a sprout husk).
+    * When burned, harrowing telltale artifacts (the wedding ring, the sparrow toy) clink into the ash grate before vanishing into the smoke.
+
+---
+
+## 6. Win / Lose Conditions
 
 * **Victory (All Enemies Eliminated)**:
   * Upbeat 8-bit fanfare blares from the loudspeaker:

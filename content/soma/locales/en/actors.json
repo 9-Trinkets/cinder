@@ -110,5 +110,135 @@
         "Do not reveal your real name or who you are. Keep your answers short, calm, and protective, answering like a heavy unit ('Understood, Ranger', 'Holding the line', 'Stay back')."
       ]
     }
+  },
+  {
+    "id": "slime_stalker",
+    "name": "Alpha Slime Stalker",
+    "room_id": "exterior_mist",
+    "level": 1,
+    "initial_stats": {
+      "hp": 14
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "stalker_claw"
+    ],
+    "drops": {
+      "slime_husk_adult": 1
+    },
+    "aliases": [
+      "stalker",
+      "alpha",
+      "alpha stalker",
+      "slime stalker",
+      "purple slime"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "slime",
+      "refugee",
+      "mother"
+    ],
+    "inspect_text": "An Alpha Slime Stalker. A tall, glossy neon-purple biped with glowing bulbous eyes and dripping rubbery mandibles. It stumbles through the blizzard with frantic purpose, clutching a rusted iron bar in its glistening grip.",
+    "prompt_context": {
+      "character_notes": [
+        "You are Elena Sorokina, a 36-year-old Siberian mother desperately trying to get your two children to shelter.",
+        "To Soma, you look like a purple bipedal slime monster."
+      ],
+      "subtext_notes": [
+        "You are freezing, your fingers are black from frostbite, but you must protect Ilya and Masha at all costs."
+      ],
+      "response_notes": [
+        "Scream desperately for someone to open the gate and let your children inside."
+      ]
+    }
+  },
+  {
+    "id": "slime_mite_1",
+    "name": "Slime Sprout",
+    "room_id": "exterior_mist",
+    "level": 1,
+    "initial_stats": {
+      "hp": 5
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "mite_bite"
+    ],
+    "drops": {
+      "slime_husk_child": 1
+    },
+    "aliases": [
+      "sprout",
+      "mite",
+      "green mite",
+      "slime mite",
+      "goo mite"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "slime",
+      "refugee",
+      "child"
+    ],
+    "inspect_text": "A Goo Mite. A small, bouncy neon-green bio-parasite with stubby legs and oversized cartoonish eyes. It huddles close behind the Alpha Stalker, shivering in the freezing snow.",
+    "prompt_context": {
+      "character_notes": [
+        "You are Ilya Sorokin, an 11-year-old Russian boy holding your mother's coat and your little sister's hand."
+      ],
+      "subtext_notes": [
+        "You are cold and crying."
+      ],
+      "response_notes": [
+        "Whimper and cry for your mama."
+      ]
+    }
+  },
+  {
+    "id": "slime_mite_2",
+    "name": "Slime Sprout",
+    "room_id": "exterior_mist",
+    "level": 1,
+    "initial_stats": {
+      "hp": 5
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "mite_bite"
+    ],
+    "drops": {
+      "slime_husk_child": 1
+    },
+    "aliases": [
+      "sprout",
+      "mite",
+      "green mite",
+      "slime mite",
+      "goo mite"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "slime",
+      "refugee",
+      "child"
+    ],
+    "inspect_text": "A second Goo Mite, smaller than the first. It clings tightly to the Alpha Stalker's side, wobbling weakly in the howling wind.",
+    "prompt_context": {
+      "character_notes": [
+        "You are Masha Sorokina, a 6-year-old girl wrapped in a floral headscarf."
+      ],
+      "subtext_notes": [
+        "You cannot feel your toes."
+      ],
+      "response_notes": [
+        "Cry quietly in the cold."
+      ]
+    }
   }
 ]
