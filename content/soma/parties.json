@@ -4,7 +4,6 @@
     "controller": "player",
     "directives": [
       "guard",
-      "repair",
       "follow",
       "standby"
     ],

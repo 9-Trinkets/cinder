@@ -166,6 +166,31 @@
             ],
             "inspect_text": "The massive iron gate is raised up into the ceiling, leaving the passage outside completely open."
           }
+        ],
+        "interactions": [
+          {
+            "id": "weld_gate",
+            "label": "Order Pip to weld the gate",
+            "aliases": [
+              "order pip to weld the gate",
+              "weld gate",
+              "repair gate",
+              "order pip to repair",
+              "pip repair"
+            ],
+            "lines": [
+              "You point at the iron gate. Pip trembles in his burlap sack, then scurries over with his welding torch and wrench to reinforce the heavy steel bars. Gate integrity restored by +20!"
+            ],
+            "effects": [
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "gate",
+                "delta": 20
+              }
+            ],
+            "repeatable": true
+          }
         ]
       }
     ],

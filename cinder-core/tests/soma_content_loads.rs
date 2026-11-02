@@ -73,6 +73,20 @@ fn soma_tour_and_gate_lever_mechanics() {
     let outcome = runtime.run_turn("x gate").expect("x gate succeeds");
     assert!(outcome.text().contains("lowered shut"));
 
+    // Check feature interactions in gatehouse_lower
+    let feature_opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
+        .expect("feature panel options");
+    let titles: Vec<&str> = feature_opts.iter().map(|o| o.title.as_str()).collect();
+    assert!(
+        titles.contains(&"Pull lever to open gate"),
+        "options should contain 'Pull lever to open gate': {titles:?}"
+    );
+    assert!(
+        titles.contains(&"Order Pip to weld the gate"),
+        "options should contain 'Order Pip to weld the gate': {titles:?}"
+    );
+
     // 7. Verify gate is closed: trying to go outside fails
     let outcome = runtime.run_turn("go outside").expect("turn executes");
     assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");

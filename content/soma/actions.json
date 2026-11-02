@@ -89,13 +89,13 @@
       }
     },
     {
-      "id": "do",
-      "command": "DO",
+      "id": "interact",
+      "command": "INTERACT",
       "label": "Interact",
       "group": "interaction",
       "phrases": [
-        "do",
-        "interact"
+        "interact",
+        "do"
       ],
       "player_enabled": true,
       "target_mode": "none",
