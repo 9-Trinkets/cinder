@@ -61,10 +61,10 @@ fn soma_tour_and_gate_lever_mechanics() {
     assert!(outcome.text().contains("metal stalls"));
 
     let outcome = runtime.run_turn("x pip").expect("x pip succeeds");
-    assert!(outcome.text().contains("canary-yellow chassis"));
+    assert!(outcome.text().contains("canary-yellow"));
 
     let outcome = runtime.run_turn("x bumble").expect("x bumble succeeds");
-    assert!(outcome.text().contains("bulldozer bot"));
+    assert!(outcome.text().contains("bulldozer"));
 
     // 6. Inspect gate lever (initially closed) and gate itself
     let outcome = runtime.run_turn("x lever").expect("x lever succeeds");
