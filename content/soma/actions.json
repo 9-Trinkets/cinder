@@ -111,6 +111,7 @@
           "title": "Interact",
           "prompt": "What would you like to do?",
           "data_source": "feature_interactions",
+          "layout": "list",
           "on_select": "execute_command"
         },
         "group": "interact",
