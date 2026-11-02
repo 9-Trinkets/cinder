@@ -1,0 +1,31 @@
+{
+  "defaults": {
+    "order": {
+      "token": "guard",
+      "cadence_ticks": 0
+    }
+  },
+  "actors": {
+    "slime_stalker": {
+      "order": {
+        "token": "goto",
+        "target_room_id": "exterior_gate",
+        "cadence_ticks": 1
+      }
+    },
+    "slime_mite_1": {
+      "order": {
+        "token": "goto",
+        "target_room_id": "exterior_gate",
+        "cadence_ticks": 1
+      }
+    },
+    "slime_mite_2": {
+      "order": {
+        "token": "goto",
+        "target_room_id": "exterior_gate",
+        "cadence_ticks": 1
+      }
+    }
+  }
+}

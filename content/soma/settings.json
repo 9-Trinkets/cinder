@@ -8,7 +8,7 @@
     "Psychological Horror"
   ],
   "default_language": "en",
-  "actor_tick_scope": "current_board",
+  "actor_tick_scope": "all_rooms",
   "sidebar": {
     "sections": [
       { "id": "location" },

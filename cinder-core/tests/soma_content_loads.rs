@@ -154,3 +154,66 @@ fn soma_tour_and_gate_lever_mechanics() {
     runtime.run_turn("go upstairs").expect("go upstairs");
     assert_eq!(runtime.current_room_id().unwrap(), "watchtower_top");
 }
+
+#[test]
+fn soma_alien_wave_advances_toward_gate() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", "exterior_mist"),
+        "exterior_mist"
+    );
+    assert_eq!(
+        state.actor_room_id("slime_mite_1", "exterior_mist"),
+        "exterior_mist"
+    );
+    assert_eq!(
+        state.actor_room_id("slime_mite_2", "exterior_mist"),
+        "exterior_mist"
+    );
+
+    // Player takes their first turn (e.g. looking around), setting turn_number to 1
+    runtime.run_turn("look").expect("initial look");
+
+    // First tick: aliens advance from exterior_mist to exterior_ditch
+    let _tick1 = runtime.run_tick().expect("tick 1 succeeds");
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", "exterior_mist"),
+        "exterior_ditch"
+    );
+    assert_eq!(
+        state.actor_room_id("slime_mite_1", "exterior_mist"),
+        "exterior_ditch"
+    );
+    assert_eq!(
+        state.actor_room_id("slime_mite_2", "exterior_mist"),
+        "exterior_ditch"
+    );
+
+    // Second tick: aliens advance from exterior_ditch to exterior_gate
+    let _tick2 = runtime.run_tick().expect("tick 2 succeeds");
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", "exterior_mist"),
+        "exterior_gate"
+    );
+    assert_eq!(
+        state.actor_room_id("slime_mite_1", "exterior_mist"),
+        "exterior_gate"
+    );
+    assert_eq!(
+        state.actor_room_id("slime_mite_2", "exterior_mist"),
+        "exterior_gate"
+    );
+
+    // Third tick: aliens remain at exterior_gate because gate is closed
+    let _tick3 = runtime.run_tick().expect("tick 3 succeeds");
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", "exterior_mist"),
+        "exterior_gate"
+    );
+}
