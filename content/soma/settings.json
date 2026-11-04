@@ -19,10 +19,15 @@
       { "id": "vitals" },
       { "id": "level" },
       { "id": "party" },
+      { "id": "equipped" },
       { "id": "inventory" },
       { "id": "room_items" }
     ]
   },
+  "equipment_slots": [
+    "weapon",
+    "off-hand"
+  ],
   "theme": {
     "base": "#0c0f13",
     "surface": "#151a21",

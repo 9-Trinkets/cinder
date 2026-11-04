@@ -721,6 +721,21 @@ mod tests {
         let bumble_order_ids: Vec<_> = bumble_panel.iter().map(|opt| opt.id.as_str()).collect();
         assert_eq!(bumble_order_ids, vec!["guard", "follow"]);
 
+        // Verify Soma's equipped gear in initial snapshot
+        let weapon_slot = snapshot
+            .equipped_items
+            .iter()
+            .find(|item| item.slot == "weapon")
+            .expect("weapon slot equipped");
+        assert_eq!(weapon_slot.id.as_deref(), Some("solar_zapper"));
+
+        let offhand_slot = snapshot
+            .equipped_items
+            .iter()
+            .find(|item| item.slot == "off-hand")
+            .expect("off-hand slot equipped");
+        assert_eq!(offhand_slot.id.as_deref(), Some("force_shield"));
+
         // Move to exterior_mist where enemies are present
         runtime.run_turn("go downstairs").expect("downstairs");
         runtime.run_turn("open gate").expect("open gate");

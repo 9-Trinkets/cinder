@@ -1,5 +1,56 @@
 [
   {
+    "id": "solar_zapper",
+    "label": "Solar Zapper",
+    "aliases": [
+      "zapper",
+      "laser",
+      "gun",
+      "laser gun",
+      "laser zapper",
+      "pistol",
+      "sidearm",
+      "rifle"
+    ],
+    "description": "Standard-issue Solar Dawn service sidearm with a molded yellow casing and a smiling plastic badge. Discharges focused pulses of concentrated solar laser.",
+    "kind": "weapon",
+    "equip_slots": [
+      "weapon"
+    ],
+    "stat_bonuses": {
+      "attack": 5
+    },
+    "tags": [
+      "weapon",
+      "laser",
+      "solar"
+    ]
+  },
+  {
+    "id": "force_shield",
+    "label": "Force Shield",
+    "aliases": [
+      "shield",
+      "force field",
+      "barrier",
+      "buckler",
+      "emitter"
+    ],
+    "description": "A wrist-mounted deflector disc that projects a humming translucent blue electromagnetic barrier to absorb incoming impacts.",
+    "kind": "armor",
+    "equip_slots": [
+      "off-hand"
+    ],
+    "stat_bonuses": {
+      "defense": 4
+    },
+    "tags": [
+      "armor",
+      "shield",
+      "defense"
+    ]
+  },
+  {
     "id": "slime_stalker_husk",
     "label": "Slime Stalker Husk",
     "aliases": [

@@ -12,7 +12,13 @@ fn soma_pack_loads_and_validates_en() {
         6,
         "soma: expected player, pip, bumble, stalker, 2 mites"
     );
-    assert_eq!(pack.items.len(), 2, "soma: expected 2 husk items");
+    assert_eq!(
+        pack.items.len(),
+        4,
+        "soma: expected 4 items (zapper, shield, 2 husks)"
+    );
+    assert!(pack.item("solar_zapper").is_some());
+    assert!(pack.item("force_shield").is_some());
     assert!(pack.item("slime_stalker_husk").is_some());
     assert!(pack.item("slime_mite_husk").is_some());
     assert_eq!(pack.skills.skills.len(), 7, "soma: expected 7 skills");
@@ -389,4 +395,56 @@ fn soma_bumble_tanks_and_counters_when_guarding() {
         tick_text.contains("Bumble counter-attacks, striking Alpha Slime Stalker"),
         "Bumble should counterattack attacker: {tick_text}"
     );
+}
+
+#[test]
+fn soma_equipment_stats_and_unequip_drop_attack_and_defense() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // 1. Verify Soma starts with solar_zapper in weapon slot and force_shield in off-hand slot
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.inventory.equipment.get("weapon").map(String::as_str),
+        Some("solar_zapper")
+    );
+    assert_eq!(
+        state
+            .inventory
+            .equipment
+            .get("off-hand")
+            .map(String::as_str),
+        Some("force_shield")
+    );
+
+    // Initial attack with zapper: strength (1) + weapon bonus (5) = 6
+    assert_eq!(state.actor_combat_attack(&pack, "player"), 6);
+    // Initial defense with force shield: endurance (0) + off-hand bonus (4) = 4
+    assert_eq!(state.actor_combat_defense(&pack, "player"), 4);
+
+    // 2. Unequip zapper: attack drops significantly from 6 to 1!
+    let unequip_zapper = runtime.run_turn("unequip zapper").expect("unequip zapper");
+    assert!(unequip_zapper.text().contains("Solar Zapper"));
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.actor_combat_attack(&pack, "player"), 1);
+    assert_eq!(state.inventory.equipment.get("weapon"), None);
+    assert_eq!(state.item_count("solar_zapper"), 1);
+
+    // 3. Unequip shield: defense drops significantly from 4 to 0!
+    let unequip_shield = runtime.run_turn("unequip shield").expect("unequip shield");
+    assert!(unequip_shield.text().contains("Force Shield"));
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.actor_combat_defense(&pack, "player"), 0);
+    assert_eq!(state.inventory.equipment.get("off-hand"), None);
+    assert_eq!(state.item_count("force_shield"), 1);
+
+    // 4. Re-equip both: stats restore back to 6 and 4
+    let equip_zapper = runtime.run_turn("equip zapper").expect("equip zapper");
+    assert!(equip_zapper.text().contains("Solar Zapper"));
+    let equip_shield = runtime.run_turn("equip shield").expect("equip shield");
+    assert!(equip_shield.text().contains("Force Shield"));
+
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.actor_combat_attack(&pack, "player"), 6);
+    assert_eq!(state.actor_combat_defense(&pack, "player"), 4);
 }
