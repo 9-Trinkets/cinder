@@ -706,19 +706,19 @@ mod tests {
         );
         assert_eq!(gatehouse.ally_names, vec!["Pip", "Bumble"]);
 
-        // Verify party order panels for Pip and Bumble: only guard, follow, standby (no repair!)
+        // Verify party order panels for Pip and Bumble: only guard, follow (no repair, no standby!)
         let pip_panel = snapshot
             .panel_options
             .get("party-order:bot_pip")
             .expect("pip order panel exists");
         let pip_order_ids: Vec<_> = pip_panel.iter().map(|opt| opt.id.as_str()).collect();
-        assert_eq!(pip_order_ids, vec!["guard", "follow", "standby"]);
+        assert_eq!(pip_order_ids, vec!["guard", "follow"]);
 
         let bumble_panel = snapshot
             .panel_options
             .get("party-order:bot_bumble")
             .expect("bumble order panel exists");
         let bumble_order_ids: Vec<_> = bumble_panel.iter().map(|opt| opt.id.as_str()).collect();
-        assert_eq!(bumble_order_ids, vec!["guard", "follow", "standby"]);
+        assert_eq!(bumble_order_ids, vec!["guard", "follow"]);
     }
 }

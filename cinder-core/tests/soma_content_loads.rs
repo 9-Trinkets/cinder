@@ -21,8 +21,8 @@ fn soma_pack_loads_and_validates_en() {
     let player_party = pack.settings.player_party().expect("player party");
     assert_eq!(
         player_party.directives(),
-        vec!["guard", "follow", "standby"],
-        "party directives should only be guard, follow, standby (no repair)"
+        vec!["guard", "follow"],
+        "party directives should only be guard and follow"
     );
 
     let state = WorldState::new(&pack);
