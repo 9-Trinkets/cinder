@@ -28,6 +28,10 @@
     "weapon",
     "off-hand"
   ],
+  "combat": {
+    "player_actor_id": "player",
+    "player_defeat_text": "Darkness closes in as the fail-safe charges consume Watchtower 7. Your watch is ended."
+  },
   "theme": {
     "base": "#0c0f13",
     "surface": "#151a21",

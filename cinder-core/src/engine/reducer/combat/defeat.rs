@@ -325,6 +325,9 @@ pub(in crate::engine::reducer) fn defeat_player_if_dead(
         return;
     }
     let combat = &content.settings.combat;
+    if !content.stats.actor.contains_key(&combat.health_stat_id) {
+        return;
+    }
     if state.effective_actor_stat(content, &combat.player_actor_id, &combat.health_stat_id) > 0 {
         return;
     }

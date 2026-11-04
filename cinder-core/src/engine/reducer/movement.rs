@@ -1,7 +1,7 @@
 use crate::content::types::ContentPack;
 use crate::engine::events::ObservationMode;
 use crate::engine::hook_ids;
-use crate::engine::hooks::apply_world_hook_effects;
+use crate::engine::hooks::{apply_narrating_world_hook_effects, apply_world_hook_effects};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::WorldState;
 use serde_json::json;
@@ -24,15 +24,21 @@ pub(super) fn apply_actor_move_transition(
     movement: ActorMoveTransitionContext<'_>,
     lines: &mut NarrativeLines,
 ) {
-    apply_world_hook_effects(
+    let tags = state
+        .actor(content, movement.actor_id)
+        .map(|a| a.tags.as_slice())
+        .unwrap_or(&[]);
+    apply_narrating_world_hook_effects(
         state,
         content,
         hook_ids::ACTOR_MOVED,
         json!({
             "actor_id": movement.actor_id,
+            "tags": tags,
             "from_room_id": movement.from_room_id,
             "to_room_id": movement.to_room_id,
         }),
+        lines,
     )
     .unwrap_or_else(|error| eprintln!("[cinder] hook warning (actor.moved): {error}"));
     if let Some(pending) =

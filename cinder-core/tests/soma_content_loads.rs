@@ -1,6 +1,6 @@
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::engine::runtime::CinderRuntime;
-use cinder_core::engine::state::WorldState;
+use cinder_core::engine::state::{GamePhase, WorldState};
 
 #[test]
 fn soma_pack_loads_and_validates_en() {
@@ -447,4 +447,130 @@ fn soma_equipment_stats_and_unequip_drop_attack_and_defense() {
     let state = runtime.export_state().expect("state");
     assert_eq!(state.actor_combat_attack(&pack, "player"), 6);
     assert_eq!(state.actor_combat_defense(&pack, "player"), 4);
+}
+
+#[test]
+fn soma_aliens_breach_gatehouse_when_gate_open_and_detonate_failsafe() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+
+    // 1. Initial look so turn > 0
+    runtime.run_turn("look").expect("initial look");
+
+    // 2. Advance alien wave to exterior_gate (2 ticks: mist -> ditch -> gate)
+    runtime.run_tick().expect("tick 1 to ditch");
+    runtime.run_tick().expect("tick 2 to gate");
+
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", "exterior_mist"),
+        "exterior_gate"
+    );
+
+    // 3. Soma goes downstairs and opens the gate
+    runtime.run_turn("go downstairs").expect("downstairs");
+    let open_gate = runtime.run_turn("open gate").expect("open gate");
+    assert!(open_gate.text().contains("lifts open"));
+
+    // 4. Tick occurs: alien moves from exterior_gate into gatehouse_lower through the open gate
+    let tick = runtime.run_tick().expect("tick into gatehouse");
+    let tick_text = tick
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    // The fail-safe breach detonation message triggers immediately!
+    assert!(
+        tick_text.contains("PERIMETER BREACH DETECTED. ZERO-TOLERANCE PROTOCOL ENGAGED"),
+        "fail-safe detonation should be announced: {tick_text}"
+    );
+
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.phase,
+        GamePhase::GameEnded,
+        "Zero-Tolerance purge ends the game"
+    );
+}
+
+#[test]
+fn soma_hostiles_batter_closed_gate_and_collapse_it() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // Initial look
+    runtime.run_turn("look").expect("look");
+
+    // Tick 1: aliens move from exterior_mist to exterior_ditch. Gate remains at 100%.
+    runtime.run_tick().expect("tick 1 to ditch");
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.actor_stat("player", "gate"), 100);
+
+    // Tick 2: aliens arrive at exterior_gate. Gate remains at 100%.
+    runtime.run_tick().expect("tick 2 to gate");
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.actor_stat("player", "gate"), 100);
+
+    // Tick 3: 3 hostiles batter the closed gate (stalker str 3 + 2 mites str 2 = 7 damage -> 93%)
+    let tick3 = runtime.run_tick().expect("tick 3 batter");
+    let tick3_text = tick3
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        tick3_text.contains("bio-threats batter the exterior bars! (Gate Integrity: 93%)"),
+        "gate battering narrated on tick 3: {tick3_text}"
+    );
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.actor_stat("player", "gate"), 93);
+
+    // Tick 4: 3 hostiles batter the closed gate again (7 damage -> 86%)
+    let tick4 = runtime.run_tick().expect("tick 4 batter");
+    let tick4_text = tick4
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        tick4_text.contains("bio-threats batter the exterior bars! (Gate Integrity: 86%)"),
+        "gate battering continues on tick 4: {tick4_text}"
+    );
+
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.actor_stat("player", "gate"), 86);
+
+    // Now test catastrophic collapse: lower gate durability close to zero (86 - 81 = 5)
+    let mut manual_state = runtime.export_state().expect("state");
+    manual_state
+        .adjust_actor_stat(&pack, "player", "gate", -81)
+        .expect("adjust gate to 5");
+    let runtime_damaged =
+        CinderRuntime::from_state(pack, manual_state, false).expect("runtime damaged");
+
+    // Hostiles strike again, dealing 7 damage which exceeds remaining 5 HP!
+    let breach_tick = runtime_damaged.run_tick().expect("breach tick");
+    let breach_text = breach_tick
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    assert!(
+        breach_text.contains("CRUNCH! The iron gate's hydraulic pistons buckle"),
+        "gate destruction narrated: {breach_text}"
+    );
+    assert!(
+        breach_text.contains("ZERO-TOLERANCE PROTOCOL ENGAGED"),
+        "breach fail-safe triggers on gate destruction: {breach_text}"
+    );
+
+    let final_state = runtime_damaged.export_state().expect("final state");
+    assert_eq!(final_state.actor_stat("player", "gate"), 0);
+    assert_eq!(final_state.phase, GamePhase::GameEnded);
 }

@@ -91,6 +91,18 @@ pub fn apply_events(
     {
         combat::evaluate_offscreen_combat_dispatches(state, content, &mut lines);
     }
+    if events.iter().any(|e| {
+        matches!(
+            e.event,
+            WorldEvent::TurnStarted {
+                advances_time: true,
+                ..
+            }
+        )
+    }) {
+        combat::evaluate_gate_defense(state, content, &mut lines);
+    }
+    combat::defeat_player_if_dead(state, content, &mut lines);
     ReducerOutput {
         lines,
         phase: state.phase.clone(),

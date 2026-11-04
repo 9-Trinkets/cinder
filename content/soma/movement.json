@@ -7,6 +7,15 @@
   },
   "actors": {
     "slime_stalker": {
+      "target_rules": [
+        {
+          "target_room_id": "gatehouse_lower",
+          "when": [
+            "feature:gatehouse_lower/gate_lever=open"
+          ],
+          "target_behavior": "move"
+        }
+      ],
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
@@ -14,6 +23,15 @@
       }
     },
     "slime_mite_1": {
+      "target_rules": [
+        {
+          "target_room_id": "gatehouse_lower",
+          "when": [
+            "feature:gatehouse_lower/gate_lever=open"
+          ],
+          "target_behavior": "move"
+        }
+      ],
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
@@ -21,6 +39,15 @@
       }
     },
     "slime_mite_2": {
+      "target_rules": [
+        {
+          "target_room_id": "gatehouse_lower",
+          "when": [
+            "feature:gatehouse_lower/gate_lever=open"
+          ],
+          "target_behavior": "move"
+        }
+      ],
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
