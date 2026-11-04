@@ -7,6 +7,7 @@
 
 mod conditions;
 mod movies;
+mod parties;
 mod protection;
 mod rooms;
 mod skills;
@@ -99,6 +100,7 @@ fn validators() -> &'static [&'static dyn ContentValidator] {
         &rooms::RoomItemsValidator,
         &movies::MoviesValidator,
         &conditions::ConditionsValidator,
+        &parties::PartyDirectivesValidator,
     ]
 }
 
