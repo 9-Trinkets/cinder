@@ -720,5 +720,22 @@ mod tests {
             .expect("bumble order panel exists");
         let bumble_order_ids: Vec<_> = bumble_panel.iter().map(|opt| opt.id.as_str()).collect();
         assert_eq!(bumble_order_ids, vec!["guard", "follow"]);
+
+        // Move to exterior_mist where enemies are present
+        runtime.run_turn("go downstairs").expect("downstairs");
+        runtime.run_turn("open gate").expect("open gate");
+        runtime.run_turn("go outside").expect("outside");
+        runtime.run_turn("go into the ditch").expect("ditch");
+        runtime.run_turn("go into the mist").expect("mist");
+
+        let combat_snapshot =
+            build_ui_snapshot(&runtime, "soma", &[]).expect("combat snapshot builds");
+        let attack_action = combat_snapshot
+            .action_bar_actions
+            .iter()
+            .find(|a| a.id == "attack")
+            .expect("attack action should be present on action bar when enemies are in room");
+        assert_eq!(attack_action.shortcut, Some(4));
+        assert_eq!(attack_action.label, "Attack");
     }
 }

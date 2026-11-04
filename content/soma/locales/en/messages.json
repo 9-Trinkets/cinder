@@ -1,10 +1,11 @@
 {
   "combat.attack_hit": "Direct hit on {actor}! The target takes {damage} laser damage! ({remaining} HP remaining)",
+  "combat.ally_joins_attack": "{actor} strikes alongside you for {damage} damage!",
   "combat.hostile_strike": "Warning! {actor} strikes you! Force field and armor absorb {damage} damage. ({remaining} HP remaining)",
   "combat.hostile_strike_actor": "{actor} lashes out at {target}! {target} takes {damage} damage. ({remaining} HP remaining)",
   "combat.actor_defeated": "Threat neutralized! {actor} collapses into the snow with a hiss of synthetic smoke.",
   "combat.defeat_drop": "Biomass residue recovered: {items}.",
-  "combat.guard_intercepts": "{guard} rumbles forward and intercepts the attack, absorbing {damage} damage for {target}!",
+  "combat.guard_intercepts": "{guard} rumbles forward and intercepts the attack, absorbing {damage} damage!",
   "combat.guard_falls": "Alert: {guard} has taken critical damage and shuts down into emergency lock!",
   "combat.party_counterattack": "{actor} counter-attacks, striking {target} for {damage} damage! ({remaining} HP remaining)",
   "combat.party_support": "{actor} performs rapid repairs on {target}, restoring +{amount} {stat}. ({remaining} remaining)",
@@ -14,7 +15,5 @@
   "party.directive.guard.title": "Guard",
   "party.directive.guard.subtitle": "Hold position and defend",
   "party.directive.follow.title": "Follow",
-  "party.directive.follow.subtitle": "Accompany Junior Ranger Soma",
-  "party.directive.standby.title": "Standby",
-  "party.directive.standby.subtitle": "Power down and conserve energy"
+  "party.directive.follow.subtitle": "Accompany Junior Ranger Soma"
 }

@@ -1,63 +1,89 @@
 {
+  "sp_thresholds": [
+    0,
+    10,
+    25,
+    45,
+    70,
+    100,
+    135,
+    175,
+    220,
+    270
+  ],
   "skills": [
+    {
+      "id": "strike",
+      "label": "Laser Strike",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Soma fires a high-intensity pulse from his Solar laser zapper at a target in the room.",
+      "reaction_priority": 30,
+      "scaling": {
+        "parameters": {
+          "bonus_damage": {
+            "base": 0,
+            "growth_per_level": 1
+          }
+        },
+        "summary_template": "Bonus damage: +{bonus_damage}"
+      },
+      "player_action": {
+        "id": "attack",
+        "command": "ATTACK",
+        "label": "Attack",
+        "group": "combat",
+        "phrases": [
+          "attack",
+          "hit",
+          "strike",
+          "fight",
+          "kill",
+          "shoot",
+          "zap"
+        ],
+        "player_enabled": true,
+        "target_mode": "actor",
+        "outcome_mode": "event",
+        "effects": [
+          "attack_target"
+        ],
+        "event_text": "{actor_name} strikes {target_actor_name}.",
+        "ui": {
+          "bar": true,
+          "overflow": false,
+          "panel": "attack",
+          "panel_config": {
+            "title": "Who do you want to attack?",
+            "prompt": "Select a target",
+            "data_source": "actors_in_room",
+            "on_select": "execute_command"
+          },
+          "group": "combat",
+          "sort_order": 4,
+          "shortcut": 4
+        },
+        "player_command": {
+          "target_mode": "actor_reference",
+          "usage": "attack <target>",
+          "example": "attack stalker",
+          "advances_time": true,
+          "input": {
+            "required": true
+          }
+        }
+      }
+    },
     {
       "id": "wrench_strike",
       "label": "Wrench Strike",
       "kind": "attack",
       "target": "single_enemy",
       "description": "Pip swings a heavy steel pipe wrench with desperate speed.",
-      "reaction_priority": 20
-    },
-    {
-      "id": "field_repair",
-      "label": "Field Repair",
-      "kind": "support",
-      "target": "self_actor",
-      "description": "Pip welds and braces cracked iron bars, restoring gate durability.",
-      "reaction_priority": 10,
+      "reaction_priority": 30,
       "reactions": [
         {
-          "id": "pip-repair-gate",
-          "skill_id": "field_repair",
-          "tier": "order",
-          "window": "after_hostile_damage",
-          "action": "support",
-          "conditions": [
-            {
-              "condition": "order_is",
-              "orders": [
-                "guard"
-              ]
-            }
-          ],
-          "target": "self_actor",
-          "support_effect": {
-            "effect": "adjust_actor_stat",
-            "stat": "gate",
-            "delta": 20
-          }
-        }
-      ]
-    },
-    {
-      "id": "battery_boost",
-      "label": "Battery Boost",
-      "kind": "support",
-      "target": "single_ally",
-      "description": "Pip reroutes an auxiliary battery cell to restore Force Shield.",
-      "reaction_priority": 15
-    },
-    {
-      "id": "heavy_slam",
-      "label": "Heavy Slam",
-      "kind": "attack",
-      "target": "single_enemy",
-      "description": "Bumble charges forward, using heavy bulk and weighted cuffs to smash into enemies.",
-      "reaction_priority": 25,
-      "reactions": [
-        {
-          "id": "bumble-counter",
-          "skill_id": "heavy_slam",
+          "id": "pip-counter",
           "tier": "order",
           "window": "after_hostile_damage",
           "action": "counterattack",
@@ -65,11 +91,90 @@
             {
               "condition": "order_is",
               "orders": [
+                "follow",
                 "guard"
               ]
             }
           ],
-          "target": "attacker"
+          "target": "attacker",
+          "cooldown": {
+            "mode": "actor_combat_interval"
+          },
+          "message": "combat.party_counterattack"
+        }
+      ]
+    },
+    {
+      "id": "heal",
+      "label": "Field Repair",
+      "kind": "heal",
+      "target": "lowest_health_ally",
+      "description": "Pip rushes to patch up wounded allies with quick welding and field repairs, restoring health.",
+      "reaction_priority": 20,
+      "scaling": {
+        "parameters": {
+          "amount": {
+            "base": 4,
+            "growth_per_level": 3
+          }
+        },
+        "summary_template": "Restores: {amount} HP"
+      },
+      "reactions": [
+        {
+          "id": "healer-support-order",
+          "tier": "order",
+          "window": "after_hostile_damage",
+          "action": "support",
+          "conditions": [
+            {
+              "condition": "actor_has_tag",
+              "tag": "healer"
+            },
+            {
+              "condition": "any_ally_wounded"
+            }
+          ],
+          "target": "lowest_health_ally",
+          "support_effect": {
+            "effect": "adjust_actor_stat",
+            "stat": "hp",
+            "delta": 4
+          },
+          "cooldown": {
+            "mode": "actor_combat_interval"
+          },
+          "message": "combat.party_support"
+        }
+      ]
+    },
+    {
+      "id": "heavy_slam",
+      "label": "Heavy Slam",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Bumble charges forward, using heavy bulk and weighted cuffs to smash into enemies.",
+      "reaction_priority": 30,
+      "reactions": [
+        {
+          "id": "bumble-counter",
+          "tier": "order",
+          "window": "after_hostile_damage",
+          "action": "counterattack",
+          "conditions": [
+            {
+              "condition": "order_is",
+              "orders": [
+                "follow",
+                "guard"
+              ]
+            }
+          ],
+          "target": "attacker",
+          "cooldown": {
+            "mode": "actor_combat_interval"
+          },
+          "message": "combat.party_counterattack"
         }
       ]
     },
@@ -79,11 +184,29 @@
       "kind": "defend",
       "target": "single_ally",
       "description": "Bumble steps in front of incoming attacks aimed at Soma or Pip, absorbing the blow.",
-      "reaction_priority": 5,
+      "reaction_priority": 10,
+      "scaling": {
+        "parameters": {
+          "damage_soaked": {
+            "table": [
+              0,
+              0,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4,
+              5
+            ]
+          }
+        },
+        "summary_template": "Damage soaked: -{damage_soaked}"
+      },
       "reactions": [
         {
-          "id": "bumble-intercept",
-          "skill_id": "intercept",
+          "id": "guard-intercept",
           "tier": "order",
           "window": "before_hostile_damage",
           "action": "intercept",
@@ -96,25 +219,66 @@
             },
             {
               "condition": "actor_health_at_least_percent",
-              "percent": 20
+              "percent": 25
             }
           ],
           "target": "player",
           "candidate_priority": [
             {
               "priority": "highest_health_percent"
+            },
+            {
+              "priority": "highest_defense"
+            },
+            {
+              "priority": "content_order"
             }
-          ]
+          ],
+          "cooldown": {
+            "mode": "fixed_minutes",
+            "minutes": 0
+          },
+          "message": "combat.guard_intercepts"
+        },
+        {
+          "id": "follow-protect-player",
+          "tier": "order",
+          "window": "before_hostile_damage",
+          "action": "intercept",
+          "conditions": [
+            {
+              "condition": "order_is",
+              "orders": [
+                "follow"
+              ]
+            },
+            {
+              "condition": "player_health_at_most_percent",
+              "percent": 50
+            },
+            {
+              "condition": "actor_health_at_least_percent",
+              "percent": 25
+            }
+          ],
+          "target": "player",
+          "candidate_priority": [
+            {
+              "priority": "highest_health_percent"
+            },
+            {
+              "priority": "highest_defense"
+            },
+            {
+              "priority": "content_order"
+            }
+          ],
+          "cooldown": {
+            "mode": "actor_combat_interval"
+          },
+          "message": "combat.guard_intercepts"
         }
       ]
-    },
-    {
-      "id": "brace_gate",
-      "label": "Brace Gate",
-      "kind": "defend",
-      "target": "self_actor",
-      "description": "Bumble plants heavy bulk against the gate to reduce incoming battering damage.",
-      "reaction_priority": 10
     },
     {
       "id": "stalker_claw",

@@ -15,7 +15,12 @@ fn soma_pack_loads_and_validates_en() {
     assert_eq!(pack.items.len(), 2, "soma: expected 2 husk items");
     assert!(pack.item("slime_stalker_husk").is_some());
     assert!(pack.item("slime_mite_husk").is_some());
-    assert_eq!(pack.skills.skills.len(), 8, "soma: expected 8 skills");
+    assert_eq!(pack.skills.skills.len(), 7, "soma: expected 7 skills");
+    assert!(pack.skill("strike").is_some());
+    assert!(pack.skill("heal").is_some());
+    assert!(pack.skill("intercept").is_some());
+    assert!(pack.skill("wrench_strike").is_some());
+    assert!(pack.skill("heavy_slam").is_some());
     assert_eq!(pack.opening.start_room_id, "watchtower_top");
 
     let player_party = pack.settings.player_party().expect("player party");
@@ -250,5 +255,138 @@ fn soma_combat_narration_renders() {
     assert!(
         text.contains("Warning!") && text.contains("strikes you!"),
         "battle narration should appear in narrative text: {text}"
+    );
+}
+
+#[test]
+fn soma_player_attack_and_party_reactions_work() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+
+    // 1. Move to gatehouse_lower
+    runtime.run_turn("go downstairs").expect("downstairs");
+
+    // 2. Order Pip and Bumble to follow Soma
+    let pip_follow = runtime
+        .run_turn("order pip follow")
+        .expect("order pip follow");
+    assert!(pip_follow.text().contains("Pip"));
+    let bumble_follow = runtime
+        .run_turn("order bumble follow")
+        .expect("order bumble follow");
+    assert!(bumble_follow.text().contains("Bumble"));
+
+    // 3. Open gate and walk out to mist
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+
+    // Verify bots followed Soma to exterior_mist
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.actor_room_id("bot_pip", ""), "exterior_mist");
+    assert_eq!(state.actor_room_id("bot_bumble", ""), "exterior_mist");
+
+    // 4. Soma attacks the stalker using the action bar / player command
+    let attack_outcome = runtime.run_turn("attack stalker").expect("attack succeeds");
+    let attack_text = attack_outcome.text();
+    assert!(
+        attack_text.contains("Direct hit on Alpha Slime Stalker"),
+        "attack should hit stalker: {attack_text}"
+    );
+    assert!(
+        attack_text.contains("strikes alongside you"),
+        "following bot should strike alongside Soma: {attack_text}"
+    );
+
+    // 5. Hostile turn / tick: stalker attacks Soma
+    let tick = runtime.run_tick().expect("hostile tick");
+    let tick_text = tick
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    // Under follow, when player is attacked or takes damage, bots counterattack or intercept
+    assert!(
+        tick_text.contains("counter-attacks") || tick_text.contains("intercepts"),
+        "party reactions (counterattack/intercept) should trigger: {tick_text}"
+    );
+}
+
+#[test]
+fn soma_pip_healer_repairs_wounded_ally() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+
+    // Move downstairs and have Pip follow Soma
+    runtime.run_turn("go downstairs").expect("downstairs");
+    runtime
+        .run_turn("order pip follow")
+        .expect("order pip follow");
+
+    // Open gate and step out to mist with Pip
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+
+    // Slime strikes Soma in mist, causing Soma to take damage
+    let tick = runtime.run_tick().expect("hostile tick");
+    let tick_text = tick
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    // Since Soma is wounded and Pip is a healer in the room,
+    // Pip's healer reaction (`combat.party_support`) triggers after hostile damage.
+    assert!(
+        tick_text.contains("performs rapid repairs on"),
+        "Pip should heal wounded ally: {tick_text}"
+    );
+}
+
+#[test]
+fn soma_bumble_tanks_and_counters_when_guarding() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+
+    // Move downstairs where Bumble is stationed under guard
+    runtime.run_turn("go downstairs").expect("downstairs");
+
+    // Order Bumble to follow into mist, then guard there
+    runtime
+        .run_turn("order bumble follow")
+        .expect("bumble follow");
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+
+    // Station Bumble to guard exterior_mist
+    runtime
+        .run_turn("order bumble guard")
+        .expect("bumble guard");
+
+    // Stalker attacks: hostiles prioritize attacking the guard holding the room
+    let tick = runtime.run_tick().expect("hostile tick");
+    let tick_text = tick
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    // Bumble draws the hostile strike and retaliates with Heavy Slam
+    assert!(
+        tick_text.contains("lashes out at Bumble"),
+        "hostile should target guarding Bumble: {tick_text}"
+    );
+    assert!(
+        tick_text.contains("Bumble counter-attacks, striking Alpha Slime Stalker"),
+        "Bumble should counterattack attacker: {tick_text}"
     );
 }

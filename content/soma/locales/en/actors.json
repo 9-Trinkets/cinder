@@ -3,6 +3,14 @@
     "id": "player",
     "name": "Soma",
     "room_id": "watchtower_top",
+    "initial_stats": {
+      "hp": 20,
+      "strength": 4,
+      "endurance": 1
+    },
+    "skills": [
+      "strike"
+    ],
     "aliases": [
       "soma",
       "me",
@@ -37,6 +45,7 @@
       "bot",
       "helper_bot",
       "ally",
+      "healer",
       "mechanic"
     ],
     "initial_relationship": {
@@ -44,12 +53,16 @@
       "follows_player": false
     },
     "initial_stats": {
-      "hp": 12
+      "hp": 12,
+      "strength": 2,
+      "endurance": 1
     },
     "skills": [
       "wrench_strike",
-      "field_repair",
-      "battery_boost"
+      {
+        "id": "heal",
+        "power": 4
+      }
     ],
     "inspect_text": "Helper Bot Model A, 'Pip'! A compact scout droid in a bright canary-yellow chassis with a stamped brass wind-up key on the back and a painted smiling faceplate. The unit hums and vibrates with high-voltage Solar power, clutching a heavy wrench.",
     "prompt_context": {
@@ -89,12 +102,14 @@
       "follows_player": false
     },
     "initial_stats": {
-      "hp": 25
+      "hp": 25,
+      "strength": 4,
+      "endurance": 2
     },
+    "guard": true,
     "skills": [
       "heavy_slam",
-      "intercept",
-      "brace_gate"
+      "intercept"
     ],
     "inspect_text": "Helper Bot Model B, 'Bumble'! A heavy-duty bulldozer droid with a round dome head and a cheerful painted yellow winking eye. The thick padded chassis is locked into an iron support collar with a big wind-up key on the back. The unit stands silent and unmoving in the stall, conserving battery power for combat.",
     "prompt_context": {
@@ -117,7 +132,9 @@
     "room_id": "exterior_mist",
     "level": 1,
     "initial_stats": {
-      "hp": 14
+      "hp": 14,
+      "strength": 3,
+      "endurance": 0
     },
     "attackable": true,
     "initial_hostile": true,
@@ -161,7 +178,9 @@
     "room_id": "exterior_mist",
     "level": 1,
     "initial_stats": {
-      "hp": 5
+      "hp": 5,
+      "strength": 2,
+      "endurance": 0
     },
     "attackable": true,
     "initial_hostile": true,
@@ -204,7 +223,9 @@
     "room_id": "exterior_mist",
     "level": 1,
     "initial_stats": {
-      "hp": 5
+      "hp": 5,
+      "strength": 2,
+      "endurance": 0
     },
     "attackable": true,
     "initial_hostile": true,
