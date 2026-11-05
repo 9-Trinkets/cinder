@@ -21,6 +21,7 @@ fn party_order_pack() -> cinder_core::content::types::ContentPack {
         PackMessage::Voiced {
             voice: PackMessageVoice::System,
             text: "{actor} will guard you.".to_string(),
+            speaker: None,
         },
     );
     pack.messages.insert(
@@ -28,6 +29,7 @@ fn party_order_pack() -> cinder_core::content::types::ContentPack {
         PackMessage::Voiced {
             voice: PackMessageVoice::System,
             text: "{actor} returns to your side and takes up guard position.".to_string(),
+            speaker: None,
         },
     );
     pack.messages.insert(
@@ -35,6 +37,7 @@ fn party_order_pack() -> cinder_core::content::types::ContentPack {
         PackMessage::Voiced {
             voice: PackMessageVoice::System,
             text: "{actor} will follow you.".to_string(),
+            speaker: None,
         },
     );
     pack.messages.insert(
@@ -42,6 +45,7 @@ fn party_order_pack() -> cinder_core::content::types::ContentPack {
         PackMessage::Voiced {
             voice: PackMessageVoice::System,
             text: "{actor} returns to your side and falls in.".to_string(),
+            speaker: None,
         },
     );
     pack.messages.insert(
@@ -49,6 +53,7 @@ fn party_order_pack() -> cinder_core::content::types::ContentPack {
         PackMessage::Voiced {
             voice: PackMessageVoice::System,
             text: "{actor} will patrol the area.".to_string(),
+            speaker: None,
         },
     );
     pack
@@ -264,6 +269,7 @@ fn ordering_follower_to_deploy_assigns_deploy_order_and_sets_follows_player_fals
         PackMessage::Voiced {
             voice: PackMessageVoice::System,
             text: "{actor} will deploy to {target}.".to_string(),
+            speaker: None,
         },
     );
     let mut state = allied_party_state(&pack);

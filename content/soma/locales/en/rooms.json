@@ -234,12 +234,13 @@
             ],
             "lines": [
               "You shove the deflated purple slime husk into the roaring furnace hopper. Flames flare bright orange as the rubbery mass incinerates with a loud hiss. A tiny metallic clink echoes as a charred brass wedding ring drops through the grate into the ash trap below.",
-              "+100 Star Points! The Solar Dawn rewards your devotion to purity."
+              "[speaker] +100 Star Points! The Solar Dawn rewards your devotion to purity."
             ],
             "effects": [
               {
-                "kind": "consume_item",
-                "item_id": "slime_stalker_husk"
+                "kind": "remove_item",
+                "item_id": "slime_stalker_husk",
+                "count": 1
               },
               {
                 "kind": "award_xp",
@@ -269,12 +270,13 @@
             ],
             "lines": [
               "You drop the small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A crudely carved wooden sparrow toy chars black and crumbles to ash in the roaring flames.",
-              "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
+              "[speaker] +50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
             ],
             "effects": [
               {
-                "kind": "consume_item",
-                "item_id": "slime_mite_husk_1"
+                "kind": "remove_item",
+                "item_id": "slime_mite_husk_1",
+                "count": 1
               },
               {
                 "kind": "award_xp",
@@ -304,12 +306,13 @@
             ],
             "lines": [
               "You drop the second small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A fragment of embroidered floral cloth smolders to gray ash before floating up the chimney.",
-              "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
+              "[speaker] +50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
             ],
             "effects": [
               {
-                "kind": "consume_item",
-                "item_id": "slime_mite_husk_2"
+                "kind": "remove_item",
+                "item_id": "slime_mite_husk_2",
+                "count": 1
               },
               {
                 "kind": "award_xp",

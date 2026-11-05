@@ -83,6 +83,17 @@ pub(crate) fn rendered_message_line(
             Some(attributed) => NarrativeLine::channel(attributed),
             None => NarrativeLine::narration(text),
         },
+        PackMessageVoice::Speaker => {
+            let speaker_id = content
+                .message_speaker(key)
+                .or_else(|| content.actor("loudspeaker_klaxon").map(|a| a.id.as_str()))
+                .unwrap_or("speaker");
+            let speaker_name = content
+                .actor(speaker_id)
+                .map(|a| a.name.clone())
+                .unwrap_or_else(|| speaker_id.to_string());
+            NarrativeLine::speech(speaker_name, None, text)
+        }
         PackMessageVoice::Narration => NarrativeLine::narration(text),
     })
 }
@@ -102,6 +113,13 @@ pub(crate) fn push_rendered_message(
             Some(attributed) => lines.channel(attributed),
             None => lines.narration(text),
         },
+        PackMessageVoice::Speaker => {
+            let speaker_name = content
+                .actor("loudspeaker_klaxon")
+                .map(|a| a.name.clone())
+                .unwrap_or_else(|| "Loudspeaker Klaxon".to_string());
+            lines.speech(speaker_name, None, text);
+        }
         PackMessageVoice::Narration => lines.narration(text),
     }
 }

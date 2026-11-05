@@ -19,7 +19,7 @@
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
-        "cadence_ticks": 3
+        "cadence_ticks": 6
       }
     },
     "slime_mite_1": {
@@ -35,7 +35,7 @@
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
-        "cadence_ticks": 3
+        "cadence_ticks": 6
       }
     },
     "slime_mite_2": {
@@ -51,7 +51,7 @@
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
-        "cadence_ticks": 3
+        "cadence_ticks": 6
       }
     }
   }

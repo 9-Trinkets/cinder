@@ -81,8 +81,8 @@ export const ActionBar = memo(function ActionBar({
             >
               <span>{label}</span>
               {isCooldown ? (
-                <span className="font-mono text-[10px] ml-1 px-1 py-0.2 rounded bg-surface/80 border border-subtle/50 text-muted select-none">
-                  ⏳ {action.cooldown_remaining}
+                <span className="font-mono text-[10px] ml-1 px-1.5 py-0.5 rounded bg-surface/80 border border-subtle/50 text-muted select-none font-semibold">
+                  ({action.cooldown_remaining})
                 </span>
               ) : (
                 shortcutNum && (

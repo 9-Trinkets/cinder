@@ -17,6 +17,8 @@ pub enum PackMessageVoice {
     System,
     /// The handler delivers the line over the handler's comms channel.
     Handler,
+    /// An in-world speaker or public address system delivers the line.
+    Speaker,
 }
 
 /// A single pack-authored engine message. Plain strings read as world
@@ -33,6 +35,8 @@ pub enum PackMessage {
     Voiced {
         voice: PackMessageVoice,
         text: String,
+        #[serde(default)]
+        speaker: Option<String>,
     },
 }
 
@@ -47,6 +51,13 @@ impl PackMessage {
         match self {
             PackMessage::Narration(_) => PackMessageVoice::Narration,
             PackMessage::Voiced { voice, .. } => *voice,
+        }
+    }
+
+    pub fn speaker(&self) -> Option<&str> {
+        match self {
+            PackMessage::Voiced { speaker, .. } => speaker.as_deref(),
+            _ => None,
         }
     }
 }

@@ -707,6 +707,11 @@ impl ContentPack {
             .unwrap_or_default()
     }
 
+    /// Optional speaker actor ID for a speaker-voiced pack message.
+    pub fn message_speaker(&self, key: &str) -> Option<&str> {
+        self.messages.get(key).and_then(PackMessage::speaker)
+    }
+
     /// Render a pack-authored engine message, if the pack defines it.
     pub fn render_message(&self, key: &str, replacements: &[(&str, &str)]) -> Option<String> {
         self.render_template(self.message(key)?, replacements)
