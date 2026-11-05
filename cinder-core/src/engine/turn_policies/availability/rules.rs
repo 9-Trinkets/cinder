@@ -108,6 +108,20 @@ impl AvailabilityRule for RoomRestrictionGate {
     }
 }
 
+struct CooldownGate;
+
+impl AvailabilityRule for CooldownGate {
+    fn check(&self, ctx: &AvailabilityContext<'_>) -> Result<(), CommandAvailabilityIssue> {
+        let remaining = ctx.state.action_cooldown_remaining(&ctx.action.id);
+        if remaining > 0 {
+            return Err(CommandAvailabilityIssue::OnCooldown {
+                remaining_turns: remaining,
+            });
+        }
+        Ok(())
+    }
+}
+
 struct ItemPossessionGate;
 
 impl AvailabilityRule for ItemPossessionGate {
@@ -233,13 +247,14 @@ impl AvailabilityRule for EffectStateGate {
 /// The ordered rule chain shared by every availability query. Later entries only
 /// run when earlier ones pass, so the first failure is the most fundamental
 /// blocker and its message is the most useful one.
-pub(super) fn availability_rules() -> [&'static dyn AvailabilityRule; 7] {
+pub(super) fn availability_rules() -> [&'static dyn AvailabilityRule; 8] {
     [
         &SkillGate,
         &StageGate,
         &ObjectiveProgressGate,
         &ConditionGate,
         &RoomRestrictionGate,
+        &CooldownGate,
         &ItemPossessionGate,
         &EffectStateGate,
     ]

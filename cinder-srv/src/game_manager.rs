@@ -186,6 +186,20 @@ fn build_runtime_impl(
     } else {
         let mut state = WorldState::from_saved_json(state_json)
             .map_err(|e| format!("failed to deserialize state: {e}"))?;
+        if content.room(&state.current_room_id).is_none() {
+            if state.current_room_id == "watchtower_front"
+                && content.room("exterior_gate").is_some()
+            {
+                state.current_room_id = "exterior_gate".to_string();
+            } else if let Some(first_room) = content.rooms.first() {
+                state.current_room_id = first_room.id.clone();
+            }
+        }
+        for actor in state.actors.actor_room_overrides.values_mut() {
+            if actor == "watchtower_front" {
+                *actor = "exterior_gate".to_string();
+            }
+        }
         let current_room_id = state.current_room_id.clone();
         state.mark_actor_room_visited(&content.settings.combat.player_actor_id, &current_room_id);
         CinderRuntime::from_state(content, state, false)

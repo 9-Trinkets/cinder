@@ -8,6 +8,7 @@
     "Psychological Horror"
   ],
   "default_language": "en",
+  "npc_tick_interval_ms": 6000,
   "actor_tick_scope": "all_rooms",
   "minimap_entity_tracking_when": [
     "!game_over"
@@ -30,7 +31,9 @@
   ],
   "combat": {
     "player_actor_id": "player",
-    "player_defeat_text": "Darkness closes in as the fail-safe charges consume Watchtower 7. Your watch is ended."
+    "player_defeat_text": "Darkness closes in as the fail-safe charges consume Watchtower 7. Your watch is ended.",
+    "level_label": "Rank",
+    "xp_label": "Star Points"
   },
   "theme": {
     "base": "#0c0f13",

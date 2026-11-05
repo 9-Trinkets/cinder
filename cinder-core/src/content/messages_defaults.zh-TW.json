@@ -50,6 +50,7 @@
   "error.command_not_now": "你現在無法{verb}。",
   "error.command_needs_more": "你還不能{verb}。尚缺：{labels}。",
   "error.command_blocked_by_progress": "你現在還不能再次{verb}。已備妥：{labels}。",
+  "error.action_on_cooldown": "該動作正在冷卻中。還需 {turns} 回合。",
   "error.cannot_command_here": "你無法在此{command}。先前往{room}。",
   "error.missing_item": "你沒有備妥任何{label}。",
   "error.nothing_to_consume": "你沒有可供消耗的東西。",

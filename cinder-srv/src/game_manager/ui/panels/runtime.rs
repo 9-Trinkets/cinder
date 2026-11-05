@@ -141,6 +141,7 @@ pub(crate) fn menu_action(
             layout: Some("list".to_string()),
         }),
         shortcut: None,
+        cooldown_remaining: None,
     };
     (action, options)
 }

@@ -190,6 +190,7 @@ fn validate_stage_effects(
             }
             AdvanceEffect::AdjustActorStat { .. }
             | AdvanceEffect::AdjustPairStat { .. }
+            | AdvanceEffect::AwardXp { .. }
             | AdvanceEffect::RunHook { .. }
             | AdvanceEffect::EmitSignal { .. }
             | AdvanceEffect::SetStoryVar { .. }

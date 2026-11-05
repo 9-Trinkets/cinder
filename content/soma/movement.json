@@ -11,7 +11,7 @@
         {
           "target_room_id": "gatehouse_lower",
           "when": [
-            "feature:exterior_gate/outer_gate_lever=open"
+            "feature:gatehouse_lower/gate_lever=open"
           ],
           "target_behavior": "move"
         }
@@ -19,7 +19,7 @@
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
-        "cadence_ticks": 1
+        "cadence_ticks": 3
       }
     },
     "slime_mite_1": {
@@ -27,7 +27,7 @@
         {
           "target_room_id": "gatehouse_lower",
           "when": [
-            "feature:exterior_gate/outer_gate_lever=open"
+            "feature:gatehouse_lower/gate_lever=open"
           ],
           "target_behavior": "move"
         }
@@ -35,7 +35,7 @@
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
-        "cadence_ticks": 1
+        "cadence_ticks": 3
       }
     },
     "slime_mite_2": {
@@ -43,7 +43,7 @@
         {
           "target_room_id": "gatehouse_lower",
           "when": [
-            "feature:exterior_gate/outer_gate_lever=open"
+            "feature:gatehouse_lower/gate_lever=open"
           ],
           "target_behavior": "move"
         }
@@ -51,7 +51,7 @@
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
-        "cadence_ticks": 1
+        "cadence_ticks": 3
       }
     }
   }

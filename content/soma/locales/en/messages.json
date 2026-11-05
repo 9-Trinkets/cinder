@@ -20,5 +20,7 @@
   "combat.gate_destroyed": "CRUNCH! The iron gate's hydraulic pistons buckle and the barrier shatters inward!",
   "combat.breach_announcement": "'PERIMETER BREACH DETECTED. ZERO-TOLERANCE PROTOCOL ENGAGED. PRAISE THE SUN!'",
   "combat.breach_detonation": "The emergency reclamation core in the tower foundation detonates with a blinding white flash. Watchtower 7 collapses in roaring flame.",
-  "error.cannot_command_here": "You cannot do that from here. You must be in {room}."
+  "error.cannot_command_here": "You cannot do that from here. You must be in {room}.",
+  "error.action_on_cooldown": "The solar capacitor is recharging. Ready in {turns} turn(s).",
+  "combat.level_up": "PROMOTION GRANTED! The Solar Dawn congratulates {actor_name} on advancing to Rank {level}!"
 }

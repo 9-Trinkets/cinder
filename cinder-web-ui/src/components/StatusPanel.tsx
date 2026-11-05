@@ -135,29 +135,39 @@ export default function StatusPanel({
       </Section>
     ),
 
-    level: () => (
-      <Section title={t('hud.level')} defaultOpen>
-        <div className="flex items-baseline justify-between text-xs">
-          <span className="text-text font-medium">{t('hud.levelN', { n: player.level })}</span>
-          <span className="text-muted">
-            {player.xp_max > 0 ? t('hud.xpOfMax', { current: player.xp, max: player.xp_max }) : t('hud.max')}
-          </span>
-        </div>
-        <div className="h-1.5 w-full rounded-full bg-overlay overflow-hidden">
-          <div
-            role="progressbar"
-            aria-valuenow={player.xp}
-            aria-valuemin={0}
-            aria-valuemax={player.xp_max || 1}
-            className="h-full rounded-full transition-all duration-300"
-            style={{
-              width: `${player.xp_max > 0 ? (player.xp / player.xp_max) * 100 : 100}%`,
-              backgroundColor: 'var(--color-gold)',
-            }}
-          />
-        </div>
-      </Section>
-    ),
+    level: () => {
+      const levelTitle = player.level_label ?? t('hud.level')
+      const levelText = player.level_label
+        ? `${player.level_label} ${player.level}`
+        : t('hud.levelN', { n: player.level })
+      const xpText = player.xp_max > 0
+        ? (player.xp_label
+            ? `${player.xp} / ${player.xp_max} ${player.xp_label}`
+            : t('hud.xpOfMax', { current: player.xp, max: player.xp_max }))
+        : t('hud.max')
+
+      return (
+        <Section title={levelTitle} defaultOpen>
+          <div className="flex items-baseline justify-between text-xs">
+            <span className="text-text font-medium">{levelText}</span>
+            <span className="text-muted">{xpText}</span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-overlay overflow-hidden">
+            <div
+              role="progressbar"
+              aria-valuenow={player.xp}
+              aria-valuemin={0}
+              aria-valuemax={player.xp_max || 1}
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${player.xp_max > 0 ? (player.xp / player.xp_max) * 100 : 100}%`,
+                backgroundColor: 'var(--color-gold)',
+              }}
+            />
+          </div>
+        </Section>
+      )
+    },
 
     skills: () =>
       uiSnapshot.skills && uiSnapshot.skills.length > 0 ? (

@@ -120,6 +120,8 @@ pub(super) fn build_player_status(state: &WorldState, content: &ContentPack) -> 
         level,
         xp,
         xp_max,
+        level_label: content.settings.combat.level_label.clone(),
+        xp_label: content.settings.combat.xp_label.clone(),
     }
 }
 

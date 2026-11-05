@@ -30,6 +30,31 @@ pub fn run_actor_turn(
     )? {
         return Ok(Vec::new());
     }
+    let cadence = if let Some(order) = state.party_order(content.as_ref(), &actor.id) {
+        match parse_order(&order) {
+            Some(OrderKind::Hold) => 0,
+            Some(OrderKind::Deploy(_)) => 1,
+            Some(OrderKind::Follow) => 1,
+            _ => rules.order.as_ref().map(|o| o.cadence_ticks).unwrap_or(1),
+        }
+    } else {
+        rules
+            .order
+            .as_ref()
+            .map(|o| o.cadence_ticks)
+            .or_else(|| {
+                content
+                    .movement
+                    .defaults
+                    .order
+                    .as_ref()
+                    .map(|o| o.cadence_ticks)
+            })
+            .unwrap_or(1)
+    };
+    if cadence == 0 || !state.clock.current_time_minutes.is_multiple_of(cadence) {
+        return Ok(Vec::new());
+    }
     let current_room_id = state.actor_room_id(&actor.id, &actor.room_id).to_string();
     decide_movement(content, state, actor, rules, &current_room_id, None)
 }

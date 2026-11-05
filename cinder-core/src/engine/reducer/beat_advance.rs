@@ -271,6 +271,24 @@ fn apply_stage_effect(
             }
             return Ok(());
         }
+        AdvanceEffect::AwardXp { actor_id, amount } => {
+            let target = if actor_id.is_empty() {
+                &content.settings.combat.player_actor_id
+            } else {
+                actor_id
+            };
+            let mut lines = NarrativeLines(std::mem::take(messages));
+            crate::engine::reducer::combat::apply_actor_xp_award(
+                state,
+                content,
+                target,
+                *amount,
+                &content.settings.combat.player_actor_id,
+                &mut lines,
+            );
+            *messages = lines.0;
+            return Ok(());
+        }
         AdvanceEffect::SetFeatureState {
             feature,
             state: new_state,

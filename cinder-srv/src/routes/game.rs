@@ -344,7 +344,12 @@ pub async fn list_plays(
                                 })
                                 .unwrap_or_default()
                             });
-                            titles.get(&room_id).cloned().unwrap_or(room_id)
+                            let lookup_id = if room_id == "watchtower_front" {
+                                "exterior_gate"
+                            } else {
+                                &room_id
+                            };
+                            titles.get(lookup_id).cloned().unwrap_or(room_id)
                         })
                         .unwrap_or_default();
                     PlayInfo {

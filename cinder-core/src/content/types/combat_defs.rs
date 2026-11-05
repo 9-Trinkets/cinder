@@ -91,6 +91,10 @@ pub struct CombatSettingsDefinition {
     pub xp_distribution: XpDistributionDefinition,
     #[serde(default)]
     pub ally_attack: AllyAttackDefinition,
+    #[serde(default)]
+    pub level_label: Option<String>,
+    #[serde(default)]
+    pub xp_label: Option<String>,
 }
 
 impl Default for CombatSettingsDefinition {
@@ -105,6 +109,8 @@ impl Default for CombatSettingsDefinition {
             player_defeat_text: default_player_defeat_text(),
             xp_distribution: XpDistributionDefinition::default(),
             ally_attack: AllyAttackDefinition::default(),
+            level_label: None,
+            xp_label: None,
         }
     }
 }

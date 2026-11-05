@@ -242,42 +242,79 @@
                 "item_id": "slime_stalker_husk"
               },
               {
-                "kind": "adjust_actor_stat",
+                "kind": "award_xp",
                 "actor_id": "player",
-                "stat": "score",
-                "delta": 100
+                "amount": 100
               }
             ],
             "repeatable": true
           },
           {
-            "id": "burn_mite_husk",
+            "id": "burn_mite_husk_1",
             "label": "Feed Slime Mite Husk into furnace",
             "aliases": [
               "burn mite husk",
+              "burn mite husk 1",
+              "burn first mite husk",
               "burn slime mite husk",
               "burn sprout husk",
               "feed mite",
               "feed sprout",
-              "incinerate mite"
+              "incinerate mite",
+              "burn sparrow husk",
+              "burn toy husk"
             ],
             "when": [
-              "item:slime_mite_husk"
+              "item:slime_mite_husk_1"
             ],
             "lines": [
-              "You drop the small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A fragment of embroidered floral cloth smolders to gray ash before floating up the chimney.",
+              "You drop the small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A crudely carved wooden sparrow toy chars black and crumbles to ash in the roaring flames.",
               "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
             ],
             "effects": [
               {
                 "kind": "consume_item",
-                "item_id": "slime_mite_husk"
+                "item_id": "slime_mite_husk_1"
               },
               {
-                "kind": "adjust_actor_stat",
+                "kind": "award_xp",
                 "actor_id": "player",
-                "stat": "score",
-                "delta": 50
+                "amount": 50
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "burn_mite_husk_2",
+            "label": "Feed Slime Mite Husk into furnace",
+            "aliases": [
+              "burn mite husk",
+              "burn mite husk 2",
+              "burn second mite husk",
+              "burn slime mite husk",
+              "burn sprout husk",
+              "feed mite",
+              "feed sprout",
+              "incinerate mite",
+              "burn scarf husk",
+              "burn headscarf husk"
+            ],
+            "when": [
+              "item:slime_mite_husk_2"
+            ],
+            "lines": [
+              "You drop the second small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A fragment of embroidered floral cloth smolders to gray ash before floating up the chimney.",
+              "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
+            ],
+            "effects": [
+              {
+                "kind": "consume_item",
+                "item_id": "slime_mite_husk_2"
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 50
               }
             ],
             "repeatable": true
@@ -297,14 +334,13 @@
         ]
       },
       {
-        "room_id": "watchtower_front",
+        "room_id": "exterior_gate",
         "label": "outside",
         "aliases": [
           "out",
           "north",
           "gate",
-          "yard",
-          "front"
+          "outside"
         ],
         "when": [
           "feature:gate_lever=open"
@@ -313,123 +349,10 @@
     ]
   },
   {
-    "id": "watchtower_front",
-    "title": "Watchtower 7 - Front Yard",
-    "summary": "A narrow fortified stone apron directly in front of Watchtower 7. High granite blast walls shelter this yard. Ahead stands the outer perimeter gate.",
-    "inspect_text": "The massive reinforced base of Watchtower 7 looms behind you. In front of you is a cleared stone firing apron sheltered by the Great Wall's defensive buttresses. To the north, the outer perimeter gate seals the approach from the ditch.",
-    "features": [
-      {
-        "id": "blast_walls",
-        "label": "blast walls",
-        "aliases": [
-          "walls",
-          "buttresses",
-          "stone"
-        ],
-        "inspect_text": "Reinforced granite buttresses with mounted defensive floodlights."
-      },
-      {
-        "id": "yard_gate_winch",
-        "label": "perimeter gate winch",
-        "aliases": [
-          "winch",
-          "lever",
-          "gate winch",
-          "outer lever",
-          "handle"
-        ],
-        "inspect_text": "A geared wall-winch connected by overhead tension cables to the outer perimeter gate. Pulling it opens the gate; releasing it closes the gate.",
-        "interactions": [
-          {
-            "id": "yard_open_gate",
-            "label": "Pull winch to open outer gate",
-            "aliases": [
-              "pull winch",
-              "turn winch",
-              "pull lever",
-              "open gate",
-              "pull",
-              "open"
-            ],
-            "when": [
-              "feature:exterior_gate/outer_gate_lever=closed"
-            ],
-            "lines": [
-              "You haul on the wall winch. Overhead cables sing with tension as the heavy outer perimeter gate hoists open."
-            ],
-            "effects": [
-              {
-                "kind": "set_feature_state",
-                "feature": "exterior_gate/outer_gate_lever",
-                "state": "open"
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "yard_close_gate",
-            "label": "Release winch to close outer gate",
-            "aliases": [
-              "release winch",
-              "push lever",
-              "close gate",
-              "push",
-              "close"
-            ],
-            "when": [
-              "feature:exterior_gate/outer_gate_lever=open"
-            ],
-            "lines": [
-              "You release the winch brake. The outer perimeter gate drops down with a heavy crash, sealing the yard shut."
-            ],
-            "effects": [
-              {
-                "kind": "set_feature_state",
-                "feature": "exterior_gate/outer_gate_lever",
-                "state": "closed"
-              }
-            ],
-            "repeatable": true
-          }
-        ]
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "gatehouse_lower",
-        "label": "into the watchtower",
-        "aliases": [
-          "inside",
-          "south",
-          "in",
-          "watchtower",
-          "tower",
-          "gatehouse"
-        ],
-        "when": [
-          "feature:gatehouse_lower/gate_lever=open"
-        ]
-      },
-      {
-        "room_id": "exterior_gate",
-        "label": "to the outer gate",
-        "aliases": [
-          "north",
-          "gate",
-          "out",
-          "forward"
-        ],
-        "when": [
-          "feature:exterior_gate/outer_gate_lever=open"
-        ]
-      }
-    ]
-  },
-  {
     "id": "exterior_gate",
-    "title": "Outer Perimeter Gate",
-    "summary": "You stand before the heavy outer gate, under the shadow of the Great Wall. The frozen mud is full of hard ruts. The ditch is right in front of you.",
-    "inspect_text": "The Great Wall rises high into the gray sky behind you, blocking out the sun. The outer iron gate hangs above your head with sharp spikes along the bottom. The ground is black, frozen mud with old burn marks from laser fire.",
+    "title": "The Wall Base",
+    "summary": "You stand outside the watchtower at the base of the Great Wall. The frozen mud is full of hard ruts. The ditch lies ahead.",
+    "inspect_text": "The Great Wall rises high into the gray sky behind you, blocking out the sun. The watchtower's heavy iron portcullis seals the tunnel into the lower gatehouse. Next to the stone archway is an exterior winch and clutch lever. The ground is black, frozen mud with old burn marks from laser fire.",
     "features": [
       {
         "id": "granite_wall",
@@ -453,93 +376,93 @@
         "inspect_text": "Deep tracks frozen hard in the mud. You can see heavy boot marks, metal sled tracks, and small bare footprints in the ice."
       },
       {
-        "id": "portcullis",
-        "label": "outer iron gate",
+        "id": "gate_winch",
+        "label": "exterior gate winch",
         "aliases": [
+          "winch",
+          "lever",
+          "clutch",
+          "crank",
+          "gate lever",
+          "outer lever",
           "gate",
-          "door",
-          "spikes",
+          "iron gate",
           "portcullis",
-          "outer gate"
+          "switch",
+          "wheel",
+          "handle"
         ],
         "descriptions": [
           {
             "when": [
-              "feature:outer_gate_lever=open"
+              "feature:gatehouse_lower/gate_lever=open"
             ],
-            "inspect_text": "The heavy iron gate is raised up into the stone archway, leaving the tunnel open."
+            "inspect_text": "An exterior iron winch and clutch lever bolted into the granite masonry beside the gate. The counterweight cables are wound tight, holding the heavy iron portcullis suspended in the archway."
           },
           {
             "when": [
-              "feature:outer_gate_lever=closed"
+              "feature:gatehouse_lower/gate_lever=closed"
             ],
-            "inspect_text": "The heavy iron gate is shut tight against the frozen stone, blocking the tunnel inside."
+            "inspect_text": "An exterior iron winch and clutch lever bolted into the granite masonry beside the gate. The counterweight clutch is released, and the heavy iron portcullis rests firmly against the frozen ground, sealing the watchtower."
           }
         ],
-        "inspect_text": "A thick iron gate with sharp spikes on the bottom edge."
-      },
-      {
-        "id": "outer_gate_lever",
-        "label": "outer gate winch lever",
-        "aliases": [
-          "winch",
-          "lever",
-          "outer lever",
-          "handle"
-        ],
-        "state": "closed",
-        "states": [
-          "closed",
-          "open"
-        ],
-        "inspect_text": "A heavy iron winch and clutch lever set into the stone post. Pulling it raises or drops the outer perimeter gate.",
+        "inspect_text": "A heavy iron winch and clutch lever bolted into the granite masonry. It controls the counterweight chains of the watchtower's iron portcullis from outside.",
         "interactions": [
           {
-            "id": "open_outer_gate",
-            "label": "Pull lever to open outer gate",
+            "id": "ext_close_gate",
+            "label": "Trip winch clutch to close gate",
             "aliases": [
-              "pull lever",
-              "turn winch",
-              "open gate",
-              "pull outer lever",
-              "open",
-              "pull"
+              "close gate",
+              "push lever",
+              "close",
+              "release winch",
+              "trip clutch",
+              "trip lever",
+              "shut gate",
+              "drop gate",
+              "crank winch",
+              "turn crank"
             ],
             "when": [
-              "feature:outer_gate_lever=closed"
+              "feature:gatehouse_lower/gate_lever=open"
             ],
             "lines": [
-              "You haul on the winch lever with a groan of iron gears. The heavy outer portcullis grinds upward."
+              "You trip the clutch lever on the exterior winch. With a reverberating crash, the heavy iron portcullis drops shut, sealing the watchtower behind you."
             ],
             "effects": [
               {
                 "kind": "set_feature_state",
-                "state": "open"
+                "feature": "gatehouse_lower/gate_lever",
+                "state": "closed"
               }
             ],
             "repeatable": true
           },
           {
-            "id": "close_outer_gate",
-            "label": "Push lever to close outer gate",
+            "id": "ext_open_gate",
+            "label": "Haul winch to open gate",
             "aliases": [
-              "push lever",
-              "close gate",
-              "release winch",
-              "close",
-              "push outer lever",
-              "push"
+              "open gate",
+              "pull lever",
+              "open",
+              "wind winch",
+              "haul winch",
+              "raise gate",
+              "lift gate",
+              "crank winch",
+              "turn crank"
             ],
             "when": [
-              "feature:outer_gate_lever=open"
+              "feature:gatehouse_lower/gate_lever=closed"
             ],
             "lines": [
-              "You trip the clutch lever and push it up. The heavy outer portcullis drops with a reverberating clatter, sealing the entrance shut."
+              "You haul on the exterior winch lever with a groan of iron gears. The counterweights hoist the heavy iron portcullis upward, opening the tunnel back inside."
             ],
             "effects": [
               {
                 "kind": "set_feature_state",
-                "state": "closed"
+                "feature": "gatehouse_lower/gate_lever",
+                "state": "open"
               }
             ],
             "repeatable": true
@@ -549,17 +472,19 @@
     ],
     "exits": [
       {
-        "room_id": "watchtower_front",
-        "label": "toward the watchtower",
+        "room_id": "gatehouse_lower",
+        "label": "inside the watchtower",
         "aliases": [
+          "inside",
+          "in",
           "south",
-          "yard",
-          "tower",
           "watchtower",
-          "back"
+          "tower",
+          "gatehouse",
+          "gate"
         ],
         "when": [
-          "feature:outer_gate_lever=open"
+          "feature:gatehouse_lower/gate_lever=open"
         ]
       },
       {
@@ -568,7 +493,9 @@
         "aliases": [
           "north",
           "ditch",
-          "down"
+          "down",
+          "into ditch",
+          "into the ditch"
         ]
       }
     ]

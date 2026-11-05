@@ -740,10 +740,6 @@ mod tests {
         runtime.run_turn("go downstairs").expect("downstairs");
         runtime.run_turn("open gate").expect("open gate");
         runtime.run_turn("go outside").expect("outside");
-        runtime.run_turn("pull winch").expect("pull winch");
-        runtime
-            .run_turn("go to the outer gate")
-            .expect("outer gate");
         runtime.run_turn("go into the ditch").expect("ditch");
         runtime.run_turn("go into the mist").expect("mist");
 

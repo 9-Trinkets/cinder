@@ -125,6 +125,10 @@ pub struct PlayerStatus {
     pub xp: u32,
     /// XP required to advance from the current level to the next (0 = maxed).
     pub xp_max: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level_label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xp_label: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -188,6 +192,8 @@ pub struct ActionBarAction {
     pub panel_config: Option<PanelConfigData>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shortcut: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cooldown_remaining: Option<u32>,
 }
 
 #[derive(Clone, Serialize)]

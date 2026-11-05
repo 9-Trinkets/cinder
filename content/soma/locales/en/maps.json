@@ -17,24 +17,19 @@
         "has_stairs": true
       },
       {
-        "room_id": "watchtower_front",
+        "room_id": "exterior_gate",
         "x": 0.0,
         "y": 2.0
       },
       {
-        "room_id": "exterior_gate",
+        "room_id": "exterior_ditch",
         "x": 0.0,
         "y": 3.0
       },
       {
-        "room_id": "exterior_ditch",
-        "x": 0.0,
-        "y": 4.0
-      },
-      {
         "room_id": "exterior_mist",
         "x": 0.0,
-        "y": 5.0
+        "y": 4.0
       }
     ]
   }

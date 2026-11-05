@@ -20,17 +20,9 @@ pub fn evaluate_gate_defense(
     }
 
     let is_gate_closed = state
-        .feature_state(content, "exterior_gate", "outer_gate_lever")
+        .feature_state(content, "gatehouse_lower", "gate_lever")
         .as_deref()
-        == Some("closed")
-        || state
-            .feature_state(content, "exterior_gate", "gate_lever")
-            .as_deref()
-            == Some("closed")
-        || state
-            .feature_state(content, "gatehouse_lower", "gate_lever")
-            .as_deref()
-            == Some("closed");
+        == Some("closed");
     if !is_gate_closed {
         return;
     }
@@ -80,8 +72,6 @@ pub fn evaluate_gate_defense(
             lines.narration(msg);
         }
     } else {
-        state.set_feature_state(content, "exterior_gate", "outer_gate_lever", "open");
-        state.set_feature_state(content, "exterior_gate", "gate_lever", "open");
         state.set_feature_state(content, "gatehouse_lower", "gate_lever", "open");
         if let Some(msg) = content.render_message("combat.gate_destroyed", &[]) {
             lines.narration(msg);

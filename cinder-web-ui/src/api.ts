@@ -189,6 +189,7 @@ export interface ActionBarAction {
   panel?: string
   panel_config?: PanelConfigData
   shortcut?: number
+  cooldown_remaining?: number
 }
 
 export interface PanelConfigData {
@@ -302,6 +303,8 @@ export interface PlayerStatus {
   level: number
   xp: number
   xp_max: number
+  level_label?: string
+  xp_label?: string
 }
 
 export interface MinimapRoom {

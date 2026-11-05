@@ -306,7 +306,7 @@ impl CinderRuntime {
                 options.push(PanelOption {
                     id: format!("item:{}", item.id),
                     title: item.label.clone(),
-                    command: format!("look at {}", item.label),
+                    command: format!("look at {}", item.id),
                     menu_text: String::new(),
                 });
             }

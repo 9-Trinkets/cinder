@@ -193,7 +193,7 @@
       "mite_bite"
     ],
     "drops": {
-      "slime_mite_husk": 1
+      "slime_mite_husk_1": 1
     },
     "aliases": [
       "sprout",
@@ -238,7 +238,7 @@
       "mite_bite"
     ],
     "drops": {
-      "slime_mite_husk": 1
+      "slime_mite_husk_2": 1
     },
     "aliases": [
       "sprout",

@@ -50,6 +50,7 @@
   "error.command_not_now": "You can't {verb} right now.",
   "error.command_needs_more": "You can't {verb} yet. Still needed: {labels}.",
   "error.command_blocked_by_progress": "You can't {verb} again right now. Already ready: {labels}.",
+  "error.action_on_cooldown": "That action is recharging. Ready in {turns} turn(s).",
   "error.cannot_command_here": "You can't {command} here. Head to the {room} first.",
   "error.missing_item": "You don't have any {label} ready.",
   "error.nothing_to_consume": "You don't have anything to consume.",

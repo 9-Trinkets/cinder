@@ -24,23 +24,6 @@ pub(super) fn apply_actor_move_transition(
     movement: ActorMoveTransitionContext<'_>,
     lines: &mut NarrativeLines,
 ) {
-    let tags = state
-        .actor(content, movement.actor_id)
-        .map(|a| a.tags.as_slice())
-        .unwrap_or(&[]);
-    apply_narrating_world_hook_effects(
-        state,
-        content,
-        hook_ids::ACTOR_MOVED,
-        json!({
-            "actor_id": movement.actor_id,
-            "tags": tags,
-            "from_room_id": movement.from_room_id,
-            "to_room_id": movement.to_room_id,
-        }),
-        lines,
-    )
-    .unwrap_or_else(|error| eprintln!("[cinder] hook warning (actor.moved): {error}"));
     if let Some(pending) =
         pending_reply_broken_by_move(state, movement.actor_id, movement.from_room_id)
     {
@@ -129,6 +112,23 @@ pub(super) fn apply_actor_move_transition(
             lines.extend(observation.0);
         }
     }
+    let tags = state
+        .actor(content, movement.actor_id)
+        .map(|a| a.tags.as_slice())
+        .unwrap_or(&[]);
+    apply_narrating_world_hook_effects(
+        state,
+        content,
+        hook_ids::ACTOR_MOVED,
+        json!({
+            "actor_id": movement.actor_id,
+            "tags": tags,
+            "from_room_id": movement.from_room_id,
+            "to_room_id": movement.to_room_id,
+        }),
+        lines,
+    )
+    .unwrap_or_else(|error| eprintln!("[cinder] hook warning (actor.moved): {error}"));
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,

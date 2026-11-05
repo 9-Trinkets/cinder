@@ -70,7 +70,7 @@ export default function GamePage() {
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(0)
 
   const handleTriggerAction = useCallback((action: api.ActionBarAction) => {
-    if (busy || gameOver) return
+    if (busy || gameOver || (typeof action.cooldown_remaining === 'number' && action.cooldown_remaining > 0)) return
     if (action.id === 'look') {
       setQuickPanel(current => current === 'look' ? null : 'look')
       return
@@ -187,7 +187,9 @@ export default function GamePage() {
 
         if (targetAction) {
           e.preventDefault()
-          handleTriggerAction(targetAction)
+          if (!targetAction.cooldown_remaining) {
+            handleTriggerAction(targetAction)
+          }
         } else if (!hasExplicitShortcuts) {
           const roomItems = (uiSnapshot?.current_room_items ?? []).filter(item => {
             const id = (item.id ?? item.label).toLowerCase()

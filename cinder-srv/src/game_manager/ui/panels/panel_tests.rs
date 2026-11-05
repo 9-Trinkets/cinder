@@ -779,3 +779,35 @@ fn layla_do_is_offered_only_where_something_can_be_done() {
         "citadel_corridor_south"
     ));
 }
+
+#[test]
+fn soma_action_bar_surfaces_cooldown_remaining_for_snipe() {
+    let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "watchtower_top".to_string();
+
+    // Initially when off cooldown, snipe is on the bar with no cooldown_remaining
+    let (bar, _, _) = build_action_bar_items(&pack, &state, &[]);
+    let snipe = bar.iter().find(|a| a.id == "snipe").expect("snipe on bar");
+    assert_eq!(snipe.cooldown_remaining, None);
+
+    // Put snipe on cooldown for 2 turns
+    state.set_action_cooldown("snipe", state.clock.turn_number + 2);
+    let (cooldown_bar, _, _) = build_action_bar_items(&pack, &state, &[]);
+    let cd_snipe = cooldown_bar
+        .iter()
+        .find(|a| a.id == "snipe")
+        .expect("snipe remains visible on bar during cooldown");
+    assert_eq!(cd_snipe.cooldown_remaining, Some(2));
+}
+
+#[test]
+fn soma_player_status_surfaces_rank_and_star_points_without_score_stat() {
+    let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+    let state = WorldState::new(&pack);
+
+    let status = crate::game_manager::ui::sidebar::build_player_status(&state, &pack);
+    assert_eq!(status.level_label.as_deref(), Some("Rank"));
+    assert_eq!(status.xp_label.as_deref(), Some("Star Points"));
+    assert!(!status.stats.iter().any(|s| s.id == "score"));
+}

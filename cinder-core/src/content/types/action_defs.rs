@@ -12,6 +12,10 @@ pub struct ActionAvailability {
     /// `warden_defeated`, `!zayd_rescued` or `here:trace_mark`.
     #[serde(default)]
     pub when: Vec<Condition>,
+    /// Number of player turns that must elapse after using this action before
+    /// it can be used again.
+    #[serde(default)]
+    pub cooldown_turns: u32,
     #[serde(default)]
     pub allowed_rooms: Vec<String>,
     #[serde(default)]

@@ -229,6 +229,75 @@ fn award_defeat_xp(
     narrate_unlocked_skills(state, content, player_actor_id, unlocked_skills, lines);
 }
 
+pub(crate) fn apply_actor_xp_award(
+    state: &mut WorldState,
+    content: &ContentPack,
+    target: &str,
+    award: u32,
+    player_actor_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    if award == 0 {
+        return;
+    }
+    let mut accrued = state
+        .combat
+        .actor_xp
+        .get(target)
+        .copied()
+        .unwrap_or(0)
+        .saturating_add(award);
+    let mut level = state
+        .combat
+        .actor_level
+        .get(target)
+        .copied()
+        .unwrap_or(1)
+        .max(1);
+    let mut gained = 0;
+    let mut unlocked_skills: Vec<(String, String)> = Vec::new();
+    while let Some(definition) = content.level_definition(target, level) {
+        if accrued < definition.exp_required {
+            break;
+        }
+        accrued -= definition.exp_required;
+        level += 1;
+        gained += 1;
+        *state
+            .combat
+            .actor_level
+            .entry(target.to_string())
+            .or_insert(1) = level;
+        for (stat, delta) in &definition.stat_changes {
+            if let Err(error) = state.adjust_actor_stat(content, target, stat, *delta) {
+                eprintln!("[cinder] level stat error ({target}/{stat}): {error}");
+            }
+        }
+        grant_level_unlocks(state, target, definition, &mut unlocked_skills);
+    }
+    state.combat.actor_xp.insert(target.to_string(), accrued);
+    *state
+        .combat
+        .actor_level
+        .entry(target.to_string())
+        .or_insert(1) = level;
+    if gained > 0 {
+        state.recheck_actor_skill_levels(target);
+        let name = content
+            .actor(target)
+            .map(|actor| display_actor_name(state, actor))
+            .unwrap_or_else(|| target.to_string());
+        let level_str = level.to_string();
+        push_message(
+            lines,
+            content,
+            "combat.level_up",
+            &[("actor_name", name.as_str()), ("level", level_str.as_str())],
+        );
+        narrate_unlocked_skills(state, content, player_actor_id, unlocked_skills, lines);
+    }
+}
+
 fn grant_level_unlocks(
     state: &mut WorldState,
     actor_id: &str,

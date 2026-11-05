@@ -313,6 +313,7 @@ impl WorldState {
                 actor_skill_sp: seeded_actor_skill_sp(content, &seeded_actor_skill_levels(content)),
                 next_hostile_strike_at: BTreeMap::new(),
                 invisible_until_minute: None,
+                action_cooldowns: BTreeMap::new(),
             },
             pending_replies: BTreeMap::new(),
             active_objective_stage_ids: content.beats.initial_stage_ids.clone(),

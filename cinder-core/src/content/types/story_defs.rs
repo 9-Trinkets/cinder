@@ -108,6 +108,12 @@ pub enum AdvanceEffect {
         #[serde(default)]
         message: String,
     },
+    /// Awards XP to an actor, triggering promotions/level-ups when thresholds are reached.
+    AwardXp {
+        #[serde(default)]
+        actor_id: String,
+        amount: u32,
+    },
     /// Starts a scripted sequence from its first line. Its lines then play
     /// one per advancing turn, or all at once in this turn when `immediate` is
     /// set, for a message the player has just asked to see.

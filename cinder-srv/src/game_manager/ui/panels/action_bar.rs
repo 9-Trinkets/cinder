@@ -2,7 +2,7 @@ use super::super::{ActionBarAction, PanelOptionData, PartyMember, droppable_inve
 use super::{msg, msg_fmt, panel_config_data, title_case};
 use cinder_core::content::types::ContentPack;
 use cinder_core::engine::state::WorldState;
-use cinder_core::engine::turn_policies::action_is_available;
+use cinder_core::engine::turn_policies::{ActionStatus, action_status};
 
 /// Builds the action bar actions along with options for the dynamic
 /// `take` and `give` panels.
@@ -22,19 +22,25 @@ pub(crate) fn build_action_bar_items(
         content
             .actions
             .iter()
-            .filter(|a| {
+            .filter_map(|a| {
                 // 'take' and 'give' are dynamically placed when applicable
-                if a.id == "take" || a.id == "give" {
-                    return false;
+                if a.id == "take" || a.id == "give" || !a.ui.bar {
+                    return None;
                 }
-                a.ui.bar && action_is_available(content, state, a, &state.current_room_id)
-            })
-            .map(|a| ActionBarAction {
-                id: a.id.clone(),
-                label: a.label.clone(),
-                panel: a.ui.panel.clone(),
-                panel_config: a.ui.panel_config.as_ref().map(panel_config_data),
-                shortcut: a.ui.shortcut,
+                let cooldown_remaining =
+                    match action_status(content, state, a, &state.current_room_id) {
+                        ActionStatus::Available => None,
+                        ActionStatus::Cooldown { remaining_turns } => Some(remaining_turns),
+                        ActionStatus::Unavailable => return None,
+                    };
+                Some(ActionBarAction {
+                    id: a.id.clone(),
+                    label: a.label.clone(),
+                    panel: a.ui.panel.clone(),
+                    panel_config: a.ui.panel_config.as_ref().map(panel_config_data),
+                    shortcut: a.ui.shortcut,
+                    cooldown_remaining,
+                })
             })
             .collect()
     } else {

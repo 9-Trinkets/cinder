@@ -5,7 +5,7 @@ mod rules;
 
 /// Why a specific item-related effect cannot run right now.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum CommandItemState {
+pub enum CommandItemState {
     /// The item the effect needs is not in the relevant storage.
     NoneHeld(String),
     /// `EquipItem` for an item that is already worn.
@@ -18,7 +18,7 @@ pub(crate) enum CommandItemState {
 /// [`AvailabilityRule`]. Ordered from most fundamental to most situational so
 /// the message points at the most useful blocker.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum CommandAvailabilityIssue {
+pub enum CommandAvailabilityIssue {
     MissingSkill,
     StageInactive,
     MissingObjectiveProgress(Vec<String>),
@@ -27,6 +27,10 @@ pub(crate) enum CommandAvailabilityIssue {
     ConditionNotMet,
     /// The current room is not in `allowed_rooms`.
     RoomRestricted,
+    /// The action is on cooldown for a number of turns.
+    OnCooldown {
+        remaining_turns: u32,
+    },
     /// `requires_item` / `consumes_item` / `requires_any` names an item we lack.
     MissingItem(String),
     /// `requires_any` / `consumes_any` had no satisfiable candidate.
@@ -94,7 +98,7 @@ pub(crate) fn command_availability_issue_for_actor(
     )
 }
 
-pub(crate) fn command_availability_issue_for_actor_in_room(
+pub fn command_availability_issue_for_actor_in_room(
     content: &ContentPack,
     state: &WorldState,
     action: &ActionDefinition,
@@ -159,6 +163,17 @@ pub(crate) fn command_unavailable_message(
                 )
                 .unwrap_or_default()
         }
+        CommandAvailabilityIssue::OnCooldown { remaining_turns } => {
+            let turns_str = remaining_turns.to_string();
+            content
+                .render_message(
+                    "error.action_on_cooldown",
+                    &[("turns", &turns_str), ("verb", verb.as_str())],
+                )
+                .unwrap_or_else(|| {
+                    format!("That action is recharging. Ready in {remaining_turns} turn(s).")
+                })
+        }
         CommandAvailabilityIssue::MissingItem(item_id) => {
             let label = content.item_label(item_id);
             content
@@ -197,6 +212,41 @@ pub(crate) fn command_unavailable_message(
                 }
             }
         }
+    }
+}
+
+/// The availability status of an action for the action bar / menus.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ActionStatus {
+    /// Fully available.
+    Available,
+    /// Available in this context, but recharging on cooldown.
+    Cooldown { remaining_turns: u32 },
+    /// Unavailable (wrong room, no targets, unmet conditions, missing item).
+    Unavailable,
+}
+
+pub fn action_status(
+    content: &ContentPack,
+    state: &WorldState,
+    action: &ActionDefinition,
+    context_room_id: &str,
+) -> ActionStatus {
+    if !action_has_available_target(content, state, action, context_room_id) {
+        return ActionStatus::Unavailable;
+    }
+    match command_availability_issue_for_actor_in_room(
+        content,
+        state,
+        action,
+        &content.settings.combat.player_actor_id,
+        context_room_id,
+    ) {
+        None => ActionStatus::Available,
+        Some(CommandAvailabilityIssue::OnCooldown { remaining_turns }) => {
+            ActionStatus::Cooldown { remaining_turns }
+        }
+        Some(_) => ActionStatus::Unavailable,
     }
 }
 
