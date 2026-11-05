@@ -168,6 +168,8 @@ pub async fn get_transcript(
             |(role, text)| cinder_core::engine::narrative::NarrativeLine {
                 kind: narrative_kind(&role),
                 text,
+                speaker: None,
+                target: None,
                 pending_commentary_upgrade: None,
                 pending_comms_upgrade: None,
             },

@@ -39,8 +39,8 @@ export function findPanelConfig(
 
 export function extractResponseLines(
   res: api.CommandResponse,
-): Array<{ text: string; kind: api.LineKind }> {
+): Array<{ text: string; kind: api.LineKind; speaker?: string; target?: string }> {
   return (res.lines ?? [])
     .filter(l => l.text.trim())
-    .map(l => ({ text: l.text, kind: l.kind }))
+    .map(l => ({ text: l.text, kind: l.kind, speaker: l.speaker, target: l.target }))
 }

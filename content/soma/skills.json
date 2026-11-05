@@ -75,6 +75,70 @@
       }
     },
     {
+      "id": "snipe",
+      "label": "Snipe",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Soma takes careful aim with his solar zapper, sniping spotted hostiles at long range.",
+      "reaction_priority": 35,
+      "scaling": {
+        "parameters": {
+          "bonus_damage": {
+            "base": 1,
+            "growth_per_level": 1
+          }
+        },
+        "summary_template": "Bonus damage: +{bonus_damage}"
+      },
+      "player_action": {
+        "id": "snipe",
+        "command": "SNIPE",
+        "label": "Snipe",
+        "group": "combat",
+        "phrases": [
+          "snipe",
+          "shoot",
+          "overwatch",
+          "fire at"
+        ],
+        "player_enabled": true,
+        "available": {
+          "allowed_rooms": [
+            "watchtower_top"
+          ]
+        },
+        "target_mode": "actor",
+        "outcome_mode": "event",
+        "effects": [
+          "attack_target"
+        ],
+        "event_text": "{actor_name} snipes {target_actor_name}.",
+        "ui": {
+          "bar": true,
+          "overflow": false,
+          "panel": "snipe",
+          "panel_config": {
+            "title": "Who do you want to snipe?",
+            "prompt": "Select a target",
+            "data_source": "ranged_targets",
+            "on_select": "execute_command"
+          },
+          "group": "combat",
+          "sort_order": 5,
+          "shortcut": 5
+        },
+        "player_command": {
+          "target_mode": "ranged_actor_reference",
+          "usage": "snipe <target>",
+          "example": "snipe stalker",
+          "advances_time": true,
+          "input": {
+            "required": true
+          }
+        }
+      }
+    },
+    {
       "id": "wrench_strike",
       "label": "Wrench Strike",
       "kind": "attack",

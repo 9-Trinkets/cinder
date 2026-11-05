@@ -13,7 +13,8 @@
       "off-hand": "force_shield"
     },
     "skills": [
-      "strike"
+      "strike",
+      "snipe"
     ],
     "aliases": [
       "soma",
@@ -263,6 +264,36 @@
       ],
       "response_notes": [
         "Cry quietly in the cold."
+      ]
+    }
+  },
+  {
+    "id": "loudspeaker_klaxon",
+    "name": "Loudspeaker Klaxon",
+    "room_id": "",
+    "aliases": [
+      "loudspeaker",
+      "klaxon",
+      "alarm"
+    ],
+    "tags": [
+      "system",
+      "loudspeaker",
+      "offstage"
+    ],
+    "initial_stats": {
+      "hp": 999
+    },
+    "inspect_text": "The emergency tower klaxon wired directly into the tower core.",
+    "prompt_context": {
+      "character_notes": [
+        "The emergency automated klaxon horn bolted into the foundation of Watchtower 7."
+      ],
+      "subtext_notes": [
+        "Blare harsh military defense directives at high volume."
+      ],
+      "response_notes": [
+        "Issue cold, loud perimeter warnings."
       ]
     }
   }

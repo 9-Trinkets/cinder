@@ -6,11 +6,11 @@ use cinder_core::engine::state::{GamePhase, WorldState};
 fn soma_pack_loads_and_validates_en() {
     let pack = load_named_pack("soma", Some("en"))
         .unwrap_or_else(|e| panic!("soma pack failed to load for en: {e}"));
-    assert_eq!(pack.rooms.len(), 5, "soma: expected 5 rooms");
+    assert_eq!(pack.rooms.len(), 6, "soma: expected 6 rooms");
     assert_eq!(
         pack.actors.len(),
-        6,
-        "soma: expected player, pip, bumble, stalker, 2 mites"
+        7,
+        "soma: expected player, pip, bumble, stalker, 2 mites, loudspeaker_klaxon"
     );
     assert_eq!(
         pack.items.len(),
@@ -21,8 +21,9 @@ fn soma_pack_loads_and_validates_en() {
     assert!(pack.item("force_shield").is_some());
     assert!(pack.item("slime_stalker_husk").is_some());
     assert!(pack.item("slime_mite_husk").is_some());
-    assert_eq!(pack.skills.skills.len(), 7, "soma: expected 7 skills");
+    assert_eq!(pack.skills.skills.len(), 8, "soma: expected 8 skills");
     assert!(pack.skill("strike").is_some());
+    assert!(pack.skill("snipe").is_some());
     assert!(pack.skill("heal").is_some());
     assert!(pack.skill("intercept").is_some());
     assert!(pack.skill("wrench_strike").is_some());
@@ -130,14 +131,34 @@ fn soma_tour_and_gate_lever_mechanics() {
     let outcome = runtime.run_turn("open gate").expect("open gate succeeds");
     assert!(outcome.text().contains("iron gate slowly lifts open"));
 
-    // 9. Now go outside succeeds!
+    // 9. Now go outside succeeds, entering Watchtower 7 - Front Yard!
     let outcome = runtime.run_turn("go outside").expect("go outside succeeds");
-    assert_eq!(runtime.current_room_id().unwrap(), "exterior_gate");
-    assert!(outcome.text().contains("Outside the Gate"));
+    assert_eq!(runtime.current_room_id().unwrap(), "watchtower_front");
+    assert!(outcome.text().contains("Front Yard"));
 
-    // 10. Inspect portcullis from outside (shows raised)
+    // 10. Open outer gate via yard winch and advance to the outer gate
+    runtime
+        .run_turn("pull winch")
+        .expect("pull outer winch succeeds");
+
+    let outcome = runtime
+        .run_turn("go to the outer gate")
+        .expect("go outer gate succeeds");
+    assert_eq!(runtime.current_room_id().unwrap(), "exterior_gate");
+    assert!(outcome.text().contains("Outer Perimeter Gate"));
+
+    // Inspect outer portcullis (raised up when open)
     let outcome = runtime.run_turn("x gate").expect("x gate succeeds");
     assert!(outcome.text().contains("raised up"));
+
+    // Close outer gate from exterior post, then reopen it
+    let close_outer = runtime.run_turn("close gate").expect("close outer gate");
+    assert!(
+        close_outer
+            .text()
+            .contains("drops with a reverberating clatter")
+    );
+    runtime.run_turn("open gate").expect("reopen outer gate");
 
     // 11. Walk into the ditch and out to the mist
     runtime.run_turn("go into the ditch").expect("go ditch");
@@ -152,17 +173,28 @@ fn soma_tour_and_gate_lever_mechanics() {
     let outcome = runtime.run_turn("x stalker").expect("x stalker");
     assert!(outcome.text().contains("Alpha Slime Stalker"));
 
-    // 12. Walk back inside through the open gate
+    // 12. Walk back inside through the open outer gate and front yard
     runtime
-        .run_turn("go back to the ditch")
+        .run_turn("go into the ditch")
         .expect("go back ditch");
     runtime
-        .run_turn("go toward the wall")
+        .run_turn("go toward the gate")
         .expect("go back gate");
-    runtime.run_turn("go inside").expect("go back inside");
+    runtime
+        .run_turn("go toward the watchtower")
+        .expect("go back yard");
+    assert_eq!(runtime.current_room_id().unwrap(), "watchtower_front");
+
+    // Close outer gate from yard winch
+    let close_yard = runtime.run_turn("close gate").expect("close yard winch");
+    assert!(close_yard.text().contains("sealing the yard shut"));
+
+    runtime
+        .run_turn("go into the watchtower")
+        .expect("go back inside");
     assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
 
-    // 13. Push the lever to close the gate
+    // 13. Push the lever to close the inner gate
     let outcome = runtime.run_turn("close gate").expect("close gate succeeds");
     assert!(outcome.text().contains("iron gate crashes down"));
 
@@ -247,6 +279,10 @@ fn soma_combat_narration_renders() {
     runtime.run_turn("go downstairs").expect("downstairs");
     runtime.run_turn("open gate").expect("open gate");
     runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("pull winch").expect("open outer gate");
+    runtime
+        .run_turn("go to the outer gate")
+        .expect("outer gate");
     runtime.run_turn("go into the ditch").expect("ditch");
     runtime.run_turn("go into the mist").expect("mist");
 
@@ -285,6 +321,10 @@ fn soma_player_attack_and_party_reactions_work() {
     // 3. Open gate and walk out to mist
     runtime.run_turn("open gate").expect("open gate");
     runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("pull winch").expect("open outer gate");
+    runtime
+        .run_turn("go to the outer gate")
+        .expect("outer gate");
     runtime.run_turn("go into the ditch").expect("ditch");
     runtime.run_turn("go into the mist").expect("mist");
 
@@ -335,6 +375,10 @@ fn soma_pip_healer_repairs_wounded_ally() {
     // Open gate and step out to mist with Pip
     runtime.run_turn("open gate").expect("open gate");
     runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("pull winch").expect("open outer gate");
+    runtime
+        .run_turn("go to the outer gate")
+        .expect("outer gate");
     runtime.run_turn("go into the ditch").expect("ditch");
     runtime.run_turn("go into the mist").expect("mist");
 
@@ -369,6 +413,10 @@ fn soma_bumble_tanks_and_counters_when_guarding() {
         .expect("bumble follow");
     runtime.run_turn("open gate").expect("open gate");
     runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("pull winch").expect("open outer gate");
+    runtime
+        .run_turn("go to the outer gate")
+        .expect("outer gate");
     runtime.run_turn("go into the ditch").expect("ditch");
     runtime.run_turn("go into the mist").expect("mist");
 
@@ -467,14 +515,38 @@ fn soma_aliens_breach_gatehouse_when_gate_open_and_detonate_failsafe() {
         "exterior_gate"
     );
 
-    // 3. Soma goes downstairs and opens the gate
+    // 3. Soma goes downstairs and opens the inner tower gate
     runtime.run_turn("go downstairs").expect("downstairs");
     let open_gate = runtime.run_turn("open gate").expect("open gate");
     assert!(open_gate.text().contains("lifts open"));
 
-    // 4. Tick occurs: alien moves from exterior_gate into gatehouse_lower through the open gate
-    let tick = runtime.run_tick().expect("tick into gatehouse");
-    let tick_text = tick
+    // Soma walks outside to watchtower_front - aliens are still held at exterior_gate!
+    runtime.run_turn("go outside").expect("outside");
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", "exterior_mist"),
+        "exterior_gate",
+        "aliens still outside outer gate"
+    );
+
+    // Soma opens the outer gate
+    runtime
+        .run_turn("go to the outer gate")
+        .expect("outer gate");
+    runtime.run_turn("pull lever").expect("pull lever");
+
+    // Alien wave advances from exterior_gate into watchtower_front!
+    let _tick1 = runtime.run_tick().expect("tick into front yard");
+    let state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", ""),
+        "watchtower_front",
+        "alien advances into front yard"
+    );
+
+    // Next tick: alien advances into gatehouse_lower (the watchtower itself)
+    let tick2 = runtime.run_tick().expect("tick into gatehouse");
+    let tick_text = tick2
         .lines
         .iter()
         .map(|l| l.text.as_str())
@@ -550,9 +622,10 @@ fn soma_hostiles_batter_closed_gate_and_collapse_it() {
         .adjust_actor_stat(&pack, "player", "gate", -81)
         .expect("adjust gate to 5");
     let runtime_damaged =
-        CinderRuntime::from_state(pack, manual_state, false).expect("runtime damaged");
+        CinderRuntime::from_state(pack.clone(), manual_state, false).expect("runtime damaged");
 
     // Hostiles strike again, dealing 7 damage which exceeds remaining 5 HP!
+    // The barrier breaks and hostiles surge forward into the front yard (watchtower_front)
     let breach_tick = runtime_damaged.run_tick().expect("breach tick");
     let breach_text = breach_tick
         .lines
@@ -560,17 +633,207 @@ fn soma_hostiles_batter_closed_gate_and_collapse_it() {
         .map(|l| l.text.as_str())
         .collect::<Vec<_>>()
         .join(" ");
+    assert!(
+        breach_text.contains("hydraulic pistons buckle and the barrier shatters inward"),
+        "gate breach narrated: {breach_text}"
+    );
+
+    let state_after_breach = runtime_damaged.export_state().expect("state after breach");
+    assert_eq!(state_after_breach.actor_stat("player", "gate"), 0);
+    assert_eq!(
+        state_after_breach.actor_room_id("slime_stalker", ""),
+        "watchtower_front"
+    );
+    assert_eq!(
+        state_after_breach.actor_room_id("slime_mite_1", ""),
+        "watchtower_front"
+    );
+    assert_eq!(
+        state_after_breach.actor_room_id("slime_mite_2", ""),
+        "watchtower_front"
+    );
+
+    // Hostiles advance into gatehouse_lower on next tick, triggering failsafe detonation
+    let tick_purge = runtime_damaged.run_tick().expect("advance to gatehouse");
+    let purge_text = tick_purge
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
 
     assert!(
-        breach_text.contains("CRUNCH! The iron gate's hydraulic pistons buckle"),
-        "gate destruction narrated: {breach_text}"
-    );
-    assert!(
-        breach_text.contains("ZERO-TOLERANCE PROTOCOL ENGAGED"),
-        "breach fail-safe triggers on gate destruction: {breach_text}"
+        purge_text.contains("ZERO-TOLERANCE PROTOCOL ENGAGED"),
+        "breach fail-safe triggers when hostiles enter watchtower: {purge_text}"
     );
 
     let final_state = runtime_damaged.export_state().expect("final state");
-    assert_eq!(final_state.actor_stat("player", "gate"), 0);
     assert_eq!(final_state.phase, GamePhase::GameEnded);
+}
+
+#[test]
+fn soma_snipe_distant_hostiles() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+
+    // 1. Order Pip and Bumble to follow Soma upstairs
+    runtime.run_turn("go downstairs").expect("downstairs");
+    runtime
+        .run_turn("order pip follow")
+        .expect("order pip follow");
+    runtime
+        .run_turn("order bumble follow")
+        .expect("order bumble follow");
+
+    // Try to snipe from gatehouse_lower (must fail because snipe is restricted to watchtower_top)
+    let downstairs_snipe = runtime.run_turn("snipe stalker").expect("snipe downstairs");
+    assert!(
+        downstairs_snipe.text().contains("cannot do that from here")
+            || downstairs_snipe.text().contains("Watchtower 7: Top"),
+        "snipe should be rejected outside watchtower_top: {}",
+        downstairs_snipe.text()
+    );
+
+    // Return upstairs to watchtower_top
+    runtime.run_turn("go upstairs").expect("back upstairs");
+
+    // 2. Soma snipes the stalker from the watchtower parapet.
+    // Bots following upstairs must NOT add bonus attacks to distant targets!
+    let snipe_outcome = runtime.run_turn("snipe stalker").expect("snipe succeeds");
+    let text = snipe_outcome.text();
+    assert!(
+        text.contains("Alpha Slime Stalker"),
+        "snipe should hit distant hostile: {text}"
+    );
+    assert!(
+        !text.contains("strikes alongside you"),
+        "following bots should NOT join attack against distant targets: {text}"
+    );
+
+    // Check panel options for snipe:
+    let panel_opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::RangedTargets)
+        .expect("ranged target panel options");
+    let titles: Vec<&str> = panel_opts.iter().map(|o| o.title.as_str()).collect();
+    assert!(
+        titles.iter().any(|t| t.contains("Alpha Slime Stalker")),
+        "ranged target panel options should include stalker: {titles:?}"
+    );
+
+    // 3. Additional snipes land the killing blow on the distant stalker.
+    runtime
+        .run_turn("snipe stalker")
+        .expect("second snipe succeeds");
+    let fatal_snipe = runtime
+        .run_turn("snipe stalker")
+        .expect("third snipe succeeds");
+    let fatal_text = fatal_snipe.text();
+    assert!(
+        fatal_text.contains("Threat neutralized! Alpha Slime Stalker collapses"),
+        "sniper sees the distant target fall: {fatal_text}"
+    );
+
+    // 4. Husk drops where the creature actually was (exterior_mist), NOT on watchtower_top!
+    let state = runtime.export_state().expect("state");
+    let tower_items = state.loose_room_items("watchtower_top");
+    let mist_items = state.loose_room_items("exterior_mist");
+    assert!(
+        !tower_items.iter().any(|(id, _)| id == "slime_stalker_husk"),
+        "husk must NOT drop on watchtower_top where Soma fired: {tower_items:?}"
+    );
+    assert!(
+        mist_items.iter().any(|(id, _)| id == "slime_stalker_husk"),
+        "husk MUST drop on exterior_mist where creature died: {mist_items:?}"
+    );
+
+    // 5. Soma travels out to the mist and picks up the fallen creature's husk
+    runtime.run_turn("go downstairs").expect("downstairs");
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("pull winch").expect("pull winch");
+    runtime
+        .run_turn("go to the outer gate")
+        .expect("outer gate");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+    assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
+
+    let take_outcome = runtime.run_turn("take husk").expect("take husk in mist");
+    assert!(
+        take_outcome
+            .text()
+            .to_lowercase()
+            .contains("slime stalker husk"),
+        "can take husk in mist: {}",
+        take_outcome.text()
+    );
+    assert!(
+        runtime
+            .export_state()
+            .unwrap()
+            .has_item("slime_stalker_husk")
+    );
+}
+
+#[test]
+fn soma_defeat_hostile_drops_husk_and_can_take_and_incinerate() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // Move to exterior_mist
+    runtime.run_turn("go downstairs").expect("downstairs");
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("pull winch").expect("open outer gate");
+    runtime
+        .run_turn("go to the outer gate")
+        .expect("outer gate");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+    assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
+
+    // Defeat the stalker by setting HP to 1 and attacking
+    let mut state = runtime.export_state().expect("export state");
+    let stalker_hp = state.actor_stat("slime_stalker", "hp");
+    state
+        .adjust_actor_stat(&pack, "slime_stalker", "hp", -(stalker_hp - 1))
+        .expect("adjust hp");
+    let runtime_combat =
+        CinderRuntime::from_state(pack.clone(), state, false).expect("runtime combat");
+
+    let attack = runtime_combat
+        .run_turn("attack stalker")
+        .expect("kill stalker");
+    assert!(attack.text().contains("Threat neutralized!"));
+    assert!(attack.text().contains("Biomass residue recovered"));
+
+    // Verify husk is on the ground
+    let state = runtime_combat.export_state().expect("state");
+    assert!(
+        state
+            .loose_room_items("exterior_mist")
+            .iter()
+            .any(|(id, _)| id == "slime_stalker_husk")
+    );
+
+    // Take the husk using the take command
+    let take = runtime_combat.run_turn("take husk").expect("take husk");
+    assert!(take.text().contains("take") || take.text().contains("Slime Stalker Husk"));
+
+    let state = runtime_combat.export_state().expect("state");
+    assert!(state.has_item("slime_stalker_husk"));
+
+    // Return to gatehouse_lower and burn the husk in the furnace
+    runtime_combat.run_turn("go into the ditch").expect("ditch");
+    runtime_combat.run_turn("go toward the gate").expect("gate");
+    runtime_combat
+        .run_turn("go toward the watchtower")
+        .expect("yard");
+    runtime_combat
+        .run_turn("go into the watchtower")
+        .expect("gatehouse");
+    assert_eq!(runtime_combat.current_room_id().unwrap(), "gatehouse_lower");
+
+    let burn = runtime_combat.run_turn("burn husk").expect("burn husk");
+    assert!(burn.text().contains("+100 Star Points!"));
 }

@@ -229,6 +229,14 @@ impl CinderRuntime {
             let phase = state.phase.clone();
             return Ok((phase, lines.0));
         }
+        let moved_actor_ids: std::collections::BTreeSet<String> = tick
+            .events
+            .iter()
+            .filter_map(|event| match event {
+                WorldEvent::ActorMoved { actor_id, .. } => Some(actor_id.clone()),
+                _ => None,
+            })
+            .collect();
         let mut logged_events = tick
             .events
             .into_iter()
@@ -237,6 +245,10 @@ impl CinderRuntime {
         logged_events.extend(
             crate::engine::actor_tick::plan_wander_moves(self.content.as_ref(), &state)
                 .into_iter()
+                .filter(|event| match event {
+                    WorldEvent::ActorMoved { actor_id, .. } => !moved_actor_ids.contains(actor_id),
+                    _ => true,
+                })
                 .map(TimestampedWorldEvent::now),
         );
         logged_events.extend(

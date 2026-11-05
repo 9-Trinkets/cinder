@@ -21,6 +21,12 @@ pub(in crate::engine::reducer) fn defeat_actor(
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
+    let actor_room = state.actor_current_room_id(content, actor_id).to_string();
+    let death_room = if !actor_room.is_empty() {
+        actor_room.as_str()
+    } else {
+        room_id
+    };
     let actor_name = actor_display_name(state, content, actor_id);
     let is_civilian = state.actor(content, actor_id).is_some_and(|actor| {
         actor
@@ -29,7 +35,7 @@ pub(in crate::engine::reducer) fn defeat_actor(
             .any(|tag| tag == "civilian" || tag == "offering")
     });
     let is_allied = state.stance(actor_id) == crate::engine::state::ActorStance::Allied;
-    if room_id == state.current_room_id
+    if (death_room == state.current_room_id || room_id == state.current_room_id)
         && !is_civilian
         && !is_allied
         && let Some(line) =
@@ -37,7 +43,7 @@ pub(in crate::engine::reducer) fn defeat_actor(
     {
         lines.narration(line);
     }
-    spawn_defeat_drops(state, content, actor_id, room_id, lines);
+    spawn_defeat_drops(state, content, actor_id, death_room, lines);
     apply_narrating_world_hook_effects(
         state,
         content,
@@ -45,7 +51,7 @@ pub(in crate::engine::reducer) fn defeat_actor(
         json!({
             "actor_id": actor_id,
             "actor_name": actor_name,
-            "room_id": room_id,
+            "room_id": death_room,
             "tags": content
                 .actor(actor_id)
                 .map(|actor| &actor.tags)

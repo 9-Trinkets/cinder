@@ -41,6 +41,7 @@ pub(crate) fn build_panel_options(
                 PanelDataSource::ActorsInRoom => {
                     map_actor_target_options(runtime, state, action, phrase)?
                 }
+                PanelDataSource::RangedTargets => map_ranged_target_options(runtime, phrase)?,
                 PanelDataSource::Exits => map_exit_panel_options(runtime)?,
                 PanelDataSource::CraftableItems => {
                     craftable_item_panel_options(content, state, action, phrase)
@@ -87,6 +88,29 @@ fn map_actor_target_options(
         .map_err(|error| error.to_string())?
         .into_iter()
         .filter(|option| !is_attack || is_hostile_target(state, option))
+        .map(|option| {
+            let actor_id = option
+                .id
+                .strip_prefix("actor:")
+                .unwrap_or(&option.id)
+                .to_string();
+            PanelOptionData {
+                id: actor_id.clone(),
+                command: Some(format!("{phrase} {actor_id}")),
+                ..option.into()
+            }
+        })
+        .collect())
+}
+
+fn map_ranged_target_options(
+    runtime: &CinderRuntime,
+    phrase: &str,
+) -> Result<Vec<PanelOptionData>, String> {
+    Ok(runtime
+        .panel_options(&PanelDataSource::RangedTargets)
+        .map_err(|error| error.to_string())?
+        .into_iter()
         .map(|option| {
             let actor_id = option
                 .id

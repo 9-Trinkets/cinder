@@ -18,5 +18,7 @@
   "party.directive.follow.subtitle": "Accompany Junior Ranger Soma",
   "combat.gate_battered": "A heavy shudder rattles the iron gate as the bio-threats batter the exterior bars! (Gate Integrity: {gate}%)",
   "combat.gate_destroyed": "CRUNCH! The iron gate's hydraulic pistons buckle and the barrier shatters inward!",
-  "combat.breach_detonation": "LOUDSPEAKER KLAXON: 'PERIMETER BREACH DETECTED. ZERO-TOLERANCE PROTOCOL ENGAGED. PRAISE THE SUN!'\nThe emergency reclamation core in the tower foundation detonates with a blinding white flash. Watchtower 7 collapses in roaring flame."
+  "combat.breach_announcement": "'PERIMETER BREACH DETECTED. ZERO-TOLERANCE PROTOCOL ENGAGED. PRAISE THE SUN!'",
+  "combat.breach_detonation": "The emergency reclamation core in the tower foundation detonates with a blinding white flash. Watchtower 7 collapses in roaring flame.",
+  "error.cannot_command_here": "You cannot do that from here. You must be in {room}."
 }

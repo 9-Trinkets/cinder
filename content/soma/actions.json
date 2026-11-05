@@ -126,6 +126,84 @@
           "required": true
         }
       }
+    },
+    {
+      "id": "take",
+      "command": "TAKE",
+      "label": "Take",
+      "group": "items",
+      "phrases": [
+        "take",
+        "pick up",
+        "get",
+        "pickup"
+      ],
+      "player_enabled": true,
+      "target_mode": "none",
+      "outcome_mode": "event",
+      "effects": [
+        "pick_up_item"
+      ],
+      "available": {},
+      "ui": {
+        "bar": false,
+        "overflow": true,
+        "panel": "take",
+        "panel_config": {
+          "title": "On the ground",
+          "prompt": "",
+          "data_source": "loose_room_items",
+          "on_select": "execute_command"
+        },
+        "group": "items",
+        "sort_order": 20
+      },
+      "player_command": {
+        "usage": "take <item>",
+        "example": "take husk",
+        "advances_time": false,
+        "input": {
+          "required": true
+        }
+      }
+    },
+    {
+      "id": "drop",
+      "command": "DROP",
+      "label": "Drop",
+      "group": "items",
+      "phrases": [
+        "drop",
+        "discard"
+      ],
+      "player_enabled": true,
+      "target_mode": "none",
+      "outcome_mode": "event",
+      "effects": [
+        "drop_item"
+      ],
+      "available": {},
+      "ui": {
+        "bar": false,
+        "overflow": true,
+        "panel": "drop",
+        "panel_config": {
+          "title": "Inventory",
+          "prompt": "",
+          "data_source": "inventory_items",
+          "on_select": "execute_command"
+        },
+        "group": "items",
+        "sort_order": 21
+      },
+      "player_command": {
+        "usage": "drop <item>",
+        "example": "drop husk",
+        "advances_time": false,
+        "input": {
+          "required": true
+        }
+      }
     }
   ]
 }

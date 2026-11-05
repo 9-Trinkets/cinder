@@ -108,7 +108,7 @@ export function usePlay() {
   }
 
   function appendLines(
-    items: Array<{ text: string; kind: api.LineKind }>,
+    items: Array<{ text: string; kind: api.LineKind; speaker?: string; target?: string }>,
     behavior: ScrollBehavior = 'auto',
   ) {
     if (items.length === 0) return
@@ -118,7 +118,13 @@ export function usePlay() {
     queueScroll(behavior)
     setLines(prev => [
       ...prev,
-      ...items.map(item => ({ text: item.text, kind: item.kind, key: nextKey.current++ })),
+      ...items.map(item => ({
+        text: item.text,
+        kind: item.kind,
+        speaker: item.speaker,
+        target: item.target,
+        key: nextKey.current++,
+      })),
     ])
   }
 
@@ -253,7 +259,13 @@ export function usePlay() {
     setPanelBusy(true)
     try {
       const res = await api.resumeBookmark(token, bookmarkId)
-      setLines(res.lines.map(l => ({ text: l.text, kind: l.kind as api.LineKind, key: nextKey.current++ })))
+      setLines(res.lines.map(l => ({
+        text: l.text,
+        kind: l.kind as api.LineKind,
+        speaker: l.speaker,
+        target: l.target,
+        key: nextKey.current++,
+      })))
       setUiSnapshot(res.snapshot)
       setActiveMenu(res.snapshot.active_menu ?? null)
       setGameOver(res.snapshot.game_over ?? false)
@@ -441,7 +453,13 @@ export function usePlay() {
         if (transcript.length > 0) {
           setLines([
             ...titleEntries,
-            ...transcript.map(t => ({ text: t.text, kind: t.kind, key: nextKey.current++ })),
+            ...transcript.map(t => ({
+              text: t.text,
+              kind: t.kind,
+              speaker: t.speaker,
+              target: t.target,
+              key: nextKey.current++,
+            })),
           ])
           setInitializing(false)
           return false

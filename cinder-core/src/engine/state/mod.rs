@@ -752,11 +752,7 @@ impl TurnOutcome {
 
     /// Convenience accessor joining the line texts with double newlines.
     pub fn text(&self) -> String {
-        self.lines
-            .iter()
-            .map(|line| line.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n\n")
+        crate::engine::narrative::NarrativeLines(self.lines.clone()).to_text()
     }
 }
 

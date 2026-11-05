@@ -38,6 +38,16 @@ pub(super) fn plan_targeted_state_command(
     context: &PlanningContext<'_>,
     planned: &mut PlannedTurn,
 ) -> bool {
+    if let Some(issue) = crate::engine::turn_policies::command_availability_issue(
+        content,
+        context.planner_state,
+        action,
+    ) {
+        let message =
+            crate::engine::turn_policies::command_unavailable_message(content, action, &issue);
+        planned.events.push(WorldEvent::ActionRejected { message });
+        return false;
+    }
     let metadata = action
         .player_command
         .as_ref()
@@ -169,6 +179,131 @@ pub(super) fn plan_targeted_state_command(
                     });
                     false
                 }
+            } else {
+                planned.events.push(WorldEvent::ActionRejected {
+                    message: content.render_template(
+                        &content.presentation.error_text.actor_unknown,
+                        &[("target", unknown_target_token(remainder).as_str())],
+                    ),
+                });
+                false
+            }
+        }
+        PlayerCommandTargetMode::RangedActorReference => {
+            let remainder = input.unwrap_or_default().trim();
+            if remainder.is_empty() {
+                let hostiles: Vec<_> = content
+                    .actors
+                    .iter()
+                    .filter(|actor| {
+                        !content.is_player_actor(&actor.id)
+                            && context.planner_state.stance(&actor.id) == ActorStance::Hostile
+                            && !context.planner_state.actor_is_defeated(
+                                &actor.id,
+                                &content.settings.combat.health_stat_id,
+                            )
+                            && !context.planner_state.actor_is_offstage(content, &actor.id)
+                    })
+                    .collect();
+                if hostiles.len() == 1 {
+                    let actor = &hostiles[0];
+                    let room_id = context.current_room_id.to_string();
+                    let actor_name = content.opening.title.as_str();
+                    planned.events.push(WorldEvent::ActorCommandUsed {
+                        actor_id: content.settings.combat.player_actor_id.clone(),
+                        actor_name: actor_name.to_string(),
+                        room_id,
+                        command_id: action.id.clone(),
+                        target_room_id: None,
+                        target_actor_id: Some(actor.id.clone()),
+                        target_actor_name: Some(actor.name.clone()),
+                        context_label: None,
+                        feature_id: None,
+                        consumable_id: None,
+                        freeform_text: None,
+                    });
+                    if metadata.advances_time {
+                        planned.events.push(WorldEvent::TurnStarted {
+                            turn_number: context.turn_number,
+                            raw_input: context.raw_input.to_string(),
+                            advances_time: true,
+                        });
+                    }
+                    true
+                } else if hostiles.is_empty() {
+                    planned.events.push(WorldEvent::ActionRejected {
+                        message: content
+                            .render_message("error.no_target", &[])
+                            .unwrap_or_default(),
+                    });
+                    false
+                } else {
+                    let names: Vec<&str> = hostiles.iter().map(|a| a.name.as_str()).collect();
+                    planned.events.push(WorldEvent::ActionRejected {
+                        message: content
+                            .render_message(
+                                "error.target_required",
+                                &[("actors", content.join_list(&names).as_str())],
+                            )
+                            .unwrap_or_default(),
+                    });
+                    false
+                }
+            } else if let Some(resolved) = resolve_actor_reference_input(
+                content,
+                context.planner_state,
+                context.current_room_id,
+                remainder,
+            ) {
+                if let Some(rejection) = ally_attack_rejection(
+                    content,
+                    context.planner_state,
+                    action,
+                    &resolved.actor_id,
+                    &resolved.actor_name,
+                ) {
+                    planned.events.push(rejection);
+                    return false;
+                }
+                if context
+                    .planner_state
+                    .actor_is_offstage(content, &resolved.actor_id)
+                    || context.planner_state.actor_is_defeated(
+                        &resolved.actor_id,
+                        &content.settings.combat.health_stat_id,
+                    )
+                {
+                    planned.events.push(WorldEvent::ActionRejected {
+                        message: content.render_template(
+                            &content.presentation.error_text.actor_not_here,
+                            &[("actor_name", resolved.actor_name.as_str())],
+                        ),
+                    });
+                    return false;
+                }
+                let room_id = context.current_room_id.to_string();
+                let actor_name = content.opening.title.as_str();
+                planned.events.push(WorldEvent::ActorCommandUsed {
+                    actor_id: content.settings.combat.player_actor_id.clone(),
+                    actor_name: actor_name.to_string(),
+                    room_id,
+                    command_id: action.id.clone(),
+                    target_room_id: None,
+                    target_actor_id: Some(resolved.actor_id),
+                    target_actor_name: Some(resolved.actor_name),
+                    context_label: None,
+                    feature_id: None,
+                    consumable_id: None,
+                    freeform_text: None,
+                });
+                if metadata.advances_time {
+                    planned.events.push(WorldEvent::TurnStarted {
+                        turn_number: context.turn_number,
+                        raw_input: context.raw_input.to_string(),
+                        advances_time: true,
+                    });
+                }
+                true
             } else {
                 planned.events.push(WorldEvent::ActionRejected {
                     message: content.render_template(

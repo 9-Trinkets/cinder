@@ -131,11 +131,13 @@ export interface MovieData {
   narrative_lines: string[]
 }
 
-export type LineKind = 'narration' | 'heading' | 'player' | 'error' | 'system' | 'channel'
+export type LineKind = 'narration' | 'heading' | 'player' | 'error' | 'system' | 'channel' | 'speech'
 
 export interface NarrativeLine {
   kind: LineKind
   text: string
+  speaker?: string
+  target?: string
 }
 
 export interface CommandResponse {

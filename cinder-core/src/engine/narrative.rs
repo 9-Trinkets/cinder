@@ -21,6 +21,8 @@ pub enum NarrativeLineKind {
     /// A remote comms message (e.g. the handler's radio check-ins over the
     /// handler-comms channel). Distinct from spoken-in-room dialogue.
     Channel,
+    /// In-room spoken dialogue with structured speaker and optional target.
+    Speech,
 }
 
 /// A single line of narrative output, tagged with how it should be styled.
@@ -28,6 +30,10 @@ pub enum NarrativeLineKind {
 pub struct NarrativeLine {
     pub kind: NarrativeLineKind,
     pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
     /// Declared by a pack through the `narrate_message` hook effect's optional
     /// `generate_commentary` flag. Marks the line for a post-reduce upgrade:
     /// the fallback text is replaced with generated commentary drawn from a
@@ -82,6 +88,8 @@ impl NarrativeLine {
         Self {
             kind: NarrativeLineKind::Narration,
             text: text.into(),
+            speaker: None,
+            target: None,
             pending_commentary_upgrade: None,
             pending_comms_upgrade: None,
         }
@@ -91,6 +99,8 @@ impl NarrativeLine {
         Self {
             kind: NarrativeLineKind::Heading,
             text: text.into(),
+            speaker: None,
+            target: None,
             pending_commentary_upgrade: None,
             pending_comms_upgrade: None,
         }
@@ -100,6 +110,8 @@ impl NarrativeLine {
         Self {
             kind: NarrativeLineKind::Player,
             text: text.into(),
+            speaker: None,
+            target: None,
             pending_commentary_upgrade: None,
             pending_comms_upgrade: None,
         }
@@ -109,6 +121,8 @@ impl NarrativeLine {
         Self {
             kind: NarrativeLineKind::Error,
             text: text.into(),
+            speaker: None,
+            target: None,
             pending_commentary_upgrade: None,
             pending_comms_upgrade: None,
         }
@@ -118,6 +132,8 @@ impl NarrativeLine {
         Self {
             kind: NarrativeLineKind::System,
             text: text.into(),
+            speaker: None,
+            target: None,
             pending_commentary_upgrade: None,
             pending_comms_upgrade: None,
         }
@@ -127,6 +143,23 @@ impl NarrativeLine {
         Self {
             kind: NarrativeLineKind::Channel,
             text: text.into(),
+            speaker: None,
+            target: None,
+            pending_commentary_upgrade: None,
+            pending_comms_upgrade: None,
+        }
+    }
+
+    pub fn speech(
+        speaker: impl Into<String>,
+        target: Option<String>,
+        text: impl Into<String>,
+    ) -> Self {
+        Self {
+            kind: NarrativeLineKind::Speech,
+            text: text.into(),
+            speaker: Some(speaker.into()),
+            target,
             pending_commentary_upgrade: None,
             pending_comms_upgrade: None,
         }
@@ -136,6 +169,8 @@ impl NarrativeLine {
         Self {
             kind: NarrativeLineKind::Channel,
             text: text.into(),
+            speaker: None,
+            target: None,
             pending_commentary_upgrade: None,
             pending_comms_upgrade: Some(upgrade),
         }
@@ -178,6 +213,15 @@ impl NarrativeLines {
         self.0.push(NarrativeLine::channel(text));
     }
 
+    pub fn speech(
+        &mut self,
+        speaker: impl Into<String>,
+        target: Option<String>,
+        text: impl Into<String>,
+    ) {
+        self.0.push(NarrativeLine::speech(speaker, target, text));
+    }
+
     pub fn comms_dispatch(&mut self, text: impl Into<String>, upgrade: PendingCommsUpgrade) {
         self.0.push(NarrativeLine::comms_dispatch(text, upgrade));
     }
@@ -199,7 +243,21 @@ impl NarrativeLines {
     pub fn to_text(&self) -> String {
         self.0
             .iter()
-            .map(|line| line.text.as_str())
+            .map(|line| {
+                if line.kind == NarrativeLineKind::Speech {
+                    if let Some(speaker) = &line.speaker {
+                        if let Some(target) = &line.target {
+                            format!("{speaker} (to {target}): {}", line.text)
+                        } else {
+                            format!("{speaker}: {}", line.text)
+                        }
+                    } else {
+                        line.text.clone()
+                    }
+                } else {
+                    line.text.clone()
+                }
+            })
             .collect::<Vec<_>>()
             .join("\n\n")
     }

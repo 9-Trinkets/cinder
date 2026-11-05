@@ -25,6 +25,25 @@
             }
           ],
           "payload_template": {
+            "kind": "actor_speech",
+            "actor_id": "loudspeaker_klaxon",
+            "key": "combat.breach_announcement"
+          }
+        },
+        {
+          "conditions": [
+            {
+              "path": "to_room_id",
+              "operator": "equal",
+              "value": "gatehouse_lower"
+            },
+            {
+              "path": "tags",
+              "operator": "array_contains_any",
+              "value": ["alien", "enemy"]
+            }
+          ],
+          "payload_template": {
             "kind": "narrate_message",
             "key": "combat.breach_detonation"
           }

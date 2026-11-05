@@ -59,7 +59,7 @@ pub(in crate::engine::reducer) fn apply_attack_target(
     let player_attack = state.actor_combat_attack(content, &combat.player_actor_id);
     let target_defense = state.actor_combat_defense(content, target_actor_id);
     let base_damage = (player_attack - target_defense).max(combat.minimum_damage);
-    let allied_participants = participating_allies(state, content, room_id);
+    let allied_participants = participating_allies(state, content, room_id, target_actor_id);
     let ally_damage = allied_participants
         .iter()
         .map(|actor_id| ally_attack_contribution(state, content, actor_id))
@@ -202,7 +202,15 @@ pub(in crate::engine::reducer) fn apply_attack_target(
     }
 }
 
-fn participating_allies(state: &WorldState, content: &ContentPack, room_id: &str) -> Vec<String> {
+fn participating_allies(
+    state: &WorldState,
+    content: &ContentPack,
+    room_id: &str,
+    target_actor_id: &str,
+) -> Vec<String> {
+    if !state.actor_is_in_room(content, target_actor_id, room_id) {
+        return Vec::new();
+    }
     let policy = &content.settings.combat.ally_attack;
     if policy.participants == AllyAttackParticipants::Disabled {
         return Vec::new();

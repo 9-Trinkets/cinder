@@ -310,5 +310,11 @@ fn action_has_available_target(
             .player_inventory
             .iter()
             .any(|(_, count)| *count > 0),
+        PanelDataSource::RangedTargets => state.actors(content).any(|actor| {
+            !content.is_player_actor(&actor.id)
+                && state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
+                && !state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+                && !state.actor_is_offstage(content, &actor.id)
+        }),
     }
 }

@@ -101,6 +101,8 @@ pub enum PanelDataSource {
     /// Interactions of the features in the room, each chosen via
     /// `do <feature>:<interaction>`.
     FeatureInteractions,
+    /// Spotted living hostiles at range across visible approach rooms.
+    RangedTargets,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -217,10 +217,10 @@ fn visible_speech_lines_include_target_when_present() {
     let targeted = output
         .lines
         .iter()
-        .find(|line| line.text == "Alex (to Blair): Hey.")
+        .find(|line| line.speaker.as_deref() == Some("Alex") && line.text == "Hey.")
         .expect("targeted speech should be rendered");
-    // Same-room speech stays prose; only remote comms get the channel kind.
-    assert_eq!(targeted.kind, NarrativeLineKind::Narration);
+    assert_eq!(targeted.kind, NarrativeLineKind::Speech);
+    assert_eq!(targeted.target.as_deref(), Some("Blair"));
 }
 
 #[test]

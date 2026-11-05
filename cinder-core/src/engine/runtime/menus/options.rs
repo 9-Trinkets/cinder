@@ -55,6 +55,7 @@ impl CinderRuntime {
             PanelDataSource::FeatureInteractions => self.interaction_panel_options(&state, false),
             PanelDataSource::FollowActors => self.follow_actor_panel_options(&state),
             PanelDataSource::TeleportAnchors => self.teleport_anchors_panel_options(&state),
+            PanelDataSource::RangedTargets => self.ranged_targets_panel_options(&state),
         };
         Ok(options)
     }
@@ -86,6 +87,41 @@ impl CinderRuntime {
                     command: format!("talk to {}", actor.id),
                     menu_text: actor_name,
                 }
+            })
+            .collect()
+    }
+
+    /// Living hostiles on stage available for ranged targeting.
+    fn ranged_targets_panel_options(&self, state: &WorldState) -> Vec<PanelOption> {
+        state
+            .actors(&self.content)
+            .filter_map(|actor| {
+                if self.content.is_player_actor(&actor.id) {
+                    return None;
+                }
+                if state.stance(&actor.id) != crate::engine::state::ActorStance::Hostile {
+                    return None;
+                }
+                if state.actor_is_defeated(&actor.id, &self.content.settings.combat.health_stat_id)
+                {
+                    return None;
+                }
+                if state.actor_is_offstage(&self.content, &actor.id) {
+                    return None;
+                }
+                let actor_name = display_actor_name(state, actor);
+                let room_id = state.actor_room_id(&actor.id, &actor.room_id);
+                let room_title = self
+                    .content
+                    .room(room_id)
+                    .map(|r| r.title.as_str())
+                    .unwrap_or(room_id);
+                Some(PanelOption {
+                    id: format!("actor:{}", actor.id),
+                    title: format!("{actor_name} ({room_title})"),
+                    command: format!("snipe {}", actor.id),
+                    menu_text: format!("{actor_name} ({room_title})"),
+                })
             })
             .collect()
     }

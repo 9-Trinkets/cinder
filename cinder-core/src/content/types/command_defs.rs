@@ -87,6 +87,7 @@ pub enum PlayerCommandTargetMode {
     ActorReference,
     FirstActorInRoom,
     ActorOrFeatureReference,
+    RangedActorReference,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

@@ -809,14 +809,8 @@ impl WorldHookEffect {
             .unwrap_or(actor_id);
         let target_name =
             target_id.and_then(|target| content.actor(target).map(|actor| actor.name.as_str()));
-        let speech_line = crate::engine::reducer::render_actor_speech_line(
-            content,
-            actor_name,
-            target_name,
-            &spoken_text,
-        );
         if let Some(lines) = lines {
-            lines.narration(speech_line);
+            lines.speech(actor_name, target_name.map(|s| s.to_string()), &spoken_text);
         }
         let target_recipient_id = target_id.unwrap_or(&content.settings.combat.player_actor_id);
         let target_recipient_name = content

@@ -244,11 +244,11 @@ fn elf_king_defeat_narrates_dungeon_master_myth() {
         .collect();
     assert!(texts.iter().any(|t| t.contains("the dark lord")));
     // Spoken speech line is attributed with character name
-    assert!(
-        texts
-            .iter()
-            .any(|t| t.starts_with("elf king:") && t.contains("the dark lord"))
-    );
+    assert!(output.lines.iter().any(|line| {
+        line.kind == cinder_core::engine::narrative::NarrativeLineKind::Speech
+            && line.speaker.as_deref() == Some("elf king")
+            && line.text.contains("the dark lord")
+    }));
     // Intro prose and aftermath prose are present
     assert!(
         texts

@@ -8,6 +8,8 @@ export interface Line {
   text: string
   key: number
   kind: LineKind
+  speaker?: string
+  target?: string
 }
 
 type SegmentKind = 'plain' | 'match' | 'crafted' | 'interactable'
@@ -396,37 +398,45 @@ const TranscriptLine = memo(function TranscriptLine({
     )
   }
 
-  // 6. In-Room Character Dialogue (e.g. "Bess: ...", "Daichi (to Ren): ...", "garrison sentry (to Layla): ...")
-  const dialogueMatch = line.text.match(DIALOGUE_PATTERN)
-  if (dialogueMatch) {
-    const speaker = dialogueMatch[1].trim()
-    const target = (dialogueMatch[2] || dialogueMatch[3])?.trim()
-    const speech = dialogueMatch[4].trim()
+  // 6. In-Room Character Dialogue (strictly typed kind === 'speech' or structured speaker)
+  if (line.kind === 'speech' || line.speaker) {
+    let speaker = line.speaker?.trim()
+    let target = line.target?.trim()
+    let speech = line.text
 
-    if (speaker && speech) {
-      return (
-        <div className="my-3.5 pl-4 border-l-2 border-pine/60 font-prose">
-          <div className="flex items-baseline gap-1.5 mb-1">
+    if (!speaker) {
+      const dialogueMatch = line.text.match(DIALOGUE_PATTERN)
+      if (dialogueMatch) {
+        speaker = dialogueMatch[1].trim()
+        target = (dialogueMatch[2] || dialogueMatch[3])?.trim()
+        speech = dialogueMatch[4].trim()
+      }
+    }
+
+    return (
+      <div className="my-3.5 pl-4 border-l-2 border-pine/60 font-prose">
+        <div className="flex items-baseline gap-1.5 mb-1">
+          {speaker && (
             <span className="font-mono text-[10px] font-semibold tracking-widest uppercase text-foam">
               {speaker}
             </span>
-            {target && (
-              <span className="font-prose text-xs text-muted italic">
-                {t('hud.toTarget', { target })}
-              </span>
-            )}
-          </div>
-          <div className="text-text text-base leading-[1.8]">
-            <HighlightedText
-              text={stripOuterQuotes(speech)}
-              query={searchQuery ?? ''}
-              craftedLabels={craftedLabels ?? []}
-              interactableLabels={interactableLabels ?? []}
-            />
-          </div>
+          )}
+          {target && (
+            <span className="font-prose text-xs text-muted italic">
+              {t('hud.toTarget', { target })}
+            </span>
+          )}
         </div>
-      )
-    }
+        <div className="text-text text-base leading-[1.8]">
+          <HighlightedText
+            text={stripOuterQuotes(speech)}
+            query={searchQuery ?? ''}
+            craftedLabels={craftedLabels ?? []}
+            interactableLabels={interactableLabels ?? []}
+          />
+        </div>
+      </div>
+    )
   }
 
   // 7. Standard Sensory Narration

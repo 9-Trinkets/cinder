@@ -123,12 +123,12 @@ fn handle_targeted_message(
         state.clock.turn_number,
     );
     if message_hearable(state, message) {
-        let line =
-            render_actor_speech_line(content, actor_name, Some(recipient_name), &message.text);
         if message.delivery.kind == ChannelKind::Direct {
+            let line =
+                render_actor_speech_line(content, actor_name, Some(recipient_name), &message.text);
             lines.channel(line);
         } else {
-            lines.narration(line);
+            lines.speech(actor_name, Some(recipient_name.to_string()), &message.text);
         }
     }
 
@@ -238,11 +238,11 @@ fn handle_broadcast_message(
         .unwrap_or_else(|error| eprintln!("[cinder] hook warning (speech): {error}"));
     }
     if message_hearable(state, message) {
-        let line = render_actor_speech_line(content, actor_name, None, &message.text);
         if message.delivery.kind == ChannelKind::Direct {
+            let line = render_actor_speech_line(content, actor_name, None, &message.text);
             lines.channel(line);
         } else {
-            lines.narration(line);
+            lines.speech(actor_name, None, &message.text);
         }
     }
     lines.extend_lines(advance_objective_for_signal(
