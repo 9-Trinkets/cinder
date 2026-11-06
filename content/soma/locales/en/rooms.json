@@ -43,7 +43,7 @@
     "id": "gatehouse_lower",
     "title": "Watchtower 7 - Downstairs",
     "summary": "The ground floor is cold and dark. Two metal stalls stand against the wall. A big red lever sits next to the heavy iron gate, with a roaring furnace and yellow locker in the corner.",
-    "inspect_text": "The ground floor smells like machine oil, coal smoke, and cold stone. Two narrow metal stalls are labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron neck chains. A big red lever controls the front gate, next to a cast-iron reclamation furnace that vents orange heat into the room. A stone staircase leads back up to the top of the tower.",
+    "inspect_text": "The ground floor smells like machine oil, coal smoke, and cold stone. Two narrow metal stalls are labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron support collars. A big red lever controls the front gate, next to a cast-iron reclamation furnace that vents orange heat into the room. A stone staircase leads back up to the top of the tower.",
     "features": [
       {
         "id": "bot_stalls",
@@ -153,7 +153,7 @@
           "horn",
           "alarm"
         ],
-        "inspect_text": "A heavy metal public-address horn mounted high on the reinforced stone arch. It is wired directly into the tower's emergency failsafe system."
+        "inspect_text": "A heavy metal public-address horn mounted high on the reinforced stone arch. It is wired directly into the tower's emergency foundation core."
       },
       {
         "id": "iron_gate",
