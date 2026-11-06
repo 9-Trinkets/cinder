@@ -394,6 +394,9 @@ pub(crate) fn handle_item_observed(ctx: &mut ReduceCtx<'_>, item_id: &str) {
     let lines = &mut *ctx.lines;
     if let Some(item) = content.item(item_id) {
         lines.narration(item.description.clone());
+        if item.tags.iter().any(|tag| tag == "husk") {
+            state.story_vars.set_unchecked("clue_husk_found", "true");
+        }
     } else {
         lines.narration(content.presentation.error_text.feature_unknown.clone());
     }
@@ -402,4 +405,13 @@ pub(crate) fn handle_item_observed(ctx: &mut ReduceCtx<'_>, item_id: &str) {
         content,
         &format!("item_observed:{item_id}"),
     ));
+    if let Some(item) = content.item(item_id)
+        && item.tags.iter().any(|tag| tag == "husk")
+    {
+        lines.extend_lines(advance_objective_for_signal(
+            state,
+            content,
+            "clue_husk_found",
+        ));
+    }
 }

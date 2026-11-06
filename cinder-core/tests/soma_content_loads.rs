@@ -1178,3 +1178,89 @@ fn soma_mist_wilderness_exploration_walks_full_loop() {
     runtime.run_turn("go south").expect("back to mist");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
 }
+
+#[test]
+fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // Advance to exterior_mist and defeat stalker and mites
+    runtime.run_turn("go downstairs").expect("downstairs");
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+
+    let mut state = runtime.export_state().expect("export state");
+    let hp_stalker = state.actor_stat("slime_stalker", "hp");
+    let hp1 = state.actor_stat("slime_mite_1", "hp");
+    state
+        .adjust_actor_stat(&pack, "slime_stalker", "hp", -(hp_stalker - 1))
+        .expect("reduce stalker hp");
+    state
+        .adjust_actor_stat(&pack, "slime_mite_1", "hp", -(hp1 - 1))
+        .expect("reduce mite 1 hp");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+
+    runtime
+        .run_turn("attack slime_stalker")
+        .expect("kill stalker");
+    runtime
+        .run_turn("attack slime_mite_1")
+        .expect("kill mite 1");
+
+    // Before inspection, clue is not yet found
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.story_vars.get("clue_husk_found"), None);
+
+    // Case 1: Inspect stalker husk -> sees wedding ring and photograph
+    let stalker_out = runtime
+        .run_turn("look at slime_stalker_husk")
+        .expect("look at stalker husk");
+    assert!(stalker_out.text().contains("brass wedding ring"));
+    assert!(stalker_out.text().contains("photograph"));
+
+    // Observation is the clue: story var is set, but NO physical items added to inventory
+    let state = runtime.export_state().expect("state after stalker inspect");
+    assert_eq!(state.story_vars.get("clue_husk_found"), Some("true"));
+    assert_eq!(
+        state.inventory.player_inventory.len(),
+        0,
+        "no loose items added to player inventory (weapons are equipped)"
+    );
+
+    // Case 2: Inspecting mite husk 1 -> sees carved wooden sparrow toy
+    let mite1_out = runtime
+        .run_turn("look at slime_mite_husk_1")
+        .expect("look at mite 1");
+    assert!(mite1_out.text().contains("carved wooden sparrow toy"));
+
+    // Case 3: Burning a husk does not lock out Clue 1 if another husk is inspected
+    // Start fresh scenario where player burns stalker husk first
+    let runtime2 = CinderRuntime::new(pack.clone(), false).expect("runtime2 starts");
+    runtime2.run_turn("go downstairs").expect("downstairs");
+    let mut state2 = runtime2.export_state().expect("state2");
+    state2.acquire_player_item(&pack, "slime_stalker_husk");
+    state2.add_item_to_storage(
+        "slime_mite_husk_1",
+        cinder_core::content::types::ItemStorageTarget::CurrentRoom,
+        "gatehouse_lower",
+    );
+    let runtime2 = CinderRuntime::from_state(pack.clone(), state2, false).expect("runtime2");
+
+    // Burn stalker husk in furnace without inspecting it
+    runtime2.run_turn("burn stalker husk").expect("burn husk");
+    let state2 = runtime2.export_state().expect("state2 after burn");
+    assert_eq!(state2.story_vars.get("clue_husk_found"), None);
+
+    // Inspect the remaining mite husk -> observation still triggers the clue!
+    runtime2
+        .run_turn("look at slime_mite_husk_1")
+        .expect("inspect remaining husk");
+    let state2 = runtime2.export_state().expect("state2 after mite inspect");
+    assert_eq!(
+        state2.story_vars.get("clue_husk_found"),
+        Some("true"),
+        "observing any husk provides the clue"
+    );
+}

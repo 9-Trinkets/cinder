@@ -25,7 +25,7 @@
 
 | Clue | Location / Action | The Reveal |
 |---|---|---|
-| **1. The Husk** | Inspecting `slime_stalker_husk` or ash trap | Peeling back the rubbery violet hide reveals coarse wool underneath, a hidden pocket with a cracked photograph of two smiling children, and an engraved brass wedding ring (*"Elena & Sergei"*). |
+| **1. The Husk** | Inspecting any alien husk | Examining the residue reveals personal items (such as a wedding ring, family photograph, carved wooden sparrow toy, or embroidered headscarf) tangled in coarse wool. That observation is the clue. |
 | **2. The Bot** | Ordering Pip to heal Bumble (`order pip heal bumble`) | Soma steps close to watch the "repair routine." He overhears real, trembling human voices: Pyotr sobbing in Russian (*"Дядя Артур... please hold still... you're bleeding..."*) while Arthur grunts through cracked ribs (*"I'm alright, Pyotr... keep your head down..."*). No beeps. No machinery. Just two suffering people. |
 | **3. The Diary** | Found in `makeshift_shelter` during the extended break | A dog-eared family diary chronicling a mother (Elena) leading her children (Ilya and Masha) toward Watchtower 7, believing the Solar Dawn radio broadcast promised warmth, soup, and safety for families. Matches the ring and toys from Wave 1. |
 
