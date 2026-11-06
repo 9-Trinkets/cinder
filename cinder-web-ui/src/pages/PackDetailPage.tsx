@@ -110,7 +110,13 @@ export default function PackDetailPage() {
     setCreating(true)
     try {
       const play = await api.createPlay(token, packId, locale)
-      navigate(`/games/${play.play_id}`, { state: { title: play.title, intro_text: play.intro_text } })
+      navigate(`/games/${play.play_id}`, {
+        state: {
+          title: play.title,
+          intro_text: play.intro_text,
+          intro_lines: play.intro_lines,
+        },
+      })
     } catch (err: unknown) {
       showToast(toErrorMessage(err, t('pack.failedCreate')), 'error')
     } finally {

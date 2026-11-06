@@ -31,6 +31,28 @@ fn soma_pack_loads_and_validates_en() {
     assert!(pack.skill("heavy_slam").is_some());
     assert_eq!(pack.opening.start_room_id, "watchtower_top");
 
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
+    let intro_lines = runtime.current_intro_lines().expect("intro lines");
+    assert_eq!(intro_lines.len(), 2);
+    assert_eq!(
+        intro_lines[0].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
+    );
+    assert_eq!(
+        intro_lines[1].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Speech
+    );
+    assert_eq!(
+        intro_lines[1].speaker.as_deref(),
+        Some("Loudspeaker Klaxon")
+    );
+    assert!(intro_lines[1].text.contains("RISE AND SHINE"));
+    assert!(
+        intro_lines[1]
+            .text
+            .contains("Remember your Sun-Ranger Handbook:")
+    );
+
     let player_party = pack.settings.player_party().expect("player party");
     assert_eq!(
         player_party.directives(),

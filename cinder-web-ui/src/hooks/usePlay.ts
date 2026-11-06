@@ -22,7 +22,11 @@ export function usePlay() {
   const { showToast } = useToast()
   const { t } = useI18n()
   const location = useLocation()
-  const playState = location.state as { title?: string; intro_text?: string } | null
+  const playState = location.state as {
+    title?: string
+    intro_text?: string
+    intro_lines?: api.NarrativeLine[]
+  } | null
 
   const [lines, setLines] = useState<Line[]>([])
   const [input, setInput] = useState('')
@@ -464,7 +468,18 @@ export function usePlay() {
           setInitializing(false)
           return false
         }
-        if (playState?.intro_text) {
+        if (playState?.intro_lines && playState.intro_lines.length > 0) {
+          setLines([
+            ...titleEntries,
+            ...playState.intro_lines.map(line => ({
+              text: line.text,
+              kind: line.kind,
+              speaker: line.speaker,
+              target: line.target,
+              key: nextKey.current++,
+            })),
+          ])
+        } else if (playState?.intro_text) {
           setLines([
             ...titleEntries,
             ...playState.intro_text

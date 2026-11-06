@@ -80,6 +80,7 @@ export interface PlayInfo {
   updated_at: string
   title: string
   intro_text: string
+  intro_lines?: NarrativeLine[]
   day_number: number
   current_room_name: string
 }

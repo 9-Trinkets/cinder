@@ -14,7 +14,10 @@ pub struct OpeningDefinition {
     pub start_room_ids: Vec<String>,
     #[serde(default = "default_opening_start_time_minutes")]
     pub start_time_minutes: u32,
+    #[serde(default)]
     pub intro_text: String,
+    #[serde(default)]
+    pub intro_lines: Vec<crate::content::types::messages::PackMessage>,
     /// Cold system-voice lines layered under `intro_text` at session start,
     /// rendered as `NarrativeLineKind::System` (e.g. sigil teaching lines).
     #[serde(default)]

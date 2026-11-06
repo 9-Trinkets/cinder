@@ -14,6 +14,55 @@ impl CinderRuntime {
         Ok(self.content.opening.intro_text.clone())
     }
 
+    pub fn current_intro_lines(
+        &self,
+    ) -> Result<Vec<crate::engine::narrative::NarrativeLine>, Box<dyn Error>> {
+        use crate::content::types::{PackMessage, PackMessageVoice};
+        use crate::engine::narrative::NarrativeLine;
+
+        if !self.content.opening.intro_lines.is_empty() {
+            let lines = self
+                .content
+                .opening
+                .intro_lines
+                .iter()
+                .map(|msg| match msg {
+                    PackMessage::Narration(text) => NarrativeLine::narration(text.clone()),
+                    PackMessage::Voiced {
+                        voice,
+                        text,
+                        speaker,
+                    } => match voice {
+                        PackMessageVoice::Speaker => {
+                            let speaker_name = speaker
+                                .as_deref()
+                                .and_then(|id| self.content.actor(id))
+                                .map(|a| a.name.clone())
+                                .or_else(|| speaker.clone())
+                                .unwrap_or_else(|| "Speaker".to_string());
+                            NarrativeLine::speech(speaker_name, None, text.clone())
+                        }
+                        PackMessageVoice::System => NarrativeLine::system(text.clone()),
+                        PackMessageVoice::Handler => NarrativeLine::narration(text.clone()),
+                        PackMessageVoice::Narration => NarrativeLine::narration(text.clone()),
+                    },
+                })
+                .collect();
+            Ok(lines)
+        } else {
+            let lines = self
+                .content
+                .opening
+                .intro_text
+                .split("\n\n")
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(|p| NarrativeLine::narration(p.to_string()))
+                .collect();
+            Ok(lines)
+        }
+    }
+
     pub fn actor_display_name(&self, actor_id: &str) -> Result<Option<String>, Box<dyn Error>> {
         let state = self
             .state

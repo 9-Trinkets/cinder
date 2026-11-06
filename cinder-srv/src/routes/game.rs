@@ -31,6 +31,8 @@ pub struct PlayInfo {
     #[serde(default)]
     pub intro_text: String,
     #[serde(default)]
+    pub intro_lines: Vec<cinder_core::engine::narrative::NarrativeLine>,
+    #[serde(default)]
     pub day_number: u32,
     #[serde(default)]
     pub current_room_name: String,
@@ -101,7 +103,7 @@ pub async fn create_play(
         ));
     }
 
-    let (play_id, title, intro_text) =
+    let (play_id, title, intro_text, intro_lines) =
         game_manager::create_play(&state.pool, &auth.id, &req.pack_id, req.locale.as_deref())
             .await
             .map_err(internal)?;
@@ -115,6 +117,7 @@ pub async fn create_play(
         current_room_name: String::new(),
         title,
         intro_text,
+        intro_lines,
     }))
 }
 
@@ -359,6 +362,7 @@ pub async fn list_plays(
                         updated_at: updated_at.to_string(),
                         title: String::new(),
                         intro_text: String::new(),
+                        intro_lines: Vec::new(),
                         day_number,
                         current_room_name,
                     }

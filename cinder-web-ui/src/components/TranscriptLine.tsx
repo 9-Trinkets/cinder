@@ -405,7 +405,7 @@ const TranscriptLine = memo(function TranscriptLine({
     let speech = line.text
 
     if (!speaker) {
-      const dialogueMatch = line.text.match(DIALOGUE_PATTERN)
+      const dialogueMatch = speech.match(DIALOGUE_PATTERN)
       if (dialogueMatch) {
         speaker = dialogueMatch[1].trim()
         target = (dialogueMatch[2] || dialogueMatch[3])?.trim()
@@ -427,7 +427,7 @@ const TranscriptLine = memo(function TranscriptLine({
             </span>
           )}
         </div>
-        <div className="text-text text-base leading-[1.8]">
+        <div className="whitespace-pre-wrap text-text text-base leading-[1.8]">
           <HighlightedText
             text={stripOuterQuotes(speech)}
             query={searchQuery ?? ''}
