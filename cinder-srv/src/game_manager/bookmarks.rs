@@ -27,6 +27,10 @@ pub struct StoredTranscriptEntry {
     pub role: String,
     pub text: String,
     pub turn_number: i32,
+    #[serde(default)]
+    pub speaker: Option<String>,
+    #[serde(default)]
+    pub target: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -77,8 +81,8 @@ pub async fn create_bookmark(
     };
 
     // Load full transcript entries for this play
-    let raw_entries = sqlx::query_as::<_, (String, String, i32)>(
-        "SELECT role, text, turn_number
+    let raw_entries = sqlx::query_as::<_, (String, String, i32, Option<String>, Option<String>)>(
+        "SELECT role, text, turn_number, speaker, target
          FROM transcript_entries
          WHERE play_id = $1
          ORDER BY turn_number ASC, id ASC",
@@ -90,11 +94,15 @@ pub async fn create_bookmark(
 
     let stored_entries: Vec<StoredTranscriptEntry> = raw_entries
         .into_iter()
-        .map(|(role, text, turn_number)| StoredTranscriptEntry {
-            role,
-            text,
-            turn_number,
-        })
+        .map(
+            |(role, text, turn_number, speaker, target)| StoredTranscriptEntry {
+                role,
+                text,
+                turn_number,
+                speaker,
+                target,
+            },
+        )
         .collect();
 
     let transcript_json =
@@ -355,13 +363,15 @@ pub async fn resume_bookmark(
     // Repopulate transcript entries from the bookmark
     for entry in stored_entries {
         sqlx::query(
-            "INSERT INTO transcript_entries (play_id, turn_number, role, text)
-             VALUES ($1, $2, $3, $4)",
+            "INSERT INTO transcript_entries (play_id, turn_number, role, text, speaker, target)
+             VALUES ($1, $2, $3, $4, $5, $6)",
         )
         .bind(target_play_uuid)
         .bind(entry.turn_number)
         .bind(&entry.role)
         .bind(&entry.text)
+        .bind(&entry.speaker)
+        .bind(&entry.target)
         .execute(&mut *tx)
         .await
         .map_err(|e| format!("db restore transcript error: {e}"))?;

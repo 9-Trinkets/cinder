@@ -9,6 +9,8 @@ pub(super) const MAX_PLAY_WRITE_RETRIES: usize = 5;
 pub(super) struct PendingTranscriptEntry {
     pub role: String,
     pub text: String,
+    pub speaker: Option<String>,
+    pub target: Option<String>,
 }
 
 /// DB `role` value for a narrative line kind. "player" lines carry the echoed
@@ -83,7 +85,12 @@ pub(super) async fn fetch_transcript_lines(
     player_id: &Uuid,
 ) -> Result<Vec<String>, String> {
     sqlx::query_scalar::<_, String>(
-        "SELECT CASE WHEN te.role = 'player' THEN '> ' || te.text ELSE te.text END
+        "SELECT CASE
+            WHEN te.role = 'player' THEN '> ' || te.text
+            WHEN te.speaker IS NOT NULL AND te.target IS NOT NULL THEN te.speaker || ' (to ' || te.target || '): ' || te.text
+            WHEN te.speaker IS NOT NULL THEN te.speaker || ': ' || te.text
+            ELSE te.text
+         END
          FROM transcript_entries te
          JOIN game_plays s ON s.id = te.play_id
          WHERE te.play_id = $1 AND s.player_id = $2
@@ -106,12 +113,14 @@ pub(super) async fn insert_transcript_entries(
 ) -> Result<(), String> {
     for entry in entries {
         sqlx::query(
-            "INSERT INTO transcript_entries (play_id, turn_number, role, text) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO transcript_entries (play_id, turn_number, role, text, speaker, target) VALUES ($1, $2, $3, $4, $5, $6)",
         )
         .bind(play_id)
         .bind(turn_number as i32)
         .bind(&entry.role)
         .bind(&entry.text)
+        .bind(&entry.speaker)
+        .bind(&entry.target)
         .execute(&mut **tx)
         .await
         .map_err(|e| format!("transcript insert error: {e}"))?;

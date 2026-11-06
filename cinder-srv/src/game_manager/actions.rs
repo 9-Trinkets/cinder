@@ -106,24 +106,11 @@ pub async fn create_play(
     .map_err(|e| format!("db insert error: {e}"))?;
     let mut transcript_entries: Vec<PendingTranscriptEntry> = intro_lines
         .iter()
-        .map(|line| {
-            let text = if line.kind == cinder_core::engine::narrative::NarrativeLineKind::Speech {
-                if let Some(speaker) = &line.speaker {
-                    if !line.text.starts_with(speaker) {
-                        format!("{speaker}: {}", line.text)
-                    } else {
-                        line.text.clone()
-                    }
-                } else {
-                    line.text.clone()
-                }
-            } else {
-                line.text.clone()
-            };
-            PendingTranscriptEntry {
-                role: narrative_role(&line.kind).to_string(),
-                text,
-            }
+        .map(|line| PendingTranscriptEntry {
+            role: narrative_role(&line.kind).to_string(),
+            text: line.text.clone(),
+            speaker: line.speaker.clone(),
+            target: line.target.clone(),
         })
         .collect();
     transcript_entries.extend(
@@ -132,11 +119,15 @@ pub async fn create_play(
             .map(|system_line| PendingTranscriptEntry {
                 role: "system".to_string(),
                 text: system_line.clone(),
+                speaker: None,
+                target: None,
             }),
     );
     transcript_entries.extend(scripted_lines.iter().map(|line| PendingTranscriptEntry {
         role: narrative_role(&line.kind).to_string(),
         text: line.text.clone(),
+        speaker: line.speaker.clone(),
+        target: line.target.clone(),
     }));
     insert_transcript_entries(&mut tx, &play_id, 0, &transcript_entries).await?;
     tx.commit()
@@ -231,29 +222,18 @@ pub async fn run_command(
                     entries.push(PendingTranscriptEntry {
                         role: "player".to_string(),
                         text: text.clone(),
+                        speaker: None,
+                        target: None,
                     });
                 }
                 for line in &narrative {
                     let trimmed = line.text.trim();
                     if !trimmed.is_empty() {
-                        let text = if line.kind
-                            == cinder_core::engine::narrative::NarrativeLineKind::Speech
-                        {
-                            if let Some(speaker) = &line.speaker {
-                                if !trimmed.starts_with(speaker) {
-                                    format!("{speaker}: {trimmed}")
-                                } else {
-                                    trimmed.to_string()
-                                }
-                            } else {
-                                trimmed.to_string()
-                            }
-                        } else {
-                            trimmed.to_string()
-                        };
                         entries.push(PendingTranscriptEntry {
                             role: narrative_role(&line.kind).to_string(),
-                            text,
+                            text: trimmed.to_string(),
+                            speaker: line.speaker.clone(),
+                            target: line.target.clone(),
                         });
                     }
                 }
@@ -319,6 +299,8 @@ where
                 .map(|line| PendingTranscriptEntry {
                     role: narrative_role(&line.kind).to_string(),
                     text: line.text.trim().to_string(),
+                    speaker: line.speaker.clone(),
+                    target: line.target.clone(),
                 })
                 .collect();
             Ok((response, transcript_entries))

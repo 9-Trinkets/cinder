@@ -156,7 +156,7 @@ fn spoken_lines_name_who_is_talking_to_whom() {
     let mut lines: Vec<String> = Vec::new();
     for actor in &pack.actors {
         for interaction in &actor.interactions {
-            lines.extend(interaction.lines.clone());
+            lines.extend(interaction.lines.iter().map(|msg| msg.text().to_string()));
         }
     }
     for menu in &pack.menus {

@@ -62,6 +62,18 @@ impl PackMessage {
     }
 }
 
+impl From<String> for PackMessage {
+    fn from(text: String) -> Self {
+        PackMessage::Narration(text)
+    }
+}
+
+impl From<&str> for PackMessage {
+    fn from(text: &str) -> Self {
+        PackMessage::Narration(text.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

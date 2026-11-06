@@ -185,10 +185,6 @@ export function HighlightedText({
   )
 }
 
-// A spoken line: `Name: text`, `Name (to Other): text`, or the full-width forms.
-const DIALOGUE_PATTERN =
-  /^([\p{L}][\p{L}\p{N}_\s.'-]{0,63}?)(?:\s*(?:\(\s*(?:to\s+)?([^)]+)\)|（\s*(?:對\s*)?([^）]+)）))?\s*[:：]\s*(.*)$/su
-
 const MATCHING_PAIRS: [string, string][] = [
   ['「', '」'],
   ['『', '』'],
@@ -253,15 +249,6 @@ export function stripOuterQuotes(text: string): string {
   return current
 }
 
-// A single narration line that holds several paragraphs is shown paragraph by
-// paragraph, so that a spoken paragraph still gets the speech style.
-function paragraphsWithSpeech(line: Line): string[] | null {
-  if (line.kind !== 'narration' || !/\n\s*\n/.test(line.text)) return null
-  const paragraphs = line.text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
-  if (paragraphs.length < 2) return null
-  return paragraphs.some(p => DIALOGUE_PATTERN.test(p)) ? paragraphs : null
-}
-
 const TranscriptLine = memo(function TranscriptLine({
   line,
   searchQuery,
@@ -276,24 +263,6 @@ const TranscriptLine = memo(function TranscriptLine({
   channelHeaderLabel?: string
 }) {
   const { t } = useI18n()
-
-  const paragraphs = paragraphsWithSpeech(line)
-  if (paragraphs) {
-    return (
-      <>
-        {paragraphs.map((text, index) => (
-          <TranscriptLine
-            key={index}
-            line={{ ...line, text }}
-            searchQuery={searchQuery}
-            craftedLabels={craftedLabels}
-            interactableLabels={interactableLabels}
-            channelHeaderLabel={channelHeaderLabel}
-          />
-        ))}
-      </>
-    )
-  }
 
   // 1. Room Transition Banner (Heading)
   if (line.kind === 'heading') {
@@ -320,10 +289,9 @@ const TranscriptLine = memo(function TranscriptLine({
 
   // 2. Channel / Handler Comms
   if (line.kind === 'channel') {
-    const match = line.text.match(/^([^:：(（]+?)(?:\s*[(（]\s*(?:to\s+|對\s*)?([^)）]+)[)）])?\s*[:：]\s*(.*)$/s)
-    const speaker = match ? match[1].trim() : t('hud.comms')
-    const target = match?.[2]?.trim()
-    const content = match ? match[3].trim() : line.text
+    const speaker = line.speaker?.trim() || t('hud.comms')
+    const target = line.target?.trim()
+    const content = line.text
 
     return (
       <div className="my-3.5 pl-4 border-l-2 border-rose/60 font-prose">
@@ -400,18 +368,9 @@ const TranscriptLine = memo(function TranscriptLine({
 
   // 6. In-Room Character Dialogue (strictly typed kind === 'speech' or structured speaker)
   if (line.kind === 'speech' || line.speaker) {
-    let speaker = line.speaker?.trim()
-    let target = line.target?.trim()
-    let speech = line.text
-
-    if (!speaker) {
-      const dialogueMatch = speech.match(DIALOGUE_PATTERN)
-      if (dialogueMatch) {
-        speaker = dialogueMatch[1].trim()
-        target = (dialogueMatch[2] || dialogueMatch[3])?.trim()
-        speech = dialogueMatch[4].trim()
-      }
-    }
+    const speaker = line.speaker?.trim()
+    const target = line.target?.trim()
+    const speech = line.text
 
     return (
       <div className="my-3.5 pl-4 border-l-2 border-pine/60 font-prose">

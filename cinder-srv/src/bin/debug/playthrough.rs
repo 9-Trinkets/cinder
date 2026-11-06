@@ -55,6 +55,10 @@ struct TranscriptRow {
     turn_number: i32,
     role: String,
     text: String,
+    #[sqlx(default)]
+    speaker: Option<String>,
+    #[sqlx(default)]
+    target: Option<String>,
     created_at: String,
 }
 
@@ -164,7 +168,7 @@ async fn fetch_transcript(
     transcript_limit: i64,
 ) -> Result<Vec<TranscriptRow>, sqlx::Error> {
     sqlx::query_as::<_, TranscriptRow>(
-        "SELECT turn_number, role, text,
+        "SELECT turn_number, role, text, speaker, target,
                 to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS created_at
          FROM transcript_entries
          WHERE play_id::text = $1
@@ -211,9 +215,14 @@ fn print_summary(play: &PlayRow, state: &WorldState, transcript: &[TranscriptRow
 
     println!("transcript_entries: {}", transcript.len());
     for row in transcript {
+        let label = match (&row.speaker, &row.target) {
+            (Some(s), Some(t)) => format!("{s} (to {t})"),
+            (Some(s), None) => s.clone(),
+            _ => row.role.clone(),
+        };
         println!(
             "[turn {}] {} {}: {}",
-            row.turn_number, row.created_at, row.role, row.text
+            row.turn_number, row.created_at, label, row.text
         );
     }
 }

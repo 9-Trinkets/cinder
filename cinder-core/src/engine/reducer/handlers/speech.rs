@@ -124,9 +124,7 @@ fn handle_targeted_message(
     );
     if message_hearable(state, message) {
         if message.delivery.kind == ChannelKind::Direct {
-            let line =
-                render_actor_speech_line(content, actor_name, Some(recipient_name), &message.text);
-            lines.channel(line);
+            lines.channel_with_speaker(actor_name, Some(recipient_name.to_string()), &message.text);
         } else {
             lines.speech(actor_name, Some(recipient_name.to_string()), &message.text);
         }

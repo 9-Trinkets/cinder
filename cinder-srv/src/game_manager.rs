@@ -149,8 +149,8 @@ pub async fn get_transcript(
 ) -> Result<Vec<cinder_core::engine::narrative::NarrativeLine>, String> {
     let play_id = parse_uuid(play_id, "play id")?;
     let player_id = parse_uuid(player_id, "player id")?;
-    let rows: Vec<(String, String)> = sqlx::query_as(
-        "SELECT te.role, te.text
+    let rows: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT te.role, te.text, te.speaker, te.target
          FROM transcript_entries te
          JOIN game_plays s ON s.id = te.play_id
          WHERE te.play_id = $1 AND s.player_id = $2
@@ -165,11 +165,11 @@ pub async fn get_transcript(
     Ok(rows
         .into_iter()
         .map(
-            |(role, text)| cinder_core::engine::narrative::NarrativeLine {
+            |(role, text, speaker, target)| cinder_core::engine::narrative::NarrativeLine {
                 kind: narrative_kind(&role),
                 text,
-                speaker: None,
-                target: None,
+                speaker,
+                target,
                 pending_commentary_upgrade: None,
                 pending_comms_upgrade: None,
             },

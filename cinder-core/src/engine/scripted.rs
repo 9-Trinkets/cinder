@@ -412,7 +412,9 @@ mod tests {
             lines[0].kind,
             crate::engine::narrative::NarrativeLineKind::Channel
         );
-        assert_eq!(lines[0].text, "Blair (to Casey): Who are you?");
+        assert_eq!(lines[0].speaker.as_deref(), Some("Blair"));
+        assert_eq!(lines[0].target.as_deref(), Some("Casey"));
+        assert_eq!(lines[0].text, "Who are you?");
         assert_eq!(
             lines[1].kind,
             crate::engine::narrative::NarrativeLineKind::Narration
@@ -422,7 +424,9 @@ mod tests {
             lines[2].kind,
             crate::engine::narrative::NarrativeLineKind::Channel
         );
-        assert_eq!(lines[2].text, "Casey (to Blair): Your assigned handler.");
+        assert_eq!(lines[2].speaker.as_deref(), Some("Casey"));
+        assert_eq!(lines[2].target.as_deref(), Some("Blair"));
+        assert_eq!(lines[2].text, "Your assigned handler.");
         assert_eq!(state.clock.turn_number, starting_turn);
         assert_eq!(state.clock.current_time_minutes, starting_time);
         assert!(

@@ -187,38 +187,36 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
         return;
     };
     let interaction = found.interaction;
-    for line in &interaction.lines {
-        let text = render_story_text(line, state);
-        if let Some(rest) = text
-            .strip_prefix("[system] ")
-            .or_else(|| text.strip_prefix("[SYSTEM] "))
-            .or_else(|| text.strip_prefix("[system]"))
-            .or_else(|| text.strip_prefix("[SYSTEM]"))
-        {
-            lines.system(rest.trim_start().to_string());
-        } else if let Some(rest) = text
-            .strip_prefix("[speaker] ")
-            .or_else(|| text.strip_prefix("[SPEAKER] "))
-            .or_else(|| text.strip_prefix("[speaker]"))
-            .or_else(|| text.strip_prefix("[SPEAKER]"))
-        {
-            let speaker_name = content
-                .actor("loudspeaker_klaxon")
-                .map(|a| a.name.as_str())
-                .unwrap_or("Loudspeaker Klaxon");
-            lines.speech(speaker_name, None, rest.trim_start().to_string());
-        } else if let Some(rest) = text.strip_prefix("[speaker:") {
-            if let Some((speaker_id, speech_text)) = rest.split_once(']') {
-                let speaker_name = content
-                    .actor(speaker_id.trim())
-                    .map(|a| a.name.as_str())
-                    .unwrap_or(speaker_id.trim());
-                lines.speech(speaker_name, None, speech_text.trim_start().to_string());
-            } else {
-                lines.narration(text);
+    for msg in &interaction.lines {
+        match msg {
+            crate::content::types::PackMessage::Narration(text) => {
+                lines.narration(render_story_text(text, state));
             }
-        } else {
-            lines.narration(text);
+            crate::content::types::PackMessage::Voiced {
+                voice,
+                text,
+                speaker,
+            } => {
+                let rendered = render_story_text(text, state);
+                match voice {
+                    crate::content::types::PackMessageVoice::Speaker => {
+                        let speaker_name = speaker
+                            .as_deref()
+                            .and_then(|id| content.actor(id))
+                            .map(|a| a.name.as_str())
+                            .or(speaker.as_deref())
+                            .unwrap_or("Speaker");
+                        lines.speech(speaker_name, None, rendered);
+                    }
+                    crate::content::types::PackMessageVoice::System => {
+                        lines.system(rendered);
+                    }
+                    crate::content::types::PackMessageVoice::Handler
+                    | crate::content::types::PackMessageVoice::Narration => {
+                        lines.narration(rendered);
+                    }
+                }
+            }
         }
     }
     state

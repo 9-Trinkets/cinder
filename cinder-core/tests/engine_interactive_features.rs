@@ -46,7 +46,7 @@ fn lamp() -> RoomFeatureDefinition {
                 label: "Dim the lamp".to_string(),
                 aliases: vec!["lights down".to_string()],
                 when: vec![feature_is("test-lamp", "bright")],
-                lines: vec!["You turn the dial down.".to_string()],
+                lines: vec!["You turn the dial down.".into()],
                 effects: vec![set_state("dim")],
                 repeatable: true,
                 ..Default::default()
@@ -55,7 +55,7 @@ fn lamp() -> RoomFeatureDefinition {
                 id: "brighten".to_string(),
                 label: "Brighten the lamp".to_string(),
                 when: vec![feature_is("test-lamp", "dim")],
-                lines: vec!["You turn the dial up.".to_string()],
+                lines: vec!["You turn the dial up.".into()],
                 effects: vec![set_state("bright")],
                 repeatable: true,
                 ..Default::default()
@@ -64,7 +64,7 @@ fn lamp() -> RoomFeatureDefinition {
                 id: "switch-off".to_string(),
                 label: "Switch the lamp off".to_string(),
                 when: Vec::new(),
-                lines: vec!["Click.".to_string()],
+                lines: vec!["Click.".into()],
                 effects: vec![set_state("off")],
                 repeatable: false,
                 ..Default::default()

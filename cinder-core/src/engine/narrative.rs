@@ -150,6 +150,21 @@ impl NarrativeLine {
         }
     }
 
+    pub fn channel_with_speaker(
+        speaker: impl Into<String>,
+        target: Option<String>,
+        text: impl Into<String>,
+    ) -> Self {
+        Self {
+            kind: NarrativeLineKind::Channel,
+            text: text.into(),
+            speaker: Some(speaker.into()),
+            target,
+            pending_commentary_upgrade: None,
+            pending_comms_upgrade: None,
+        }
+    }
+
     pub fn speech(
         speaker: impl Into<String>,
         target: Option<String>,
@@ -211,6 +226,16 @@ impl NarrativeLines {
 
     pub fn channel(&mut self, text: impl Into<String>) {
         self.0.push(NarrativeLine::channel(text));
+    }
+
+    pub fn channel_with_speaker(
+        &mut self,
+        speaker: impl Into<String>,
+        target: Option<String>,
+        text: impl Into<String>,
+    ) {
+        self.0
+            .push(NarrativeLine::channel_with_speaker(speaker, target, text));
     }
 
     pub fn speech(
