@@ -607,317 +607,314 @@
         ]
       },
       {
-        "room_id": "frozen_plains",
-        "label": "deeper into the frozen plains",
+        "room_id": "tundra_expanse",
+        "label": "into the frozen field",
         "aliases": [
           "north",
-          "plains",
+          "field",
           "tundra",
           "mist",
-          "forward",
-          "deeper"
+          "deeper",
+          "forward"
         ]
       }
     ]
   },
   {
-    "id": "frozen_plains",
-    "title": "Frozen Tundra Plains",
-    "summary": "A vast expanse of frozen permafrost. The wind howls across the icy crust, and the yellow halos of the watchtower searchlights fade to the south.",
-    "inspect_text": "Wind scours the black permafrost, blowing fine powder snow into stinging squalls. Looking south, the twin searchlights of Watchtower 7 are reduced to pale golden halos in the driving fog. To the north, the ground dips into a sunken depression.",
+    "id": "tundra_expanse",
+    "title": "Frozen Tundra - Gray Expanse",
+    "summary": "A vast, featureless plain of gray permafrost. The wind howls across the icy crust, and the watchtower searchlights vanish behind a wall of white fog.",
+    "inspect_text": "The freezing gale whips fine, needle-like ice crystals across the flat permafrost. Looking back south, even the searchlights of Watchtower 7 have been swallowed by the whiteout. Ahead, the snow stretches out in every direction with no landmarks, no shelter, and no sound except the roar of the wind.",
     "features": [
       {
-        "id": "cracked_permafrost",
-        "label": "cracked permafrost",
+        "id": "hard_crust",
+        "label": "wind-scoured snow crust",
         "aliases": [
-          "permafrost",
+          "crust",
+          "snow",
           "ice",
-          "ground",
-          "cracks"
+          "ground"
         ],
-        "inspect_text": "Hard as iron and laced with deep fissures. Frost heave has split the earth into jagged, frozen slabs."
+        "inspect_text": "Hard packed and frozen solid. It crunches sharply under your boots, but your footprints are erased by blowing snow in seconds."
       },
       {
-        "id": "fading_searchlights",
-        "label": "fading searchlights",
+        "id": "whiteout",
+        "label": "driving blizzard whiteout",
         "aliases": [
-          "searchlights",
-          "lights",
-          "halos",
-          "beams"
+          "whiteout",
+          "blizzard",
+          "fog",
+          "wind"
         ],
-        "inspect_text": "Two faint yellow circles of light cutting weakly through the snow. Beyond this point, the Great Wall is swallowed by whiteout."
+        "inspect_text": "A dense, swirling wall of white that reduces visibility to a few dozen paces."
       }
     ],
     "exits": [
       {
         "room_id": "exterior_mist",
-        "label": "back to the mist edge",
+        "label": "back toward the watchtower",
         "aliases": [
           "south",
+          "watchtower",
+          "tower",
           "mist",
-          "edge",
-          "wall",
           "back"
         ]
       },
       {
-        "room_id": "sunken_ravine",
-        "label": "into the sunken ravine",
+        "room_id": "tundra_drift",
+        "label": "deeper into the drifts",
         "aliases": [
           "north",
-          "ravine",
-          "dip",
-          "forward"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "sunken_ravine",
-    "title": "Sunken Ravine",
-    "summary": "A wind-sheltered ravine carved into the bedrock. Deep snowdrifts cling to the steep frozen banks.",
-    "inspect_text": "The freezing gales howl overhead, but down in this hollow the wind drops to a muffled hiss. Snowdrifts pile waist-high along the embankment. Frozen bootprints and dragging sled marks cut a deep trough heading north toward an abandoned campsite.",
-    "features": [
-      {
-        "id": "trough_tracks",
-        "label": "deep trough tracks",
-        "aliases": [
-          "tracks",
-          "bootprints",
-          "sled marks",
-          "footprints",
-          "trough"
-        ],
-        "inspect_text": "Dozens of staggered bootprints and the parallel gouges of wooden sled runners, packed hard and frozen in the snow. Someone was dragging a heavy burden through the drift."
-      },
-      {
-        "id": "frozen_embankment",
-        "label": "frozen embankment",
-        "aliases": [
-          "embankment",
-          "bank",
-          "banks",
           "drift",
-          "snowdrifts"
-        ],
-        "inspect_text": "Steep banks of packed snow and shale that offer shelter from the biting blizzard."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "frozen_plains",
-        "label": "back to the plains",
-        "aliases": [
-          "south",
-          "plains",
-          "tundra",
-          "back"
-        ]
-      },
-      {
-        "room_id": "abandoned_camp",
-        "label": "toward the abandoned camp",
-        "aliases": [
-          "north",
-          "camp",
-          "campsite",
+          "drifts",
           "forward"
         ]
       },
       {
-        "room_id": "pine_copse",
-        "label": "into the pine copse",
+        "room_id": "tundra_hollow",
+        "label": "east across the snow",
         "aliases": [
-          "northeast",
           "east",
-          "copse",
-          "pines",
-          "trees"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "abandoned_camp",
-    "title": "Abandoned Camp",
-    "summary": "A trampled campsite sheltered behind a rocky outcrop. A soot-blackened oil drum and an overturned wooden sled sit half-buried in snow.",
-    "inspect_text": "Wind whips around a jagged granite ledge that once served as a windbreak. Scattered across the blackened snow are frozen tin ration cups, scraps of burlap, and an overturned wooden cargo sled. To the west lies a rusted pre-war bus; to the north, a makeshift lean-to stands among the rocks.",
-    "features": [
-      {
-        "id": "overturned_sled",
-        "label": "overturned wooden sled",
-        "aliases": [
-          "sled",
-          "wooden sled",
-          "cargo sled",
-          "overturned sled"
-        ],
-        "inspect_text": "A crude wooden freight sled with bent iron runners, stenciled with faded white numbers. It lies on its side, snow banked high against the slats. A frayed hemp tow rope is snapped at the hitch."
-      },
-      {
-        "id": "charred_drum",
-        "label": "charred oil drum",
-        "aliases": [
-          "drum",
-          "barrel",
-          "oil drum",
-          "fire"
-        ],
-        "inspect_text": "A rusted 55-gallon steel drum used as a burn barrel. Inside are cold, wind-scattered gray coals and charred scraps of paper."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "sunken_ravine",
-        "label": "back to the ravine",
-        "aliases": [
-          "south",
-          "ravine",
-          "back"
+          "hollow",
+          "snow"
         ]
       },
       {
-        "room_id": "derelict_bus",
-        "label": "toward the derelict bus",
+        "room_id": "tundra_flats",
+        "label": "west across the permafrost",
         "aliases": [
           "west",
-          "bus",
-          "derelict bus"
+          "flats",
+          "permafrost"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tundra_flats",
+    "title": "Frozen Tundra - Barren Flats",
+    "summary": "An empty, windswept stretch of frozen earth. Jagged slabs of shale poke through the crust, swept clean by the gale.",
+    "inspect_text": "The terrain is bleak and relentless. Low mounds of wind-sculpted snow look nearly identical to the ground you just crossed. The biting cold cuts straight through your clothing, numbing your cheeks and fingers.",
+    "features": [
+      {
+        "id": "shale_slabs",
+        "label": "jagged frozen shale",
+        "aliases": [
+          "shale",
+          "slabs",
+          "rocks",
+          "stones"
+        ],
+        "inspect_text": "Sharp black stones protruding from the snowpack like broken teeth, slick with glaze ice."
+      },
+      {
+        "id": "lonely_wind",
+        "label": "howling wind",
+        "aliases": [
+          "wind",
+          "gale",
+          "blizzard"
+        ],
+        "inspect_text": "A hollow, mournful wail that never stops, sweeping across hundreds of miles of empty northern wasteland."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "tundra_expanse",
+        "label": "east toward the expanse",
+        "aliases": [
+          "east",
+          "expanse",
+          "back"
         ]
       },
       {
-        "room_id": "pine_copse",
-        "label": "toward the pine copse",
+        "room_id": "tundra_drift",
+        "label": "north across the drifts",
         "aliases": [
-          "east",
-          "copse",
-          "pines",
-          "trees"
+          "north",
+          "drifts",
+          "forward"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tundra_drift",
+    "title": "Frozen Tundra - Drifting Snow",
+    "summary": "Knee-high drifts of powdery snow ripple across the frozen plain. The horizon is completely lost in swirling white fog.",
+    "inspect_text": "Waves of powder snow drift across the tundra like frozen dunes. Without the sun or a compass, every direction looks the same. A lone, half-buried wooden fence post stands crooked in the snow, stripped bare by decades of ice storms.",
+    "features": [
+      {
+        "id": "fence_post",
+        "label": "weathered wooden post",
+        "aliases": [
+          "post",
+          "fence",
+          "marker",
+          "wood"
+        ],
+        "inspect_text": "A splintered gray stake sticking out of a drift, wrapped in a loop of rusted wire. It marks a boundary line that lost all meaning long ago."
+      },
+      {
+        "id": "snow_dunes",
+        "label": "rippling snowdrifts",
+        "aliases": [
+          "drifts",
+          "dunes",
+          "snow"
+        ],
+        "inspect_text": "Sinuous ridges of wind-blown powder that shift and hiss in the freezing draft."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "tundra_expanse",
+        "label": "south toward the expanse",
+        "aliases": [
+          "south",
+          "expanse",
+          "back"
+        ]
+      },
+      {
+        "room_id": "tundra_flats",
+        "label": "west toward the barren flats",
+        "aliases": [
+          "west",
+          "flats"
+        ]
+      },
+      {
+        "room_id": "tundra_ridge",
+        "label": "north toward a low ridge",
+        "aliases": [
+          "north",
+          "ridge",
+          "forward"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tundra_hollow",
+    "title": "Frozen Tundra - Silent Hollow",
+    "summary": "A shallow, wind-sheltered dip in the permafrost. The snow is deeper here, muffling the howl of the storm.",
+    "inspect_text": "The howling gale softens slightly in this shallow depression, leaving an unnerving, frozen silence. The snowdrifts are waist-deep. Half-buried in the crust are faint, frozen depressions that might have been old footsteps before the blizzard filled them in.",
+    "features": [
+      {
+        "id": "faint_impressions",
+        "label": "faint snow depressions",
+        "aliases": [
+          "impressions",
+          "footsteps",
+          "tracks",
+          "depressions"
+        ],
+        "inspect_text": "Muffled dips in the packed snow, smoothed over by fresh drifts. Someone passed through here in a hurry."
+      },
+      {
+        "id": "dead_shrub",
+        "label": "brittle frozen brush",
+        "aliases": [
+          "brush",
+          "shrub",
+          "branches",
+          "twigs"
+        ],
+        "inspect_text": "A cluster of dead tundra scrub, frozen so brittle that the twigs snap like glass at the slightest touch."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "tundra_expanse",
+        "label": "west toward the expanse",
+        "aliases": [
+          "west",
+          "expanse",
+          "back"
         ]
       },
       {
         "room_id": "makeshift_shelter",
-        "label": "toward the makeshift shelter",
+        "label": "north past a frozen rise",
         "aliases": [
           "north",
-          "shelter",
-          "lean-to",
-          "forward"
+          "rise",
+          "forward",
+          "shelter"
         ]
       }
     ]
   },
   {
-    "id": "derelict_bus",
-    "title": "Derelict Bus",
-    "summary": "A rusted pre-war transit bus tilted on its axles in a deep snowdrift. The windshield is shattered, and frost coats the cracked vinyl seats.",
-    "inspect_text": "The faded blue paint is stripped to rusted primer by decades of blizzard winds. Snow has drifted through the shattered front windshield, burying the driver's console and the aisle. Inside, frozen blankets, empty thermos flasks, and ripped canvas bags lie where desperate passengers left them.",
+    "id": "tundra_ridge",
+    "title": "Frozen Tundra - Windward Ridge",
+    "summary": "An exposed, icy rise where the blizzard screams without mercy. The crust is scoured down to black bedrock.",
+    "inspect_text": "The wind is ferocious along the spine of the ridge, threatening to knock you off balance. Looking into the blinding squall, you can barely make out low, indistinct shapes in the snow to the east, partially protected from the gale.",
     "features": [
       {
-        "id": "frozen_luggage",
-        "label": "frozen luggage",
+        "id": "black_bedrock",
+        "label": "wind-scoured bedrock",
         "aliases": [
-          "luggage",
-          "bags",
-          "blankets",
-          "seats",
-          "suitcases"
+          "bedrock",
+          "rock",
+          "stone",
+          "ice"
         ],
-        "inspect_text": "Cardboard suitcases and canvas duffels burst open in the cold. Inside are hand-knit sweaters, wool socks stiff with frost, and empty metal tins."
+        "inspect_text": "Dark, ancient granite polished smooth by endless blizzard gales and coated with a thin sheen of black ice."
       },
       {
-        "id": "bus_dashboard",
-        "label": "driver's dashboard",
+        "id": "blinding_squall",
+        "label": "blinding squall",
         "aliases": [
-          "dashboard",
-          "dash",
-          "wheel",
-          "console"
+          "squall",
+          "blizzard",
+          "storm",
+          "gale"
         ],
-        "inspect_text": "Rusted analog gauges behind cracked glass. A sun-bleached postcard of a sunny seaside boardwalk is taped next to the steering column."
+        "inspect_text": "White sheets of blowing frost that sting your visor and make your eyes water through the glass."
       }
     ],
     "exits": [
       {
-        "room_id": "abandoned_camp",
-        "label": "back to the camp",
+        "room_id": "tundra_drift",
+        "label": "south down the ridge",
+        "aliases": [
+          "south",
+          "drift",
+          "back"
+        ]
+      },
+      {
+        "room_id": "makeshift_shelter",
+        "label": "east into the shelter of the rise",
         "aliases": [
           "east",
-          "camp",
-          "campsite",
-          "out",
-          "back"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "pine_copse",
-    "title": "Pine Copse",
-    "summary": "A stand of dead, skeletal pine trees coated in thick rime frost. Their frozen branches clatter like bones in the wind.",
-    "inspect_text": "Ancient, stunted pines cling stubbornly to the frozen shale. Their needles are long gone, replaced by heavy daggers of icicles that clatter and chime in the howling gale. Deep drifts have accumulated around the twisted root systems.",
-    "features": [
-      {
-        "id": "frozen_pines",
-        "label": "rime-coated pines",
-        "aliases": [
-          "pines",
-          "trees",
-          "branches",
-          "icicles"
-        ],
-        "inspect_text": "Blackened trunks encased in milky ice. When the gusts hit, the rigid branches creak with ominous, groaning strain."
-      },
-      {
-        "id": "deep_drifts",
-        "label": "deep drifts",
-        "aliases": [
-          "drifts",
-          "snowdrifts",
-          "snow"
-        ],
-        "inspect_text": "Powder snow piled high against the windward side of the grove, undisturbed save for the tracks of small winter rodents."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "abandoned_camp",
-        "label": "back to the camp",
-        "aliases": [
-          "west",
-          "camp",
-          "campsite"
-        ]
-      },
-      {
-        "room_id": "sunken_ravine",
-        "label": "back to the ravine",
-        "aliases": [
-          "southwest",
-          "south",
-          "ravine",
-          "back"
+          "rise",
+          "shelter",
+          "forward"
         ]
       }
     ]
   },
   {
     "id": "makeshift_shelter",
-    "title": "Makeshift Shelter",
-    "summary": "A low lean-to tucked against a granite overhang, framed with dead boughs and a faded blue plastic tarp.",
-    "inspect_text": "A fragile shelter erected against the biting blizzard. The blue tarp is weighed down by heavy river stones and frozen snow. Inside, a layer of dry pine needles and tattered blankets covers the icy ground. Tucked into the sheltered corner is a small child's coat.",
+    "title": "Frozen Tundra - Makeshift Shelter",
+    "summary": "A fragile lean-to tucked against the leeward slope of a frozen rock outcrop, lashed together with dead boughs and a faded blue tarp.",
+    "inspect_text": "Tucked behind a granite ledge where the wind cannot tear it away sits a desperate, hand-built shelter. A frayed blue plastic tarp is weighed down with heavy frozen stones. Inside, tattered wool blankets and dry pine needles form a small nest against the bitter permafrost. In the corner lies a small child's winter coat, frozen stiff.",
     "features": [
       {
         "id": "tarp_leanto",
-        "label": "tattered tarp lean-to",
+        "label": "tattered blue tarp lean-to",
         "aliases": [
           "shelter",
           "lean-to",
           "tarp",
-          "overhang"
+          "boughs"
         ],
-        "inspect_text": "Crude boughs lashed with insulated electrical wire, covered by a frayed blue tarp. It barely keeps the driving snow out."
+        "inspect_text": "A makeshift bivouac hastily thrown together to survive an arctic night. Snow is banked high against the sides to keep out the gale."
       },
       {
         "id": "child_coat",
@@ -928,70 +925,25 @@
           "pocket",
           "blankets"
         ],
-        "inspect_text": "A small wool coat, stiff with ice, lying over a bundle of dried pine needles. Looking closely at the pocket, the dog-eared corner of a handwritten notebook pokes through the frozen seam."
+        "inspect_text": "A child's woolen winter coat, stiff as cardboard with frost. Looking closely at the pocket, the dog-eared corner of a handwritten notebook pokes through the frozen seam."
       }
     ],
     "exits": [
       {
-        "room_id": "abandoned_camp",
-        "label": "back to the camp",
+        "room_id": "tundra_hollow",
+        "label": "south toward the hollow",
         "aliases": [
           "south",
-          "camp",
-          "campsite",
+          "hollow",
           "back"
         ]
       },
       {
-        "room_id": "frozen_crag",
-        "label": "to the frozen crag",
+        "room_id": "tundra_ridge",
+        "label": "west up toward the ridge",
         "aliases": [
-          "north",
-          "crag",
-          "bluff",
-          "forward"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "frozen_crag",
-    "title": "Frozen Crag",
-    "summary": "A windswept rocky promontory overlooking the endless northern permafrost. The horizon is lost in a white wall of blizzard mist.",
-    "inspect_text": "The highest outcrop for miles around. Wind screams over the exposed granite lip, whipping snow into dizzying spirals. Looking south, the Great Wall stretches across the horizon like a black scar upon the ice, Watchtower 7 standing lonely against the storm.",
-    "features": [
-      {
-        "id": "overlook_edge",
-        "label": "promontory edge",
-        "aliases": [
-          "edge",
-          "cliff",
-          "crag",
-          "overlook",
-          "bluff"
-        ],
-        "inspect_text": "Sheer rock dropping into swirling white fog below. You can see nothing ahead but the desolate, frozen tundra stretching into the unknown."
-      },
-      {
-        "id": "distant_wall",
-        "label": "distant great wall",
-        "aliases": [
-          "wall",
-          "great wall",
-          "tower",
-          "watchtower"
-        ],
-        "inspect_text": "The monumental black rampart of the Great Wall cuts across the southern horizon, cold and unyielding."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "makeshift_shelter",
-        "label": "back to the shelter",
-        "aliases": [
-          "south",
-          "shelter",
-          "back"
+          "west",
+          "ridge"
         ]
       }
     ]

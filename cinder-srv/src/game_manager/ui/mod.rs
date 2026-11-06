@@ -770,4 +770,36 @@ mod tests {
         assert_eq!(attack_action.shortcut, Some(4));
         assert_eq!(attack_action.label, "Attack");
     }
+
+    #[test]
+    fn soma_frozen_field_minimap_has_fog_of_war() {
+        let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+        let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
+
+        // 1. Initial snapshot on watchtower: watchtower map has fog=false (all 5 rooms visible)
+        let snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("snapshot builds");
+        let minimap = snapshot.minimap.expect("minimap exists");
+        assert_eq!(minimap.id, "watchtower");
+        assert!(minimap.fully_revealed);
+        assert_eq!(minimap.rooms.len(), 5);
+
+        // 2. Walk outside past the mist into the frozen tundra
+        runtime.run_turn("go downstairs").expect("downstairs");
+        runtime.run_turn("open gate").expect("open gate");
+        runtime.run_turn("go outside").expect("outside");
+        runtime.run_turn("go into the ditch").expect("ditch");
+        runtime.run_turn("go into the mist").expect("mist");
+        runtime.run_turn("go north").expect("into frozen field");
+
+        let tundra_snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("tundra snapshot");
+        let tundra_map = tundra_snapshot.minimap.expect("tundra minimap exists");
+        assert_eq!(tundra_map.id, "frozen_tundra");
+        assert!(
+            !tundra_map.fully_revealed,
+            "fog of war must be active in the frozen field"
+        );
+        // Only tundra_expanse has been visited, so only 1 room is visible!
+        assert_eq!(tundra_map.rooms.len(), 1);
+        assert_eq!(tundra_map.rooms[0].id, "tundra_expanse");
+    }
 }

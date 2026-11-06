@@ -6,19 +6,18 @@ use cinder_core::engine::state::{GamePhase, WorldState};
 fn soma_pack_loads_and_validates_en() {
     let pack = load_named_pack("soma", Some("en"))
         .unwrap_or_else(|e| panic!("soma pack failed to load for en: {e}"));
-    assert_eq!(pack.rooms.len(), 12, "soma: expected 12 rooms");
+    assert_eq!(pack.rooms.len(), 11, "soma: expected 11 rooms");
     assert!(pack.room("watchtower_top").is_some());
     assert!(pack.room("gatehouse_lower").is_some());
     assert!(pack.room("exterior_gate").is_some());
     assert!(pack.room("exterior_ditch").is_some());
     assert!(pack.room("exterior_mist").is_some());
-    assert!(pack.room("frozen_plains").is_some());
-    assert!(pack.room("sunken_ravine").is_some());
-    assert!(pack.room("abandoned_camp").is_some());
-    assert!(pack.room("derelict_bus").is_some());
-    assert!(pack.room("pine_copse").is_some());
+    assert!(pack.room("tundra_expanse").is_some());
+    assert!(pack.room("tundra_flats").is_some());
+    assert!(pack.room("tundra_drift").is_some());
+    assert!(pack.room("tundra_hollow").is_some());
+    assert!(pack.room("tundra_ridge").is_some());
     assert!(pack.room("makeshift_shelter").is_some());
-    assert!(pack.room("frozen_crag").is_some());
     assert_eq!(
         pack.actors.len(),
         7,
@@ -1135,61 +1134,47 @@ fn soma_mist_wilderness_exploration_walks_full_loop() {
     runtime.run_turn("go into the mist").expect("mist");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
 
-    // Walk into the frozen plains
-    runtime.run_turn("go north").expect("plains");
-    assert_eq!(runtime.current_room_id().unwrap(), "frozen_plains");
-    let res = runtime.run_turn("x permafrost").expect("x permafrost");
-    assert!(res.text().contains("Hard as iron"));
+    // Walk into the frozen tundra expanse
+    runtime.run_turn("go north").expect("expanse");
+    assert_eq!(runtime.current_room_id().unwrap(), "tundra_expanse");
+    let res = runtime.run_turn("x crust").expect("x crust");
+    assert!(res.text().contains("Hard packed and frozen solid"));
 
-    // Enter sunken ravine
-    runtime.run_turn("go north").expect("ravine");
-    assert_eq!(runtime.current_room_id().unwrap(), "sunken_ravine");
-    let res = runtime.run_turn("x tracks").expect("x tracks");
-    assert!(res.text().contains("wooden sled runners"));
+    // Explore west into barren flats
+    runtime.run_turn("go west").expect("flats");
+    assert_eq!(runtime.current_room_id().unwrap(), "tundra_flats");
+    let res = runtime.run_turn("x shale").expect("x shale");
+    assert!(res.text().contains("Sharp black stones"));
+    runtime.run_turn("go east").expect("back to expanse");
+    assert_eq!(runtime.current_room_id().unwrap(), "tundra_expanse");
 
-    // Advance to abandoned camp
-    runtime.run_turn("go north").expect("camp");
-    assert_eq!(runtime.current_room_id().unwrap(), "abandoned_camp");
-    let res = runtime.run_turn("x sled").expect("x sled");
-    assert!(res.text().contains("wooden freight sled"));
+    // Head north into drifting snow
+    runtime.run_turn("go north").expect("drift");
+    assert_eq!(runtime.current_room_id().unwrap(), "tundra_drift");
+    let res = runtime.run_turn("x post").expect("x post");
+    assert!(res.text().contains("splintered gray stake"));
 
-    // Explore west into derelict bus
-    runtime.run_turn("go west").expect("bus");
-    assert_eq!(runtime.current_room_id().unwrap(), "derelict_bus");
-    let res = runtime.run_turn("x luggage").expect("x luggage");
-    assert!(res.text().contains("Cardboard suitcases"));
-    runtime.run_turn("go east").expect("back to camp");
-    assert_eq!(runtime.current_room_id().unwrap(), "abandoned_camp");
+    // Advance north to the windward ridge
+    runtime.run_turn("go north").expect("ridge");
+    assert_eq!(runtime.current_room_id().unwrap(), "tundra_ridge");
+    let res = runtime.run_turn("x bedrock").expect("x bedrock");
+    assert!(res.text().contains("ancient granite"));
 
-    // Explore east into pine copse
-    runtime.run_turn("go east").expect("copse");
-    assert_eq!(runtime.current_room_id().unwrap(), "pine_copse");
-    let res = runtime.run_turn("x pines").expect("x pines");
-    assert!(res.text().contains("milky ice"));
-    runtime.run_turn("go west").expect("back to camp");
-    assert_eq!(runtime.current_room_id().unwrap(), "abandoned_camp");
-
-    // Advance north to makeshift shelter
-    runtime.run_turn("go north").expect("shelter");
+    // Head east to find the hidden makeshift shelter
+    runtime.run_turn("go east").expect("shelter");
     assert_eq!(runtime.current_room_id().unwrap(), "makeshift_shelter");
     let res = runtime.run_turn("x coat").expect("x coat");
     assert!(res.text().contains("handwritten notebook"));
 
-    // Climb north to frozen crag
-    runtime.run_turn("go north").expect("crag");
-    assert_eq!(runtime.current_room_id().unwrap(), "frozen_crag");
-    let res = runtime.run_turn("x wall").expect("x wall");
-    assert!(res.text().contains("Great Wall"));
+    // Walk south to the silent hollow
+    runtime.run_turn("go south").expect("hollow");
+    assert_eq!(runtime.current_room_id().unwrap(), "tundra_hollow");
+    let res = runtime.run_turn("x brush").expect("x brush");
+    assert!(res.text().contains("dead tundra scrub"));
 
-    // Walk all the way back to the watchtower
-    runtime.run_turn("go south").expect("back to shelter");
-    assert_eq!(runtime.current_room_id().unwrap(), "makeshift_shelter");
-    runtime.run_turn("go south").expect("back to camp");
-    assert_eq!(runtime.current_room_id().unwrap(), "abandoned_camp");
-    runtime.run_turn("go south").expect("back to ravine");
-    assert_eq!(runtime.current_room_id().unwrap(), "sunken_ravine");
-    runtime.run_turn("go south").expect("back to plains");
-    assert_eq!(runtime.current_room_id().unwrap(), "frozen_plains");
+    // Return west to expanse and back to mist
+    runtime.run_turn("go west").expect("back to expanse");
+    assert_eq!(runtime.current_room_id().unwrap(), "tundra_expanse");
     runtime.run_turn("go south").expect("back to mist");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
 }
