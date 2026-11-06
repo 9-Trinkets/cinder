@@ -706,6 +706,23 @@ mod tests {
         );
         assert_eq!(gatehouse.ally_names, vec!["Pip", "Bumble"]);
 
+        // Verify only tower rooms have stairs on the minimap, never the wilderness!
+        for room in &minimap.rooms {
+            if room.id == "watchtower_top" || room.id == "gatehouse_lower" {
+                assert!(
+                    room.has_stairs,
+                    "tower room '{}' should have stairs",
+                    room.id
+                );
+            } else {
+                assert!(
+                    !room.has_stairs,
+                    "outdoor/wilderness room '{}' should NOT have stairs",
+                    room.id
+                );
+            }
+        }
+
         // Verify party order panels for Pip and Bumble: only guard, follow (no repair, no standby!)
         let pip_panel = snapshot
             .panel_options

@@ -508,7 +508,6 @@
         "aliases": [
           "north",
           "ditch",
-          "down",
           "into ditch",
           "into the ditch"
         ]
@@ -669,7 +668,6 @@
           "north",
           "ravine",
           "dip",
-          "down",
           "forward"
         ]
       }
@@ -894,12 +892,11 @@
       },
       {
         "room_id": "sunken_ravine",
-        "label": "back down to the ravine",
+        "label": "back to the ravine",
         "aliases": [
           "southwest",
           "south",
           "ravine",
-          "down",
           "back"
         ]
       }
@@ -947,12 +944,11 @@
       },
       {
         "room_id": "frozen_crag",
-        "label": "up to the frozen crag",
+        "label": "to the frozen crag",
         "aliases": [
           "north",
           "crag",
           "bluff",
-          "up",
           "forward"
         ]
       }
@@ -991,11 +987,10 @@
     "exits": [
       {
         "room_id": "makeshift_shelter",
-        "label": "back down to the shelter",
+        "label": "back to the shelter",
         "aliases": [
           "south",
           "shelter",
-          "down",
           "back"
         ]
       }
