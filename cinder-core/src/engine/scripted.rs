@@ -212,6 +212,7 @@ fn completion_effect_events(sequence: &ScriptedSequence) -> Vec<WorldEvent> {
             | AdvanceEffect::SetPartyOrder { .. }
             | AdvanceEffect::QueueSequence { .. }
             | AdvanceEffect::SetFeatureState { .. }
+            | AdvanceEffect::AdjustFeatureIntegrity { .. }
             | AdvanceEffect::SetFeatureItems { .. }
             | AdvanceEffect::ConsumeItem { .. }
             | AdvanceEffect::RunHook { .. }

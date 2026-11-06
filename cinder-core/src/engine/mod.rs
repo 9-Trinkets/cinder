@@ -29,6 +29,7 @@ pub mod skills;
 pub mod state;
 pub mod turn_policies;
 pub mod turn_runner;
+pub mod waves;
 pub mod workflows;
 pub(crate) mod world_mutation;
 

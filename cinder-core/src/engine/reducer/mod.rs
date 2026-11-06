@@ -81,6 +81,7 @@ pub fn apply_events(
     // a stage keyed on a story variable or stat applies in the same turn the
     // condition became true, whether or not the actor auto-equipped anything.
     transformations::apply_pending_transformations(state, content, &mut lines);
+    lines.extend_lines(crate::engine::waves::step_wave_controllers(state, content));
     lines.extend_lines(beat_advance::route_stopped_spawn_schedules(state, content));
     protection::apply_active_protection_rules(state, content, &mut lines);
     lines.extend_lines(tick::advance_story_var_objectives(state, content));
@@ -90,17 +91,6 @@ pub fn apply_events(
             .all(|e| matches!(e.event, WorldEvent::TurnStarted { .. }))
     {
         combat::evaluate_offscreen_combat_dispatches(state, content, &mut lines);
-    }
-    if events.iter().any(|e| {
-        matches!(
-            e.event,
-            WorldEvent::TurnStarted {
-                advances_time: true,
-                ..
-            }
-        )
-    }) {
-        combat::evaluate_gate_defense(state, content, &mut lines);
     }
     combat::evaluate_bot_comfort_scene(state, content, &mut lines);
     combat::defeat_player_if_dead(state, content, &mut lines);

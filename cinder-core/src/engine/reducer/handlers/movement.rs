@@ -266,6 +266,7 @@ mod tests {
                 voice: PackMessageVoice::System,
                 text: "{actors} move with you.".to_string(),
                 speaker: None,
+                target: None,
             },
         );
         content.messages.insert(
@@ -369,6 +370,7 @@ mod tests {
                 voice: PackMessageVoice::Handler,
                 text: "Deeper. Of course it goes deeper.".to_string(),
                 speaker: None,
+                target: None,
             },
         );
         content.hooks.insert(

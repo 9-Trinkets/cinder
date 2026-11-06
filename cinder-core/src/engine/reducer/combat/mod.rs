@@ -1,7 +1,6 @@
 mod attacks;
 mod clue_bot;
 mod defeat;
-mod gate;
 mod intercept;
 pub mod offscreen_comms;
 mod periodic;
@@ -15,7 +14,6 @@ pub(super) use attacks::apply_attack_target;
 pub use clue_bot::evaluate_bot_comfort_scene;
 pub(crate) use defeat::apply_actor_xp_award;
 pub(super) use defeat::{defeat_actor, defeat_player_if_dead};
-pub use gate::evaluate_gate_defense;
 pub(super) use intercept::apply_leader_intercept;
 pub use offscreen_comms::evaluate_offscreen_combat_dispatches;
 pub(super) use periodic::handle_periodic_actor_effect_applied;

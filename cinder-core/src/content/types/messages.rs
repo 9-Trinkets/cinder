@@ -37,6 +37,8 @@ pub enum PackMessage {
         text: String,
         #[serde(default)]
         speaker: Option<String>,
+        #[serde(default)]
+        target: Option<String>,
     },
 }
 
@@ -57,6 +59,13 @@ impl PackMessage {
     pub fn speaker(&self) -> Option<&str> {
         match self {
             PackMessage::Voiced { speaker, .. } => speaker.as_deref(),
+            _ => None,
+        }
+    }
+
+    pub fn target(&self) -> Option<&str> {
+        match self {
+            PackMessage::Voiced { target, .. } => target.as_deref(),
             _ => None,
         }
     }

@@ -1,0 +1,302 @@
+[
+  {
+    "id": "soma_perimeter_assault",
+    "stop_conditions": [
+      "soma_awakened=true"
+    ],
+    "rout_on_stop": true,
+    "rout_message": "soma.anomaly_collapsed",
+    "repeating": true,
+    "cycle_scale": 0.25,
+    "initial_delay_minutes": 0,
+    "waves": [
+      {
+        "id": "soma_wave_1",
+        "duration_minutes": 25,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "1"
+          }
+        ],
+        "narrative_lines": [
+          "Motion sensors flash amber. An initial cluster of purple anomalies is closing on the Great Wall."
+        ],
+        "spawns": []
+      },
+      {
+        "id": "soma_wave_2",
+        "duration_minutes": 15,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "2"
+          }
+        ],
+        "narrative_lines": [
+          "The perimeter klaxon chirps. A second distortion emerges from the whiteout—more slimes have found the gate!"
+        ],
+        "spawns": [
+          {
+            "id": "soma_w2_stalkers",
+            "template_id": "slime_stalker",
+            "room_id": "exterior_mist",
+            "batch_size": 1,
+            "interval_minutes": 1,
+            "total_count": 1,
+            "party_order": "deploy exterior_gate"
+          },
+          {
+            "id": "soma_w2_mites",
+            "template_id": "slime_mite",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_minutes": 1,
+            "total_count": 2,
+            "party_order": "deploy exterior_gate"
+          }
+        ]
+      },
+      {
+        "id": "soma_wave_3",
+        "duration_minutes": 40,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "3"
+          }
+        ],
+        "narrative_lines": [
+          "SIREN: Bio-mass surge detected in the outer drifts! Multiple heavy stalkers inbound!"
+        ],
+        "spawns": [
+          {
+            "id": "soma_w3_stalkers",
+            "template_id": "slime_stalker",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_minutes": 1,
+            "total_count": 2,
+            "party_order": "deploy exterior_gate"
+          },
+          {
+            "id": "soma_w3_mites",
+            "template_id": "slime_mite",
+            "room_id": "exterior_mist",
+            "batch_size": 3,
+            "interval_minutes": 1,
+            "total_count": 3,
+            "party_order": "deploy exterior_gate"
+          }
+        ]
+      },
+      {
+        "id": "soma_wave_4",
+        "duration_minutes": 15,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "4"
+          }
+        ],
+        "narrative_lines": [
+          "Sub-zero warning: Ice-encrusted chitin signatures detected skittering along the frozen ridge!"
+        ],
+        "spawns": [
+          {
+            "id": "soma_w4_crawlers",
+            "template_id": "frost_crawler",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_minutes": 1,
+            "total_count": 2,
+            "party_order": "deploy exterior_gate"
+          },
+          {
+            "id": "soma_w4_burrowers",
+            "template_id": "chitin_burrower",
+            "room_id": "exterior_mist",
+            "batch_size": 1,
+            "interval_minutes": 1,
+            "total_count": 1,
+            "party_order": "deploy exterior_gate"
+          }
+        ]
+      },
+      {
+        "id": "soma_wave_5",
+        "duration_minutes": 15,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "5"
+          }
+        ],
+        "narrative_lines": [
+          "Vibration sensors spike. Armored burrowers and crawlers are advancing in formation!"
+        ],
+        "spawns": [
+          {
+            "id": "soma_w5_crawlers",
+            "template_id": "frost_crawler",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_minutes": 1,
+            "total_count": 2,
+            "party_order": "deploy exterior_gate"
+          },
+          {
+            "id": "soma_w5_burrowers",
+            "template_id": "chitin_burrower",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_minutes": 1,
+            "total_count": 2,
+            "party_order": "deploy exterior_gate"
+          }
+        ]
+      },
+      {
+        "id": "soma_wave_6",
+        "duration_minutes": 40,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "6"
+          }
+        ],
+        "narrative_lines": [
+          "WARNING: Seismic shockwave! A heavy pack of burrowers is tearing through the snowpack toward the gatehouse!"
+        ],
+        "spawns": [
+          {
+            "id": "soma_w6_crawlers",
+            "template_id": "frost_crawler",
+            "room_id": "exterior_mist",
+            "batch_size": 3,
+            "interval_minutes": 1,
+            "total_count": 3,
+            "party_order": "deploy exterior_gate"
+          },
+          {
+            "id": "soma_w6_burrowers",
+            "template_id": "chitin_burrower",
+            "room_id": "exterior_mist",
+            "batch_size": 3,
+            "interval_minutes": 1,
+            "total_count": 3,
+            "party_order": "deploy exterior_gate"
+          }
+        ]
+      },
+      {
+        "id": "soma_wave_7",
+        "duration_minutes": 15,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "7"
+          }
+        ],
+        "narrative_lines": [
+          "Toxic haze alarm! Colossal spore-bearing behemoths have broken the treeline!"
+        ],
+        "spawns": [
+          {
+            "id": "soma_w7_hulks",
+            "template_id": "spore_hulk",
+            "room_id": "exterior_mist",
+            "batch_size": 1,
+            "interval_minutes": 1,
+            "total_count": 1,
+            "party_order": "deploy exterior_gate"
+          },
+          {
+            "id": "soma_w7_striders",
+            "template_id": "thorn_strider",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_minutes": 1,
+            "total_count": 2,
+            "party_order": "deploy exterior_gate"
+          }
+        ]
+      },
+      {
+        "id": "soma_wave_8",
+        "duration_minutes": 15,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "8"
+          }
+        ],
+        "narrative_lines": [
+          "Spore hulks and thorn striders are advancing in tandem through the whiteout!"
+        ],
+        "spawns": [
+          {
+            "id": "soma_w8_hulks",
+            "template_id": "spore_hulk",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_minutes": 1,
+            "total_count": 2,
+            "party_order": "deploy exterior_gate"
+          },
+          {
+            "id": "soma_w8_striders",
+            "template_id": "thorn_strider",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_minutes": 1,
+            "total_count": 2,
+            "party_order": "deploy exterior_gate"
+          }
+        ]
+      },
+      {
+        "id": "soma_wave_9",
+        "duration_minutes": 40,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "soma_wave",
+            "value": "9"
+          }
+        ],
+        "narrative_lines": [
+          "CRITICAL ALERT: Full-scale assault converging on Sector 7! Every defense battery must hold!"
+        ],
+        "spawns": [
+          {
+            "id": "soma_w9_hulks",
+            "template_id": "spore_hulk",
+            "room_id": "exterior_mist",
+            "batch_size": 3,
+            "interval_minutes": 1,
+            "total_count": 3,
+            "party_order": "deploy exterior_gate"
+          },
+          {
+            "id": "soma_w9_striders",
+            "template_id": "thorn_strider",
+            "room_id": "exterior_mist",
+            "batch_size": 3,
+            "interval_minutes": 1,
+            "total_count": 3,
+            "party_order": "deploy exterior_gate"
+          }
+        ]
+      }
+    ]
+  }
+]

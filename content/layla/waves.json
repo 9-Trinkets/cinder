@@ -1,0 +1,148 @@
+[
+  {
+    "id": "citadel_siege",
+    "start_conditions": [
+      "stage:siege_preparation"
+    ],
+    "initial_delay_minutes": 10,
+    "waves": [
+      {
+        "id": "siege_wave_1",
+        "duration_minutes": 60,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "frost_wolf_access_open",
+            "value": "true"
+          },
+          {
+            "kind": "set_story_var",
+            "key": "citadel_siege_wave",
+            "value": "1"
+          }
+        ],
+        "narrative_lines": [
+          "A deep horn sounds from the north. The Frost-Wolf gate lifts, and boots begin striking the frozen avenue in formation."
+        ],
+        "spawns": [
+          {
+            "id": "frost_wolf_dispatch",
+            "template_id": "frost_wolf_raider",
+            "room_id": "frost_wolf_throne",
+            "batch_size": 3,
+            "interval_minutes": 10,
+            "total_count": 30,
+            "stop_story_var": "frost_wolf_lane_stopped",
+            "rout_on_stop": true,
+            "rout_message": "siege.frost_wolf_rout",
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      },
+      {
+        "id": "siege_wave_2",
+        "duration_minutes": 60,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "iron_ram_access_open",
+            "value": "true"
+          },
+          {
+            "kind": "set_story_var",
+            "key": "citadel_siege_wave",
+            "value": "2"
+          }
+        ],
+        "narrative_lines": [
+          "A second horn answers from the southeast. The Iron-Ram portcullis rises through a cloud of steam as heavy troops march out."
+        ],
+        "spawns": [
+          {
+            "id": "iron_ram_dispatch",
+            "template_id": "iron_ram_mauler",
+            "room_id": "iron_ram_throne",
+            "batch_size": 3,
+            "interval_minutes": 10,
+            "total_count": 30,
+            "stop_story_var": "iron_ram_lane_stopped",
+            "rout_on_stop": true,
+            "rout_message": "siege.iron_ram_rout",
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      },
+      {
+        "id": "siege_wave_3",
+        "duration_minutes": 0,
+        "on_start_effects": [
+          {
+            "kind": "set_story_var",
+            "key": "frost_leopard_access_open",
+            "value": "true"
+          },
+          {
+            "kind": "set_story_var",
+            "key": "citadel_final_wave_open",
+            "value": "true"
+          },
+          {
+            "kind": "set_story_var",
+            "key": "citadel_siege_wave",
+            "value": "3"
+          }
+        ],
+        "narrative_lines": [
+          "A third horn cuts across the courtyard. The Frost-Leopard doors unlock, and shadows move behind the frosted glass."
+        ],
+        "spawns": [
+          {
+            "id": "frost_leopard_dispatch",
+            "template_id": "frost_leopard_hunter",
+            "room_id": "frost_leopard_throne",
+            "batch_size": 3,
+            "interval_minutes": 10,
+            "total_count": 30,
+            "stop_story_var": "frost_leopard_lane_stopped",
+            "rout_on_stop": true,
+            "rout_message": "siege.frost_leopard_rout",
+            "party_order": "deploy courtyard_center"
+          },
+          {
+            "id": "frost_wolf_leader_march",
+            "template_id": "lord_vane",
+            "room_id": "frost_wolf_throne",
+            "batch_size": 1,
+            "interval_minutes": 10,
+            "total_count": 1,
+            "stop_story_var": "frost_wolf_lane_stopped",
+            "rout_on_stop": false,
+            "party_order": "deploy courtyard_center"
+          },
+          {
+            "id": "iron_ram_leader_march",
+            "template_id": "warmaster_torin",
+            "room_id": "iron_ram_throne",
+            "batch_size": 1,
+            "interval_minutes": 10,
+            "total_count": 1,
+            "stop_story_var": "iron_ram_lane_stopped",
+            "rout_on_stop": false,
+            "party_order": "deploy courtyard_center"
+          },
+          {
+            "id": "frost_leopard_leader_march",
+            "template_id": "lady_sylvan",
+            "room_id": "frost_leopard_throne",
+            "batch_size": 1,
+            "interval_minutes": 10,
+            "total_count": 1,
+            "stop_story_var": "frost_leopard_lane_stopped",
+            "rout_on_stop": false,
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      }
+    ]
+  }
+]

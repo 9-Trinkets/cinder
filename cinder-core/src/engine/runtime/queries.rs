@@ -32,6 +32,7 @@ impl CinderRuntime {
                         voice,
                         text,
                         speaker,
+                        target,
                     } => match voice {
                         PackMessageVoice::Speaker => {
                             let speaker_name = speaker
@@ -40,7 +41,12 @@ impl CinderRuntime {
                                 .map(|a| a.name.clone())
                                 .or_else(|| speaker.clone())
                                 .unwrap_or_else(|| "Speaker".to_string());
-                            NarrativeLine::speech(speaker_name, None, text.clone())
+                            let target_name = target
+                                .as_deref()
+                                .and_then(|id| self.content.actor(id))
+                                .map(|a| a.name.clone())
+                                .or_else(|| target.clone());
+                            NarrativeLine::speech(speaker_name, target_name, text.clone())
                         }
                         PackMessageVoice::System => NarrativeLine::system(text.clone()),
                         PackMessageVoice::Handler => NarrativeLine::narration(text.clone()),

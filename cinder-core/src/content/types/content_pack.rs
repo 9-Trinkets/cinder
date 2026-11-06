@@ -40,6 +40,7 @@ pub struct ContentPack {
     /// plain strings (world narration) or voice-tagged handler messages.
     pub messages: BTreeMap<String, PackMessage>,
     pub skills: SkillsDefinition,
+    pub waves: WavesDefinition,
     pub room_index: HashMap<String, usize>,
     pub actor_index: HashMap<String, usize>,
     pub action_index: HashMap<String, usize>,
@@ -710,6 +711,11 @@ impl ContentPack {
     /// Optional speaker actor ID for a speaker-voiced pack message.
     pub fn message_speaker(&self, key: &str) -> Option<&str> {
         self.messages.get(key).and_then(PackMessage::speaker)
+    }
+
+    /// Optional target actor ID for a speaker-voiced pack message.
+    pub fn message_target(&self, key: &str) -> Option<&str> {
+        self.messages.get(key).and_then(PackMessage::target)
     }
 
     /// Render a pack-authored engine message, if the pack defines it.

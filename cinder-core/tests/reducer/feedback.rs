@@ -30,6 +30,7 @@ pub fn handler_feedback_pack() -> ContentPack {
                 voice: cinder_core::content::types::PackMessageVoice::Handler,
                 text: "{label} logged as ready.".to_string(),
                 speaker: None,
+                target: None,
             },
         ),
         (
@@ -38,6 +39,7 @@ pub fn handler_feedback_pack() -> ContentPack {
                 voice: cinder_core::content::types::PackMessageVoice::System,
                 text: "OBJECT REGISTERED: {label}.".to_string(),
                 speaker: None,
+                target: None,
             },
         ),
         (

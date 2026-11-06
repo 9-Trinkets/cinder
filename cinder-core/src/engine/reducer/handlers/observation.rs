@@ -38,7 +38,20 @@ pub(crate) fn handle_feature_observed(ctx: &mut ReduceCtx<'_>, room_id: &str, fe
     let content = ctx.content;
     let lines = &mut *ctx.lines;
     if let Some(feature) = content.feature(room_id, feature_id) {
-        lines.narration(content.feature_inspect_text(state, room_id, feature));
+        let mut text = content.feature_inspect_text(state, room_id, feature);
+        if feature.attackable
+            || !feature.shared_integrity_feature.is_empty()
+            || feature.integrity.is_some()
+        {
+            let integrity = state.feature_integrity(content, room_id, feature_id);
+            let label = if feature.label.to_lowercase().contains("gate") {
+                "Gate Integrity"
+            } else {
+                "Integrity"
+            };
+            text = format!("{text} ({label}: {integrity}%)");
+        }
+        lines.narration(text);
         if let Some(consumables_line) =
             render_feature_items_line(content, state, room_id, feature_id)
         {
@@ -196,6 +209,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
                 voice,
                 text,
                 speaker,
+                target,
             } => {
                 let rendered = render_story_text(text, state);
                 match voice {
@@ -206,7 +220,12 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
                             .map(|a| a.name.as_str())
                             .or(speaker.as_deref())
                             .unwrap_or("Speaker");
-                        lines.speech(speaker_name, None, rendered);
+                        let target_name = target
+                            .as_deref()
+                            .and_then(|id| content.actor(id))
+                            .map(|a| a.name.clone())
+                            .or_else(|| target.clone());
+                        lines.speech(speaker_name, target_name, rendered);
                     }
                     crate::content::types::PackMessageVoice::System => {
                         lines.system(rendered);

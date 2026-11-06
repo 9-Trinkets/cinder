@@ -49,4 +49,69 @@ impl WorldState {
             .insert(feature_state_key(room_id, feature_id), state.to_string());
         true
     }
+
+    fn resolve_integrity_target<'a>(
+        content: &'a ContentPack,
+        room_id: &'a str,
+        feature_id: &'a str,
+    ) -> (&'a str, &'a str) {
+        if let Some(feature) = content.feature(room_id, feature_id)
+            && !feature.shared_integrity_feature.is_empty()
+            && let Some((target_room, target_feat)) =
+                feature.shared_integrity_feature.split_once('/')
+        {
+            (target_room, target_feat)
+        } else {
+            (room_id, feature_id)
+        }
+    }
+
+    /// The current structural integrity of a feature, resolving shared targets if declared.
+    pub fn feature_integrity(&self, content: &ContentPack, room_id: &str, feature_id: &str) -> i32 {
+        let (target_room, target_feat) =
+            Self::resolve_integrity_target(content, room_id, feature_id);
+        let key = feature_state_key(target_room, target_feat);
+        if let Some(val) = self.feature_integrity.get(&key) {
+            *val
+        } else {
+            content
+                .feature(target_room, target_feat)
+                .and_then(|f| f.integrity)
+                .unwrap_or(0)
+        }
+    }
+
+    /// Adjusts the structural integrity of a feature, clamped between 0 and max integrity.
+    pub fn adjust_feature_integrity(
+        &mut self,
+        content: &ContentPack,
+        room_id: &str,
+        feature_id: &str,
+        delta: i32,
+    ) -> i32 {
+        let (target_room, target_feat) =
+            Self::resolve_integrity_target(content, room_id, feature_id);
+        let max_integrity = content
+            .feature(target_room, target_feat)
+            .and_then(|f| f.integrity)
+            .unwrap_or(100);
+        let key = feature_state_key(target_room, target_feat);
+        let current = self.feature_integrity.entry(key).or_insert(max_integrity);
+        *current = (*current + delta).clamp(0, max_integrity);
+        *current
+    }
+
+    /// Sets the structural integrity of a feature directly.
+    pub fn set_feature_integrity(
+        &mut self,
+        content: &ContentPack,
+        room_id: &str,
+        feature_id: &str,
+        integrity: i32,
+    ) {
+        let (target_room, target_feat) =
+            Self::resolve_integrity_target(content, room_id, feature_id);
+        let key = feature_state_key(target_room, target_feat);
+        self.feature_integrity.insert(key, integrity);
+    }
 }

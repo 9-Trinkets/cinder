@@ -111,5 +111,82 @@
       "husk",
       "bio_waste"
     ]
+  },
+  {
+    "id": "slime_mite_husk",
+    "label": "Slime Mite Husk",
+    "aliases": [
+      "mite husk",
+      "slime mite husk",
+      "sprout husk",
+      "small husk",
+      "corpse"
+    ],
+    "description": "A deflated green slime sprout husk. Smears of grey frozen ash cling to the gelatinous skin.",
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste"
+    ]
+  },
+  {
+    "id": "crawler_husk",
+    "label": "Frost Crawler Husk",
+    "aliases": [
+      "crawler husk",
+      "crawler corpse",
+      "frost crawler husk"
+    ],
+    "description": "A frost-crusted crawler husk. Tattered strips of greasy animal hide and burlap bandages are fused into the scorched chitin beneath.",
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste"
+    ]
+  },
+  {
+    "id": "burrower_husk",
+    "label": "Chitin Burrower Husk",
+    "aliases": [
+      "burrower husk",
+      "burrower corpse",
+      "chitin husk"
+    ],
+    "description": "A heavy, shattered burrower carapace. Underneath the cracked armored plates are dented steel rivets from industrial mining gear.",
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste"
+    ]
+  },
+  {
+    "id": "hulk_husk",
+    "label": "Spore Hulk Husk",
+    "aliases": [
+      "hulk husk",
+      "hulk corpse",
+      "spore husk"
+    ],
+    "description": "A massive, steaming hulk husk. Beneath the rubbery spore sacs is a scorched canvas work coat bearing a faded Soviet factory stamp.",
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste"
+    ]
+  },
+  {
+    "id": "strider_husk",
+    "label": "Thorn Strider Husk",
+    "aliases": [
+      "strider husk",
+      "strider corpse",
+      "thorn husk"
+    ],
+    "description": "A spindly, fractured strider husk. Broken wooden slats bound with wire and leather straps are tangled in the limbs.",
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste"
+    ]
   }
 ]

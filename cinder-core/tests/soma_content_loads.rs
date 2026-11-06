@@ -20,13 +20,13 @@ fn soma_pack_loads_and_validates_en() {
     assert!(pack.room("makeshift_shelter").is_some());
     assert_eq!(
         pack.actors.len(),
-        7,
-        "soma: expected player, pip, bumble, stalker, 2 mites, loudspeaker_klaxon"
+        12,
+        "soma: expected player, pip, bumble, stalker, 2 mites, loudspeaker_klaxon + 5 new enemies"
     );
     assert_eq!(
         pack.items.len(),
-        5,
-        "soma: expected 5 items (zapper, shield, stalker husk, 2 mite husks)"
+        10,
+        "soma: expected 10 items (zapper, shield, stalker husk, 2 mite husks + 5 new husks)"
     );
     assert!(pack.item("solar_zapper").is_some());
     assert!(pack.item("force_shield").is_some());
@@ -112,9 +112,9 @@ fn soma_pack_loads_and_validates_en() {
 
     let state = WorldState::new(&pack);
     assert_eq!(
-        state.effective_actor_stat(&pack, "player", "gate"),
+        state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
         100,
-        "player gate stat should default to 100"
+        "gate integrity should default to 100"
     );
     assert_eq!(
         state.effective_actor_stat(&pack, "bot_pip", "hp"),
@@ -696,7 +696,10 @@ fn soma_hostiles_batter_closed_gate_and_collapse_it() {
         runtime.run_tick().expect("advance tick");
     }
     let state = runtime.export_state().expect("state");
-    assert_eq!(state.actor_stat("player", "gate"), 100);
+    assert_eq!(
+        state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
+        100
+    );
 
     // Tick 13: 3 hostiles batter the closed gate (stalker str 3 + 2 mites str 2 = 7 damage -> 93%)
     let tick13 = runtime.run_tick().expect("tick 13 batter");
@@ -711,49 +714,73 @@ fn soma_hostiles_batter_closed_gate_and_collapse_it() {
         "gate battering narrated on tick 13: {tick13_text}"
     );
     let state = runtime.export_state().expect("state");
-    assert_eq!(state.actor_stat("player", "gate"), 93);
+    assert_eq!(
+        state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
+        93
+    );
 
-    // Tick 14: 3 hostiles batter the closed gate again (7 damage -> 86%)
-    let tick14 = runtime.run_tick().expect("tick 14 batter");
-    let tick14_text = tick14
-        .lines
-        .iter()
-        .map(|l| l.text.as_str())
-        .collect::<Vec<_>>()
-        .join(" ");
+    // Advance through attack cooldown (6 ticks interval) until next batter
+    let mut next_batter_text = String::new();
+    for _ in 0..6 {
+        let tick = runtime.run_tick().expect("tick toward next batter");
+        let t = tick
+            .lines
+            .iter()
+            .map(|l| l.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        if !t.is_empty() {
+            next_batter_text.push_str(&t);
+        }
+    }
     assert!(
-        tick14_text.contains("bio-threats batter the exterior bars! (Gate Integrity: 86%)"),
-        "gate battering continues on tick 14: {tick14_text}"
+        next_batter_text.contains("bio-threats batter the exterior bars! (Gate Integrity: 86%)"),
+        "gate battering continues on next combat round: {next_batter_text}"
     );
 
     let state = runtime.export_state().expect("state");
-    assert_eq!(state.actor_stat("player", "gate"), 86);
+    assert_eq!(
+        state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
+        86
+    );
 
     // Now test catastrophic collapse: lower gate durability close to zero (86 - 81 = 5)
     let mut manual_state = runtime.export_state().expect("state");
-    manual_state
-        .adjust_actor_stat(&pack, "player", "gate", -81)
-        .expect("adjust gate to 5");
+    manual_state.adjust_feature_integrity(&pack, "exterior_gate", "iron_gate", -81);
     let runtime_damaged =
         CinderRuntime::from_state(pack.clone(), manual_state, false).expect("runtime damaged");
 
-    // Hostiles strike on tick 9 (cadence tick!): dealing 7 damage which exceeds remaining 5 HP!
+    // Advance until hostiles strike next: dealing 7 damage which exceeds remaining 5 HP!
     // The gate shatters inward, forcing the gate open, and hostiles breach directly into gatehouse_lower!
-    let breach_tick = runtime_damaged.run_tick().expect("breach tick");
-    let breach_text = breach_tick
-        .lines
-        .iter()
-        .map(|l| l.text.as_str())
-        .collect::<Vec<_>>()
-        .join(" ");
+    let mut breach_lines = Vec::new();
+    for _ in 0..12 {
+        let tick = runtime_damaged.run_tick().expect("breach tick");
+        let t = tick
+            .lines
+            .iter()
+            .map(|l| l.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        if !t.is_empty() {
+            breach_lines.push(t);
+        }
+        if breach_lines
+            .iter()
+            .any(|l| l.contains("hydraulic pistons buckle and the barrier shatters inward"))
+        {
+            break;
+        }
+    }
+    let all_breach_first = breach_lines.join(" ");
     assert!(
-        breach_text.contains("hydraulic pistons buckle and the barrier shatters inward"),
-        "gate breach narrated: {breach_text}"
+        all_breach_first.contains("hydraulic pistons buckle and the barrier shatters inward"),
+        "gate breach narrated: {all_breach_first}"
     );
 
-    let mut breach_lines = vec![breach_text];
     for _ in 0..12 {
-        let tick = runtime_damaged.run_tick().expect("tick toward breach");
+        let tick = runtime_damaged
+            .run_tick()
+            .expect("tick toward breach fail-safe");
         let t = tick
             .lines
             .iter()
@@ -777,7 +804,10 @@ fn soma_hostiles_batter_closed_gate_and_collapse_it() {
     );
 
     let final_state = runtime_damaged.export_state().expect("final state");
-    assert_eq!(final_state.actor_stat("player", "gate"), 0);
+    assert_eq!(
+        final_state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
+        0
+    );
     assert_eq!(final_state.phase, GamePhase::GameEnded);
 }
 
@@ -1321,6 +1351,39 @@ fn soma_clue_bot_comfort_scene_triggers_when_bumble_low_health_after_combat() {
         text.contains("scrambled frequency bleed"),
         "expected Soma's rationalization in: {text}"
     );
+    assert!(
+        !text.contains("There are no synthetic beeps"),
+        "did not expect heavy-handed narration in: {text}"
+    );
+    assert!(
+        !text.contains("terrified men"),
+        "did not expect spoilery exposition in: {text}"
+    );
+
+    // Verify dialogue lines are rendered with Speech kind, speaker, and target
+    let pip_speech = attack_out
+        .lines
+        .iter()
+        .find(|l| l.text.contains("Дядя Артур"))
+        .expect("pip speech line");
+    assert_eq!(
+        pip_speech.kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Speech
+    );
+    assert_eq!(pip_speech.speaker.as_deref(), Some("Pip"));
+    assert_eq!(pip_speech.target.as_deref(), Some("Bumble"));
+
+    let bumble_speech = attack_out
+        .lines
+        .iter()
+        .find(|l| l.text.contains("I'm alright, Pyotr"))
+        .expect("bumble speech line");
+    assert_eq!(
+        bumble_speech.kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Speech
+    );
+    assert_eq!(bumble_speech.speaker.as_deref(), Some("Bumble"));
+    assert_eq!(bumble_speech.target.as_deref(), Some("Pip"));
 
     let state = runtime_end_combat
         .export_state()
@@ -1363,4 +1426,186 @@ fn soma_clue_bot_comfort_scene_triggers_upon_returning_to_room_with_damaged_bumb
 
     let state = runtime.export_state().expect("state after entering");
     assert_eq!(state.story_vars.get("clue_bot_found"), Some("true"));
+}
+
+#[test]
+fn soma_bumble_guarding_outside_protects_gate_from_slimes() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // 1. Player moves downstairs with Bumble
+    runtime.run_turn("go downstairs").expect("downstairs");
+
+    // 2. Order Bumble to follow, open gate, go outside to exterior_gate
+    runtime
+        .run_turn("order bumble follow")
+        .expect("bumble follow");
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+
+    // 3. Station Bumble to guard at exterior_gate
+    runtime
+        .run_turn("order bumble guard")
+        .expect("bumble guard");
+
+    // Close the gate from outside using the winch so the gate is closed
+    runtime.run_turn("close gate").expect("close gate");
+
+    // 4. Advance ticks until the slimes arrive at exterior_gate and attack
+    let mut strike_lines = Vec::new();
+    for _ in 0..20 {
+        let tick = runtime.run_tick().expect("advance tick");
+        let t = tick
+            .lines
+            .iter()
+            .map(|l| l.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        if !t.is_empty() {
+            strike_lines.push(t);
+        }
+        if strike_lines.iter().any(|l| l.contains("Bumble")) {
+            break;
+        }
+    }
+
+    let all_text = strike_lines.join(" ");
+    assert!(
+        all_text.contains("Bumble"),
+        "hostiles must attack Bumble when he is guarding outside: {all_text}"
+    );
+
+    // The gate integrity MUST still be 100% because Bumble held the line!
+    let state = runtime.export_state().expect("state after strike");
+    assert_eq!(
+        state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
+        100,
+        "gate must remain at 100% while Bumble guards outside"
+    );
+
+    // Bumble's HP must have dropped from absorbing the assault
+    let bumble_hp = state.actor_stat("bot_bumble", "hp");
+    assert!(
+        bumble_hp < 25,
+        "Bumble should take damage while guarding: {bumble_hp}"
+    );
+}
+
+#[test]
+fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // 1. Game starts in Wave 1
+    let state = runtime.export_state().expect("initial state");
+    let start_time = state.clock.current_time_minutes;
+    assert_eq!(state.story_vars.get("soma_wave"), Some("1"));
+
+    // 2. Advance clock by 25 minutes -> Wave 2 triggers
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w2");
+    let out = runtime.run_turn("look").expect("look w2");
+    let state = runtime.export_state().expect("state w2");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("2"));
+    assert!(
+        out.text().contains("A second distortion emerges"),
+        "expected wave 2 announcement in: {}",
+        out.text()
+    );
+
+    // Verify Wave 2 spawned stalkers and mites in exterior_mist
+    let spawned_w2_stalkers = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("slime_stalker-"))
+        .count();
+    assert!(
+        spawned_w2_stalkers >= 1,
+        "expected spawned stalker in wave 2"
+    );
+
+    // 3. Advance clock by another 15 minutes (Wave 2 duration) -> Wave 3 triggers
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w3");
+    let out = runtime.run_turn("look").expect("look w3");
+    let state = runtime.export_state().expect("state w3");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("3"));
+    assert!(
+        out.text().contains("Bio-mass surge detected"),
+        "expected wave 3 announcement in: {}",
+        out.text()
+    );
+
+    // 4. Extended breather: 15 minutes into Wave 3, still in Wave 3
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25 + 15 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime breather");
+    runtime.run_turn("look").expect("look breather");
+    let state = runtime.export_state().expect("state breather");
+    assert_eq!(
+        state.story_vars.get("soma_wave"),
+        Some("3"),
+        "Wave 3 should have an extended duration"
+    );
+
+    // 5. Minute start_time + 25 + 15 + 40 -> Wave 4 triggers (Category 2: Frost Crawlers & Burrowers)
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25 + 15 + 40;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w4");
+    let out = runtime.run_turn("look").expect("look w4");
+    let state = runtime.export_state().expect("state w4");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("4"));
+    assert!(
+        out.text().contains("Sub-zero warning"),
+        "expected wave 4 announcement in: {}",
+        out.text()
+    );
+
+    // Verify Category 2 actors spawned
+    let spawned_crawlers = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("frost_crawler-"))
+        .count();
+    let spawned_burrowers = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("chitin_burrower-"))
+        .count();
+    assert!(spawned_crawlers >= 2, "expected 2 frost crawlers");
+    assert!(spawned_burrowers >= 1, "expected 1 chitin burrower");
+
+    // 6. Awakening Collapse: trigger soma_awakened
+    let mut state = runtime.export_state().expect("state before awakening");
+    state.story_vars.set_unchecked("soma_awakened", "true");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime awakening");
+    let out = runtime.run_turn("look").expect("look awakening");
+    let state = runtime.export_state().expect("state after awakening");
+
+    // All spawned hostile anomalies must be collapsed / despawned
+    let remaining_crawlers = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("frost_crawler-"))
+        .count();
+    let remaining_burrowers = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("chitin_burrower-"))
+        .count();
+    assert_eq!(remaining_crawlers, 0, "crawlers should be routed");
+    assert_eq!(remaining_burrowers, 0, "burrowers should be routed");
+    assert!(
+        out.text()
+            .contains("A terrible shudder runs through the air"),
+        "expected collapse narrative in: {}",
+        out.text()
+    );
 }

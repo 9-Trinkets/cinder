@@ -27,6 +27,20 @@
     "speaker": "loudspeaker_klaxon",
     "text": "PROMOTION GRANTED! The Solar Dawn congratulates {actor_name} on advancing to Rank {level}!"
   },
-  "soma.clue_bot_scene": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame.\n\nThrough the painted cartoon smile on Pip's burlap hood, a frantic, choked whisper breaks out in Russian:\n\"Дядя Артур... держись, пожалуйста... ты весь в крови...\"\n\nBumble's heavy, bruised hand weakly pats Pip's shoulder through the rough canvas. A low, gravelly groan rasps from behind the bulldozer visor, grunting through cracked ribs:\n\"I'm alright, Pyotr... quiet now. Keep your head down. Don't let the boy hear you...\"\n\nThere are no synthetic beeps. No whirring servos. Just the muffled, shaking voices of two terrified men trying to keep each other alive.",
-  "soma.clue_bot_soma_reaction": "You tap the side of your helmet. The helper bots' speaker units must be suffering from moisture in the blizzard—picking up scrambled frequency bleed and static from old civilian radio bands. Command really needs to issue replacement audio modules."
+  "soma.clue_bot_intro": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame.\n\nThrough the painted cartoon smile on Pip's burlap hood, a frantic, choked whisper breaks out in Russian:",
+  "soma.clue_bot_pip_speech": {
+    "voice": "speaker",
+    "speaker": "bot_pip",
+    "target": "bot_bumble",
+    "text": "Дядя Артур... держись, пожалуйста... ты весь в крови..."
+  },
+  "soma.clue_bot_bumble_intro": "Bumble's heavy, bruised hand weakly pats Pip's shoulder through the rough canvas. A low, gravelly groan rasps from behind the bulldozer visor, grunting through cracked ribs:",
+  "soma.clue_bot_bumble_speech": {
+    "voice": "speaker",
+    "speaker": "bot_bumble",
+    "target": "bot_pip",
+    "text": "I'm alright, Pyotr... quiet now. Keep your head down. Don't let the boy hear you..."
+  },
+  "soma.clue_bot_soma_reaction": "You tap the side of your helmet. The helper bots' speaker units must be suffering from moisture in the blizzard—picking up scrambled frequency bleed and static from old civilian radio bands. Command really needs to issue replacement audio modules.",
+  "soma.anomaly_collapsed": "A terrible shudder runs through the air. The strange creatures freeze in place, their monstrous forms flickering like dying holograms before collapsing into heaps of inert grey ash. The perimeter falls dead silent."
 }

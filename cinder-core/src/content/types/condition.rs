@@ -89,6 +89,15 @@ impl Condition {
         if let Some(actor) = text.strip_prefix("defeated:") {
             return Self::named(actor, text).map(|actor| Condition::Defeated(actor.to_string()));
         }
+        if let Some(stage) = text.strip_prefix("stage:") {
+            return Self::named(stage, text).map(|stage| {
+                Condition::Path(PathCondition {
+                    path: "active_stage_ids".to_string(),
+                    operator: "array_contains".to_string(),
+                    value: serde_json::Value::String(stage.to_string()),
+                })
+            });
+        }
         if let Some((name, value)) = text.split_once('=') {
             return Self::named(name, text).map(|name| Condition::StoryVarIs {
                 name: name.to_string(),

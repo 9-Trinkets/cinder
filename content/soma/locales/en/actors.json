@@ -296,5 +296,214 @@
         "Issue cold, loud perimeter warnings."
       ]
     }
+  },
+  {
+    "id": "slime_mite",
+    "name": "Slime Sprout",
+    "room_id": "",
+    "level": 1,
+    "initial_stats": {
+      "hp": 6,
+      "strength": 2,
+      "endurance": 0
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "mite_bite"
+    ],
+    "drops": {
+      "slime_mite_husk": 1
+    },
+    "aliases": [
+      "sprout",
+      "mite",
+      "green mite",
+      "slime mite"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "slime"
+    ],
+    "inspect_text": "A small, bouncy neon-green bio-parasite with stubby legs and oversized cartoonish eyes, shivering in the freezing snow.",
+    "prompt_context": {
+      "character_notes": [
+        "A small green slime creature skittering through the drifts."
+      ],
+      "subtext_notes": [
+        "Hungry and cold."
+      ],
+      "response_notes": [
+        "Hiss and whimper."
+      ]
+    }
+  },
+  {
+    "id": "frost_crawler",
+    "name": "Frost Crawler",
+    "room_id": "",
+    "level": 2,
+    "initial_stats": {
+      "hp": 16,
+      "strength": 3,
+      "endurance": 1
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "stalker_claw"
+    ],
+    "drops": {
+      "crawler_husk": 1
+    },
+    "aliases": [
+      "crawler",
+      "frost crawler",
+      "ice crawler",
+      "spider"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "crawler"
+    ],
+    "inspect_text": "A scuttling, frost-rimed arachnoid anomaly with jagged ice-encrusted legs and pale, milky eyes.",
+    "prompt_context": {
+      "character_notes": [
+        "A low-slung, shivering predator of the blizzard."
+      ],
+      "subtext_notes": [
+        "Frantic and desperate."
+      ],
+      "response_notes": [
+        "Hiss through chattering teeth."
+      ]
+    }
+  },
+  {
+    "id": "chitin_burrower",
+    "name": "Chitin Burrower",
+    "room_id": "",
+    "level": 2,
+    "initial_stats": {
+      "hp": 22,
+      "strength": 4,
+      "endurance": 2
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "stalker_claw"
+    ],
+    "drops": {
+      "burrower_husk": 1
+    },
+    "aliases": [
+      "burrower",
+      "chitin burrower",
+      "beetle",
+      "armored bug"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "burrower"
+    ],
+    "inspect_text": "A thick, armored burrowing creature with heavy shoveling claws and a segmented grey shell scarred by permafrost.",
+    "prompt_context": {
+      "character_notes": [
+        "A heavy tunneling beast that digs beneath the snow."
+      ],
+      "subtext_notes": [
+        "Relentless and methodical."
+      ],
+      "response_notes": [
+        "Scrape claws against the stone."
+      ]
+    }
+  },
+  {
+    "id": "spore_hulk",
+    "name": "Spore Hulk",
+    "room_id": "",
+    "level": 3,
+    "initial_stats": {
+      "hp": 34,
+      "strength": 6,
+      "endurance": 3
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "stalker_claw"
+    ],
+    "drops": {
+      "hulk_husk": 1
+    },
+    "aliases": [
+      "hulk",
+      "spore hulk",
+      "brute",
+      "colossus"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "hulk"
+    ],
+    "inspect_text": "A hulking, hunchbacked behemoth whose broad shoulders are swollen with pulsating fungal clusters venting sickly green vapor.",
+    "prompt_context": {
+      "character_notes": [
+        "A massive lumbering giant bearing crushing weight."
+      ],
+      "subtext_notes": [
+        "Exhausted, agonized, but unstoppable."
+      ],
+      "response_notes": [
+        "Groan with deep, rattling breath."
+      ]
+    }
+  },
+  {
+    "id": "thorn_strider",
+    "name": "Thorn Strider",
+    "room_id": "",
+    "level": 3,
+    "initial_stats": {
+      "hp": 24,
+      "strength": 5,
+      "endurance": 1
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "stalker_claw"
+    ],
+    "drops": {
+      "strider_husk": 1
+    },
+    "aliases": [
+      "strider",
+      "thorn strider",
+      "stalker strider"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "strider"
+    ],
+    "inspect_text": "A tall, spindly biped that moves atop long stilts of splintered bone and thorn-like spurs, peering through the storm.",
+    "prompt_context": {
+      "character_notes": [
+        "An agile, high-stepping scout of the frozen wastes."
+      ],
+      "subtext_notes": [
+        "Watchful and swift."
+      ],
+      "response_notes": [
+        "Click and whistle softly in the dark."
+      ]
+    }
   }
 ]

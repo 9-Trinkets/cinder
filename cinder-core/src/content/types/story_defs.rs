@@ -132,6 +132,12 @@ pub enum AdvanceEffect {
         feature: String,
         state: String,
     },
+    /// Adjusts the structural integrity of a feature by delta (positive heals, negative damages).
+    AdjustFeatureIntegrity {
+        #[serde(default)]
+        feature: String,
+        delta: i32,
+    },
     /// Restocks a feature: afterwards it holds exactly `items`, whatever it held
     /// before. `feature` is `room/feature`, or a feature id in the player's room.
     /// For a shelf that changes between acts.
@@ -361,27 +367,7 @@ pub struct BeatDefinition {
     pub target_actor_story_var: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct ActorSpawnScheduleDefinition {
-    pub template_id: String,
-    pub room_id: String,
-    #[serde(default = "default_actor_spawn_batch_size")]
-    pub batch_size: usize,
-    pub interval_minutes: u32,
-    pub total_count: usize,
-    #[serde(default)]
-    pub stop_story_var: String,
-    #[serde(default)]
-    pub rout_on_stop: bool,
-    #[serde(default)]
-    pub rout_message: String,
-    #[serde(default)]
-    pub party_order: Option<String>,
-}
-
-fn default_actor_spawn_batch_size() -> usize {
-    1
-}
+pub use super::wave_defs::ActorSpawnScheduleDefinition;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ProtectionRuleDefinition {

@@ -15,7 +15,7 @@ pub(crate) fn advance_objective_for_signal(
     signal: &str,
 ) -> Vec<NarrativeLine> {
     dispatch_due_actor_spawns(state, content);
-    let mut messages = Vec::new();
+    let mut messages = crate::engine::waves::step_wave_controllers(state, content);
     let mut next_active_stage_ids = Vec::with_capacity(state.active_objective_stage_ids.len());
     let mut next_stage_started_minutes = std::collections::BTreeMap::new();
     for current_stage_id in state.active_objective_stage_ids.clone() {
@@ -211,7 +211,7 @@ pub(super) fn apply_stage_effects(
     }
 }
 
-fn apply_stage_effect(
+pub(crate) fn apply_stage_effect(
     state: &mut WorldState,
     content: &ContentPack,
     effect: &AdvanceEffect,
@@ -304,6 +304,14 @@ fn apply_stage_effect(
                     "feature '{room_id}/{feature_id}' cannot be put in state '{new_state}'"
                 ))
             };
+        }
+        AdvanceEffect::AdjustFeatureIntegrity { feature, delta } => {
+            let (room_id, feature_id) = feature
+                .split_once('/')
+                .map(|(room, feature)| (room.to_string(), feature.to_string()))
+                .unwrap_or_else(|| (state.current_room_id.clone(), feature.clone()));
+            state.adjust_feature_integrity(content, &room_id, &feature_id, *delta);
+            return Ok(());
         }
         AdvanceEffect::SetFeatureItems { feature, items } => {
             let (room_id, feature_id) = feature

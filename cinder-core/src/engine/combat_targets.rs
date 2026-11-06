@@ -2,11 +2,17 @@ use crate::content::types::ContentPack;
 use crate::engine::orders::is_hold;
 use crate::engine::state::{ActorStance, WorldState};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum HostileCombatTarget {
+    Actor(String),
+    Feature { room_id: String, feature_id: String },
+}
+
 pub(crate) fn select_hostile_target(
     content: &ContentPack,
     state: &WorldState,
     attacker_id: &str,
-) -> Option<String> {
+) -> Option<HostileCombatTarget> {
     let room_id = state.actor_current_room_id(content, attacker_id);
     let party_candidates = living_party_actors_in_room(content, state, &room_id);
 
@@ -16,7 +22,7 @@ pub(crate) fn select_hostile_target(
             .party_order(content, actor_id)
             .is_some_and(|order| is_hold(&order))
     }) {
-        return Some(guard.clone());
+        return Some(HostileCombatTarget::Actor(guard.clone()));
     }
 
     // 2. Defenseless civilians/offerings in the attacker's room.
@@ -27,16 +33,38 @@ pub(crate) fn select_hostile_target(
     if is_siege_attacker {
         let civilians = living_civilians_in_room(content, state, &room_id);
         if let Some(civilian) = civilians.first() {
-            return Some(civilian.clone());
+            return Some(HostileCombatTarget::Actor(civilian.clone()));
         }
     }
 
     // 3. Player or other living party members in the room.
-    party_candidates
+    if let Some(target) = party_candidates
         .iter()
         .find(|actor_id| *actor_id == &content.settings.combat.player_actor_id)
         .or_else(|| party_candidates.first())
-        .cloned()
+    {
+        return Some(HostileCombatTarget::Actor(target.clone()));
+    }
+
+    // 4. Attackable features in the room (e.g. gates, barricades).
+    if let Some(room) = content.room(&room_id) {
+        let cond_ctx = crate::engine::conditions::ConditionContext::new(content, state, &room_id);
+        for feature in &room.features {
+            if feature.attackable
+                && state.feature_integrity(content, &room_id, &feature.id) > 0
+                && feature.attackable_when.as_ref().is_none_or(|conditions| {
+                    crate::engine::conditions::all_hold(conditions, &cond_ctx)
+                })
+            {
+                return Some(HostileCombatTarget::Feature {
+                    room_id: room_id.to_string(),
+                    feature_id: feature.id.clone(),
+                });
+            }
+        }
+    }
+
+    None
 }
 
 pub(crate) fn room_has_living_guard(
@@ -166,7 +194,7 @@ mod tests {
 
         assert_eq!(
             select_hostile_target(&content, &state, &hostile_id),
-            Some(guard_id)
+            Some(HostileCombatTarget::Actor(guard_id))
         );
         assert_ne!(player_id, hostile_id);
     }
@@ -197,7 +225,7 @@ mod tests {
         // 1. Without a guard, hostile attacks civilian instead of player
         assert_eq!(
             select_hostile_target(&content, &state, &hostile_id),
-            Some(civilian_id.clone())
+            Some(HostileCombatTarget::Actor(civilian_id.clone()))
         );
 
         // 2. When civilian is moved to another room, hostile attacks player in room
@@ -207,7 +235,7 @@ mod tests {
             .insert(civilian_id.clone(), "other_room".to_string());
         assert_eq!(
             select_hostile_target(&content, &state, &hostile_id),
-            Some(player_id.clone())
+            Some(HostileCombatTarget::Actor(player_id.clone()))
         );
 
         // 3. When an ally guards in the room with civilian, guard is targeted over civilian
@@ -234,7 +262,7 @@ mod tests {
             .insert(guard_id.clone(), "guard".to_string());
         assert_eq!(
             select_hostile_target(&content, &state, &hostile_id),
-            Some(guard_id)
+            Some(HostileCombatTarget::Actor(guard_id))
         );
     }
 
@@ -292,7 +320,7 @@ mod tests {
         let _ = state.story_vars.set("courtyard_cages_opened", "true");
         assert_eq!(
             select_hostile_target(&content, &state, &hostile_id),
-            Some(offering_id)
+            Some(HostileCombatTarget::Actor(offering_id))
         );
     }
 }

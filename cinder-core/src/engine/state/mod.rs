@@ -23,6 +23,7 @@ mod sequences;
 mod spawn;
 mod stats;
 mod tracking;
+mod waves;
 
 use party::seeded_parties;
 
@@ -34,6 +35,7 @@ pub use sequences::ScriptedSequencePlayhead;
 pub use spawn::{SpawnActorConfig, SpawnActorOutcome, SpawnedActorInfo};
 pub use stats::CombatState;
 pub use tracking::ActorRegistry;
+pub use waves::{ActiveScheduleState, WaveControllerState, WaveControllerStatus};
 
 /// Current persisted `WorldState` format version. Version 1 predates the
 /// version field and used floor-conquest milestone naming (`floor_summaries`,
@@ -93,6 +95,9 @@ pub struct WorldState {
     /// States of room features that have them, keyed `room::feature`.
     #[serde(default)]
     pub feature_states: BTreeMap<String, String>,
+    /// Structural integrity / health of room features, keyed `room::feature`.
+    #[serde(default)]
+    pub feature_integrity: BTreeMap<String, i32>,
     /// Items held by room features, keyed `room::feature::item`.
     #[serde(default, alias = "feature_consumable_stock")]
     pub feature_item_stock: BTreeMap<String, u32>,
@@ -147,6 +152,9 @@ pub struct WorldState {
     /// Key: `{room_id}::{effect_id}` or `{room_id}::{effect_id}::boss`, Value: turn_number.
     #[serde(default)]
     pub periodic_effects_reported: BTreeMap<String, u32>,
+    /// Active wave controllers managing wave-based sieges or attacks. Keyed by controller ID.
+    #[serde(default)]
+    pub wave_controllers: BTreeMap<String, WaveControllerState>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -287,7 +295,7 @@ impl WorldState {
         {
             *playhead = ScriptedSequencePlayhead::queued();
         }
-        Self {
+        let mut state = Self {
             state_version: WORLD_STATE_VERSION,
             current_room_id: start_room_id.clone(),
             player_actor_id: content.settings.combat.player_actor_id.clone(),
@@ -336,6 +344,7 @@ impl WorldState {
             stages_completed: 0,
             completed_stage_ids: BTreeSet::new(),
             feature_states: BTreeMap::new(),
+            feature_integrity: BTreeMap::new(),
             feature_item_stock: seeded_feature_item_stock(content),
             relations: RelationshipGraph {
                 relationships: content
@@ -406,7 +415,10 @@ impl WorldState {
             protection_rule_states: BTreeMap::new(),
             offscreen_combat_states: BTreeMap::new(),
             periodic_effects_reported: BTreeMap::new(),
-        }
+            wave_controllers: BTreeMap::new(),
+        };
+        let _ = crate::engine::waves::step_wave_controllers(&mut state, content);
+        state
     }
 
     pub fn current_room<'a>(&self, content: &'a ContentPack) -> Option<&'a RoomDefinition> {

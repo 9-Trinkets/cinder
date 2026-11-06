@@ -75,7 +75,26 @@ pub fn evaluate_bot_comfort_scene(
         ),
     );
 
-    if let Some(scene) = content.render_message("soma.clue_bot_scene", &[]) {
+    if content.message("soma.clue_bot_intro").is_some() {
+        if let Some(intro) = content.render_message("soma.clue_bot_intro", &[]) {
+            lines.narration(intro);
+        }
+        crate::engine::reducer::handlers::push_message(
+            lines,
+            content,
+            "soma.clue_bot_pip_speech",
+            &[],
+        );
+        if let Some(bumble_intro) = content.render_message("soma.clue_bot_bumble_intro", &[]) {
+            lines.narration(bumble_intro);
+        }
+        crate::engine::reducer::handlers::push_message(
+            lines,
+            content,
+            "soma.clue_bot_bumble_speech",
+            &[],
+        );
+    } else if let Some(scene) = content.render_message("soma.clue_bot_scene", &[]) {
         lines.narration(scene);
     }
     if let Some(reaction) = content.render_message("soma.clue_bot_soma_reaction", &[]) {

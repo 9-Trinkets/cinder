@@ -197,6 +197,7 @@ fn validate_stage_effects(
             | AdvanceEffect::SetFollowsPlayer { .. }
             | AdvanceEffect::SetPartyOrder { .. }
             | AdvanceEffect::SetFeatureState { .. }
+            | AdvanceEffect::AdjustFeatureIntegrity { .. }
             | AdvanceEffect::QueueSequence { .. } => {}
         }
     }

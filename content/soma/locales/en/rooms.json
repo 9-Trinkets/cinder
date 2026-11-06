@@ -158,6 +158,7 @@
       {
         "id": "iron_gate",
         "label": "iron gate",
+        "shared_integrity_feature": "exterior_gate/iron_gate",
         "aliases": [
           "gate",
           "door",
@@ -195,9 +196,8 @@
             ],
             "effects": [
               {
-                "kind": "adjust_actor_stat",
-                "actor_id": "player",
-                "stat": "gate",
+                "kind": "adjust_feature_integrity",
+                "feature": "exterior_gate/iron_gate",
                 "delta": 20
               }
             ],
@@ -391,6 +391,45 @@
         "inspect_text": "Deep tracks frozen hard in the mud. You can see heavy boot marks, metal sled tracks, and small bare footprints in the ice."
       },
       {
+        "id": "iron_gate",
+        "label": "iron gate",
+        "aliases": [
+          "gate",
+          "iron gate",
+          "portcullis",
+          "bars",
+          "steel gate"
+        ],
+        "attackable": true,
+        "attackable_when": [
+          "feature:gatehouse_lower/gate_lever=closed"
+        ],
+        "integrity": 100,
+        "defense": 0,
+        "inspect_text": "The massive iron gate protecting the watchtower.",
+        "descriptions": [
+          {
+            "when": [
+              "feature:gatehouse_lower/gate_lever=closed"
+            ],
+            "inspect_text": "The heavy iron portcullis is dropped shut against the frozen mud, sealing the archway into Watchtower 7."
+          },
+          {
+            "when": [
+              "feature:gatehouse_lower/gate_lever=open"
+            ],
+            "inspect_text": "The massive iron portcullis is raised into the granite archway, leaving the passage inside wide open."
+          }
+        ],
+        "on_destroyed": [
+          {
+            "kind": "set_feature_state",
+            "feature": "gatehouse_lower/gate_lever",
+            "state": "open"
+          }
+        ]
+      },
+      {
         "id": "gate_winch",
         "label": "exterior gate winch",
         "aliases": [
@@ -400,9 +439,6 @@
           "crank",
           "gate lever",
           "outer lever",
-          "gate",
-          "iron gate",
-          "portcullis",
           "switch",
           "wheel",
           "handle"

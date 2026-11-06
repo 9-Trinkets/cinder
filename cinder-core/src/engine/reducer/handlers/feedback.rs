@@ -92,7 +92,13 @@ pub(crate) fn rendered_message_line(
                 .actor(speaker_id)
                 .map(|a| a.name.clone())
                 .unwrap_or_else(|| speaker_id.to_string());
-            NarrativeLine::speech(speaker_name, None, text)
+            let target_name = content.message_target(key).map(|target_id| {
+                content
+                    .actor(target_id)
+                    .map(|a| a.name.clone())
+                    .unwrap_or_else(|| target_id.to_string())
+            });
+            NarrativeLine::speech(speaker_name, target_name, text)
         }
         PackMessageVoice::Narration => NarrativeLine::narration(text),
     })

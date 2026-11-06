@@ -11,6 +11,7 @@ mod parties;
 mod protection;
 mod rooms;
 mod skills;
+mod waves;
 
 use crate::content::types::ContentPack;
 use std::error::Error;
@@ -101,6 +102,7 @@ fn validators() -> &'static [&'static dyn ContentValidator] {
         &movies::MoviesValidator,
         &conditions::ConditionsValidator,
         &parties::PartyDirectivesValidator,
+        &waves::WavesValidator,
     ]
 }
 

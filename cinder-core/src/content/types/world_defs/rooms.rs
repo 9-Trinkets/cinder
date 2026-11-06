@@ -119,6 +119,24 @@ pub struct RoomFeatureDefinition {
     /// Authored choices about this feature, offered in the Do panel.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub interactions: Vec<super::super::Interaction>,
+    /// Whether hostiles in the room can target and damage this feature.
+    #[serde(default)]
+    pub attackable: bool,
+    /// Optional conditions that must hold for the feature to be attackable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attackable_when: Option<Vec<crate::content::types::Condition>>,
+    /// Starting structural integrity / health of this feature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub integrity: Option<i32>,
+    /// Damage reduction applied to incoming attacks against this feature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub defense: Option<i32>,
+    /// When another feature shares this feature's integrity (e.g. "room/feature").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub shared_integrity_feature: String,
+    /// Effects executed when this feature's integrity drops to 0.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_destroyed: Vec<super::super::AdvanceEffect>,
 }
 
 impl RoomFeatureDefinition {

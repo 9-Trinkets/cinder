@@ -45,6 +45,9 @@ pub use story_defs::{
     SurvivorRewardDefinition,
 };
 
+mod wave_defs;
+pub use wave_defs::*;
+
 mod theme;
 pub use theme::ThemeDefinition;
 mod combat_defs;
