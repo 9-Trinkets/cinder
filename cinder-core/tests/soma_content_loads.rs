@@ -1264,3 +1264,103 @@ fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
         "observing any husk provides the clue"
     );
 }
+
+#[test]
+fn soma_clue_bot_comfort_scene_triggers_when_bumble_low_health_after_combat() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // Advance downstairs to gatehouse_lower where Pip and Bumble are
+    runtime.run_turn("go downstairs").expect("downstairs");
+    assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
+
+    let mut state = runtime.export_state().expect("export state");
+    let health_stat = &pack.settings.combat.health_stat_id;
+
+    // Bumble starts with 25 HP. Reduce Bumble to 10 HP (< 50% health)
+    let bumble_hp = state.actor_stat("bot_bumble", health_stat);
+    state
+        .adjust_actor_stat(&pack, "bot_bumble", health_stat, -(bumble_hp - 10))
+        .expect("reduce bumble hp to 10");
+
+    // Before combat ends or when hostiles are present: simulate a hostile in gatehouse_lower
+    state.set_actor_room("slime_stalker", "gatehouse_lower");
+    let runtime_combat =
+        CinderRuntime::from_state(pack.clone(), state, false).expect("runtime with enemy in room");
+
+    // A turn passes with enemy still in room -> comfort scene does NOT trigger during active combat
+    let out = runtime_combat.run_turn("look").expect("look in combat");
+    assert!(!out.text().contains("Дядя Артур"));
+    let state = runtime_combat.export_state().expect("state");
+    assert_eq!(state.story_vars.get("clue_bot_found"), None);
+
+    // Now defeat the enemy (combat ends in the room)
+    let mut state = runtime_combat.export_state().expect("state");
+    let stalker_hp = state.actor_stat("slime_stalker", health_stat);
+    state
+        .adjust_actor_stat(&pack, "slime_stalker", health_stat, -(stalker_hp - 1))
+        .expect("reduce stalker hp to 1");
+    let runtime_end_combat =
+        CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+
+    let attack_out = runtime_end_combat
+        .run_turn("attack slime_stalker")
+        .expect("defeat stalker");
+    let text = attack_out.text();
+
+    // The comfort scene triggers because combat ended, Bumble is < 50% HP, and Soma is in the room
+    assert!(
+        text.contains("Дядя Артур"),
+        "expected Russian dialogue in: {text}"
+    );
+    assert!(
+        text.contains("I'm alright, Pyotr"),
+        "expected Arthur's response in: {text}"
+    );
+    assert!(
+        text.contains("scrambled frequency bleed"),
+        "expected Soma's rationalization in: {text}"
+    );
+
+    let state = runtime_end_combat
+        .export_state()
+        .expect("state after scene");
+    assert_eq!(state.story_vars.get("clue_bot_found"), Some("true"));
+
+    // Verify it is a one-shot scene: subsequent turn does not repeat it
+    let next_turn = runtime_end_combat.run_turn("look").expect("look again");
+    assert!(!next_turn.text().contains("Дядя Артур"));
+}
+
+#[test]
+fn soma_clue_bot_comfort_scene_triggers_upon_returning_to_room_with_damaged_bumble() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // Player starts at watchtower_top
+    assert_eq!(runtime.current_room_id().unwrap(), "watchtower_top");
+
+    let mut state = runtime.export_state().expect("export state");
+    let health_stat = &pack.settings.combat.health_stat_id;
+
+    // Bumble is in gatehouse_lower with 8 HP (< 50%)
+    let bumble_hp = state.actor_stat("bot_bumble", health_stat);
+    state
+        .adjust_actor_stat(&pack, "bot_bumble", health_stat, -(bumble_hp - 8))
+        .expect("reduce bumble hp");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+
+    // Before entering, clue is not found
+    let state = runtime.export_state().expect("state");
+    assert_eq!(state.story_vars.get("clue_bot_found"), None);
+
+    // Player walks downstairs to gatehouse_lower
+    let move_out = runtime.run_turn("go downstairs").expect("go downstairs");
+    let text = move_out.text();
+
+    assert!(text.contains("Дядя Артур"));
+    assert!(text.contains("I'm alright, Pyotr"));
+
+    let state = runtime.export_state().expect("state after entering");
+    assert_eq!(state.story_vars.get("clue_bot_found"), Some("true"));
+}

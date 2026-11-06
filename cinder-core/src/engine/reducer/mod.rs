@@ -102,6 +102,7 @@ pub fn apply_events(
     }) {
         combat::evaluate_gate_defense(state, content, &mut lines);
     }
+    combat::evaluate_bot_comfort_scene(state, content, &mut lines);
     combat::defeat_player_if_dead(state, content, &mut lines);
     ReducerOutput {
         lines,
