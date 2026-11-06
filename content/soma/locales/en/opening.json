@@ -7,8 +7,27 @@
     {
       "voice": "speaker",
       "speaker": "loudspeaker_klaxon",
-      "text": "RISE AND SHINE, JUNIOR SUN-CADET SOMA! The Solar Dawn smiles on another GLORIOUS day at Watchtower Seven! Are you ready to zap some icky bio-creeps and earn your shiny Star Badges?!\n\nRemember your Sun-Ranger Handbook:\n1. Keep that big iron gate locked tight so the gooey bug-monsters don't spoil our clubhouse! Remember: if any intruders breach the lower gatehouse, the emergency foundation core detonates!\n2. When slimy creeps waddle out of the mist, blast 'em with your trusty Solar Zapper from the sniper rail, or head downstairs and let Helper-Bots Pip and Bumble show 'em who's boss!\n3. Shove those icky purple husks right into the happy furnace to feed the Big Yellow Sun and rank up to Super-Cadet!\n\nPerimeter radar shows bio-signatures inbound from the frozen mist! Chin up, chest out, and let's keep the frontier SUPER-SUNNY!"
-    }
+      "text": "RISE AND SHINE, JUNIOR SUN-CADET SOMA! The Solar Dawn smiles on another GLORIOUS day at Watchtower Seven! Are you ready to zap some icky bio-creeps and earn your shiny Star Badges?!"
+    },
+    "You snap a proud salute into the biting gale, heels clicking sharply against the frost. Your visor sparkles with a dancing cartoon sun, though the chill seeps right through your thin gloves.",
+    {
+      "voice": "speaker",
+      "speaker": "loudspeaker_klaxon",
+      "text": "Remember your Sun-Ranger Handbook, Rule One: Keep that big iron gate downstairs locked tight so the gooey bug-monsters don't spoil our clubhouse! Remember: if any intruders breach the lower gatehouse, the emergency foundation core detonates!"
+    },
+    "Down through the floor grate, you can hear the heavy iron security gate groaning in the draft. Deep beneath your feet, a low, unnerving hum thrums in the bedrock—the failsafe charges, primed and ready.",
+    {
+      "voice": "speaker",
+      "speaker": "loudspeaker_klaxon",
+      "text": "Rule Two: When slimy creeps waddle out of the mist, blast 'em with your trusty Solar Zapper from the sniper rail, or head downstairs and let Helper-Bots Pip and Bumble show 'em who's boss!"
+    },
+    "You pat the heavy steel rifle slung over your shoulder, its cold casing pressing hard against your ribs. Down below in the dim stalls, you hear the muffled clank of iron chains as Pip and Bumble wait in the dark.",
+    {
+      "voice": "speaker",
+      "speaker": "loudspeaker_klaxon",
+      "text": "Rule Three: Shove those icky purple husks right into the happy furnace to feed the Big Yellow Sun and rank up to Super-Cadet! Perimeter radar shows bio-signatures inbound from the frozen mist! Chin up, chest out, and let's keep the frontier SUPER-SUNNY!"
+    },
+    "The speaker cuts out with a jaunty electronic chirrup. Out beyond the battlements, dark shapes begin to churn in the swirling white fog."
   ],
   "help_text": "Commands:\n- look: look around your surroundings\n- x <thing>: examine something closely\n- go <direction>: move between rooms (e.g. go downstairs, go outside)\n- snipe <target>: fire your Solar Zapper from the sniper rail\n- order <pip/bumble> <guard/follow>: direct your helper bots\n- pull lever: open or close the iron security gate downstairs\n- ? opens the menu"
 }

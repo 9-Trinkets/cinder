@@ -33,7 +33,7 @@ fn soma_pack_loads_and_validates_en() {
 
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
     let intro_lines = runtime.current_intro_lines().expect("intro lines");
-    assert_eq!(intro_lines.len(), 2);
+    assert_eq!(intro_lines.len(), 9);
     assert_eq!(
         intro_lines[0].kind,
         cinder_core::engine::narrative::NarrativeLineKind::Narration
@@ -47,10 +47,49 @@ fn soma_pack_loads_and_validates_en() {
         Some("Loudspeaker Klaxon")
     );
     assert!(intro_lines[1].text.contains("RISE AND SHINE"));
-    assert!(
-        intro_lines[1]
-            .text
-            .contains("Remember your Sun-Ranger Handbook:")
+    assert_eq!(
+        intro_lines[2].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
+    );
+    assert!(intro_lines[2].text.contains("salute"));
+    assert_eq!(
+        intro_lines[3].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Speech
+    );
+    assert_eq!(
+        intro_lines[3].speaker.as_deref(),
+        Some("Loudspeaker Klaxon")
+    );
+    assert!(intro_lines[3].text.contains("Rule One"));
+    assert_eq!(
+        intro_lines[4].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
+    );
+    assert_eq!(
+        intro_lines[5].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Speech
+    );
+    assert_eq!(
+        intro_lines[5].speaker.as_deref(),
+        Some("Loudspeaker Klaxon")
+    );
+    assert!(intro_lines[5].text.contains("Rule Two"));
+    assert_eq!(
+        intro_lines[6].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
+    );
+    assert_eq!(
+        intro_lines[7].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Speech
+    );
+    assert_eq!(
+        intro_lines[7].speaker.as_deref(),
+        Some("Loudspeaker Klaxon")
+    );
+    assert!(intro_lines[7].text.contains("Rule Three"));
+    assert_eq!(
+        intro_lines[8].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
     );
 
     let player_party = pack.settings.player_party().expect("player party");
