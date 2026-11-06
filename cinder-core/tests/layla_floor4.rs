@@ -891,7 +891,7 @@ fn floor4_zayd_rescue_and_village_escort() {
         .iter()
         .find(|l| l.kind == cinder_core::engine::narrative::NarrativeLineKind::Channel)
         .expect("Handler warning must be delivered as NarrativeLineKind::Channel");
-    assert!(channel_line.text.contains("Handler:"));
+    assert_eq!(channel_line.speaker.as_deref(), Some("Handler"));
 
     // Verify Zayd is now allied and follows player
     let state_after_unlock = runtime.export_state().unwrap();

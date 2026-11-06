@@ -117,7 +117,8 @@ fn handler_voiced_messages_render_as_handler_channel_lines() {
             .lines
             .iter()
             .any(|line| line.kind == NarrativeLineKind::Channel
-                && line.text == "Handler: coffee logged as ready."),
+                && line.speaker.as_deref() == Some("Handler")
+                && line.text == "coffee logged as ready."),
         "handler-voiced messages should be attributed to the handler: {:?}",
         output.lines
     );

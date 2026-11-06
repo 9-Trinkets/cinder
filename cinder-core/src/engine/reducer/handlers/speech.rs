@@ -5,7 +5,6 @@ use crate::engine::messaging::{ChannelAudience, ChannelKind, ChannelMessage};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::context::ReduceCtx;
-use crate::engine::reducer::observation::render_actor_speech_line;
 use crate::engine::reducer::tick::advance_house_progress_objectives;
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine, WorldState};
 use crate::engine::turn_policies::{
@@ -237,8 +236,7 @@ fn handle_broadcast_message(
     }
     if message_hearable(state, message) {
         if message.delivery.kind == ChannelKind::Direct {
-            let line = render_actor_speech_line(content, actor_name, None, &message.text);
-            lines.channel(line);
+            lines.channel_with_speaker(actor_name, None, &message.text);
         } else {
             lines.speech(actor_name, None, &message.text);
         }

@@ -7,7 +7,7 @@ use crate::engine::turn_policies::clear_inactive_objective_state;
 use crate::engine::world_mutation::{WorldMutation, WorldMutationApplier};
 
 use super::handlers::{handle_item_transferred, rendered_message_line};
-use super::observation::{render_actor_speech_line, render_room_observation};
+use super::observation::render_room_observation;
 
 pub(crate) fn advance_objective_for_signal(
     state: &mut WorldState,
@@ -133,14 +133,14 @@ pub(crate) fn advance_objective_for_signal(
                 state.pending_projector_sequence_id = Some(movie_id);
                 if next_stage.lines_before_movie {
                     for line in rendered_lines {
-                        messages.push(NarrativeLine::narration(line));
+                        messages.push(NarrativeLine::from_authored_text(line));
                     }
                 } else {
                     state.pending_projector_narrative_lines = rendered_lines;
                 }
             } else {
                 for line in rendered_lines {
-                    messages.push(NarrativeLine::narration(line));
+                    messages.push(NarrativeLine::from_authored_text(line));
                 }
             }
             if !next_stage.open_menu.is_empty() {
@@ -420,12 +420,7 @@ fn resolve_survivor_rewards(
             if let Some(speech) = content.render_message(&reward.message, &[])
                 && !speech.trim().is_empty()
             {
-                messages.push(NarrativeLine::narration(render_actor_speech_line(
-                    content,
-                    &actor_name,
-                    None,
-                    &speech,
-                )));
+                messages.push(NarrativeLine::speech(actor_name, None, speech));
             }
         }
         if !state.has_item(&reward.item_id) {

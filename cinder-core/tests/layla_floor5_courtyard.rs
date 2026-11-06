@@ -28,12 +28,7 @@ fn spawned_count(state: &WorldState, template_id: &str) -> usize {
 }
 
 fn narrative_text(lines: &cinder_core::engine::narrative::NarrativeLines) -> String {
-    lines
-        .0
-        .iter()
-        .map(|line| line.text.as_str())
-        .collect::<Vec<_>>()
-        .join("\n")
+    lines.to_text()
 }
 
 #[test]

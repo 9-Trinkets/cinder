@@ -154,7 +154,7 @@ fn goblin_shaman_defeat_narrates_world_hint_lines() {
     assert!(texts.iter().any(|t| t.contains("minimap")));
     assert!(output.lines.0.iter().any(|line| {
         line.kind == cinder_core::engine::narrative::NarrativeLineKind::Channel
-            && line.text.contains("Handler:")
+            && line.speaker.as_deref() == Some("Handler")
             && line.text.contains("minimap")
     }));
 }
@@ -177,7 +177,7 @@ fn goblin_shaman_defeat_via_runtime_turn() {
     println!("OUTCOME LINES: {:#?}", outcome.lines);
     assert!(outcome.lines.iter().any(|line| {
         line.kind == cinder_core::engine::narrative::NarrativeLineKind::Channel
-            && line.text.contains("Handler:")
+            && line.speaker.as_deref() == Some("Handler")
             && line.text.contains("minimap")
     }));
 }

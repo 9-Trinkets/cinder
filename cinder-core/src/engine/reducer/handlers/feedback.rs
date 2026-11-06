@@ -79,9 +79,9 @@ pub(crate) fn rendered_message_line(
     }
     Some(match content.message_voice(key) {
         PackMessageVoice::System => NarrativeLine::system(text),
-        PackMessageVoice::Handler => match handler_attributed_line(content, &text) {
-            Some(attributed) => NarrativeLine::channel(attributed),
-            None => NarrativeLine::narration(text),
+        PackMessageVoice::Handler => match handler_speaker_name(content) {
+            Some(name) => NarrativeLine::channel_with_speaker(name, None, text),
+            None => NarrativeLine::channel(text),
         },
         PackMessageVoice::Speaker => {
             let speaker_id = content
@@ -109,9 +109,9 @@ pub(crate) fn push_rendered_message(
 ) {
     match voice {
         PackMessageVoice::System => lines.system(text),
-        PackMessageVoice::Handler => match handler_attributed_line(content, &text) {
-            Some(attributed) => lines.channel(attributed),
-            None => lines.narration(text),
+        PackMessageVoice::Handler => match handler_speaker_name(content) {
+            Some(name) => lines.channel_with_speaker(name, None, text),
+            None => lines.channel(text),
         },
         PackMessageVoice::Speaker => {
             let speaker_name = content

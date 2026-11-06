@@ -190,6 +190,82 @@ impl NarrativeLine {
             pending_comms_upgrade: Some(upgrade),
         }
     }
+
+    pub fn from_authored_text(text: impl Into<String>) -> Self {
+        let text = text.into();
+        if let Some((speaker, target, speech)) = parse_authored_speech(&text) {
+            Self::speech(speaker, target, speech)
+        } else {
+            Self::narration(text)
+        }
+    }
+}
+
+/// Attempts to parse an authored line as character speech of the form:
+/// - `Speaker (to Target): Text`
+/// - `Speaker（對 Target）：Text`
+/// - Single-name dialogue: `Astrid: Text`
+pub fn parse_authored_speech(text: &str) -> Option<(String, Option<String>, String)> {
+    let trimmed = text.trim();
+    let (prefix, body) = if let Some((p, b)) = trimmed.split_once(": ") {
+        (p.trim(), b.trim())
+    } else if let Some((p, b)) = trimmed.split_once("：") {
+        (p.trim(), b.trim())
+    } else {
+        return None;
+    };
+
+    if prefix.is_empty() || prefix.len() > 64 || prefix.contains('\n') || body.is_empty() {
+        return None;
+    }
+
+    // 1. Ascii parentheses: `Speaker (to Target)`
+    if let Some((speaker, rest)) = prefix.split_once('(') {
+        if let Some(target_part) = rest.strip_suffix(')') {
+            let target = target_part
+                .trim()
+                .strip_prefix("to ")
+                .unwrap_or(target_part.trim())
+                .trim();
+            let speaker = speaker.trim();
+            if !speaker.is_empty() && !target.is_empty() {
+                return Some((
+                    speaker.to_string(),
+                    Some(target.to_string()),
+                    body.to_string(),
+                ));
+            }
+        }
+    }
+
+    // 2. Full-width parentheses: `Speaker（對 Target）`
+    if let Some((speaker, rest)) = prefix.split_once('（') {
+        if let Some(target_part) = rest.strip_suffix('）') {
+            let target = target_part
+                .trim()
+                .strip_prefix("對")
+                .unwrap_or(target_part.trim())
+                .trim();
+            let speaker = speaker.trim();
+            if !speaker.is_empty() && !target.is_empty() {
+                return Some((
+                    speaker.to_string(),
+                    Some(target.to_string()),
+                    body.to_string(),
+                ));
+            }
+        }
+    }
+
+    // 3. Single capitalized name word (e.g. `Astrid: ...`, `Einar: ...`):
+    if !prefix.contains(' ')
+        && prefix.chars().all(|c| c.is_alphabetic())
+        && prefix.chars().next().is_some_and(|c| c.is_uppercase())
+    {
+        return Some((prefix.to_string(), None, body.to_string()));
+    }
+
+    None
 }
 
 impl From<String> for NarrativeLine {
@@ -205,7 +281,17 @@ pub struct NarrativeLines(pub Vec<NarrativeLine>);
 
 impl NarrativeLines {
     pub fn narration(&mut self, text: impl Into<String>) {
-        self.0.push(NarrativeLine::narration(text));
+        let text = text.into();
+        if text.contains("\n\n") {
+            for paragraph in text.split("\n\n") {
+                let trimmed = paragraph.trim();
+                if !trimmed.is_empty() {
+                    self.0.push(NarrativeLine::from_authored_text(trimmed));
+                }
+            }
+        } else {
+            self.0.push(NarrativeLine::from_authored_text(text));
+        }
     }
 
     pub fn heading(&mut self, text: impl Into<String>) {
@@ -251,10 +337,11 @@ impl NarrativeLines {
         self.0.push(NarrativeLine::comms_dispatch(text, upgrade));
     }
 
-    /// Extends from a stream of plain strings, each becoming narration.
+    /// Extends from a stream of plain strings, each becoming structured narration or speech.
     pub fn extend_narration<I: IntoIterator<Item = String>>(&mut self, iter: I) {
-        self.0
-            .extend(iter.into_iter().map(NarrativeLine::narration));
+        for text in iter {
+            self.narration(text);
+        }
     }
 
     /// Extends from already-typed lines, preserving each line's kind. Used by
@@ -269,7 +356,8 @@ impl NarrativeLines {
         self.0
             .iter()
             .map(|line| {
-                if line.kind == NarrativeLineKind::Speech {
+                if line.kind == NarrativeLineKind::Speech || line.kind == NarrativeLineKind::Channel
+                {
                     if let Some(speaker) = &line.speaker {
                         if let Some(target) = &line.target {
                             format!("{speaker} (to {target}): {}", line.text)
