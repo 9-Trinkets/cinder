@@ -6,7 +6,19 @@ use cinder_core::engine::state::{GamePhase, WorldState};
 fn soma_pack_loads_and_validates_en() {
     let pack = load_named_pack("soma", Some("en"))
         .unwrap_or_else(|e| panic!("soma pack failed to load for en: {e}"));
-    assert_eq!(pack.rooms.len(), 5, "soma: expected 5 rooms");
+    assert_eq!(pack.rooms.len(), 12, "soma: expected 12 rooms");
+    assert!(pack.room("watchtower_top").is_some());
+    assert!(pack.room("gatehouse_lower").is_some());
+    assert!(pack.room("exterior_gate").is_some());
+    assert!(pack.room("exterior_ditch").is_some());
+    assert!(pack.room("exterior_mist").is_some());
+    assert!(pack.room("frozen_plains").is_some());
+    assert!(pack.room("sunken_ravine").is_some());
+    assert!(pack.room("abandoned_camp").is_some());
+    assert!(pack.room("derelict_bus").is_some());
+    assert!(pack.room("pine_copse").is_some());
+    assert!(pack.room("makeshift_shelter").is_some());
+    assert!(pack.room("frozen_crag").is_some());
     assert_eq!(
         pack.actors.len(),
         7,
@@ -1108,4 +1120,76 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
     assert!(burn2.text().contains("embroidered floral cloth"));
     assert!(burn2.text().contains("+50 Star Points!"));
     assert!(!burn2.text().contains("You use the"));
+}
+
+#[test]
+fn soma_mist_wilderness_exploration_walks_full_loop() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
+
+    // Open gate and walk out to mist
+    runtime.run_turn("go downstairs").expect("downstairs");
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+    assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
+
+    // Walk into the frozen plains
+    runtime.run_turn("go north").expect("plains");
+    assert_eq!(runtime.current_room_id().unwrap(), "frozen_plains");
+    let res = runtime.run_turn("x permafrost").expect("x permafrost");
+    assert!(res.text().contains("Hard as iron"));
+
+    // Enter sunken ravine
+    runtime.run_turn("go north").expect("ravine");
+    assert_eq!(runtime.current_room_id().unwrap(), "sunken_ravine");
+    let res = runtime.run_turn("x tracks").expect("x tracks");
+    assert!(res.text().contains("wooden sled runners"));
+
+    // Advance to abandoned camp
+    runtime.run_turn("go north").expect("camp");
+    assert_eq!(runtime.current_room_id().unwrap(), "abandoned_camp");
+    let res = runtime.run_turn("x sled").expect("x sled");
+    assert!(res.text().contains("wooden freight sled"));
+
+    // Explore west into derelict bus
+    runtime.run_turn("go west").expect("bus");
+    assert_eq!(runtime.current_room_id().unwrap(), "derelict_bus");
+    let res = runtime.run_turn("x luggage").expect("x luggage");
+    assert!(res.text().contains("Cardboard suitcases"));
+    runtime.run_turn("go east").expect("back to camp");
+    assert_eq!(runtime.current_room_id().unwrap(), "abandoned_camp");
+
+    // Explore east into pine copse
+    runtime.run_turn("go east").expect("copse");
+    assert_eq!(runtime.current_room_id().unwrap(), "pine_copse");
+    let res = runtime.run_turn("x pines").expect("x pines");
+    assert!(res.text().contains("milky ice"));
+    runtime.run_turn("go west").expect("back to camp");
+    assert_eq!(runtime.current_room_id().unwrap(), "abandoned_camp");
+
+    // Advance north to makeshift shelter
+    runtime.run_turn("go north").expect("shelter");
+    assert_eq!(runtime.current_room_id().unwrap(), "makeshift_shelter");
+    let res = runtime.run_turn("x coat").expect("x coat");
+    assert!(res.text().contains("handwritten notebook"));
+
+    // Climb north to frozen crag
+    runtime.run_turn("go north").expect("crag");
+    assert_eq!(runtime.current_room_id().unwrap(), "frozen_crag");
+    let res = runtime.run_turn("x wall").expect("x wall");
+    assert!(res.text().contains("Great Wall"));
+
+    // Walk all the way back to the watchtower
+    runtime.run_turn("go south").expect("back to shelter");
+    assert_eq!(runtime.current_room_id().unwrap(), "makeshift_shelter");
+    runtime.run_turn("go south").expect("back to camp");
+    assert_eq!(runtime.current_room_id().unwrap(), "abandoned_camp");
+    runtime.run_turn("go south").expect("back to ravine");
+    assert_eq!(runtime.current_room_id().unwrap(), "sunken_ravine");
+    runtime.run_turn("go south").expect("back to plains");
+    assert_eq!(runtime.current_room_id().unwrap(), "frozen_plains");
+    runtime.run_turn("go south").expect("back to mist");
+    assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
 }

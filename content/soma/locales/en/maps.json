@@ -30,6 +30,41 @@
         "room_id": "exterior_mist",
         "x": 0.0,
         "y": 4.0
+      },
+      {
+        "room_id": "frozen_plains",
+        "x": 0.0,
+        "y": 5.0
+      },
+      {
+        "room_id": "sunken_ravine",
+        "x": 0.0,
+        "y": 6.0
+      },
+      {
+        "room_id": "abandoned_camp",
+        "x": 0.0,
+        "y": 7.0
+      },
+      {
+        "room_id": "derelict_bus",
+        "x": -1.0,
+        "y": 7.0
+      },
+      {
+        "room_id": "pine_copse",
+        "x": 1.0,
+        "y": 6.5
+      },
+      {
+        "room_id": "makeshift_shelter",
+        "x": 0.0,
+        "y": 8.0
+      },
+      {
+        "room_id": "frozen_crag",
+        "x": 0.0,
+        "y": 9.0
       }
     ]
   }

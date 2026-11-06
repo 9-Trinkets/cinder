@@ -606,6 +606,398 @@
           "into the ditch",
           "into ditch"
         ]
+      },
+      {
+        "room_id": "frozen_plains",
+        "label": "deeper into the frozen plains",
+        "aliases": [
+          "north",
+          "plains",
+          "tundra",
+          "mist",
+          "forward",
+          "deeper"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "frozen_plains",
+    "title": "Frozen Tundra Plains",
+    "summary": "A vast expanse of frozen permafrost. The wind howls across the icy crust, and the yellow halos of the watchtower searchlights fade to the south.",
+    "inspect_text": "Wind scours the black permafrost, blowing fine powder snow into stinging squalls. Looking south, the twin searchlights of Watchtower 7 are reduced to pale golden halos in the driving fog. To the north, the ground dips into a sunken depression.",
+    "features": [
+      {
+        "id": "cracked_permafrost",
+        "label": "cracked permafrost",
+        "aliases": [
+          "permafrost",
+          "ice",
+          "ground",
+          "cracks"
+        ],
+        "inspect_text": "Hard as iron and laced with deep fissures. Frost heave has split the earth into jagged, frozen slabs."
+      },
+      {
+        "id": "fading_searchlights",
+        "label": "fading searchlights",
+        "aliases": [
+          "searchlights",
+          "lights",
+          "halos",
+          "beams"
+        ],
+        "inspect_text": "Two faint yellow circles of light cutting weakly through the snow. Beyond this point, the Great Wall is swallowed by whiteout."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "exterior_mist",
+        "label": "back to the mist edge",
+        "aliases": [
+          "south",
+          "mist",
+          "edge",
+          "wall",
+          "back"
+        ]
+      },
+      {
+        "room_id": "sunken_ravine",
+        "label": "into the sunken ravine",
+        "aliases": [
+          "north",
+          "ravine",
+          "dip",
+          "down",
+          "forward"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sunken_ravine",
+    "title": "Sunken Ravine",
+    "summary": "A wind-sheltered ravine carved into the bedrock. Deep snowdrifts cling to the steep frozen banks.",
+    "inspect_text": "The freezing gales howl overhead, but down in this hollow the wind drops to a muffled hiss. Snowdrifts pile waist-high along the embankment. Frozen bootprints and dragging sled marks cut a deep trough heading north toward an abandoned campsite.",
+    "features": [
+      {
+        "id": "trough_tracks",
+        "label": "deep trough tracks",
+        "aliases": [
+          "tracks",
+          "bootprints",
+          "sled marks",
+          "footprints",
+          "trough"
+        ],
+        "inspect_text": "Dozens of staggered bootprints and the parallel gouges of wooden sled runners, packed hard and frozen in the snow. Someone was dragging a heavy burden through the drift."
+      },
+      {
+        "id": "frozen_embankment",
+        "label": "frozen embankment",
+        "aliases": [
+          "embankment",
+          "bank",
+          "banks",
+          "drift",
+          "snowdrifts"
+        ],
+        "inspect_text": "Steep banks of packed snow and shale that offer shelter from the biting blizzard."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "frozen_plains",
+        "label": "back to the plains",
+        "aliases": [
+          "south",
+          "plains",
+          "tundra",
+          "back"
+        ]
+      },
+      {
+        "room_id": "abandoned_camp",
+        "label": "toward the abandoned camp",
+        "aliases": [
+          "north",
+          "camp",
+          "campsite",
+          "forward"
+        ]
+      },
+      {
+        "room_id": "pine_copse",
+        "label": "into the pine copse",
+        "aliases": [
+          "northeast",
+          "east",
+          "copse",
+          "pines",
+          "trees"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "abandoned_camp",
+    "title": "Abandoned Camp",
+    "summary": "A trampled campsite sheltered behind a rocky outcrop. A soot-blackened oil drum and an overturned wooden sled sit half-buried in snow.",
+    "inspect_text": "Wind whips around a jagged granite ledge that once served as a windbreak. Scattered across the blackened snow are frozen tin ration cups, scraps of burlap, and an overturned wooden cargo sled. To the west lies a rusted pre-war bus; to the north, a makeshift lean-to stands among the rocks.",
+    "features": [
+      {
+        "id": "overturned_sled",
+        "label": "overturned wooden sled",
+        "aliases": [
+          "sled",
+          "wooden sled",
+          "cargo sled",
+          "overturned sled"
+        ],
+        "inspect_text": "A crude wooden freight sled with bent iron runners, stenciled with faded white numbers. It lies on its side, snow banked high against the slats. A frayed hemp tow rope is snapped at the hitch."
+      },
+      {
+        "id": "charred_drum",
+        "label": "charred oil drum",
+        "aliases": [
+          "drum",
+          "barrel",
+          "oil drum",
+          "fire"
+        ],
+        "inspect_text": "A rusted 55-gallon steel drum used as a burn barrel. Inside are cold, wind-scattered gray coals and charred scraps of paper."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "sunken_ravine",
+        "label": "back to the ravine",
+        "aliases": [
+          "south",
+          "ravine",
+          "back"
+        ]
+      },
+      {
+        "room_id": "derelict_bus",
+        "label": "toward the derelict bus",
+        "aliases": [
+          "west",
+          "bus",
+          "derelict bus"
+        ]
+      },
+      {
+        "room_id": "pine_copse",
+        "label": "toward the pine copse",
+        "aliases": [
+          "east",
+          "copse",
+          "pines",
+          "trees"
+        ]
+      },
+      {
+        "room_id": "makeshift_shelter",
+        "label": "toward the makeshift shelter",
+        "aliases": [
+          "north",
+          "shelter",
+          "lean-to",
+          "forward"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "derelict_bus",
+    "title": "Derelict Bus",
+    "summary": "A rusted pre-war transit bus tilted on its axles in a deep snowdrift. The windshield is shattered, and frost coats the cracked vinyl seats.",
+    "inspect_text": "The faded blue paint is stripped to rusted primer by decades of blizzard winds. Snow has drifted through the shattered front windshield, burying the driver's console and the aisle. Inside, frozen blankets, empty thermos flasks, and ripped canvas bags lie where desperate passengers left them.",
+    "features": [
+      {
+        "id": "frozen_luggage",
+        "label": "frozen luggage",
+        "aliases": [
+          "luggage",
+          "bags",
+          "blankets",
+          "seats",
+          "suitcases"
+        ],
+        "inspect_text": "Cardboard suitcases and canvas duffels burst open in the cold. Inside are hand-knit sweaters, wool socks stiff with frost, and empty metal tins."
+      },
+      {
+        "id": "bus_dashboard",
+        "label": "driver's dashboard",
+        "aliases": [
+          "dashboard",
+          "dash",
+          "wheel",
+          "console"
+        ],
+        "inspect_text": "Rusted analog gauges behind cracked glass. A sun-bleached postcard of a sunny seaside boardwalk is taped next to the steering column."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "abandoned_camp",
+        "label": "back to the camp",
+        "aliases": [
+          "east",
+          "camp",
+          "campsite",
+          "out",
+          "back"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pine_copse",
+    "title": "Pine Copse",
+    "summary": "A stand of dead, skeletal pine trees coated in thick rime frost. Their frozen branches clatter like bones in the wind.",
+    "inspect_text": "Ancient, stunted pines cling stubbornly to the frozen shale. Their needles are long gone, replaced by heavy daggers of icicles that clatter and chime in the howling gale. Deep drifts have accumulated around the twisted root systems.",
+    "features": [
+      {
+        "id": "frozen_pines",
+        "label": "rime-coated pines",
+        "aliases": [
+          "pines",
+          "trees",
+          "branches",
+          "icicles"
+        ],
+        "inspect_text": "Blackened trunks encased in milky ice. When the gusts hit, the rigid branches creak with ominous, groaning strain."
+      },
+      {
+        "id": "deep_drifts",
+        "label": "deep drifts",
+        "aliases": [
+          "drifts",
+          "snowdrifts",
+          "snow"
+        ],
+        "inspect_text": "Powder snow piled high against the windward side of the grove, undisturbed save for the tracks of small winter rodents."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "abandoned_camp",
+        "label": "back to the camp",
+        "aliases": [
+          "west",
+          "camp",
+          "campsite"
+        ]
+      },
+      {
+        "room_id": "sunken_ravine",
+        "label": "back down to the ravine",
+        "aliases": [
+          "southwest",
+          "south",
+          "ravine",
+          "down",
+          "back"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "makeshift_shelter",
+    "title": "Makeshift Shelter",
+    "summary": "A low lean-to tucked against a granite overhang, framed with dead boughs and a faded blue plastic tarp.",
+    "inspect_text": "A fragile shelter erected against the biting blizzard. The blue tarp is weighed down by heavy river stones and frozen snow. Inside, a layer of dry pine needles and tattered blankets covers the icy ground. Tucked into the sheltered corner is a small child's coat.",
+    "features": [
+      {
+        "id": "tarp_leanto",
+        "label": "tattered tarp lean-to",
+        "aliases": [
+          "shelter",
+          "lean-to",
+          "tarp",
+          "overhang"
+        ],
+        "inspect_text": "Crude boughs lashed with insulated electrical wire, covered by a frayed blue tarp. It barely keeps the driving snow out."
+      },
+      {
+        "id": "child_coat",
+        "label": "frozen child's coat",
+        "aliases": [
+          "coat",
+          "jacket",
+          "pocket",
+          "blankets"
+        ],
+        "inspect_text": "A small wool coat, stiff with ice, lying over a bundle of dried pine needles. Looking closely at the pocket, the dog-eared corner of a handwritten notebook pokes through the frozen seam."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "abandoned_camp",
+        "label": "back to the camp",
+        "aliases": [
+          "south",
+          "camp",
+          "campsite",
+          "back"
+        ]
+      },
+      {
+        "room_id": "frozen_crag",
+        "label": "up to the frozen crag",
+        "aliases": [
+          "north",
+          "crag",
+          "bluff",
+          "up",
+          "forward"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "frozen_crag",
+    "title": "Frozen Crag",
+    "summary": "A windswept rocky promontory overlooking the endless northern permafrost. The horizon is lost in a white wall of blizzard mist.",
+    "inspect_text": "The highest outcrop for miles around. Wind screams over the exposed granite lip, whipping snow into dizzying spirals. Looking south, the Great Wall stretches across the horizon like a black scar upon the ice, Watchtower 7 standing lonely against the storm.",
+    "features": [
+      {
+        "id": "overlook_edge",
+        "label": "promontory edge",
+        "aliases": [
+          "edge",
+          "cliff",
+          "crag",
+          "overlook",
+          "bluff"
+        ],
+        "inspect_text": "Sheer rock dropping into swirling white fog below. You can see nothing ahead but the desolate, frozen tundra stretching into the unknown."
+      },
+      {
+        "id": "distant_wall",
+        "label": "distant great wall",
+        "aliases": [
+          "wall",
+          "great wall",
+          "tower",
+          "watchtower"
+        ],
+        "inspect_text": "The monumental black rampart of the Great Wall cuts across the southern horizon, cold and unyielding."
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "makeshift_shelter",
+        "label": "back down to the shelter",
+        "aliases": [
+          "south",
+          "shelter",
+          "down",
+          "back"
+        ]
       }
     ]
   }
