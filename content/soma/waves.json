@@ -40,7 +40,7 @@
           {
             "id": "soma_w2_stalkers",
             "template_id": "slime_stalker",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 1,
             "interval_minutes": 1,
             "total_count": 1,
@@ -49,7 +49,7 @@
           {
             "id": "soma_w2_mites",
             "template_id": "slime_mite",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 2,
             "interval_minutes": 1,
             "total_count": 2,
@@ -73,7 +73,7 @@
           {
             "id": "soma_w3_stalkers",
             "template_id": "slime_stalker",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 2,
             "interval_minutes": 1,
             "total_count": 2,
@@ -82,7 +82,7 @@
           {
             "id": "soma_w3_mites",
             "template_id": "slime_mite",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 3,
             "interval_minutes": 1,
             "total_count": 3,
@@ -106,7 +106,7 @@
           {
             "id": "soma_w4_crawlers",
             "template_id": "frost_crawler",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 2,
             "interval_minutes": 1,
             "total_count": 2,
@@ -115,7 +115,7 @@
           {
             "id": "soma_w4_burrowers",
             "template_id": "chitin_burrower",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 1,
             "interval_minutes": 1,
             "total_count": 1,
@@ -139,7 +139,7 @@
           {
             "id": "soma_w5_crawlers",
             "template_id": "frost_crawler",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 2,
             "interval_minutes": 1,
             "total_count": 2,
@@ -148,7 +148,7 @@
           {
             "id": "soma_w5_burrowers",
             "template_id": "chitin_burrower",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 3,
             "interval_minutes": 1,
             "total_count": 3,
@@ -172,7 +172,7 @@
           {
             "id": "soma_w6_crawlers",
             "template_id": "frost_crawler",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 2,
             "interval_minutes": 1,
             "total_count": 4,
@@ -181,7 +181,7 @@
           {
             "id": "soma_w6_burrowers",
             "template_id": "chitin_burrower",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 2,
             "interval_minutes": 1,
             "total_count": 4,
@@ -205,7 +205,7 @@
           {
             "id": "soma_w7_hulks",
             "template_id": "spore_hulk",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 1,
             "interval_minutes": 1,
             "total_count": 1,
@@ -214,7 +214,7 @@
           {
             "id": "soma_w7_striders",
             "template_id": "thorn_strider",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 2,
             "interval_minutes": 1,
             "total_count": 2,
@@ -238,7 +238,7 @@
           {
             "id": "soma_w8_hulks",
             "template_id": "spore_hulk",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 2,
             "interval_minutes": 1,
             "total_count": 2,
@@ -247,7 +247,7 @@
           {
             "id": "soma_w8_striders",
             "template_id": "thorn_strider",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 3,
             "interval_minutes": 1,
             "total_count": 3,
@@ -271,7 +271,7 @@
           {
             "id": "soma_w9_hulks",
             "template_id": "spore_hulk",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 3,
             "interval_minutes": 1,
             "total_count": 3,
@@ -280,7 +280,7 @@
           {
             "id": "soma_w9_striders",
             "template_id": "thorn_strider",
-            "room_id": "exterior_mist",
+            "room_id": "tundra_ridge",
             "batch_size": 3,
             "interval_minutes": 1,
             "total_count": 5,

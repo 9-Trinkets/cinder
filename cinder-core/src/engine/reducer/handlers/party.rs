@@ -204,6 +204,14 @@ pub(crate) fn handle_item_transferred(
             {
                 eprintln!("[cinder] hook warning ({}): {error}", item.equip_hook);
             }
+        } else if item_id == "bot_repair_kit" {
+            let health_stat = &content.settings.combat.health_stat_id;
+            let _ = state.adjust_actor_stat(content, to_actor_id, health_stat, 25);
+            let to_name = actor_display_name(state, content, to_actor_id);
+            lines.narration(format!(
+                "You apply the maintenance kit to {to_name}, tuning their gears and tightening chassis plates. {to_name} chimes with renewed energy (+25 HP)!"
+            ));
+            return;
         } else {
             state.actor_add_item(to_actor_id, item_id);
         }

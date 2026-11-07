@@ -154,6 +154,69 @@ pub(super) fn apply_actor_move_transition(
         movement.to_room_id,
         lines,
     );
+    trigger_room_mines(
+        state,
+        content,
+        movement.actor_id,
+        movement.to_room_id,
+        lines,
+    );
+}
+
+fn trigger_room_mines(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    room_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    let is_hostile = state
+        .actor(content, actor_id)
+        .map(|a| a.tags.iter().any(|t| t == "enemy" || t == "alien"))
+        .unwrap_or(false);
+    if !is_hostile {
+        return;
+    }
+    let has_mine = state
+        .loose_room_items(room_id)
+        .iter()
+        .any(|(id, count)| id == "solar_spark_mine" && *count > 0);
+    if !has_mine {
+        return;
+    }
+
+    state.remove_item_from_storage(
+        "solar_spark_mine",
+        crate::content::types::ItemStorageTarget::CurrentRoom,
+        room_id,
+    );
+
+    let actor_name = super::combat::actor_display_name(state, content, actor_id);
+    let room_title = content
+        .room(room_id)
+        .map(|r| r.title.as_str())
+        .unwrap_or(room_id);
+
+    if room_id == state.current_room_id {
+        lines.narration(format!(
+            "A blinding golden solar flash erupts beneath {actor_name} with a high-pitched sparkle-boom! The Solar Spark Mine discharges a searing shockwave across the snow!"
+        ));
+    } else if state.current_room_id == "watchtower_top" {
+        lines.narration(format!(
+            "From the watchtower parapet, you see a dazzling flash and hear the sharp crack of a Solar Spark Mine detonating down in {room_title}!"
+        ));
+    } else {
+        lines.narration(format!(
+            "A sharp blast and muffled detonation echoes from {room_title} as a perimeter mine detonates!"
+        ));
+    }
+
+    let health_stat = &content.settings.combat.health_stat_id;
+    let _ = state.adjust_actor_stat(content, actor_id, health_stat, -30);
+    let remaining_hp = state.actor_stat(actor_id, health_stat);
+    if remaining_hp <= 0 {
+        super::combat::defeat_actor(state, content, actor_id, room_id, lines);
+    }
 }
 
 fn sync_followers_of_actor(

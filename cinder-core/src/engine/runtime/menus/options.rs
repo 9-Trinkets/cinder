@@ -191,12 +191,17 @@ impl CinderRuntime {
         state: &WorldState,
         current_room_id: &str,
     ) -> Vec<PanelOption> {
-        let _ = state;
         let Some(room) = self.content.room(current_room_id) else {
             return Vec::new();
         };
         room.features
             .iter()
+            .filter(|feature| {
+                state
+                    .feature_state(&self.content, current_room_id, &feature.id)
+                    .as_deref()
+                    != Some("absent")
+            })
             .map(|feature| {
                 let alias = feature
                     .aliases
@@ -259,6 +264,13 @@ impl CinderRuntime {
             menu_text: String::new(),
         });
         for feature in &room.features {
+            if state
+                .feature_state(&self.content, current_room_id, &feature.id)
+                .as_deref()
+                == Some("absent")
+            {
+                continue;
+            }
             let alias = feature
                 .aliases
                 .first()

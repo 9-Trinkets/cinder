@@ -1,0 +1,42 @@
+[
+  {
+    "id": "drone_drop_rank_5",
+    "min_rank": 5,
+    "room_id": "watchtower_top",
+    "crate_feature_id": "supply_drop_pod",
+    "announcement": {
+      "speaker": "loudspeaker_klaxon",
+      "text": "BZZT! Attention Junior Ranger! A Solar Supply Drone has parachuted a promotion requisition pod onto the watchtower roof! Collect your supplies immediately."
+    },
+    "items": [
+      {
+        "item_id": "solar_spark_mine",
+        "count": 3
+      },
+      {
+        "item_id": "bot_repair_kit",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "drone_drop_rank_8",
+    "min_rank": 8,
+    "room_id": "watchtower_top",
+    "crate_feature_id": "supply_drop_pod_2",
+    "announcement": {
+      "speaker": "loudspeaker_klaxon",
+      "text": "BZZT! Commendation verified! High-altitude cargo drone has dropped an advanced armory pod on the watchtower roof! Retrieve your ordinance at once."
+    },
+    "items": [
+      {
+        "item_id": "solar_spark_mine",
+        "count": 3
+      },
+      {
+        "item_id": "bot_repair_kit",
+        "count": 2
+      }
+    ]
+  }
+]

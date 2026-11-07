@@ -12,7 +12,7 @@ pub(crate) static VEC_EMPTY_TAGS: Vec<String> = Vec::new();
 
 pub(super) use attacks::apply_attack_target;
 pub use clue_bot::evaluate_bot_comfort_scene;
-pub(crate) use defeat::apply_actor_xp_award;
+pub use defeat::apply_actor_xp_award;
 pub(super) use defeat::{defeat_actor, defeat_player_if_dead};
 pub(super) use intercept::apply_leader_intercept;
 pub use offscreen_comms::evaluate_offscreen_combat_dispatches;

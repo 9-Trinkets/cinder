@@ -14,7 +14,8 @@ use crate::content::types::{
     MapDefinition, MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition,
     OpeningMovieDefinition, PartyDefinition, PresentationDefinition, RoomDefinition,
     SequencesDefinition, SkillsDefinition, SpeechConfigDefinition, SpeechIntentsConfig,
-    StatsDefinition, TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
+    StatsDefinition, SupplyDropDefinition, TeleportNetworkDefinition, UiTextDefinition,
+    WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -184,6 +185,8 @@ pub fn load_pack_from_dir_with_locale(
     install_skill_behaviors(&skills, &mut actions, &mut settings)?;
     let waves = read_with_overlay::<WavesDefinition>(path, &effective_locale, "waves.json")?
         .unwrap_or_default();
+    let supply_drops = read_optional_json::<Vec<SupplyDropDefinition>>(path, "supply_drops.json")?
+        .unwrap_or_default();
 
     let room_index = build_index(&rooms, |room| &room.id);
     let actor_index = build_index(&actors, |actor| &actor.id);
@@ -223,6 +226,7 @@ pub fn load_pack_from_dir_with_locale(
         messages,
         skills,
         waves,
+        supply_drops,
         room_index,
         actor_index,
         action_index,

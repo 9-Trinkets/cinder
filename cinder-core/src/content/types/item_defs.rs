@@ -11,6 +11,7 @@ pub enum ItemKind {
     Weapon,
     Armor,
     Trinket,
+    #[serde(alias = "consumable")]
     Potion,
     Key,
 }

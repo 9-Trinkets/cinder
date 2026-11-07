@@ -270,6 +270,16 @@ pub(crate) fn handle_player_used_item(
         state.story_vars.set_unchecked("is_invisible", "true");
     }
 
+    if item_id == "bot_repair_kit" {
+        let health_stat = &content.settings.combat.health_stat_id;
+        let _ = state.adjust_actor_stat(content, &player_id, health_stat, 25);
+        lines.narration(
+            "You apply the maintenance kit to your gear, patching tears and treating injuries (+25 HP)."
+                .to_string(),
+        );
+        return;
+    }
+
     let specific_key = format!("item.{item_id}.used");
     let specific_line = if content.message(&specific_key).is_some() {
         content.render_message(&specific_key, &[("item", item.label.as_str())])

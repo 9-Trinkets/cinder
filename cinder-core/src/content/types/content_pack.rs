@@ -43,6 +43,7 @@ pub struct ContentPack {
     pub messages: BTreeMap<String, PackMessage>,
     pub skills: SkillsDefinition,
     pub waves: WavesDefinition,
+    pub supply_drops: Vec<super::SupplyDropDefinition>,
     pub room_index: HashMap<String, usize>,
     pub actor_index: HashMap<String, usize>,
     pub action_index: HashMap<String, usize>,
@@ -403,13 +404,14 @@ impl ContentPack {
     }
 
     /// The command that carries out an interaction, and whether `input` is one
-    /// of the aliases an interaction declares for itself.
+    /// of the aliases or label an interaction declares for itself.
     pub fn interaction_alias_command(&self, input: &str) -> Option<&ActionDefinition> {
         let is_alias = |interaction: &super::Interaction| {
-            interaction
-                .aliases
-                .iter()
-                .any(|alias| alias.eq_ignore_ascii_case(input))
+            interaction.label.eq_ignore_ascii_case(input)
+                || interaction
+                    .aliases
+                    .iter()
+                    .any(|alias| alias.eq_ignore_ascii_case(input))
         };
         let declared = self
             .actors

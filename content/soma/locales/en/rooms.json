@@ -25,6 +25,157 @@
           "pa"
         ],
         "inspect_text": "A big brass horn bolted to the roof beam. A smiling yellow sun is painted on the side. It buzzes with quiet static from Solar Command."
+      },
+      {
+        "id": "supply_drop_pod",
+        "label": "supply drop pod",
+        "aliases": [
+          "pod",
+          "crate",
+          "drop pod",
+          "canister",
+          "supply pod",
+          "requisition pod"
+        ],
+        "states": [
+          "absent",
+          "dropped",
+          "opened"
+        ],
+        "state": "absent",
+        "inspect_text": "A charred military airdrop canister with parachute rigging crumpled around it.",
+        "descriptions": [
+          {
+            "when": [
+              "feature:supply_drop_pod=dropped"
+            ],
+            "inspect_text": "A bright yellow supply capsule sitting on the tower roof parapet, stamped with a smiling sun emblem: 'SOLAR REQUISITION - PRIZE CONTAINER'. A heavy release latch seals the top hatch. (Beneath the blistered yellow paint, stamped Cyrillic reads: СНАБЖЕНИЕ ГАРНИЗОНА - 47-й ПОЛК. It smells of scorched parachute cord and cold stamped metal.)"
+          },
+          {
+            "when": [
+              "feature:supply_drop_pod=opened"
+            ],
+            "inspect_text": "The yellow supply canister lies open against the parapet stone, its internal storage racks emptied."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "open_supply_pod",
+            "label": "Open supply drop pod",
+            "aliases": [
+              "open supply drop pod",
+              "open pod",
+              "open crate",
+              "loot pod",
+              "take supplies",
+              "open drop pod",
+              "retrieve supplies",
+              "claim supplies"
+            ],
+            "when": [
+              "feature:supply_drop_pod=dropped"
+            ],
+            "lines": [
+              "You pop the magnetic safety latch on the requisition pod. With a sharp hiss of pressurized gas, the lid springs open!",
+              "Inside the padded compartments, you retrieve 3 Solar Spark Mines and 2 Bot Maintenance Kits.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "Requisition claim acknowledged. Use your new tools wisely, Little Ranger!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "grant_item",
+                "item_id": "solar_spark_mine",
+                "count": 3
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "bot_repair_kit",
+                "count": 2
+              },
+              {
+                "kind": "set_feature_state",
+                "feature": "supply_drop_pod",
+                "state": "opened"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "supply_drop_pod_2",
+        "label": "advanced supply pod",
+        "aliases": [
+          "pod 2",
+          "advanced pod",
+          "second pod",
+          "second drop pod"
+        ],
+        "states": [
+          "absent",
+          "dropped",
+          "opened"
+        ],
+        "state": "absent",
+        "inspect_text": "A heavy reinforced airdrop canister stamped in red warning stencil.",
+        "descriptions": [
+          {
+            "when": [
+              "feature:supply_drop_pod_2=dropped"
+            ],
+            "inspect_text": "A high-altitude cargo canister dropped by drone, painted with twin golden stars: 'SENIOR RANGER ARMORY POD'. (Heavy steel container with ballistic seal locks. Cyrillic stencil: ВООРУЖЕНИЕ: МИНЫ ВТОРОЙ ЛИНИИ. Heavy fragmentation ordnance.)"
+          },
+          {
+            "when": [
+              "feature:supply_drop_pod_2=opened"
+            ],
+            "inspect_text": "The armory pod sits open and hollow against the parapet."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "open_supply_pod_2",
+            "label": "Open advanced supply pod",
+            "aliases": [
+              "open advanced supply pod",
+              "open pod 2",
+              "open advanced pod",
+              "open second pod",
+              "claim advanced supplies"
+            ],
+            "when": [
+              "feature:supply_drop_pod_2=dropped"
+            ],
+            "lines": [
+              "You twist the heavy dual latches on the armory pod. The pressurized seals hiss as the steel lid opens.",
+              "You retrieve 3 Solar Spark Mines and 2 Bot Maintenance Kits.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "Senior Ranger armament equipped. May the Sun guide your aim!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "grant_item",
+                "item_id": "solar_spark_mine",
+                "count": 3
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "bot_repair_kit",
+                "count": 2
+              },
+              {
+                "kind": "set_feature_state",
+                "feature": "supply_drop_pod_2",
+                "state": "opened"
+              }
+            ]
+          }
+        ]
       }
     ],
     "exits": [
@@ -202,6 +353,37 @@
                 "kind": "adjust_feature_integrity",
                 "feature": "exterior_gate/iron_gate",
                 "delta": 20
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "repair_gate_with_kit",
+            "label": "Reinforce gate with Bot Maintenance Kit",
+            "aliases": [
+              "repair gate with kit",
+              "fix gate with kit",
+              "patch gate",
+              "use kit on gate",
+              "use repair kit on gate",
+              "reinforce gate with kit"
+            ],
+            "when": [
+              "item:bot_repair_kit"
+            ],
+            "lines": [
+              "You open the maintenance kit and apply its high-tensile sealant, steel braces, and heavy fasteners across the iron gate's joints. Gate integrity restored by +25!"
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "bot_repair_kit",
+                "count": 1
+              },
+              {
+                "kind": "adjust_feature_integrity",
+                "feature": "exterior_gate/iron_gate",
+                "delta": 25
               }
             ],
             "repeatable": true

@@ -6,3 +6,4 @@ cinder-srv/.env
 cinder-srv/gen/
 *.db
 .vercel
+.DS_Store

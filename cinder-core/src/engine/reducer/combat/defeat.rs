@@ -229,7 +229,7 @@ fn award_defeat_xp(
     narrate_unlocked_skills(state, content, player_actor_id, unlocked_skills, lines);
 }
 
-pub(crate) fn apply_actor_xp_award(
+pub fn apply_actor_xp_award(
     state: &mut WorldState,
     content: &ContentPack,
     target: &str,
@@ -295,6 +295,40 @@ pub(crate) fn apply_actor_xp_award(
             &[("actor_name", name.as_str()), ("level", level_str.as_str())],
         );
         narrate_unlocked_skills(state, content, player_actor_id, unlocked_skills, lines);
+        if target == player_actor_id {
+            check_and_dispatch_supply_drops(state, content, level, lines);
+        }
+    }
+}
+
+pub(crate) fn check_and_dispatch_supply_drops(
+    state: &mut WorldState,
+    content: &ContentPack,
+    player_level: u32,
+    lines: &mut NarrativeLines,
+) {
+    for drop in &content.supply_drops {
+        if player_level >= drop.min_rank {
+            let var_key = format!("supply_drop_dispatched:{}", drop.id);
+            if state.story_vars.get(&var_key).is_some() {
+                continue;
+            }
+            state.story_vars.set_unchecked(&var_key, "true");
+            if !drop.crate_feature_id.is_empty() && !drop.room_id.is_empty() {
+                state.set_feature_state(content, &drop.room_id, &drop.crate_feature_id, "dropped");
+            }
+            if let Some(announcement) = &drop.announcement {
+                if !announcement.speaker.is_empty() {
+                    lines.push(crate::engine::narrative::NarrativeLine::speech(
+                        announcement.speaker.clone(),
+                        None,
+                        announcement.text.clone(),
+                    ));
+                } else {
+                    lines.narration(announcement.text.clone());
+                }
+            }
+        }
     }
 }
 

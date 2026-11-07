@@ -679,19 +679,15 @@ mod tests {
             "entity tracking must be enabled on soma minimap"
         );
 
-        // Verify hostiles tracked in exterior_mist
+        // Verify exterior_mist is clear initially on watchtower minimap
         let mist = minimap
             .rooms
             .iter()
             .find(|r| r.id == "exterior_mist")
             .expect("exterior_mist in minimap");
         assert_eq!(
-            mist.hostile_count, 3,
-            "exterior_mist should have 3 hostiles"
-        );
-        assert_eq!(
-            mist.hostile_names,
-            vec!["Alpha Slime Stalker", "Slime Sprout", "Slime Sprout"]
+            mist.hostile_count, 0,
+            "exterior_mist should have 0 hostiles initially"
         );
 
         // Verify allies tracked in gatehouse_lower
@@ -753,12 +749,15 @@ mod tests {
             .expect("off-hand slot equipped");
         assert_eq!(offhand_slot.id.as_deref(), Some("force_shield"));
 
-        // Move to exterior_mist where enemies are present
+        // Move to tundra_ridge where enemies are present
         runtime.run_turn("go downstairs").expect("downstairs");
         runtime.run_turn("open gate").expect("open gate");
         runtime.run_turn("go outside").expect("outside");
         runtime.run_turn("go into the ditch").expect("ditch");
         runtime.run_turn("go into the mist").expect("mist");
+        runtime.run_turn("go north").expect("expanse");
+        runtime.run_turn("go north").expect("drift");
+        runtime.run_turn("go north").expect("ridge");
 
         let combat_snapshot =
             build_ui_snapshot(&runtime, "soma", &[]).expect("combat snapshot builds");
@@ -769,6 +768,18 @@ mod tests {
             .expect("attack action should be present on action bar when enemies are in room");
         assert_eq!(attack_action.shortcut, Some(4));
         assert_eq!(attack_action.label, "Attack");
+
+        let ridge_minimap = combat_snapshot.minimap.expect("tundra minimap exists");
+        let ridge_room = ridge_minimap
+            .rooms
+            .iter()
+            .find(|r| r.id == "tundra_ridge")
+            .expect("tundra_ridge in minimap");
+        assert_eq!(ridge_room.hostile_count, 3);
+        assert_eq!(
+            ridge_room.hostile_names,
+            vec!["Alpha Slime Stalker", "Slime Sprout", "Slime Sprout"]
+        );
     }
 
     #[test]

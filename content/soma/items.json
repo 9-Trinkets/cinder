@@ -51,6 +51,45 @@
     ]
   },
   {
+    "id": "solar_spark_mine",
+    "label": "Solar Spark Mine",
+    "aliases": [
+      "mine",
+      "spark mine",
+      "spark trap",
+      "trap",
+      "landmine",
+      "disc"
+    ],
+    "description": "A flat yellow disc stamped with a smiling sun emblem: 'SOLAR DEFENSE SPARK TRAP'. Arm it by dropping it on the ground along the perimeter. When a sludge beast steps on it, a blinding burst of high-intensity solar fireworks detonates! (A heavy olive-drab steel casing with trip prongs and an arming pin. Stenciled in chipped white Cyrillic: ВНИМАНИЕ: МИНЫ. Smells of bitter grease and cold cordite.)",
+    "tags": [
+      "trap",
+      "mine",
+      "consumable"
+    ]
+  },
+  {
+    "id": "bot_repair_kit",
+    "label": "Bot Maintenance Kit",
+    "aliases": [
+      "kit",
+      "repair kit",
+      "maintenance kit",
+      "medkit",
+      "first aid",
+      "polish",
+      "suture kit"
+    ],
+    "description": "A cheerful yellow tin labeled 'SUPER SPARKLE BOT POLISH & GEARS'. Use it or give it to Pip or Bumble to restore 25 HP! (A dented army medical tin filled with blood-clotting powder, surgical forceps, coarse curved suture needles, and hydraulic patch paste.)",
+    "kind": "consumable",
+    "tags": [
+      "consumable",
+      "heal",
+      "medical",
+      "repair"
+    ]
+  },
+  {
     "id": "slime_stalker_husk",
     "label": "Slime Stalker Husk",
     "aliases": [

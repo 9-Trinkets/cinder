@@ -134,7 +134,7 @@
   {
     "id": "slime_stalker",
     "name": "Alpha Slime Stalker",
-    "room_id": "exterior_mist",
+    "room_id": "tundra_ridge",
     "level": 1,
     "initial_stats": {
       "hp": 14,
@@ -180,7 +180,7 @@
   {
     "id": "slime_mite_1",
     "name": "Slime Sprout",
-    "room_id": "exterior_mist",
+    "room_id": "tundra_ridge",
     "level": 1,
     "initial_stats": {
       "hp": 5,
@@ -225,7 +225,7 @@
   {
     "id": "slime_mite_2",
     "name": "Slime Sprout",
-    "room_id": "exterior_mist",
+    "room_id": "tundra_ridge",
     "level": 1,
     "initial_stats": {
       "hp": 5,
