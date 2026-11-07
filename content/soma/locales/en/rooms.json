@@ -258,101 +258,25 @@
             "repeatable": true
           },
           {
-            "id": "burn_mite_husk_1",
+            "id": "burn_mite_husk",
             "label": "Feed Slime Mite Husk into furnace",
             "aliases": [
               "burn mite husk",
-              "burn mite husk 1",
-              "burn first mite husk",
               "burn slime mite husk",
               "burn sprout husk",
               "feed mite",
               "feed sprout",
               "incinerate mite",
               "burn sparrow husk",
-              "burn toy husk"
-            ],
-            "when": [
-              "item:slime_mite_husk_1"
-            ],
-            "lines": [
-              "You drop the small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A crudely carved wooden sparrow toy chars black and crumbles to ash in the roaring flames.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "slime_mite_husk_1",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 50
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "burn_mite_husk_2",
-            "label": "Feed Slime Mite Husk into furnace",
-            "aliases": [
-              "burn mite husk",
-              "burn mite husk 2",
-              "burn second mite husk",
-              "burn slime mite husk",
-              "burn sprout husk",
-              "feed mite",
-              "feed sprout",
-              "incinerate mite",
+              "burn toy husk",
               "burn scarf husk",
               "burn headscarf husk"
-            ],
-            "when": [
-              "item:slime_mite_husk_2"
-            ],
-            "lines": [
-              "You drop the second small green slime husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. A fragment of embroidered floral cloth smolders to gray ash before floating up the chimney.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "slime_mite_husk_2",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 50
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "burn_mite_husk_generic",
-            "label": "Feed Slime Mite Husk into furnace",
-            "aliases": [
-              "burn mite husk",
-              "burn slime mite husk",
-              "burn sprout husk",
-              "feed mite",
-              "feed sprout",
-              "incinerate mite"
             ],
             "when": [
               "item:slime_mite_husk"
             ],
             "lines": [
-              "You drop the green slime sprout husk into the furnace chute. The soft residue hisses into black smoke and curls away to ash.",
+              "You drop the green slime sprout husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. The charred wooden sparrow toy and scraps of yellow floral cloth crumble to gray ash in the roaring flames.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",

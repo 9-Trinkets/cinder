@@ -69,50 +69,6 @@
     ]
   },
   {
-    "id": "slime_mite_husk_1",
-    "label": "Slime Mite Husk",
-    "aliases": [
-      "mite husk",
-      "slime mite husk",
-      "sprout husk",
-      "small husk",
-      "little corpse",
-      "sprout",
-      "mite husk 1",
-      "sparrow husk",
-      "toy husk",
-      "wooden sparrow"
-    ],
-    "description": "A small, rubbery green slime sprout husk. Half-melted into the goo is a crudely carved wooden sparrow toy.",
-    "tags": [
-      "corpse",
-      "husk",
-      "bio_waste"
-    ]
-  },
-  {
-    "id": "slime_mite_husk_2",
-    "label": "Slime Mite Husk",
-    "aliases": [
-      "mite husk",
-      "slime mite husk",
-      "sprout husk",
-      "small husk",
-      "little corpse",
-      "sprout",
-      "mite husk 2",
-      "scarf husk",
-      "headscarf husk",
-      "floral headscarf"
-    ],
-    "description": "A second small, rubbery green slime sprout husk. Half-melted into the goo is a hand-knitted woolen headscarf embroidered with yellow flowers.",
-    "tags": [
-      "corpse",
-      "husk",
-      "bio_waste"
-    ]
-  },
-  {
     "id": "slime_mite_husk",
     "label": "Slime Mite Husk",
     "aliases": [
@@ -120,9 +76,17 @@
       "slime mite husk",
       "sprout husk",
       "small husk",
+      "little corpse",
+      "sprout",
+      "sparrow husk",
+      "toy husk",
+      "wooden sparrow",
+      "scarf husk",
+      "headscarf husk",
+      "floral headscarf",
       "corpse"
     ],
-    "description": "A deflated green slime sprout husk. Smears of grey frozen ash cling to the gelatinous skin.",
+    "description": "A small, rubbery green slime sprout husk. Half-melted into the frozen goo are a child's crudely carved wooden sparrow toy and a hand-knitted headscarf embroidered with yellow flowers.",
     "tags": [
       "corpse",
       "husk",

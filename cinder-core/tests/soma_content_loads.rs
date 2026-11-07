@@ -25,14 +25,13 @@ fn soma_pack_loads_and_validates_en() {
     );
     assert_eq!(
         pack.items.len(),
-        10,
-        "soma: expected 10 items (zapper, shield, stalker husk, 2 mite husks + 5 new husks)"
+        8,
+        "soma: expected 8 items (zapper, shield, stalker husk, mite husk, crawler, burrower, hulk, strider)"
     );
     assert!(pack.item("solar_zapper").is_some());
     assert!(pack.item("force_shield").is_some());
     assert!(pack.item("slime_stalker_husk").is_some());
-    assert!(pack.item("slime_mite_husk_1").is_some());
-    assert!(pack.item("slime_mite_husk_2").is_some());
+    assert!(pack.item("slime_mite_husk").is_some());
     assert_eq!(pack.skills.skills.len(), 8, "soma: expected 8 skills");
     assert!(pack.skill("strike").is_some());
     assert!(pack.skill("snipe").is_some());
@@ -1091,94 +1090,80 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
         .run_turn("attack slime_mite_2")
         .expect("kill mite 2");
 
-    // Verify both husks are present in loose_room_items
+    // Verify husks are grouped properly as count 2 in loose_room_items
     let state = runtime_combat.export_state().expect("state");
     let loose = state.loose_room_items("exterior_mist");
-    assert!(loose.iter().any(|(id, _)| id == "slime_mite_husk_1"));
-    assert!(loose.iter().any(|(id, _)| id == "slime_mite_husk_2"));
+    let mite_entry = loose.iter().find(|(id, _)| id == "slime_mite_husk");
+    assert_eq!(
+        mite_entry.map(|(_, c)| *c),
+        Some(2),
+        "both mite husks must be grouped together under slime_mite_husk with count 2"
+    );
 
-    // Verify room_interactable_options (look panel) has both items with unique commands
+    // Verify room_interactable_options (look panel) has the grouped item
     let look_opts = runtime_combat
         .room_interactable_options()
         .expect("look options");
-    let husk1_opt = look_opts
+    let husk_opt = look_opts
         .iter()
-        .find(|opt| opt.id == "item:slime_mite_husk_1")
-        .expect("husk 1 in look options");
-    let husk2_opt = look_opts
-        .iter()
-        .find(|opt| opt.id == "item:slime_mite_husk_2")
-        .expect("husk 2 in look options");
-    assert_eq!(husk1_opt.command, "look at slime_mite_husk_1");
-    assert_eq!(husk2_opt.command, "look at slime_mite_husk_2");
+        .find(|opt| opt.id == "item:slime_mite_husk")
+        .expect("husk in look options");
+    assert_eq!(husk_opt.command, "look at slime_mite_husk");
 
-    // Inspecting husk 1 reveals the carved wooden sparrow toy
-    let look_husk1 = runtime_combat
-        .run_turn(&husk1_opt.command)
-        .expect("look at husk 1");
+    // Inspecting husk reveals the carved wooden sparrow toy and headscarf
+    let look_husk = runtime_combat
+        .run_turn(&husk_opt.command)
+        .expect("look at husk");
     assert!(
-        look_husk1.text().contains("carved wooden sparrow toy"),
-        "husk 1 mentions sparrow: {}",
-        look_husk1.text()
+        look_husk.text().contains("carved wooden sparrow toy"),
+        "husk mentions sparrow: {}",
+        look_husk.text()
+    );
+    assert!(
+        look_husk.text().contains("yellow flowers") || look_husk.text().contains("headscarf"),
+        "husk mentions headscarf: {}",
+        look_husk.text()
     );
 
-    // Inspecting husk 2 reveals the floral headscarf
-    let look_husk2 = runtime_combat
-        .run_turn(&husk2_opt.command)
-        .expect("look at husk 2");
-    assert!(
-        look_husk2.text().contains("floral flowers")
-            || look_husk2.text().contains("yellow flowers")
-            || look_husk2.text().contains("headscarf"),
-        "husk 2 mentions headscarf: {}",
-        look_husk2.text()
-    );
-
-    // LooseRoomItems panel options (Take panel) offers both items separately
+    // LooseRoomItems panel options (Take panel) offers the grouped item
     let take_opts = runtime_combat
         .panel_options(&cinder_core::content::types::PanelDataSource::LooseRoomItems)
         .expect("take options");
-    assert!(take_opts.iter().any(|opt| opt.id == "slime_mite_husk_1"));
-    assert!(take_opts.iter().any(|opt| opt.id == "slime_mite_husk_2"));
+    assert!(take_opts.iter().any(|opt| opt.id == "slime_mite_husk"));
 
-    // Take both husks
+    // Take husks
     runtime_combat
-        .run_turn("take slime_mite_husk_1")
+        .run_turn("take slime_mite_husk")
         .expect("take 1");
     runtime_combat
-        .run_turn("take slime_mite_husk_2")
+        .run_turn("take slime_mite_husk")
         .expect("take 2");
 
-    // InventoryItems panel options (Drop panel) offers both items separately
+    // InventoryItems panel options (Drop panel) offers slime_mite_husk
     let drop_opts = runtime_combat
         .panel_options(&cinder_core::content::types::PanelDataSource::InventoryItems)
         .expect("drop options");
-    assert!(drop_opts.iter().any(|opt| opt.id == "slime_mite_husk_1"));
-    assert!(drop_opts.iter().any(|opt| opt.id == "slime_mite_husk_2"));
+    assert!(drop_opts.iter().any(|opt| opt.id == "slime_mite_husk"));
 
-    // Return to gatehouse_lower to verify both can be incinerated in the furnace
+    // Return to gatehouse_lower to verify it can be incinerated in the furnace
     runtime_combat.run_turn("go into the ditch").expect("ditch");
     runtime_combat.run_turn("go toward the wall").expect("gate");
     runtime_combat.run_turn("go inside").expect("gatehouse");
-    // FeatureInteractions offers furnace interactions for both husks
+    // FeatureInteractions offers furnace interaction
     let furnace_opts = runtime_combat
         .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
         .expect("furnace options");
     assert!(
         furnace_opts
             .iter()
-            .any(|opt| opt.id == "reclamation_furnace:burn_mite_husk_1")
-    );
-    assert!(
-        furnace_opts
-            .iter()
-            .any(|opt| opt.id == "reclamation_furnace:burn_mite_husk_2")
+            .any(|opt| opt.id == "reclamation_furnace:burn_mite_husk")
     );
 
-    // Burn husk 1 (sparrow)
+    // Burn husk
     let burn1 = runtime_combat
-        .run_turn("do reclamation_furnace:burn_mite_husk_1")
-        .expect("burn husk 1");
+        .run_turn("do reclamation_furnace:burn_mite_husk")
+        .expect("burn husk");
+    assert!(burn1.text().contains("+50 Star Points!"));
     assert!(burn1.text().contains("wooden sparrow toy"));
     assert!(burn1.text().contains("+50 Star Points!"));
     assert!(!burn1.text().contains("You use the"));
@@ -1186,11 +1171,11 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
         == cinder_core::engine::narrative::NarrativeLineKind::Speech
         && l.speaker.as_deref() == Some("Loudspeaker Klaxon")));
 
-    // Burn husk 2 (headscarf)
+    // Burn husk 2
     let burn2 = runtime_combat
-        .run_turn("do reclamation_furnace:burn_mite_husk_2")
+        .run_turn("do reclamation_furnace:burn_mite_husk")
         .expect("burn husk 2");
-    assert!(burn2.text().contains("embroidered floral cloth"));
+    assert!(burn2.text().contains("yellow floral cloth"));
     assert!(burn2.text().contains("+50 Star Points!"));
     assert!(!burn2.text().contains("You use the"));
 }
@@ -1303,10 +1288,10 @@ fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
         "no loose items added to player inventory (weapons are equipped)"
     );
 
-    // Case 2: Inspecting mite husk 1 -> sees carved wooden sparrow toy
+    // Case 2: Inspecting mite husk -> sees carved wooden sparrow toy
     let mite1_out = runtime
-        .run_turn("look at slime_mite_husk_1")
-        .expect("look at mite 1");
+        .run_turn("look at slime_mite_husk")
+        .expect("look at mite");
     assert!(mite1_out.text().contains("carved wooden sparrow toy"));
 
     // Case 3: Burning a husk does not lock out Clue 1 if another husk is inspected
@@ -1316,7 +1301,7 @@ fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
     let mut state2 = runtime2.export_state().expect("state2");
     state2.acquire_player_item(&pack, "slime_stalker_husk");
     state2.add_item_to_storage(
-        "slime_mite_husk_1",
+        "slime_mite_husk",
         cinder_core::content::types::ItemStorageTarget::CurrentRoom,
         "gatehouse_lower",
     );
@@ -1329,7 +1314,7 @@ fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
 
     // Inspect the remaining mite husk -> observation still triggers the clue!
     runtime2
-        .run_turn("look at slime_mite_husk_1")
+        .run_turn("look at slime_mite_husk")
         .expect("inspect remaining husk");
     let state2 = runtime2.export_state().expect("state2 after mite inspect");
     assert_eq!(
