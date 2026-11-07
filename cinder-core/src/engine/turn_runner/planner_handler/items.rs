@@ -319,8 +319,8 @@ pub(crate) fn matching_items<'a>(
     target: &str,
 ) -> Vec<&'a crate::content::types::ItemDefinition> {
     let exact = content
-        .items
-        .iter()
+        .all_items()
+        .into_iter()
         .filter(|item| {
             item.id.eq_ignore_ascii_case(target)
                 || item.label.eq_ignore_ascii_case(target)
@@ -338,8 +338,8 @@ pub(crate) fn matching_items<'a>(
         return Vec::new();
     }
     content
-        .items
-        .iter()
+        .all_items()
+        .into_iter()
         .filter(|item| {
             let mut item_tokens = reference_tokens(&item.id);
             item_tokens.extend(reference_tokens(&item.label));

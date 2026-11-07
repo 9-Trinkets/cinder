@@ -214,6 +214,10 @@ pub fn load_pack_from_dir_with_locale(
         hooks,
         speech_intents,
         items,
+        dynamic_store: std::sync::Arc::new(
+            crate::content::store::InMemoryDynamicContentStore::new(),
+        ),
+        dynamic_items: std::sync::Arc::new(crate::content::store::DynamicItemRegistry::new()),
         variables,
         levels,
         messages,

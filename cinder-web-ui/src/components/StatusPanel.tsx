@@ -329,8 +329,27 @@ export default function StatusPanel({
         <ul className="space-y-0.5">
           {items.map((item, i) => (
             <li key={i} className="text-text text-xs">
-              • {titleize(item.label)}
-              {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
+              {item.items && item.items.length > 0 ? (
+                <details className="group">
+                  <summary className="cursor-pointer hover:opacity-80 list-none flex items-center select-none">
+                    <span className="text-muted mr-1 group-open:rotate-90 transition-transform inline-block font-mono text-[10px]">▶</span>
+                    <span>• {titleize(item.label)}</span>
+                    <span className="text-muted ml-1">×{item.count}</span>
+                  </summary>
+                  <ul className="pl-4 mt-0.5 space-y-0.5 border-l border-subtle ml-1.5">
+                    {item.items.map((sub, j) => (
+                      <li key={j} className="text-text text-xs">
+                        • {titleize(sub.label)}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : (
+                <>
+                  • {titleize(item.label)}
+                  {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
+                </>
+              )}
             </li>
           ))}
         </ul>
@@ -357,23 +376,46 @@ export default function StatusPanel({
           <ul className="space-y-0.5">
             {uiSnapshot.current_room_items.map((item, i) => (
               <li key={i} className="text-text text-xs">
-                {(onTakeItem && item.id)
-                  ? (
-                    <button
-                      type="button"
-                      onClick={() => onTakeItem(item.id!)}
-                      className="hover:opacity-80 cursor-pointer text-left"
-                    >
-                      {t('hud.takeItem', { item: titleize(item.label) })}
-                      {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
-                    </button>
-                  )
-                  : (
-                    <span>
-                      • {titleize(item.label)}
-                      {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
-                    </span>
-                  )}
+                {item.items && item.items.length > 0 ? (
+                  <details className="group">
+                    <summary className="cursor-pointer hover:opacity-80 list-none flex items-center select-none">
+                      <span className="text-muted mr-1 group-open:rotate-90 transition-transform inline-block font-mono text-[10px]">▶</span>
+                      <span>• {titleize(item.label)}</span>
+                      <span className="text-muted ml-1">×{item.count}</span>
+                    </summary>
+                    <ul className="pl-4 mt-0.5 space-y-0.5 border-l border-subtle ml-1.5">
+                      {item.items.map((sub, j) => (
+                        <li key={j} className="text-text text-xs">
+                          {onTakeItem && sub.id ? (
+                            <button
+                              type="button"
+                              onClick={() => onTakeItem(sub.id!)}
+                              className="hover:opacity-80 cursor-pointer text-left"
+                            >
+                              {t('hud.takeItem', { item: titleize(sub.label) })}
+                            </button>
+                          ) : (
+                            <span>• {titleize(sub.label)}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : (onTakeItem && item.id) ? (
+                  <button
+                    type="button"
+                    onClick={() => onTakeItem(item.id!)}
+                    className="hover:opacity-80 cursor-pointer text-left"
+                  >
+                    {t('hud.takeItem', { item: titleize(item.label) })}
+                    {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
+                  </button>
+                ) : (
+                  <span>
+                    • {titleize(item.label)}
+                    {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

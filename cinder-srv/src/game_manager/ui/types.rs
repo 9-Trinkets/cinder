@@ -47,6 +47,8 @@ pub struct InventoryItem {
     /// Heading of the item group this item is listed under (e.g. "Journal").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<InventoryItem>,
 }
 
 /// An item worn in one of the player's equipment slots.

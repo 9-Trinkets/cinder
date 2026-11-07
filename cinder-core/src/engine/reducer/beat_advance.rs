@@ -264,6 +264,20 @@ pub(crate) fn apply_stage_effect(
             for _ in 0..*count {
                 if state.remove_item(item_id) {
                     removed = true;
+                } else if let Some(matching_id) = state
+                    .inventory
+                    .player_inventory
+                    .keys()
+                    .find(|id| {
+                        content
+                            .item(id)
+                            .is_some_and(|item| item.tags.iter().any(|t| t == item_id))
+                    })
+                    .cloned()
+                {
+                    if state.remove_item(&matching_id) {
+                        removed = true;
+                    }
                 }
             }
             if removed {

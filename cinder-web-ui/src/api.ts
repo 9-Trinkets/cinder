@@ -246,6 +246,7 @@ export interface InventoryItem {
   usable?: boolean
   /** Heading of the item group this item is listed under, e.g. "Journal". */
   group?: string
+  items?: InventoryItem[]
 }
 
 export interface EquippedItem {

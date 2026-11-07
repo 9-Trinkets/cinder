@@ -175,10 +175,12 @@ pub(super) fn build_party_members(
                         group: item_group_heading(content, &id),
                         id: Some(id),
                         usable: false,
+                        items: Vec::new(),
                     }
                 })
                 .collect::<Vec<_>>();
             inventory.sort_by(|a, b| a.label.cmp(&b.label));
+            let inventory = group_numbered_inventory_items(inventory);
             let in_room = state.actor_is_in_room(content, &actor_id, &state.current_room_id);
             let mut skills_set = state
                 .combat
@@ -459,11 +461,12 @@ pub(super) fn build_inventory(
                 group: item_group_heading(content, &id),
                 id: Some(id),
                 usable,
+                items: Vec::new(),
             }
         })
         .collect::<Vec<_>>();
     inventory.sort_by(|left, right| left.label.cmp(&right.label));
-    inventory
+    group_numbered_inventory_items(inventory)
 }
 
 pub(super) fn build_current_room_items(
@@ -471,7 +474,7 @@ pub(super) fn build_current_room_items(
     state: &WorldState,
     current_room_id: &str,
 ) -> Vec<InventoryItem> {
-    state
+    let items = state
         .loose_room_items(current_room_id)
         .into_iter()
         .filter(|(item_id, _)| content.item(item_id).is_none_or(|item| item.is_takeable()))
@@ -489,9 +492,63 @@ pub(super) fn build_current_room_items(
                 group: item_group_heading(content, &item_id),
                 id: Some(item_id.clone()),
                 usable: false,
+                items: Vec::new(),
             }
         })
-        .collect()
+        .collect::<Vec<_>>();
+    group_numbered_inventory_items(items)
+}
+
+pub(super) fn group_numbered_inventory_items(items: Vec<InventoryItem>) -> Vec<InventoryItem> {
+    let mut groups: BTreeMap<(Option<String>, String), Vec<InventoryItem>> = BTreeMap::new();
+    let mut order: Vec<(Option<String>, String)> = Vec::new();
+
+    for item in items {
+        if let Some((base, _num)) = parse_numbered_label(&item.label) {
+            let key = (item.group.clone(), base.to_string());
+            if !groups.contains_key(&key) {
+                order.push(key.clone());
+            }
+            groups.entry(key).or_default().push(item);
+        } else {
+            let key = (item.group.clone(), item.label.clone());
+            if !groups.contains_key(&key) {
+                order.push(key.clone());
+            }
+            groups.entry(key).or_default().push(item);
+        }
+    }
+
+    let mut result = Vec::new();
+    for key in order {
+        let group_items = groups.remove(&key).unwrap_or_default();
+        if group_items.len() > 1
+            || (group_items.len() == 1 && parse_numbered_label(&group_items[0].label).is_some())
+        {
+            let total_count: u32 = group_items.iter().map(|i| i.count).sum();
+            let base_label = key.1;
+            let group = key.0;
+            let first_id = group_items[0].id.clone();
+            let usable = group_items.iter().any(|i| i.usable);
+            result.push(InventoryItem {
+                label: base_label,
+                count: total_count,
+                id: first_id,
+                usable,
+                group,
+                items: group_items,
+            });
+        } else if let Some(single) = group_items.into_iter().next() {
+            result.push(single);
+        }
+    }
+    result
+}
+
+fn parse_numbered_label(label: &str) -> Option<(&str, u32)> {
+    let (base, num_str) = label.rsplit_once(" #")?;
+    let num = num_str.parse::<u32>().ok()?;
+    Some((base, num))
 }
 
 #[cfg(test)]

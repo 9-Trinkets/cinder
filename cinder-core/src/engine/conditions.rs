@@ -46,10 +46,36 @@ pub fn holds(condition: &Condition, ctx: &ConditionContext<'_>) -> bool {
     match condition {
         Condition::StoryVar(name) => story_var_is_truthy(ctx.state, name),
         Condition::StoryVarIs { name, value } => ctx.state.story_vars.get(name) == Some(value),
-        Condition::Carries(item) => ctx.state.has_item(item) || ctx.state.has_item_equipped(item),
+        Condition::Carries(item) => {
+            ctx.state.has_item(item)
+                || ctx.state.has_item_equipped(item)
+                || ctx
+                    .state
+                    .inventory
+                    .player_inventory
+                    .iter()
+                    .any(|(id, count)| {
+                        *count > 0
+                            && ctx
+                                .content
+                                .item(id)
+                                .is_some_and(|def| def.tags.iter().any(|t| t == item))
+                    })
+        }
         Condition::ItemHere(item) => {
             ctx.state
                 .has_item_in_storage(item, ItemStorageTarget::CurrentRoom, ctx.room_id)
+                || ctx
+                    .state
+                    .loose_room_items(ctx.room_id)
+                    .into_iter()
+                    .any(|(id, count)| {
+                        count > 0
+                            && ctx
+                                .content
+                                .item(&id)
+                                .is_some_and(|def| def.tags.iter().any(|t| t == item))
+                    })
         }
         Condition::TraceMarkHere => {
             ctx.state

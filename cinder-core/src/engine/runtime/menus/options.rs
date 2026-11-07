@@ -280,7 +280,7 @@ impl CinderRuntime {
                 menu_text: String::new(),
             });
         }
-        for item in &self.content.items {
+        for item in self.content.all_items() {
             if self
                 .content
                 .room_consumables(current_room_id)

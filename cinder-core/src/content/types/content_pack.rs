@@ -31,6 +31,8 @@ pub struct ContentPack {
     pub hooks: BTreeMap<String, Value>,
     pub speech_intents: SpeechIntentsConfig,
     pub items: Vec<ItemDefinition>,
+    pub dynamic_store: std::sync::Arc<dyn crate::content::store::DynamicContentStore>,
+    pub dynamic_items: std::sync::Arc<crate::content::store::DynamicItemRegistry>,
     pub variables: BTreeMap<String, VariableDeclaration>,
     /// Per-actor leveling rules (XP thresholds, stat bonuses, future unlocks).
     pub levels: LevelingDefinition,
@@ -431,7 +433,27 @@ impl ContentPack {
     }
 
     pub fn item(&self, item_id: &str) -> Option<&ItemDefinition> {
-        self.items.iter().find(|item| item.id == item_id)
+        if let Some(item) = self.items.iter().find(|item| item.id == item_id) {
+            return Some(item);
+        }
+        self.dynamic_items.get(item_id)
+    }
+
+    pub fn all_items(&self) -> Vec<&ItemDefinition> {
+        let mut all = self.items.iter().collect::<Vec<_>>();
+        all.extend(self.dynamic_items.all());
+        all
+    }
+
+    pub fn insert_dynamic_item(&self, item: ItemDefinition) {
+        let _ = self.dynamic_store.save_item("default", &item);
+        self.dynamic_items.insert(item);
+    }
+
+    pub fn insert_dynamic_items(&self, items: impl IntoIterator<Item = ItemDefinition>) {
+        for item in items {
+            self.insert_dynamic_item(item);
+        }
     }
 
     /// Display label for an item, falling back to the raw id when the item is
@@ -509,7 +531,7 @@ impl ContentPack {
         raw_target: &str,
     ) -> Option<&'a ItemDefinition> {
         let target = raw_target.trim().to_ascii_lowercase();
-        self.items.iter().find(|item| {
+        self.all_items().into_iter().find(|item| {
             (state.has_item(&item.id)
                 || state.has_item_in_storage(
                     &item.id,
@@ -518,6 +540,10 @@ impl ContentPack {
                 ))
                 && (item.id.eq_ignore_ascii_case(&target)
                     || item.label.eq_ignore_ascii_case(&target)
+                    || item
+                        .tags
+                        .iter()
+                        .any(|tag| tag.eq_ignore_ascii_case(&target))
                     || item
                         .aliases
                         .iter()
