@@ -230,16 +230,13 @@
               "burn slime stalker husk",
               "burn stalker husk 1",
               "burn slime stalker husk 1",
-              "burn husk 1",
-              "burn ring husk",
-              "burn wedding ring husk",
-              "burn photo husk"
+              "burn husk 1"
             ],
             "when": [
               "item:slime_stalker_husk_1"
             ],
             "lines": [
-              "You shove the deflated purple slime stalker husk into the roaring furnace hopper. Flames flare bright orange as the rubbery mass incinerates with a loud hiss. A tiny metallic clink echoes as a charred brass wedding ring and the burned corner of a family photograph drop through the grate into the ash trap below.",
+              "You shove the deflated purple slime stalker husk into the roaring furnace hopper. Flames flare bright orange as the rubbery biomass incinerates with a loud hiss, swiftly crumbling into gray ash.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
@@ -276,7 +273,7 @@
               "!item:slime_stalker_husk_1"
             ],
             "lines": [
-              "You shove the deflated purple slime husk into the roaring furnace hopper. Flames flare bright orange as the rubbery mass incinerates with a loud hiss. A tiny metallic clink echoes as a charred brass wedding ring drops through the grate into the ash trap below.",
+              "You shove the deflated purple slime stalker husk into the roaring furnace hopper. Flames flare bright orange as the rubbery biomass incinerates with a loud hiss, swiftly crumbling into gray ash.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
@@ -306,15 +303,13 @@
               "burn slime mite husk",
               "burn mite husk 1",
               "burn slime mite husk 1",
-              "burn husk 1",
-              "burn sparrow husk",
-              "burn toy husk"
+              "burn husk 1"
             ],
             "when": [
               "item:slime_mite_husk_1"
             ],
             "lines": [
-              "You drop the first slime sprout husk into the furnace chute. The fire crackles hungrily as the green goo curls into black smoke. The carved wooden sparrow toy crumbles to gray ash in the roaring flames.",
+              "You drop the slime sprout husk into the furnace chute. The fire crackles hungrily as the green goo curls into black smoke, crumbling away into gray ash.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
@@ -344,15 +339,13 @@
               "burn slime mite husk",
               "burn mite husk 2",
               "burn slime mite husk 2",
-              "burn husk 2",
-              "burn scarf husk",
-              "burn headscarf husk"
+              "burn husk 2"
             ],
             "when": [
               "item:slime_mite_husk_2"
             ],
             "lines": [
-              "You drop the second slime sprout husk into the furnace chute. The fire crackles hungrily as the green goo curls into black smoke. Scraps of yellow floral headscarf crumble to gray ash in the roaring flames.",
+              "You drop the slime sprout husk into the furnace chute. The fire crackles hungrily as the green goo curls into black smoke, crumbling away into gray ash.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
@@ -390,7 +383,7 @@
               "!item:slime_mite_husk_2"
             ],
             "lines": [
-              "You drop the green slime sprout husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. Scraps of child keepsakes crumble to gray ash in the roaring flames.",
+              "You drop the green slime sprout husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke, crumbling away into gray ash.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",

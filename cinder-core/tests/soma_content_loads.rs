@@ -1197,10 +1197,9 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
     // Burn husk 1
     let burn1 = runtime_combat
         .run_turn("do reclamation_furnace:burn_mite_husk_1")
-        .expect("burn husk");
+        .expect("burn husk 1");
     assert!(burn1.text().contains("+50 Star Points!"));
-    assert!(burn1.text().contains("wooden sparrow toy"));
-    assert!(burn1.text().contains("+50 Star Points!"));
+    assert!(burn1.text().contains("crumbling away into gray ash"));
     assert!(!burn1.text().contains("You use the"));
     assert!(burn1.lines.iter().any(|l| l.kind
         == cinder_core::engine::narrative::NarrativeLineKind::Speech
@@ -1210,8 +1209,8 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
     let burn2 = runtime_combat
         .run_turn("do reclamation_furnace:burn_mite_husk_2")
         .expect("burn husk 2");
-    assert!(burn2.text().contains("yellow floral headscarf"));
     assert!(burn2.text().contains("+50 Star Points!"));
+    assert!(burn2.text().contains("crumbling away into gray ash"));
     assert!(!burn2.text().contains("You use the"));
 }
 
