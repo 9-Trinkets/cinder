@@ -229,9 +229,7 @@ fn activate_wave(
         lines.narration(line);
     }
     if let Some(msg_key) = &wave.start_message {
-        if let Some(msg) = content.render_message(msg_key, &[]) {
-            lines.narration(msg);
-        }
+        crate::engine::reducer::handlers::push_message(lines, content, msg_key, &[]);
     }
 
     // Register wave spawns as active schedules
@@ -302,25 +300,16 @@ fn dispatch_active_schedules(
             .total_count
             .min(active_sched.schedule.batch_size.saturating_mul(due_batches));
 
-        let instance_prefix = format!("{}-", active_sched.schedule.template_id);
-        let existing_count = state
-            .actors
-            .spawned_actors
-            .keys()
-            .filter(|actor_id| actor_id.starts_with(&instance_prefix))
-            .count();
-        let living_or_dispatched = active_sched.dispatched_count.max(existing_count);
-        active_sched.dispatched_count = living_or_dispatched;
-        if living_or_dispatched >= due_count {
+        if active_sched.dispatched_count >= due_count {
             continue;
         }
 
-        let to_spawn = due_count - living_or_dispatched;
+        let to_spawn = due_count - active_sched.dispatched_count;
         let batch_size = active_sched.schedule.batch_size.max(1);
         let mut current_batch_leader: Option<String> = None;
 
         for i in 0..to_spawn {
-            let spawn_idx = living_or_dispatched + i;
+            let spawn_idx = active_sched.dispatched_count + i;
             let outcome = state.spawn_actor(
                 content,
                 SpawnActorConfig {

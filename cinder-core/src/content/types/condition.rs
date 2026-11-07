@@ -33,6 +33,8 @@ pub enum Condition {
     TraceMarkHere,
     /// The actor has been defeated.
     Defeated(String),
+    /// The actor is present in the room being evaluated (alive and onstage).
+    ActorPresent(String),
     /// A feature is in a state. `feature` is a feature id in the room being
     /// considered, or `room/feature` for one somewhere else.
     FeatureIs { feature: String, state: String },
@@ -89,6 +91,10 @@ impl Condition {
         if let Some(actor) = text.strip_prefix("defeated:") {
             return Self::named(actor, text).map(|actor| Condition::Defeated(actor.to_string()));
         }
+        if let Some(actor) = text.strip_prefix("present:") {
+            return Self::named(actor, text)
+                .map(|actor| Condition::ActorPresent(actor.to_string()));
+        }
         if let Some(stage) = text.strip_prefix("stage:") {
             return Self::named(stage, text).map(|stage| {
                 Condition::Path(PathCondition {
@@ -129,6 +135,7 @@ impl Condition {
             Condition::ItemHere(item) => format!("here:{item}"),
             Condition::TraceMarkHere => "here:trace_mark".to_string(),
             Condition::Defeated(actor) => format!("defeated:{actor}"),
+            Condition::ActorPresent(actor) => format!("present:{actor}"),
             Condition::FeatureIs { feature, state } => format!("feature:{feature}={state}"),
             Condition::Not(inner) => format!("!{}", inner.to_text()?),
             Condition::Path(_) | Condition::Any(_) | Condition::All(_) => return None,

@@ -31,6 +31,8 @@
   ],
   "combat": {
     "player_actor_id": "player",
+    "attack_stat_id": "strength",
+    "defense_stat_id": "endurance",
     "player_defeat_text": "Darkness closes in as the fail-safe charges consume Watchtower 7. Your watch is ended.",
     "level_label": "Rank",
     "xp_label": "Star Points"

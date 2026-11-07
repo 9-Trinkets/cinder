@@ -206,6 +206,24 @@ impl WorldState {
         self.combat
             .actor_skill_sp
             .insert(instance_id.clone(), skill_sps);
+        let specs = if !instance.initial_inventory.is_empty() {
+            &instance.initial_inventory
+        } else {
+            &instance.drops
+        };
+        if !specs.is_empty() {
+            let resolved = super::seeding::resolve_inventory_specs(specs);
+            if !resolved.is_empty() {
+                self.inventory
+                    .actor_inventories
+                    .insert(instance_id.clone(), resolved);
+            }
+        }
+        if !instance.initial_equipment.is_empty() {
+            self.inventory
+                .actor_equipment
+                .insert(instance_id.clone(), instance.initial_equipment.clone());
+        }
         self.mark_actor_room_visited(&instance_id, &target_room_id);
         self.actors
             .spawned_actors

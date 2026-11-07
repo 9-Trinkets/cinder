@@ -4,6 +4,8 @@
       "exp_required": 50,
       "stat_changes": {
         "hp": 5,
+        "strength": 1,
+        "endurance": 1,
         "shield": 5
       },
       "unlocks": []
@@ -12,14 +14,78 @@
       "exp_required": 100,
       "stat_changes": {
         "hp": 5,
+        "strength": 1,
+        "endurance": 0,
         "shield": 5
       },
       "unlocks": []
     },
     {
-      "exp_required": 200,
+      "exp_required": 180,
+      "stat_changes": {
+        "hp": 5,
+        "strength": 1,
+        "endurance": 1,
+        "shield": 5
+      },
+      "unlocks": []
+    },
+    {
+      "exp_required": 300,
+      "stat_changes": {
+        "hp": 8,
+        "strength": 1,
+        "endurance": 1,
+        "shield": 5
+      },
+      "unlocks": []
+    },
+    {
+      "exp_required": 450,
+      "stat_changes": {
+        "hp": 8,
+        "strength": 2,
+        "endurance": 1,
+        "shield": 5
+      },
+      "unlocks": []
+    },
+    {
+      "exp_required": 650,
       "stat_changes": {
         "hp": 10,
+        "strength": 2,
+        "endurance": 1,
+        "shield": 5
+      },
+      "unlocks": []
+    },
+    {
+      "exp_required": 900,
+      "stat_changes": {
+        "hp": 10,
+        "strength": 2,
+        "endurance": 2,
+        "shield": 5
+      },
+      "unlocks": []
+    },
+    {
+      "exp_required": 1200,
+      "stat_changes": {
+        "hp": 12,
+        "strength": 2,
+        "endurance": 2,
+        "shield": 5
+      },
+      "unlocks": []
+    },
+    {
+      "exp_required": 1600,
+      "stat_changes": {
+        "hp": 15,
+        "strength": 3,
+        "endurance": 2,
         "shield": 5
       },
       "unlocks": []

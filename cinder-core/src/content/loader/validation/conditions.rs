@@ -142,6 +142,13 @@ fn check_condition(
                 ));
             }
         }
+        Condition::ActorPresent(actor) => {
+            if pack.actor(actor).is_none() {
+                diagnostics.push(format!(
+                    "{place} waits for actor '{actor}' to be present, but no such actor exists"
+                ));
+            }
+        }
         Condition::Not(inner) => check_condition(pack, place, inner, diagnostics),
         Condition::Any(group) | Condition::All(group) => {
             for inner in group {

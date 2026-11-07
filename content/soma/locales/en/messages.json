@@ -27,14 +27,59 @@
     "speaker": "loudspeaker_klaxon",
     "text": "PROMOTION GRANTED! The Solar Dawn congratulates {actor_name} on advancing to Rank {level}!"
   },
-  "soma.clue_bot_intro": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame.\n\nThrough the painted cartoon smile on Pip's burlap hood, a frantic, choked whisper breaks out in Russian:",
+  "soma.wave_1_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "ALERT: Motion sensors flash amber. An initial cluster of bio-anomalies is closing on the Great Wall."
+  },
+  "soma.wave_2_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "WARNING: Secondary distortion emerges from the whiteout—more slimes have found the gate!"
+  },
+  "soma.wave_3_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "BIOMASS SURGE: Desperate swarm of bio-goo anomalies rushing the outer perimeter! Repel the breach!"
+  },
+  "soma.wave_4_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "SUB-ZERO WARNING: Ice-encrusted chitin signatures detected skittering along the frozen ridge!"
+  },
+  "soma.wave_5_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "FORMATION ALERT: Vibration sensors spike! Armored burrowers and crawlers are advancing in formation!"
+  },
+  "soma.wave_6_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "SEISMIC SHOCK: Heavy pack of burrowers and armored crawlers tearing through the snowpack toward the gatehouse!"
+  },
+  "soma.wave_7_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "TITAN WARNING: Colossal Spore Hulk detected lumbering from deep tundra, escorted by agile thorn striders!"
+  },
+  "soma.wave_8_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "COMBINED ASSAULT: Multiple Spore Hulks advancing under suppressive sniper fire from thorn striders!"
+  },
+  "soma.wave_9_alert": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "CODE RED OMNI-BREACH: All-out perimeter assault! Massive vanguard force converging on Watchtower 7!"
+  },
+  "soma.clue_bot_intro": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame. A frantic, choked whisper slips from behind the painted burlap hood.",
   "soma.clue_bot_pip_speech": {
     "voice": "speaker",
     "speaker": "bot_pip",
     "target": "bot_bumble",
     "text": "Дядя Артур... держись, пожалуйста... ты весь в крови..."
   },
-  "soma.clue_bot_bumble_intro": "Bumble's heavy, bruised hand weakly pats Pip's shoulder through the rough canvas. A low, gravelly groan rasps from behind the bulldozer visor, grunting through cracked ribs:",
+  "soma.clue_bot_bumble_intro": "Bumble's heavy hand weakly pats Pip's shoulder through the rough canvas. A low, gravelly groan rasps from behind the bulldozer visor.",
   "soma.clue_bot_bumble_speech": {
     "voice": "speaker",
     "speaker": "bot_bumble",

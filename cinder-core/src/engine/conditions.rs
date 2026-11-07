@@ -62,6 +62,12 @@ pub fn holds(condition: &Condition, ctx: &ConditionContext<'_>) -> bool {
         Condition::Defeated(actor) => ctx
             .state
             .actor_is_defeated(actor, &ctx.content.settings.combat.health_stat_id),
+        Condition::ActorPresent(actor) => {
+            let health_stat = &ctx.content.settings.combat.health_stat_id;
+            ctx.state.actor_is_in_room(ctx.content, actor, ctx.room_id)
+                && !ctx.state.actor_is_defeated(actor, health_stat)
+                && !ctx.state.actor_is_offstage(ctx.content, actor)
+        }
         Condition::FeatureIs { feature, state } => {
             let (room, feature) = feature
                 .split_once('/')

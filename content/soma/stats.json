@@ -1,8 +1,8 @@
 {
   "actor": {
-    "hp": { "default": 10, "min": 0, "max": 50 },
-    "shield": { "default": 5, "min": 0, "max": 20 },
-    "strength": { "default": 2, "min": 0, "max": 50 },
+    "hp": { "default": 20, "min": 0, "max": 150 },
+    "shield": { "default": 5, "min": 0, "max": 50 },
+    "strength": { "default": 1, "min": 0, "max": 50 },
     "endurance": { "default": 0, "min": 0, "max": 50 }
   }
 }

@@ -132,7 +132,8 @@ fn soma_pack_loads_and_validates_en() {
 fn soma_tour_and_gate_lever_mechanics() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
     let state = WorldState::new(&pack);
-    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime initializes");
+    let runtime =
+        CinderRuntime::from_state(pack.clone(), state, false).expect("runtime initializes");
 
     // 1. Initial room is watchtower_top
     assert_eq!(runtime.current_room_id().unwrap(), "watchtower_top");
@@ -187,6 +188,24 @@ fn soma_tour_and_gate_lever_mechanics() {
     assert!(
         titles.contains(&"Order Pip to weld the gate"),
         "options should contain 'Order Pip to weld the gate': {titles:?}"
+    );
+
+    // Verify that if Pip is moved away from the gate (e.g. upstairs or outside),
+    // "Order Pip to weld the gate" is NO LONGER available!
+    let mut state_pip_away = runtime.export_state().expect("state");
+    state_pip_away
+        .actors
+        .actor_room_overrides
+        .insert("bot_pip".to_string(), "watchtower_top".to_string());
+    let runtime_pip_away =
+        CinderRuntime::from_state(pack.clone(), state_pip_away, false).expect("runtime");
+    let feature_opts_away = runtime_pip_away
+        .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
+        .expect("feature panel options away");
+    let titles_away: Vec<&str> = feature_opts_away.iter().map(|o| o.title.as_str()).collect();
+    assert!(
+        !titles_away.contains(&"Order Pip to weld the gate"),
+        "options should NOT contain 'Order Pip to weld the gate' when Pip is not in the room: {titles_away:?}"
     );
 
     // 7. Verify gate is closed: trying to go outside fails
@@ -1000,6 +1019,31 @@ fn soma_defeat_hostile_drops_husk_and_can_take_and_incinerate() {
     let state = runtime_combat.export_state().expect("state");
     assert_eq!(state.actor_level("player"), 2, "Soma promoted to Rank 2");
     assert_eq!(
+        state.actor_stat("player", "strength"),
+        2,
+        "strength increased by +1 upon Rank 2"
+    );
+    assert_eq!(
+        state.actor_stat("player", "endurance"),
+        1,
+        "endurance increased by +1 upon Rank 2"
+    );
+    assert_eq!(
+        state.actor_stat("player", "hp"),
+        25,
+        "hp increased by +5 upon Rank 2"
+    );
+    assert_eq!(
+        state.actor_combat_attack(&pack, "player"),
+        7,
+        "attack rating increased to 7 (2 str + 5 weapon)"
+    );
+    assert_eq!(
+        state.actor_combat_defense(&pack, "player"),
+        5,
+        "defense rating increased to 5 (1 end + 4 shield)"
+    );
+    assert_eq!(
         state.actor_xp("player"),
         50,
         "Remaining 50 Star Points accrued toward Rank 3"
@@ -1509,7 +1553,8 @@ fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
     let state = runtime.export_state().expect("state w2");
     assert_eq!(state.story_vars.get("soma_wave"), Some("2"));
     assert!(
-        out.text().contains("A second distortion emerges"),
+        out.text().contains("Secondary distortion emerges")
+            || out.text().contains("A second distortion emerges"),
         "expected wave 2 announcement in: {}",
         out.text()
     );
@@ -1534,7 +1579,7 @@ fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
     let state = runtime.export_state().expect("state w3");
     assert_eq!(state.story_vars.get("soma_wave"), Some("3"));
     assert!(
-        out.text().contains("Bio-mass surge detected"),
+        out.text().contains("BIOMASS SURGE") || out.text().contains("Bio-mass surge"),
         "expected wave 3 announcement in: {}",
         out.text()
     );
@@ -1559,7 +1604,7 @@ fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
     let state = runtime.export_state().expect("state w4");
     assert_eq!(state.story_vars.get("soma_wave"), Some("4"));
     assert!(
-        out.text().contains("Sub-zero warning"),
+        out.text().contains("SUB-ZERO WARNING") || out.text().contains("Sub-zero warning"),
         "expected wave 4 announcement in: {}",
         out.text()
     );
@@ -1580,7 +1625,116 @@ fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
     assert!(spawned_crawlers >= 2, "expected 2 frost crawlers");
     assert!(spawned_burrowers >= 1, "expected 1 chitin burrower");
 
-    // 6. Awakening Collapse: trigger soma_awakened
+    // 6. Minute start_time + 25 + 15 + 40 + 15 -> Wave 5 triggers (Armored burrowers and crawlers formation)
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w5");
+    let out = runtime.run_turn("look").expect("look w5");
+    let state = runtime.export_state().expect("state w5");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("5"));
+    assert!(
+        out.text().contains("Vibration sensors spike"),
+        "expected wave 5 announcement in: {}",
+        out.text()
+    );
+
+    // Verify Wave 5 spawned MORE crawlers and burrowers even with Wave 4 mobs alive
+    let spawned_crawlers_w5 = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("frost_crawler-"))
+        .count();
+    let spawned_burrowers_w5 = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("chitin_burrower-"))
+        .count();
+    assert!(
+        spawned_crawlers_w5 >= 4,
+        "Wave 5 should spawn 2 more crawlers (total >= 4), found: {spawned_crawlers_w5}"
+    );
+    assert!(
+        spawned_burrowers_w5 >= 3,
+        "Wave 5 should spawn 2 more burrowers (total >= 3), found: {spawned_burrowers_w5}"
+    );
+
+    // 7. Minute start_time + 25 + 15 + 40 + 15 + 15 -> Wave 6 triggers (Heavy Chitin Siege, duration 40m)
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w6");
+    let out = runtime.run_turn("look").expect("look w6");
+    let state = runtime.export_state().expect("state w6");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("6"));
+    assert!(
+        out.text().contains("SEISMIC SHOCK"),
+        "expected wave 6 announcement in: {}",
+        out.text()
+    );
+
+    // 8. Minute start_time + 25 + 15 + 40 + 15 + 15 + 40 -> Wave 7 triggers (Spore Hulk + Thorn Striders)
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15 + 15 + 40;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w7");
+    let out = runtime.run_turn("look").expect("look w7");
+    let state = runtime.export_state().expect("state w7");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("7"));
+    assert!(
+        out.text().contains("TITAN WARNING") || out.text().contains("Spore Hulk"),
+        "expected wave 7 Spore Hulk announcement in: {}",
+        out.text()
+    );
+
+    // Verify Spore Hulk spawned in Wave 7
+    let spawned_hulks = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("spore_hulk-"))
+        .count();
+    let spawned_striders = state
+        .actors
+        .spawned_actors
+        .keys()
+        .filter(|id| id.starts_with("thorn_strider-"))
+        .count();
+    assert!(
+        spawned_hulks >= 1,
+        "expected at least 1 Spore Hulk in wave 7, found {spawned_hulks}"
+    );
+    assert!(
+        spawned_striders >= 2,
+        "expected at least 2 Thorn Striders in wave 7, found {spawned_striders}"
+    );
+
+    // 9. Minute start_time + 25 + 15 + 40 + 15 + 15 + 40 + 15 -> Wave 8 triggers
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15 + 15 + 40 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w8");
+    let out = runtime.run_turn("look").expect("look w8");
+    let state = runtime.export_state().expect("state w8");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("8"));
+    assert!(
+        out.text().contains("COMBINED ASSAULT"),
+        "expected wave 8 announcement in: {}",
+        out.text()
+    );
+
+    // 10. Minute start_time + 25 + 15 + 40 + 15 + 15 + 40 + 15 + 15 -> Wave 9 triggers (All-out assault)
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15 + 15 + 40 + 15 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w9");
+    let out = runtime.run_turn("look").expect("look w9");
+    let state = runtime.export_state().expect("state w9");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("9"));
+    assert!(
+        out.text().contains("CODE RED OMNI-BREACH"),
+        "expected wave 9 announcement in: {}",
+        out.text()
+    );
+
+    // 11. Awakening Collapse: trigger soma_awakened
     let mut state = runtime.export_state().expect("state before awakening");
     state.story_vars.set_unchecked("soma_awakened", "true");
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime awakening");
@@ -1608,4 +1762,92 @@ fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
         "expected collapse narrative in: {}",
         out.text()
     );
+}
+
+#[test]
+fn soma_spawned_alien_defeat_drops_husk_and_can_incinerate() {
+    use cinder_core::engine::state::{ActorStance, SpawnActorConfig, SpawnActorOutcome};
+
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "exterior_gate".to_string();
+
+    // Spawn a frost crawler in exterior_gate
+    let outcome = state.spawn_actor(
+        &pack,
+        SpawnActorConfig {
+            template_id: "frost_crawler",
+            room_id: Some("exterior_gate"),
+            stance: Some(ActorStance::Hostile),
+            follows_player: false,
+            scale_with_actor_id: None,
+            scale_stat: None,
+            max_active_instances: None,
+        },
+    );
+    let SpawnActorOutcome::Success(info) = outcome else {
+        panic!("failed to spawn frost_crawler");
+    };
+    let crawler_id = info.instance_id;
+
+    // Verify crawler has crawler_husk in its inventory initially
+    assert_eq!(state.actor_item_count(&crawler_id, "crawler_husk"), 1);
+
+    // Set crawler to 1 HP and boost player strength so one strike defeats it
+    state
+        .adjust_actor_stat(&pack, &crawler_id, "hp", -15)
+        .expect("hp adjust");
+    state
+        .adjust_actor_stat(&pack, "player", "strength", 20)
+        .expect("str adjust");
+
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let out = runtime.run_turn("attack crawler").expect("attack crawler");
+    assert!(
+        out.text().contains("Threat neutralized") || out.text().contains("collapses"),
+        "defeat narrative present: {}",
+        out.text()
+    );
+    assert!(
+        out.text()
+            .contains("Biomass residue recovered: Frost Crawler Husk")
+            || out.text().contains("Frost Crawler Husk"),
+        "defeat drop narrative present: {}",
+        out.text()
+    );
+
+    // Verify crawler husk dropped in exterior_gate
+    let state = runtime.export_state().expect("state");
+    let room_items = state.loose_room_items("exterior_gate");
+    assert!(
+        room_items
+            .iter()
+            .any(|(id, count)| id == "crawler_husk" && *count >= 1),
+        "crawler_husk must be dropped in exterior_gate: {:?}",
+        room_items
+    );
+
+    // Take the crawler husk
+    let out = runtime.run_turn("take crawler husk").expect("take husk");
+    assert!(
+        out.text().contains("Frost Crawler Husk")
+            || out.text().contains("take")
+            || out.text().contains("Taken")
+    );
+    let state = runtime.export_state().expect("state");
+    assert!(state.has_item("crawler_husk"));
+
+    // Move to gatehouse_lower to incinerate it in the furnace
+    let mut state = runtime.export_state().expect("state");
+    state.current_room_id = "gatehouse_lower".to_string();
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime inside");
+
+    let out = runtime.run_turn("burn crawler husk").expect("burn husk");
+    assert!(
+        out.text().contains("+100 Star Points!"),
+        "expected star points reward in: {}",
+        out.text()
+    );
+    let state = runtime.export_state().expect("state after burn");
+    assert!(!state.has_item("crawler_husk"));
 }

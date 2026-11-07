@@ -31,6 +31,7 @@ pub use clock::Clock;
 pub use inventory::Inventory;
 pub use party::{PLAYER_PARTY_ID, Party};
 pub use relationships::RelationshipGraph;
+pub use seeding::resolve_inventory_specs;
 pub use sequences::ScriptedSequencePlayhead;
 pub use spawn::{SpawnActorConfig, SpawnActorOutcome, SpawnedActorInfo};
 pub use stats::CombatState;

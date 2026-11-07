@@ -191,6 +191,9 @@
               "order pip to repair",
               "pip repair"
             ],
+            "when": [
+              "present:bot_pip"
+            ],
             "lines": [
               "You signal toward the iron gate. Pip chirps with a high-pitched hum, scurrying over with a welding torch and wrench to reinforce the heavy steel bars. Gate integrity restored by +20!"
             ],
@@ -330,6 +333,178 @@
                 "kind": "award_xp",
                 "actor_id": "player",
                 "amount": 50
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "burn_mite_husk_generic",
+            "label": "Feed Slime Mite Husk into furnace",
+            "aliases": [
+              "burn mite husk",
+              "burn slime mite husk",
+              "burn sprout husk",
+              "feed mite",
+              "feed sprout",
+              "incinerate mite"
+            ],
+            "when": [
+              "item:slime_mite_husk"
+            ],
+            "lines": [
+              "You drop the green slime sprout husk into the furnace chute. The soft residue hisses into black smoke and curls away to ash.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "slime_mite_husk",
+                "count": 1
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 50
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "burn_crawler_husk",
+            "label": "Feed Frost Crawler Husk into furnace",
+            "aliases": [
+              "burn crawler husk",
+              "burn frost crawler husk",
+              "feed crawler",
+              "incinerate crawler"
+            ],
+            "when": [
+              "item:crawler_husk"
+            ],
+            "lines": [
+              "You heave the frost-crusted crawler husk into the furnace. The intense heat pops the frozen chitin with sharp cracks as strips of scorched animal hide turn to gray cinders.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+100 Star Points! Clean burn verified. The Solar Dawn salutes your diligence!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "crawler_husk",
+                "count": 1
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 100
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "burn_burrower_husk",
+            "label": "Feed Chitin Burrower Husk into furnace",
+            "aliases": [
+              "burn burrower husk",
+              "burn chitin husk",
+              "feed burrower",
+              "incinerate burrower"
+            ],
+            "when": [
+              "item:burrower_husk"
+            ],
+            "lines": [
+              "You shove the heavy burrower carapace into the hopper. The metal frame groans under the weight before white-hot coals engulf the scarred shell. Molten iron rivets drop through the grate.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+150 Star Points! Heavy bio-threat eliminated. Excellent work, Ranger!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "burrower_husk",
+                "count": 1
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 150
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "burn_hulk_husk",
+            "label": "Feed Spore Hulk Husk into furnace",
+            "aliases": [
+              "burn hulk husk",
+              "burn spore hulk husk",
+              "feed hulk",
+              "incinerate hulk"
+            ],
+            "when": [
+              "item:hulk_husk"
+            ],
+            "lines": [
+              "You muscle the massive hulk husk into the furnace mouth. The roaring flames flare brilliant red and white as the canvas work coat catches, sending thick black smoke billowing up the exhaust shaft.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+200 Star Points! Colossal bio-aberration reclaimed. Pure Solar Glory!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "hulk_husk",
+                "count": 1
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 200
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "burn_strider_husk",
+            "label": "Feed Thorn Strider Husk into furnace",
+            "aliases": [
+              "burn strider husk",
+              "burn thorn strider husk",
+              "feed strider",
+              "incinerate strider"
+            ],
+            "when": [
+              "item:strider_husk"
+            ],
+            "lines": [
+              "You pitch the splintered strider carcass into the furnace chute. Dry wooden slats and stiffened leather straps combust immediately, crackling like kindling in the draft.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+150 Star Points! Spiky pest turned to wholesome warmth!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "strider_husk",
+                "count": 1
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 150
               }
             ],
             "repeatable": true
