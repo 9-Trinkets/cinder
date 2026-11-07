@@ -222,6 +222,45 @@
         "inspect_text": "A massive cast-iron furnace built into the wall, stenciled with a smiling sun: 'FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!' White-hot coals roar behind its iron hatch, venting cozy heat into the lower tower. A wide hopper on top feeds bio-waste directly into the fire.",
         "interactions": [
           {
+            "id": "burn_stalker_husk_1",
+            "label": "Feed Slime Stalker Husk #1 into furnace",
+            "aliases": [
+              "burn husk",
+              "burn stalker husk",
+              "burn slime stalker husk",
+              "burn stalker husk 1",
+              "burn slime stalker husk 1",
+              "burn husk 1",
+              "burn ring husk",
+              "burn wedding ring husk",
+              "burn photo husk"
+            ],
+            "when": [
+              "item:slime_stalker_husk_1"
+            ],
+            "lines": [
+              "You shove the deflated purple slime stalker husk into the roaring furnace hopper. Flames flare bright orange as the rubbery mass incinerates with a loud hiss. A tiny metallic clink echoes as a charred brass wedding ring and the burned corner of a family photograph drop through the grate into the ash trap below.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+100 Star Points! The Solar Dawn rewards your devotion to purity."
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "slime_stalker_husk_1",
+                "count": 1
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 100
+              }
+            ],
+            "repeatable": true
+          },
+          {
             "id": "burn_stalker_husk",
             "label": "Feed Slime Stalker Husk into furnace",
             "aliases": [
@@ -233,7 +272,8 @@
               "incinerate husk"
             ],
             "when": [
-              "item:slime_stalker_husk"
+              "item:slime_stalker_husk",
+              "!item:slime_stalker_husk_1"
             ],
             "lines": [
               "You shove the deflated purple slime husk into the roaring furnace hopper. Flames flare bright orange as the rubbery mass incinerates with a loud hiss. A tiny metallic clink echoes as a charred brass wedding ring drops through the grate into the ash trap below.",
@@ -258,6 +298,82 @@
             "repeatable": true
           },
           {
+            "id": "burn_mite_husk_1",
+            "label": "Feed Slime Mite Husk #1 into furnace",
+            "aliases": [
+              "burn husk",
+              "burn mite husk",
+              "burn slime mite husk",
+              "burn mite husk 1",
+              "burn slime mite husk 1",
+              "burn husk 1",
+              "burn sparrow husk",
+              "burn toy husk"
+            ],
+            "when": [
+              "item:slime_mite_husk_1"
+            ],
+            "lines": [
+              "You drop the first slime sprout husk into the furnace chute. The fire crackles hungrily as the green goo curls into black smoke. The carved wooden sparrow toy crumbles to gray ash in the roaring flames.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "slime_mite_husk_1",
+                "count": 1
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 50
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "burn_mite_husk_2",
+            "label": "Feed Slime Mite Husk #2 into furnace",
+            "aliases": [
+              "burn husk",
+              "burn mite husk",
+              "burn slime mite husk",
+              "burn mite husk 2",
+              "burn slime mite husk 2",
+              "burn husk 2",
+              "burn scarf husk",
+              "burn headscarf husk"
+            ],
+            "when": [
+              "item:slime_mite_husk_2"
+            ],
+            "lines": [
+              "You drop the second slime sprout husk into the furnace chute. The fire crackles hungrily as the green goo curls into black smoke. Scraps of yellow floral headscarf crumble to gray ash in the roaring flames.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "slime_mite_husk_2",
+                "count": 1
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 50
+              }
+            ],
+            "repeatable": true
+          },
+          {
             "id": "burn_mite_husk",
             "label": "Feed Slime Mite Husk into furnace",
             "aliases": [
@@ -266,17 +382,15 @@
               "burn sprout husk",
               "feed mite",
               "feed sprout",
-              "incinerate mite",
-              "burn sparrow husk",
-              "burn toy husk",
-              "burn scarf husk",
-              "burn headscarf husk"
+              "incinerate mite"
             ],
             "when": [
-              "item:slime_mite_husk"
+              "item:slime_mite_husk",
+              "!item:slime_mite_husk_1",
+              "!item:slime_mite_husk_2"
             ],
             "lines": [
-              "You drop the green slime sprout husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. The charred wooden sparrow toy and scraps of yellow floral cloth crumble to gray ash in the roaring flames.",
+              "You drop the green slime sprout husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke. Scraps of child keepsakes crumble to gray ash in the roaring flames.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",

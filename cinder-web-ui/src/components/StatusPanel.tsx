@@ -330,7 +330,7 @@ export default function StatusPanel({
           {items.map((item, i) => (
             <li key={i} className="text-text text-xs">
               {item.items && item.items.length > 0 ? (
-                <details className="group" open>
+                <details className="group">
                   <summary className="cursor-pointer hover:opacity-80 list-none flex items-center select-none">
                     <span className="text-muted mr-1 group-open:rotate-90 transition-transform inline-block font-mono text-[10px]">▶</span>
                     <span>• {titleize(item.label.replace(/_/g, ' '))}</span>
@@ -430,7 +430,7 @@ export default function StatusPanel({
             {consolidatedItems.map((item, i) => (
               <li key={i} className="text-text text-xs">
                 {item.items && item.items.length > 0 ? (
-                  <details className="group" open>
+                  <details className="group">
                     <summary className="cursor-pointer hover:opacity-80 list-none flex items-center select-none">
                       <span className="text-muted mr-1 group-open:rotate-90 transition-transform inline-block font-mono text-[10px]">▶</span>
                       <span>• {titleize(item.label.replace(/_/g, ' '))}</span>

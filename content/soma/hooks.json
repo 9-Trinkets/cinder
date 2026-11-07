@@ -70,5 +70,39 @@
         }
       ]
     }
+  },
+  "player.moved": {
+    "rule": "effect_table",
+    "rule_config": {
+      "cases_path": "rules",
+      "next_on_match": "next",
+      "next_on_default": "complete",
+      "default_payload_template": {
+        "effects": []
+      }
+    },
+    "input_overlay": {
+      "rules": [
+        {
+          "conditions": [
+            {
+              "path": "to_room_id",
+              "operator": "equal",
+              "value": "gatehouse_lower"
+            },
+            {
+              "path": "first_visit",
+              "operator": "equal",
+              "value": true
+            }
+          ],
+          "payload_template": {
+            "kind": "actor_speech",
+            "actor_id": "loudspeaker_klaxon",
+            "key": "soma.bot_orders_instruction"
+          }
+        }
+      ]
+    }
   }
 }

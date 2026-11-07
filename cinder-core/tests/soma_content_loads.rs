@@ -154,6 +154,13 @@ fn soma_tour_and_gate_lever_mechanics() {
         .expect("go downstairs succeeds");
     assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
     assert!(outcome.text().contains("Downstairs"));
+    assert!(
+        outcome.text().contains("ATTENTION RANGER SOMA")
+            && outcome.text().contains("GUARD")
+            && outcome.text().contains("FOLLOW"),
+        "klaxon gives party order instructions on first downstairs visit: {}",
+        outcome.text()
+    );
 
     // 5. Inspect bot stalls, Pip, and Bumble
     let outcome = runtime.run_turn("x stalls").expect("x stalls succeeds");
@@ -1179,12 +1186,17 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
     assert!(
         furnace_opts
             .iter()
-            .any(|opt| opt.id == "reclamation_furnace:burn_mite_husk")
+            .any(|opt| opt.id == "reclamation_furnace:burn_mite_husk_1")
+    );
+    assert!(
+        furnace_opts
+            .iter()
+            .any(|opt| opt.id == "reclamation_furnace:burn_mite_husk_2")
     );
 
-    // Burn husk
+    // Burn husk 1
     let burn1 = runtime_combat
-        .run_turn("do reclamation_furnace:burn_mite_husk")
+        .run_turn("do reclamation_furnace:burn_mite_husk_1")
         .expect("burn husk");
     assert!(burn1.text().contains("+50 Star Points!"));
     assert!(burn1.text().contains("wooden sparrow toy"));
@@ -1196,9 +1208,9 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
 
     // Burn husk 2
     let burn2 = runtime_combat
-        .run_turn("do reclamation_furnace:burn_mite_husk")
+        .run_turn("do reclamation_furnace:burn_mite_husk_2")
         .expect("burn husk 2");
-    assert!(burn2.text().contains("yellow floral cloth"));
+    assert!(burn2.text().contains("yellow floral headscarf"));
     assert!(burn2.text().contains("+50 Star Points!"));
     assert!(!burn2.text().contains("You use the"));
 }

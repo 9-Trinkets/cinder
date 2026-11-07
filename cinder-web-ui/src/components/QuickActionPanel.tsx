@@ -126,23 +126,81 @@ const QuickActionPanel = memo(function QuickActionPanel({
             (uiSnapshot.look_options ?? []).length === 0 ? (
               <p className="text-muted italic text-sm px-1">{t('hud.nothingInteresting')}</p>
             ) : (
-              groupLookOptions(uiSnapshot.look_options, uiSnapshot.ui_text, t, uiSnapshot.party).map(([group, options]) => (
-                <div key={group} className="space-y-2">
-                  <p className="text-[11px] text-muted uppercase tracking-wider px-1">{group}</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {options.map(opt => (
-                      <button
-                        key={opt.id}
-                        onClick={() => { void onLook(opt.command) }}
-                        disabled={busy}
-                        className="block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer"
-                      >
-                        {titleize(opt.title)}
-                      </button>
-                    ))}
+              groupLookOptions(uiSnapshot.look_options, uiSnapshot.ui_text, t, uiSnapshot.party).map(([group, options]) => {
+                const renderLookButton = (opt: api.PanelOptionData) => {
+                  const info = parseOptionNumberedInfo(opt.title)
+                  const displayTitle = info ? info.formattedTitle : titleize(opt.title.replace(/_/g, ' '))
+                  return (
+                    <button
+                      key={opt.id}
+                      onClick={() => { void onLook(opt.command || opt.id) }}
+                      disabled={busy}
+                      className="block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer"
+                    >
+                      {displayTitle}
+                    </button>
+                  )
+                }
+
+                const groups = new Map<string, api.PanelOptionData[]>()
+                const groupBaseTitles = new Map<string, string>()
+                const orderedKeys: string[] = []
+                for (const opt of options) {
+                  const info = parseOptionNumberedInfo(opt.title)
+                  const key = info ? info.base : opt.id
+                  if (!groups.has(key)) {
+                    groups.set(key, [])
+                    orderedKeys.push(key)
+                    if (info) {
+                      groupBaseTitles.set(key, info.base)
+                    }
+                  }
+                  groups.get(key)!.push(opt)
+                }
+
+                const hasNumberedGroups = Array.from(groups.entries()).some(
+                  ([key, opts]) => opts.length > 1 && groupBaseTitles.has(key)
+                )
+
+                return (
+                  <div key={group} className="space-y-2">
+                    <p className="text-[11px] text-muted uppercase tracking-wider px-1">{group}</p>
+                    {!hasNumberedGroups ? (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {options.map(renderLookButton)}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {orderedKeys.map(key => {
+                          const opts = groups.get(key)!
+                          const baseTitle = groupBaseTitles.get(key)
+                          if (baseTitle && opts.length > 1) {
+                            return (
+                              <details key={key} className="group border border-subtle rounded-xl overflow-hidden">
+                                <summary className="p-3 bg-overlay/40 hover:bg-overlay cursor-pointer flex items-center justify-between font-medium select-none list-none">
+                                  <span className="flex items-center gap-2">
+                                    <span className="text-muted group-open:rotate-90 transition-transform inline-block font-mono text-xs">▶</span>
+                                    <span>{titleize(baseTitle)}</span>
+                                  </span>
+                                  <span className="text-muted text-xs font-mono">×{opts.length}</span>
+                                </summary>
+                                <div className="p-2 grid gap-2 sm:grid-cols-2 bg-overlay/10 border-t border-subtle">
+                                  {opts.map(renderLookButton)}
+                                </div>
+                              </details>
+                            )
+                          }
+                          return (
+                            <div key={key} className="grid gap-2 sm:grid-cols-2">
+                              {opts.map(renderLookButton)}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))
+                )
+              })
             )
           )}
 
@@ -427,7 +485,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
                   const baseTitle = groupBaseTitles.get(key)
                   if (baseTitle && opts.length > 1) {
                     return (
-                      <details key={key} className="group border border-subtle rounded-xl overflow-hidden" open>
+                      <details key={key} className="group border border-subtle rounded-xl overflow-hidden">
                         <summary className="p-3 bg-overlay/40 hover:bg-overlay cursor-pointer flex items-center justify-between font-medium select-none list-none">
                           <span className="flex items-center gap-2">
                             <span className="text-muted group-open:rotate-90 transition-transform inline-block font-mono text-xs">▶</span>

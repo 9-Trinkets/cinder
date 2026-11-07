@@ -87,5 +87,10 @@
     "text": "I'm alright, Pyotr... quiet now. Keep your head down. Don't let the boy hear you..."
   },
   "soma.clue_bot_soma_reaction": "You tap the side of your helmet. The helper bots' speaker units must be suffering from moisture in the blizzard—picking up scrambled frequency bleed and static from old civilian radio bands. Command really needs to issue replacement audio modules.",
-  "soma.anomaly_collapsed": "A terrible shudder runs through the air. The strange creatures freeze in place, their monstrous forms flickering like dying holograms before collapsing into heaps of inert grey ash. The perimeter falls dead silent."
+  "soma.anomaly_collapsed": "A terrible shudder runs through the air. The strange creatures freeze in place, their monstrous forms flickering like dying holograms before collapsing into heaps of inert grey ash. The perimeter falls dead silent.",
+  "soma.bot_orders_instruction": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "ATTENTION RANGER SOMA: Maintenance Automatons Pip and Bumble are stationed in this sector. You may command them using Party Orders: assign them to GUARD to hold their position and absorb damage, or FOLLOW to have them accompany you with repair and fire support!"
+  }
 }
