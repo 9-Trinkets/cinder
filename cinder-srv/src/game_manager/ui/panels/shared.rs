@@ -47,6 +47,9 @@ pub(crate) fn title_case(s: &str) -> String {
             } else {
                 result.push(c);
             }
+        } else if c == '_' {
+            result.push(' ');
+            capitalize_next = true;
         } else {
             result.push(c);
             if c != '\'' {

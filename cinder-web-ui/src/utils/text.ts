@@ -5,5 +5,7 @@
  */
 export function titleize(str: string): string {
   if (!str) return str
-  return str.replace(/(?:^|[\s\-_/])\S/g, match => match.toUpperCase())
+  return str
+    .replace(/_/g, ' ')
+    .replace(/(?:^|[\s\-/])\S/g, match => match.toUpperCase())
 }
