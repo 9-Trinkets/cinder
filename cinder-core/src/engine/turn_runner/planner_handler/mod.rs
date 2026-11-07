@@ -130,6 +130,7 @@ pub(super) fn build_planned_turn(
             ),
         }
     };
+    let advances_time = advances_time && content.settings.player_actions_advance_time;
     planned.events.insert(
         0,
         WorldEvent::TurnStarted {

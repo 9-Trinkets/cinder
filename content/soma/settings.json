@@ -8,6 +8,7 @@
     "Psychological Horror"
   ],
   "default_language": "en",
+  "player_actions_advance_time": false,
   "npc_tick_interval_ms": 6000,
   "actor_tick_scope": "all_rooms",
   "minimap_entity_tracking_when": [

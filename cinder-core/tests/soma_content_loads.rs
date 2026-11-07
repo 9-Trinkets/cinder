@@ -1836,3 +1836,62 @@ fn soma_spawned_alien_defeat_drops_husk_and_can_incinerate() {
     let state = runtime.export_state().expect("state after burn");
     assert!(!state.has_item("crawler_husk"));
 }
+
+#[test]
+fn soma_player_actions_do_not_advance_clock_only_realtime_ticks_do() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
+
+    let initial_time = runtime
+        .export_state()
+        .expect("state")
+        .clock
+        .current_time_minutes;
+
+    // Running player commands (movement, inspect, take) must not advance the game clock
+    runtime.run_turn("go upstairs").expect("move");
+    let time_after_move = runtime
+        .export_state()
+        .expect("state")
+        .clock
+        .current_time_minutes;
+    assert_eq!(
+        time_after_move, initial_time,
+        "player movement must not advance in-game clock"
+    );
+
+    runtime.run_turn("look around").expect("look");
+    let time_after_look = runtime
+        .export_state()
+        .expect("state")
+        .clock
+        .current_time_minutes;
+    assert_eq!(
+        time_after_look, initial_time,
+        "player look must not advance in-game clock"
+    );
+
+    runtime.run_turn("go downstairs").expect("move down");
+    let time_after_move_down = runtime
+        .export_state()
+        .expect("state")
+        .clock
+        .current_time_minutes;
+    assert_eq!(
+        time_after_move_down, initial_time,
+        "player move downstairs must not advance in-game clock"
+    );
+
+    // But running real-time background ticks (run_tick) DOES advance the clock
+    runtime.run_tick().expect("realtime tick");
+    let time_after_tick = runtime
+        .export_state()
+        .expect("state")
+        .clock
+        .current_time_minutes;
+    assert_eq!(
+        time_after_tick,
+        initial_time + 1,
+        "background real-time tick must advance in-game clock by tick_minutes_per_turn"
+    );
+}

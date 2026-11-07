@@ -108,6 +108,11 @@ pub struct ContentSettingsDefinition {
     pub npc_tick_interval_ms: u64,
     #[serde(default = "default_tick_minutes_per_turn")]
     pub tick_minutes_per_turn: u32,
+    /// Whether player commands advance the in-world clock. Defaults to true.
+    /// Real-time packs (where time is driven solely by the background ticker)
+    /// set this to false so spamming player actions does not accelerate time.
+    #[serde(default = "default_true")]
+    pub player_actions_advance_time: bool,
     #[serde(default = "default_default_language")]
     pub default_language: String,
     #[serde(default)]
@@ -212,6 +217,7 @@ impl Default for ContentSettingsDefinition {
             tags: Vec::new(),
             npc_tick_interval_ms: default_npc_tick_interval_ms(),
             tick_minutes_per_turn: default_tick_minutes_per_turn(),
+            player_actions_advance_time: true,
             default_language: default_default_language(),
             autonomous_actor_dialogue: false,
             show_player_input: true,
