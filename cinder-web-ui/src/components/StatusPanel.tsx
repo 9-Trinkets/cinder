@@ -330,23 +330,23 @@ export default function StatusPanel({
           {items.map((item, i) => (
             <li key={i} className="text-text text-xs">
               {item.items && item.items.length > 0 ? (
-                <details className="group">
+                <details className="group" open>
                   <summary className="cursor-pointer hover:opacity-80 list-none flex items-center select-none">
                     <span className="text-muted mr-1 group-open:rotate-90 transition-transform inline-block font-mono text-[10px]">▶</span>
-                    <span>• {titleize(item.label)}</span>
+                    <span>• {titleize(item.label.replace(/_/g, ' '))}</span>
                     <span className="text-muted ml-1">×{item.count}</span>
                   </summary>
                   <ul className="pl-4 mt-0.5 space-y-0.5 border-l border-subtle ml-1.5">
                     {item.items.map((sub, j) => (
                       <li key={j} className="text-text text-xs">
-                        • {titleize(sub.label)}
+                        • {titleize(sub.label.replace(/_/g, ' '))}
                       </li>
                     ))}
                   </ul>
                 </details>
               ) : (
                 <>
-                  • {titleize(item.label)}
+                  • {titleize(item.label.replace(/_/g, ' '))}
                   {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
                 </>
               )}
@@ -370,17 +370,70 @@ export default function StatusPanel({
       )
     },
 
-    room_items: () =>
-      uiSnapshot.current_room_items.length > 0 ? (
+    room_items: () => {
+      if (!uiSnapshot.current_room_items || uiSnapshot.current_room_items.length === 0) return null
+
+      // Group numbered room items (e.g. Slime Mite Husk #1, #2 or Slime_Mite_Husk_1, _2)
+      const rawItems = uiSnapshot.current_room_items
+      const groups = new Map<string, api.InventoryItem[]>()
+      const order: string[] = []
+      for (const item of rawItems) {
+        if (item.items && item.items.length > 0) {
+          const key = `group:${item.label}`
+          groups.set(key, [item])
+          order.push(key)
+          continue
+        }
+        const m = item.label.match(/^(.*?)(?:[ _]#?(\d+))$/i)
+        if (m) {
+          const base = titleize(m[1].replace(/_/g, ' '))
+          const key = `base:${base}`
+          if (!groups.has(key)) {
+            groups.set(key, [])
+            order.push(key)
+          }
+          groups.get(key)!.push(item)
+        } else {
+          const key = `item:${item.id ?? item.label}`
+          groups.set(key, [item])
+          order.push(key)
+        }
+      }
+
+      const consolidatedItems: api.InventoryItem[] = []
+      for (const key of order) {
+        const list = groups.get(key)!
+        if (list.length > 1 && key.startsWith('base:')) {
+          const baseLabel = key.replace('base:', '')
+          const totalCount = list.reduce((sum, it) => sum + (it.count || 1), 0)
+          consolidatedItems.push({
+            label: baseLabel,
+            count: totalCount,
+            id: list[0].id,
+            items: list.map((it, idx) => {
+              const numMatch = it.label.match(/\d+$/)
+              const num = numMatch ? numMatch[0] : `${idx + 1}`
+              return {
+                ...it,
+                label: `${baseLabel} #${num}`,
+              }
+            }),
+          })
+        } else {
+          consolidatedItems.push(...list)
+        }
+      }
+
+      return (
         <Section title={uiSnapshot.ui_text.room_items_sidebar_label || t('hud.onTheGround')}>
           <ul className="space-y-0.5">
-            {uiSnapshot.current_room_items.map((item, i) => (
+            {consolidatedItems.map((item, i) => (
               <li key={i} className="text-text text-xs">
                 {item.items && item.items.length > 0 ? (
-                  <details className="group">
+                  <details className="group" open>
                     <summary className="cursor-pointer hover:opacity-80 list-none flex items-center select-none">
                       <span className="text-muted mr-1 group-open:rotate-90 transition-transform inline-block font-mono text-[10px]">▶</span>
-                      <span>• {titleize(item.label)}</span>
+                      <span>• {titleize(item.label.replace(/_/g, ' '))}</span>
                       <span className="text-muted ml-1">×{item.count}</span>
                     </summary>
                     <ul className="pl-4 mt-0.5 space-y-0.5 border-l border-subtle ml-1.5">
@@ -392,10 +445,10 @@ export default function StatusPanel({
                               onClick={() => onTakeItem(sub.id!)}
                               className="hover:opacity-80 cursor-pointer text-left"
                             >
-                              {t('hud.takeItem', { item: titleize(sub.label) })}
+                              {t('hud.takeItem', { item: titleize(sub.label.replace(/_/g, ' ')) })}
                             </button>
                           ) : (
-                            <span>• {titleize(sub.label)}</span>
+                            <span>• {titleize(sub.label.replace(/_/g, ' '))}</span>
                           )}
                         </li>
                       ))}
@@ -407,12 +460,12 @@ export default function StatusPanel({
                     onClick={() => onTakeItem(item.id!)}
                     className="hover:opacity-80 cursor-pointer text-left"
                   >
-                    {t('hud.takeItem', { item: titleize(item.label) })}
+                    {t('hud.takeItem', { item: titleize(item.label.replace(/_/g, ' ')) })}
                     {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
                   </button>
                 ) : (
                   <span>
-                    • {titleize(item.label)}
+                    • {titleize(item.label.replace(/_/g, ' '))}
                     {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
                   </span>
                 )}
@@ -420,7 +473,8 @@ export default function StatusPanel({
             ))}
           </ul>
         </Section>
-      ) : null,
+      )
+    },
 
     room_consumables: () =>
       uiSnapshot.room_consumables.length > 0 ? (

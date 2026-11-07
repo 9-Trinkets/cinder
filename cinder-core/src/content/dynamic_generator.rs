@@ -16,7 +16,29 @@ pub fn generate_dynamic_husks(
     items
 }
 
-fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
+/// Parses an item ID or reference into its creature archetype and numeric index if it matches
+/// the dynamic husk naming pattern (e.g. `slime_mite_husk_1`, `Slime_Mite_Husk_1`, `Slime Mite Husk #1`, `slime mite husk 1`).
+pub fn parse_dynamic_husk_id(item_id: &str) -> Option<(String, usize)> {
+    let lower = item_id.trim().to_ascii_lowercase();
+    let (prefix, index_str) = lower
+        .rsplit_once('_')
+        .or_else(|| lower.rsplit_once(" #"))
+        .or_else(|| lower.rsplit_once('#'))
+        .or_else(|| lower.rsplit_once(' '))?;
+    let index = index_str.trim().parse::<usize>().ok()?;
+    let clean_prefix = prefix.replace(' ', "_");
+    let archetype_raw = clean_prefix.strip_suffix("_husk")?;
+    let archetype = match archetype_raw {
+        "crawler" => "frost_crawler",
+        "burrower" => "chitin_burrower",
+        "hulk" => "spore_hulk",
+        "strider" => "thorn_strider",
+        other => other,
+    };
+    Some((archetype.to_string(), index))
+}
+
+pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
     match archetype {
         "slime_mite" => {
             let (desc, alias_item) = mite_keepsake(index);

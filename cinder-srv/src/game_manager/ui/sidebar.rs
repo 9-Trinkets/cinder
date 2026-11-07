@@ -503,9 +503,12 @@ pub(super) fn group_numbered_inventory_items(items: Vec<InventoryItem>) -> Vec<I
     let mut groups: BTreeMap<(Option<String>, String), Vec<InventoryItem>> = BTreeMap::new();
     let mut order: Vec<(Option<String>, String)> = Vec::new();
 
-    for item in items {
-        if let Some((base, _num)) = parse_numbered_label(&item.label) {
-            let key = (item.group.clone(), base.to_string());
+    for mut item in items {
+        if let Some((base, num)) = parse_numbered_label(&item.label) {
+            // Normalize sub-item label to "Base #N"
+            let formatted_base = super::panels::shared::title_case(&base);
+            item.label = format!("{formatted_base} #{num}");
+            let key = (item.group.clone(), formatted_base);
             if !groups.contains_key(&key) {
                 order.push(key.clone());
             }
@@ -522,9 +525,7 @@ pub(super) fn group_numbered_inventory_items(items: Vec<InventoryItem>) -> Vec<I
     let mut result = Vec::new();
     for key in order {
         let group_items = groups.remove(&key).unwrap_or_default();
-        if group_items.len() > 1
-            || (group_items.len() == 1 && parse_numbered_label(&group_items[0].label).is_some())
-        {
+        if group_items.len() > 1 {
             let total_count: u32 = group_items.iter().map(|i| i.count).sum();
             let base_label = key.1;
             let group = key.0;
@@ -545,16 +546,32 @@ pub(super) fn group_numbered_inventory_items(items: Vec<InventoryItem>) -> Vec<I
     result
 }
 
-fn parse_numbered_label(label: &str) -> Option<(&str, u32)> {
-    let (base, num_str) = label.rsplit_once(" #")?;
-    let num = num_str.parse::<u32>().ok()?;
-    Some((base, num))
+fn parse_numbered_label(label: &str) -> Option<(String, u32)> {
+    if let Some((base, num_str)) = label.rsplit_once(" #") {
+        if let Ok(num) = num_str.parse::<u32>() {
+            return Some((base.to_string(), num));
+        }
+    }
+    if let Some((base, num_str)) = label.rsplit_once('#') {
+        if let Ok(num) = num_str.trim().parse::<u32>() {
+            return Some((base.trim().to_string(), num));
+        }
+    }
+    if let Some((base, num_str)) = label.rsplit_once('_') {
+        if let Ok(num) = num_str.parse::<u32>() {
+            let clean_base = base.replace('_', " ");
+            return Some((clean_base, num));
+        }
+    }
+    None
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cinder_core::content::types::{LevelDefinition, SkillDefinition, SkillKind};
+    use cinder_core::content::types::{
+        ItemStorageTarget, LevelDefinition, SkillDefinition, SkillKind,
+    };
     use cinder_core::engine::test_fixtures::minimal_test_pack;
 
     #[test]
@@ -918,5 +935,42 @@ mod tests {
         );
         assert_eq!(comms_skill.unwrap().label, "Comms");
         assert_eq!(comms_skill.unwrap().kind, Some(SkillKind::Support));
+    }
+
+    #[test]
+    fn build_current_room_items_groups_dynamic_husks() {
+        let content = minimal_test_pack();
+        let mut state = WorldState::new(&content);
+        let room_id = state.current_room_id.clone();
+        state.add_item_to_storage(
+            "slime_mite_husk_1",
+            ItemStorageTarget::CurrentRoom,
+            &room_id,
+        );
+        state.add_item_to_storage(
+            "slime_mite_husk_2",
+            ItemStorageTarget::CurrentRoom,
+            &room_id,
+        );
+        state.add_item_to_storage(
+            "slime_stalker_husk_1",
+            ItemStorageTarget::CurrentRoom,
+            &room_id,
+        );
+
+        let items = build_current_room_items(&content, &state, &room_id);
+        assert_eq!(items.len(), 2);
+        let mite_group = items.iter().find(|i| i.label == "Slime Mite Husk").unwrap();
+        assert_eq!(mite_group.count, 2);
+        assert_eq!(mite_group.items.len(), 2);
+        assert_eq!(mite_group.items[0].label, "Slime Mite Husk #1");
+        assert_eq!(mite_group.items[1].label, "Slime Mite Husk #2");
+
+        let stalker_item = items
+            .iter()
+            .find(|i| i.label == "Slime Stalker Husk #1")
+            .unwrap();
+        assert_eq!(stalker_item.count, 1);
+        assert_eq!(stalker_item.items.len(), 0);
     }
 }

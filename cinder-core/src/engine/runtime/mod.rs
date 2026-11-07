@@ -116,6 +116,19 @@ impl CinderRuntime {
         trace_events: bool,
     ) -> Result<Self, Box<dyn Error>> {
         state.reconcile_authored_actor_skills(&content);
+        for key in state.inventory.room_item_stock.keys() {
+            if let Some((_room, item_id)) = key.split_once("::") {
+                let _ = content.item(item_id);
+            }
+        }
+        for item_id in state.inventory.player_inventory.keys() {
+            let _ = content.item(item_id);
+        }
+        for actor_inv in state.inventory.actor_inventories.values() {
+            for item_id in actor_inv.keys() {
+                let _ = content.item(item_id);
+            }
+        }
         let workflow_id = if content.settings.workflow_id.is_empty() {
             "cinder_turn".to_string()
         } else {

@@ -102,6 +102,41 @@ fn takeable_items_exclude_trace_marks() {
 }
 
 #[test]
+fn take_panel_formats_dynamic_husk_options() {
+    let mut content = minimal_test_pack();
+    content.actions.push(ActionDefinition {
+        id: "take".to_string(),
+        command: "take <item>".to_string(),
+        player_enabled: true,
+        ..ActionDefinition::default()
+    });
+    rebuild_test_pack_indexes(&mut content);
+    let mut state = WorldState::new(&content);
+    let room_id = state.current_room_id.clone();
+    state.add_item_to_storage(
+        "slime_mite_husk_1",
+        ItemStorageTarget::CurrentRoom,
+        &room_id,
+    );
+    state.add_item_to_storage(
+        "slime_mite_husk_2",
+        ItemStorageTarget::CurrentRoom,
+        &room_id,
+    );
+    state.add_item_to_storage(
+        "slime_stalker_husk_1",
+        ItemStorageTarget::CurrentRoom,
+        &room_id,
+    );
+
+    let (_, take) = build_action_bar_and_take(&content, &state);
+    let titles: Vec<&str> = take.iter().map(|opt| opt.title.as_str()).collect();
+    assert!(titles.contains(&"Slime Mite Husk #1"));
+    assert!(titles.contains(&"Slime Mite Husk #2"));
+    assert!(titles.contains(&"Slime Stalker Husk #1"));
+}
+
+#[test]
 fn trace_panel_keeps_already_traced_unlocked_marks_visible() {
     let mut content = minimal_test_pack();
     content.ui_text.trace_mark_present_label = "Already traced here".to_string();

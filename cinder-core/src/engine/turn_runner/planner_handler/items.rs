@@ -318,22 +318,44 @@ pub(crate) fn matching_items<'a>(
     content: &'a ContentPack,
     target: &str,
 ) -> Vec<&'a crate::content::types::ItemDefinition> {
+    let target_trimmed = target.trim();
+    if target_trimmed.is_empty() {
+        return Vec::new();
+    }
+
+    // Direct lookup by item ID or normalized dynamic ID first
+    if let Some(item) = content.item(target_trimmed) {
+        return vec![item];
+    }
+    let target_lower = target_trimmed.to_ascii_lowercase();
+    if let Some(item) = content.item(&target_lower) {
+        return vec![item];
+    }
+    if let Some((archetype, index)) =
+        crate::content::dynamic_generator::parse_dynamic_husk_id(target_trimmed)
+    {
+        let canonical_id = format!("{archetype}_husk_{index}");
+        if let Some(item) = content.item(&canonical_id) {
+            return vec![item];
+        }
+    }
+
     let exact = content
         .all_items()
         .into_iter()
         .filter(|item| {
-            item.id.eq_ignore_ascii_case(target)
-                || item.label.eq_ignore_ascii_case(target)
+            item.id.eq_ignore_ascii_case(target_trimmed)
+                || item.label.eq_ignore_ascii_case(target_trimmed)
                 || item
                     .aliases
                     .iter()
-                    .any(|alias| alias.eq_ignore_ascii_case(target))
+                    .any(|alias| alias.eq_ignore_ascii_case(target_trimmed))
         })
         .collect::<Vec<_>>();
     if !exact.is_empty() {
         return exact;
     }
-    let target_tokens = reference_tokens(target);
+    let target_tokens = reference_tokens(target_trimmed);
     if target_tokens.is_empty() {
         return Vec::new();
     }

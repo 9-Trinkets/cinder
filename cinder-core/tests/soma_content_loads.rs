@@ -1262,6 +1262,53 @@ fn soma_mist_wilderness_exploration_walks_full_loop() {
 }
 
 #[test]
+fn soma_take_dynamic_husk_accepts_title_cased_and_formatted_names() {
+    let pack = cinder_core::content::loader::load_named_pack("soma", Some("en")).unwrap();
+    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+    state.current_room_id = "exterior_mist".to_string();
+    state.add_item_to_storage(
+        "slime_mite_husk_1",
+        cinder_core::content::types::ItemStorageTarget::CurrentRoom,
+        "exterior_mist",
+    );
+    state.add_item_to_storage(
+        "slime_mite_husk_2",
+        cinder_core::content::types::ItemStorageTarget::CurrentRoom,
+        "exterior_mist",
+    );
+
+    let runtime =
+        cinder_core::engine::runtime::CinderRuntime::from_state(pack.clone(), state, false)
+            .unwrap();
+
+    // Take using title-cased ID with underscores
+    let out1 = runtime
+        .run_turn("Take Slime_Mite_Husk_1")
+        .expect("take Slime_Mite_Husk_1");
+    assert!(!out1.text().contains("There's no such thing here to take"));
+    assert!(out1.text().to_lowercase().contains("slime mite husk"));
+    assert!(
+        runtime
+            .export_state()
+            .unwrap()
+            .has_item("slime_mite_husk_1")
+    );
+
+    // Take using formatted label
+    let out2 = runtime
+        .run_turn("take Slime Mite Husk #2")
+        .expect("take Slime Mite Husk #2");
+    assert!(!out2.text().contains("There's no such thing here to take"));
+    assert!(out2.text().to_lowercase().contains("slime mite husk"));
+    assert!(
+        runtime
+            .export_state()
+            .unwrap()
+            .has_item("slime_mite_husk_2")
+    );
+}
+
+#[test]
 fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");

@@ -433,13 +433,59 @@ impl ContentPack {
     }
 
     pub fn item(&self, item_id: &str) -> Option<&ItemDefinition> {
-        if let Some(item) = self.items.iter().find(|item| item.id == item_id) {
+        let clean_id = item_id.trim();
+        if let Some(item) = self.items.iter().find(|item| item.id == clean_id) {
             return Some(item);
         }
-        self.dynamic_items.get(item_id)
+        let lower_id = clean_id.to_ascii_lowercase();
+        if lower_id != clean_id {
+            if let Some(item) = self.items.iter().find(|item| item.id == lower_id) {
+                return Some(item);
+            }
+        }
+        if let Some(item) = self.dynamic_items.get(clean_id) {
+            return Some(item);
+        }
+        if lower_id != clean_id {
+            if let Some(item) = self.dynamic_items.get(&lower_id) {
+                return Some(item);
+            }
+        }
+        if let Ok(Some(item)) = self.dynamic_store.get_item("default", clean_id) {
+            self.dynamic_items.insert(item);
+            return self.dynamic_items.get(clean_id);
+        }
+        if lower_id != clean_id {
+            if let Ok(Some(item)) = self.dynamic_store.get_item("default", &lower_id) {
+                self.dynamic_items.insert(item);
+                return self.dynamic_items.get(&lower_id);
+            }
+        }
+        if let Some((archetype, index)) =
+            crate::content::dynamic_generator::parse_dynamic_husk_id(clean_id)
+        {
+            let canonical_id = format!("{archetype}_husk_{index}");
+            if let Some(item) = self.dynamic_items.get(&canonical_id) {
+                return Some(item);
+            }
+            if let Ok(Some(item)) = self.dynamic_store.get_item("default", &canonical_id) {
+                self.dynamic_items.insert(item);
+                return self.dynamic_items.get(&canonical_id);
+            }
+            let item = crate::content::dynamic_generator::generate_single_husk(&archetype, index);
+            let _ = self.dynamic_store.save_item("default", &item);
+            self.dynamic_items.insert(item);
+            return self.dynamic_items.get(&canonical_id);
+        }
+        None
     }
 
     pub fn all_items(&self) -> Vec<&ItemDefinition> {
+        if let Ok(store_items) = self.dynamic_store.get_items("default") {
+            for item in store_items {
+                self.dynamic_items.insert(item);
+            }
+        }
         let mut all = self.items.iter().collect::<Vec<_>>();
         all.extend(self.dynamic_items.all());
         all
