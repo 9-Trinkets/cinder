@@ -262,8 +262,34 @@ fn activate_wave(
             state
                 .story_vars
                 .set_unchecked("initial_mites_husks_seeded", "true");
-            let husk1 = crate::content::dynamic_generator::generate_single_husk("slime_mite", 1);
-            let husk2 = crate::content::dynamic_generator::generate_single_husk("slime_mite", 2);
+            let ctx1 = crate::content::generator::ItemGenerationContext {
+                archetype: "slime_mite".to_string(),
+                count: 1,
+                start_index: 0,
+                ..Default::default()
+            };
+            let ctx2 = crate::content::generator::ItemGenerationContext {
+                archetype: "slime_mite".to_string(),
+                count: 1,
+                start_index: 1,
+                ..Default::default()
+            };
+            let husk1 = content
+                .generator
+                .generate_items(&ctx1)
+                .ok()
+                .and_then(|mut items| items.pop())
+                .unwrap_or_else(|| {
+                    crate::content::dynamic_generator::generate_single_husk("slime_mite", 1)
+                });
+            let husk2 = content
+                .generator
+                .generate_items(&ctx2)
+                .ok()
+                .and_then(|mut items| items.pop())
+                .unwrap_or_else(|| {
+                    crate::content::dynamic_generator::generate_single_husk("slime_mite", 2)
+                });
             let husk1_id = husk1.id.clone();
             let husk2_id = husk2.id.clone();
             let _ = content.dynamic_store.save_item("default", &husk1);
@@ -293,7 +319,20 @@ fn activate_wave(
             state
                 .story_vars
                 .set_unchecked("initial_stalker_husk_seeded", "true");
-            let husk = crate::content::dynamic_generator::generate_single_husk("slime_stalker", 1);
+            let ctx = crate::content::generator::ItemGenerationContext {
+                archetype: "slime_stalker".to_string(),
+                count: 1,
+                start_index: 0,
+                ..Default::default()
+            };
+            let husk = content
+                .generator
+                .generate_items(&ctx)
+                .ok()
+                .and_then(|mut items| items.pop())
+                .unwrap_or_else(|| {
+                    crate::content::dynamic_generator::generate_single_husk("slime_stalker", 1)
+                });
             let husk_id = husk.id.clone();
             let _ = content.dynamic_store.save_item("default", &husk);
             state.dynamic_items.insert(husk_id.clone(), husk.clone());
@@ -384,10 +423,24 @@ fn dispatch_active_schedules(
 
                     // Assign unique dynamic husk drop to this spawned instance
                     let archetype = &active_sched.schedule.template_id;
-                    let husk = crate::content::dynamic_generator::generate_single_husk(
-                        archetype,
-                        active_sched.dispatched_count,
-                    );
+                    let ctx = crate::content::generator::ItemGenerationContext {
+                        archetype: archetype.to_string(),
+                        count: 1,
+                        start_index: active_sched.dispatched_count.saturating_sub(1),
+                        room_id: Some(active_sched.schedule.room_id.clone()),
+                        ..Default::default()
+                    };
+                    let husk = content
+                        .generator
+                        .generate_items(&ctx)
+                        .ok()
+                        .and_then(|mut items| items.pop())
+                        .unwrap_or_else(|| {
+                            crate::content::dynamic_generator::generate_single_husk(
+                                archetype,
+                                active_sched.dispatched_count,
+                            )
+                        });
                     let husk_id = husk.id.clone();
                     let _ = content.dynamic_store.save_item("default", &husk);
                     state.dynamic_items.insert(husk_id.clone(), husk.clone());
