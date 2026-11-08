@@ -250,31 +250,6 @@ fn activate_wave(
         });
     }
 
-    // Generate dynamic husks via the generator at the beginning of each wave,
-    // inserting them into the ContentPack and saving them to the dynamic store.
-    for spawn_def in &wave.spawns {
-        let archetype = &spawn_def.template_id;
-        let count = spawn_def.total_count;
-        if count > 0 {
-            let key = format!("dynamic_husk_count:{archetype}");
-            let start_index: usize = state
-                .story_vars
-                .get(&key)
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0);
-            let next_index = start_index + count;
-            state
-                .story_vars
-                .set_unchecked(&key, &next_index.to_string());
-            let items = crate::content::dynamic_generator::generate_dynamic_husks(
-                archetype,
-                count,
-                start_index,
-            );
-            content.insert_dynamic_items(items);
-        }
-    }
-
     // On wave 0 / initial start, ensure any initial enemy actors (such as the initial mites and stalker)
     // also have individually assigned dynamic husks with unique personal keepsakes.
     if wave_idx == 0 {
@@ -287,23 +262,16 @@ fn activate_wave(
             state
                 .story_vars
                 .set_unchecked("initial_mites_husks_seeded", "true");
-            let key = "dynamic_husk_count:slime_mite";
-            let start_index: usize = state
-                .story_vars
-                .get(key)
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0);
-            state
-                .story_vars
-                .set_unchecked(key, &(start_index + 2).to_string());
-            let items = crate::content::dynamic_generator::generate_dynamic_husks(
-                "slime_mite",
-                2,
-                start_index,
-            );
-            content.insert_dynamic_items(items);
-            let husk1_id = format!("slime_mite_husk_{}", start_index + 1);
-            let husk2_id = format!("slime_mite_husk_{}", start_index + 2);
+            let husk1 = crate::content::dynamic_generator::generate_single_husk("slime_mite", 1);
+            let husk2 = crate::content::dynamic_generator::generate_single_husk("slime_mite", 2);
+            let husk1_id = husk1.id.clone();
+            let husk2_id = husk2.id.clone();
+            let _ = content.dynamic_store.save_item("default", &husk1);
+            let _ = content.dynamic_store.save_item("default", &husk2);
+            state.dynamic_items.insert(husk1_id.clone(), husk1.clone());
+            state.dynamic_items.insert(husk2_id.clone(), husk2.clone());
+            content.insert_dynamic_item(husk1);
+            content.insert_dynamic_item(husk2);
             state.inventory.actor_inventories.insert(
                 "slime_mite_1".to_string(),
                 std::collections::HashMap::from([(husk1_id, 1)]),
@@ -325,22 +293,11 @@ fn activate_wave(
             state
                 .story_vars
                 .set_unchecked("initial_stalker_husk_seeded", "true");
-            let key = "dynamic_husk_count:slime_stalker";
-            let start_index: usize = state
-                .story_vars
-                .get(key)
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0);
-            state
-                .story_vars
-                .set_unchecked(key, &(start_index + 1).to_string());
-            let items = crate::content::dynamic_generator::generate_dynamic_husks(
-                "slime_stalker",
-                1,
-                start_index,
-            );
-            content.insert_dynamic_items(items);
-            let husk_id = format!("slime_stalker_husk_{}", start_index + 1);
+            let husk = crate::content::dynamic_generator::generate_single_husk("slime_stalker", 1);
+            let husk_id = husk.id.clone();
+            let _ = content.dynamic_store.save_item("default", &husk);
+            state.dynamic_items.insert(husk_id.clone(), husk.clone());
+            content.insert_dynamic_item(husk);
             state.inventory.actor_inventories.insert(
                 "slime_stalker".to_string(),
                 std::collections::HashMap::from([(husk_id, 1)]),
@@ -426,23 +383,19 @@ fn dispatch_active_schedules(
                     active_sched.dispatched_count += 1;
 
                     // Assign unique dynamic husk drop to this spawned instance
-                    let sched_husk_key = format!("sched_husk_dispatched:{}", active_sched.id);
-                    let idx: usize = state
-                        .story_vars
-                        .get(&sched_husk_key)
-                        .and_then(|v| v.parse().ok())
-                        .unwrap_or(0);
-                    state
-                        .story_vars
-                        .set_unchecked(&sched_husk_key, &(idx + 1).to_string());
                     let archetype = &active_sched.schedule.template_id;
-                    let candidate_husk = format!("{archetype}_husk_{}", idx + 1);
-                    if content.item(&candidate_husk).is_some() {
-                        state.inventory.actor_inventories.insert(
-                            info.instance_id.clone(),
-                            std::collections::HashMap::from([(candidate_husk, 1)]),
-                        );
-                    }
+                    let husk = crate::content::dynamic_generator::generate_single_husk(
+                        archetype,
+                        active_sched.dispatched_count,
+                    );
+                    let husk_id = husk.id.clone();
+                    let _ = content.dynamic_store.save_item("default", &husk);
+                    state.dynamic_items.insert(husk_id.clone(), husk.clone());
+                    content.insert_dynamic_item(husk);
+                    state.inventory.actor_inventories.insert(
+                        info.instance_id.clone(),
+                        std::collections::HashMap::from([(husk_id, 1)]),
+                    );
 
                     // If controller has repeating cycle stat scaling
                     if let Some(scale) = controller_def.cycle_scale {

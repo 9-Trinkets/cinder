@@ -110,30 +110,66 @@ fn take_panel_formats_dynamic_husk_options() {
         player_enabled: true,
         ..ActionDefinition::default()
     });
+    let husk1 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 1);
+    let husk2 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 2);
+    let stalker_husk =
+        cinder_core::content::dynamic_generator::generate_single_husk("slime_stalker", 1);
+    let husk1_id = husk1.id.clone();
+    let husk2_id = husk2.id.clone();
+    let stalker_husk_id = stalker_husk.id.clone();
+    content.insert_dynamic_item(husk1);
+    content.insert_dynamic_item(husk2);
+    content.insert_dynamic_item(stalker_husk);
     rebuild_test_pack_indexes(&mut content);
+
     let mut state = WorldState::new(&content);
     let room_id = state.current_room_id.clone();
-    state.add_item_to_storage(
-        "slime_mite_husk_1",
-        ItemStorageTarget::CurrentRoom,
-        &room_id,
-    );
-    state.add_item_to_storage(
-        "slime_mite_husk_2",
-        ItemStorageTarget::CurrentRoom,
-        &room_id,
-    );
-    state.add_item_to_storage(
-        "slime_stalker_husk_1",
-        ItemStorageTarget::CurrentRoom,
-        &room_id,
-    );
+    state.add_item_to_storage(&husk1_id, ItemStorageTarget::CurrentRoom, &room_id);
+    state.add_item_to_storage(&husk2_id, ItemStorageTarget::CurrentRoom, &room_id);
+    state.add_item_to_storage(&stalker_husk_id, ItemStorageTarget::CurrentRoom, &room_id);
 
     let (_, take) = build_action_bar_and_take(&content, &state);
     let titles: Vec<&str> = take.iter().map(|opt| opt.title.as_str()).collect();
-    assert!(titles.contains(&"Slime Mite Husk #1"));
-    assert!(titles.contains(&"Slime Mite Husk #2"));
-    assert!(titles.contains(&"Slime Stalker Husk #1"));
+    assert_eq!(
+        titles.iter().filter(|t| **t == "Slime Mite Husk").count(),
+        2
+    );
+    assert_eq!(
+        titles
+            .iter()
+            .filter(|t| **t == "Slime Stalker Husk")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn take_panel_resolves_husk_uuid_without_displaying_raw_uuid() {
+    let mut content = minimal_test_pack();
+    content.actions.push(ActionDefinition {
+        id: "take".to_string(),
+        command: "take <item>".to_string(),
+        player_enabled: true,
+        ..ActionDefinition::default()
+    });
+    rebuild_test_pack_indexes(&mut content);
+
+    let mut state = WorldState::new(&content);
+    let room_id = state.current_room_id.clone();
+    // Simulate raw UUID husks left on the ground (from previous turn or old save)
+    let uuid_husk_1 = "husk-0736a701-5a99-444c-a6fa-8372878caddd";
+    let uuid_husk_2 = "husk-6ddc3dbf-e9b3-4843-979d-7755b9048256";
+    state.add_item_to_storage(uuid_husk_1, ItemStorageTarget::CurrentRoom, &room_id);
+    state.add_item_to_storage(uuid_husk_2, ItemStorageTarget::CurrentRoom, &room_id);
+
+    let (_, take) = build_action_bar_and_take(&content, &state);
+    let titles: Vec<&str> = take.iter().map(|opt| opt.title.as_str()).collect();
+    assert_eq!(titles.len(), 2);
+    for title in &titles {
+        assert_eq!(*title, "Slime Mite Husk");
+        assert!(!title.contains("0736a701"));
+        assert!(!title.contains("6ddc3dbf"));
+    }
 }
 
 #[test]

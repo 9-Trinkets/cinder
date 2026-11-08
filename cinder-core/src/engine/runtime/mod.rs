@@ -116,6 +116,9 @@ impl CinderRuntime {
         trace_events: bool,
     ) -> Result<Self, Box<dyn Error>> {
         state.reconcile_authored_actor_skills(&content);
+        for item in state.dynamic_items.values() {
+            content.insert_dynamic_item(item.clone());
+        }
         for key in state.inventory.room_item_stock.keys() {
             if let Some((_room, item_id)) = key.split_once("::") {
                 let _ = content.item(item_id);

@@ -1,4 +1,4 @@
-use crate::content::types::ContentPack;
+use crate::content::types::{ContentPack, ItemDefinition};
 use crate::engine::events::WorldEvent;
 use crate::engine::state::WorldState;
 use crate::engine::turn_runner::types::PlannedTurn;
@@ -33,13 +33,62 @@ pub(crate) fn plan_take_command(
     }
 
     let candidates = matching_items(content, trimmed);
-    let in_room = candidates
-        .into_iter()
+    let mut in_room = candidates
+        .iter()
+        .copied()
         .filter(|item| {
             loose.iter().any(|(id, _)| id == &item.id)
                 || held.iter().any(|(_, id, _)| id == &item.id)
         })
         .collect::<Vec<_>>();
+
+    // Also resolve items that are actually present in the room (loose or held)
+    let room_item_defs: Vec<&ItemDefinition> = loose
+        .iter()
+        .map(|(id, _)| id)
+        .chain(held.iter().map(|(_, id, _)| id))
+        .filter_map(|id| content.item(id))
+        .collect();
+
+    for item in &room_item_defs {
+        if in_room.iter().any(|existing| existing.id == item.id) {
+            continue;
+        }
+        let matches = item.id.eq_ignore_ascii_case(trimmed)
+            || item.label.eq_ignore_ascii_case(trimmed)
+            || item.aliases.iter().any(|a| a.eq_ignore_ascii_case(trimmed))
+            || item.tags.iter().any(|t| t.eq_ignore_ascii_case(trimmed))
+            || candidates.iter().any(|cand| {
+                cand.id == item.id
+                    || item.tags.contains(&cand.id)
+                    || item.aliases.contains(&cand.id)
+            });
+        if matches {
+            in_room.push(item);
+        }
+    }
+
+    if in_room.is_empty() {
+        let target_tokens = reference_tokens(trimmed);
+        if !target_tokens.is_empty() {
+            for item in &room_item_defs {
+                if in_room.iter().any(|existing| existing.id == item.id) {
+                    continue;
+                }
+                let mut item_tokens = reference_tokens(&item.id);
+                item_tokens.extend(reference_tokens(&item.label));
+                for alias in &item.aliases {
+                    item_tokens.extend(reference_tokens(alias));
+                }
+                for tag in &item.tags {
+                    item_tokens.extend(reference_tokens(tag));
+                }
+                if target_tokens.iter().all(|t| item_tokens.contains(t)) {
+                    in_room.push(item);
+                }
+            }
+        }
+    }
 
     if in_room.is_empty() {
         planned.events.push(WorldEvent::ActionRejected {
@@ -120,10 +169,58 @@ pub(crate) fn plan_drop_command(
             .any(|equipped_id| equipped_id == &item.id)
     });
 
-    let in_inventory = candidates
-        .into_iter()
+    let mut in_inventory = candidates
+        .iter()
+        .copied()
         .filter(|item| planner_state.has_item(&item.id))
         .collect::<Vec<_>>();
+
+    let inv_item_defs: Vec<&ItemDefinition> = planner_state
+        .inventory
+        .player_inventory
+        .keys()
+        .filter_map(|id| content.item(id))
+        .collect();
+
+    for item in &inv_item_defs {
+        if in_inventory.iter().any(|existing| existing.id == item.id) {
+            continue;
+        }
+        let matches = item.id.eq_ignore_ascii_case(trimmed)
+            || item.label.eq_ignore_ascii_case(trimmed)
+            || item.aliases.iter().any(|a| a.eq_ignore_ascii_case(trimmed))
+            || item.tags.iter().any(|t| t.eq_ignore_ascii_case(trimmed))
+            || candidates.iter().any(|cand| {
+                cand.id == item.id
+                    || item.tags.contains(&cand.id)
+                    || item.aliases.contains(&cand.id)
+            });
+        if matches {
+            in_inventory.push(item);
+        }
+    }
+
+    if in_inventory.is_empty() {
+        let target_tokens = reference_tokens(trimmed);
+        if !target_tokens.is_empty() {
+            for item in &inv_item_defs {
+                if in_inventory.iter().any(|existing| existing.id == item.id) {
+                    continue;
+                }
+                let mut item_tokens = reference_tokens(&item.id);
+                item_tokens.extend(reference_tokens(&item.label));
+                for alias in &item.aliases {
+                    item_tokens.extend(reference_tokens(alias));
+                }
+                for tag in &item.tags {
+                    item_tokens.extend(reference_tokens(tag));
+                }
+                if target_tokens.iter().all(|t| item_tokens.contains(t)) {
+                    in_inventory.push(item);
+                }
+            }
+        }
+    }
 
     if in_inventory.is_empty() {
         if target_is_equipped {
@@ -330,14 +427,6 @@ pub(crate) fn matching_items<'a>(
     let target_lower = target_trimmed.to_ascii_lowercase();
     if let Some(item) = content.item(&target_lower) {
         return vec![item];
-    }
-    if let Some((archetype, index)) =
-        crate::content::dynamic_generator::parse_dynamic_husk_id(target_trimmed)
-    {
-        let canonical_id = format!("{archetype}_husk_{index}");
-        if let Some(item) = content.item(&canonical_id) {
-            return vec![item];
-        }
     }
 
     let exact = content

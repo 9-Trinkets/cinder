@@ -1,4 +1,5 @@
 use super::types::ItemDefinition;
+use uuid::Uuid;
 
 /// Generates a list of first-class `ItemDefinition` husks for a given alien archetype,
 /// each carrying a distinct, poignant personal keepsake from their previous life.
@@ -16,53 +17,71 @@ pub fn generate_dynamic_husks(
     items
 }
 
-/// Parses an item ID or reference into its creature archetype and numeric index if it matches
-/// the dynamic husk naming pattern (e.g. `slime_mite_husk_1`, `Slime_Mite_Husk_1`, `Slime Mite Husk #1`, `slime mite husk 1`).
-pub fn parse_dynamic_husk_id(item_id: &str) -> Option<(String, usize)> {
-    let lower = item_id.trim().to_ascii_lowercase();
-    let (prefix, index_str) = lower
-        .rsplit_once('_')
-        .or_else(|| lower.rsplit_once(" #"))
-        .or_else(|| lower.rsplit_once('#'))
-        .or_else(|| lower.rsplit_once(' '))?;
-    let index = index_str.trim().parse::<usize>().ok()?;
-    let clean_prefix = prefix.replace(' ', "_");
-    let archetype_raw = clean_prefix.strip_suffix("_husk")?;
-    let archetype = match archetype_raw {
-        "crawler" => "frost_crawler",
-        "burrower" => "chitin_burrower",
-        "hulk" => "spore_hulk",
-        "strider" => "thorn_strider",
-        other => other,
-    };
-    Some((archetype.to_string(), index))
+pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
+    let husk_id = format!("husk-{archetype}-{}", Uuid::new_v4());
+    generate_husk_with_id(&husk_id, archetype, index)
 }
 
-pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
+pub fn generate_husk_for_id(id: &str) -> ItemDefinition {
+    let clean_id = id.trim();
+    let rest = clean_id
+        .strip_prefix("husk-")
+        .or_else(|| clean_id.strip_prefix("husk_"))
+        .unwrap_or(clean_id);
+
+    let archetype = if rest.contains("stalker") {
+        "slime_stalker"
+    } else if rest.contains("crawler") {
+        "frost_crawler"
+    } else if rest.contains("burrower") {
+        "chitin_burrower"
+    } else if rest.contains("hulk") {
+        "spore_hulk"
+    } else if rest.contains("strider") {
+        "thorn_strider"
+    } else {
+        "slime_mite"
+    };
+
+    let index = if let Some(num_str) = clean_id
+        .split(['_', '-'])
+        .last()
+        .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit()))
+    {
+        num_str.parse().unwrap_or(1)
+    } else {
+        1
+    };
+
+    generate_husk_with_id(clean_id, archetype, index)
+}
+
+pub fn generate_husk_with_id(husk_id: &str, archetype: &str, index: usize) -> ItemDefinition {
     match archetype {
         "slime_mite" => {
             let (desc, alias_item) = mite_keepsake(index);
             ItemDefinition {
-                id: format!("slime_mite_husk_{index}"),
-                label: format!("Slime Mite Husk #{index}"),
+                id: husk_id.to_string(),
+                label: "Slime Mite Husk".to_string(),
                 description: desc,
                 aliases: vec![
                     "slime_mite_husk".to_string(),
-                    format!("slime_mite_husk_{index}"),
                     "husk".to_string(),
                     "mite husk".to_string(),
                     "slime mite husk".to_string(),
-                    format!("mite husk {index}"),
-                    format!("slime mite husk {index}"),
-                    format!("husk {index}"),
                     alias_item.to_string(),
                     "corpse".to_string(),
+                    format!("slime_mite_husk_{index}"),
+                    format!("slime mite husk {index}"),
+                    format!("husk {index}"),
                 ],
                 tags: vec![
                     "corpse".to_string(),
                     "husk".to_string(),
                     "bio_waste".to_string(),
                     "slime_mite_husk".to_string(),
+                    format!("slime_mite_husk_{index}"),
+                    "burnable".to_string(),
                 ],
                 ..Default::default()
             }
@@ -70,26 +89,27 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
         "slime_stalker" => {
             let (desc, alias_item) = stalker_keepsake(index);
             ItemDefinition {
-                id: format!("slime_stalker_husk_{index}"),
-                label: format!("Slime Stalker Husk #{index}"),
+                id: husk_id.to_string(),
+                label: "Slime Stalker Husk".to_string(),
                 description: desc,
                 aliases: vec![
                     "slime_stalker_husk".to_string(),
-                    format!("slime_stalker_husk_{index}"),
                     "husk".to_string(),
                     "stalker husk".to_string(),
                     "slime stalker husk".to_string(),
-                    format!("stalker husk {index}"),
-                    format!("slime stalker husk {index}"),
-                    format!("husk {index}"),
                     alias_item.to_string(),
                     "corpse".to_string(),
+                    format!("slime_stalker_husk_{index}"),
+                    format!("slime stalker husk {index}"),
+                    format!("husk {index}"),
                 ],
                 tags: vec![
                     "corpse".to_string(),
                     "husk".to_string(),
                     "bio_waste".to_string(),
                     "slime_stalker_husk".to_string(),
+                    format!("slime_stalker_husk_{index}"),
+                    "burnable".to_string(),
                 ],
                 ..Default::default()
             }
@@ -97,20 +117,19 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
         "frost_crawler" => {
             let (desc, alias_item) = crawler_keepsake(index);
             ItemDefinition {
-                id: format!("frost_crawler_husk_{index}"),
-                label: format!("Frost Crawler Husk #{index}"),
+                id: husk_id.to_string(),
+                label: "Frost Crawler Husk".to_string(),
                 description: desc,
                 aliases: vec![
                     "frost_crawler_husk".to_string(),
-                    format!("frost_crawler_husk_{index}"),
                     "husk".to_string(),
                     "crawler husk".to_string(),
                     "frost crawler husk".to_string(),
-                    format!("crawler husk {index}"),
-                    format!("frost crawler husk {index}"),
-                    format!("husk {index}"),
                     alias_item.to_string(),
                     "corpse".to_string(),
+                    format!("crawler_husk_{index}"),
+                    format!("frost_crawler_husk_{index}"),
+                    format!("husk {index}"),
                 ],
                 tags: vec![
                     "corpse".to_string(),
@@ -118,6 +137,9 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
                     "bio_waste".to_string(),
                     "frost_crawler_husk".to_string(),
                     "crawler_husk".to_string(),
+                    format!("crawler_husk_{index}"),
+                    format!("frost_crawler_husk_{index}"),
+                    "burnable".to_string(),
                 ],
                 ..Default::default()
             }
@@ -125,20 +147,19 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
         "chitin_burrower" => {
             let (desc, alias_item) = burrower_keepsake(index);
             ItemDefinition {
-                id: format!("chitin_burrower_husk_{index}"),
-                label: format!("Chitin Burrower Husk #{index}"),
+                id: husk_id.to_string(),
+                label: "Chitin Burrower Husk".to_string(),
                 description: desc,
                 aliases: vec![
                     "chitin_burrower_husk".to_string(),
-                    format!("chitin_burrower_husk_{index}"),
                     "husk".to_string(),
                     "burrower husk".to_string(),
                     "chitin burrower husk".to_string(),
-                    format!("burrower husk {index}"),
-                    format!("chitin burrower husk {index}"),
-                    format!("husk {index}"),
                     alias_item.to_string(),
                     "corpse".to_string(),
+                    format!("burrower_husk_{index}"),
+                    format!("chitin_burrower_husk_{index}"),
+                    format!("husk {index}"),
                 ],
                 tags: vec![
                     "corpse".to_string(),
@@ -146,6 +167,9 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
                     "bio_waste".to_string(),
                     "chitin_burrower_husk".to_string(),
                     "burrower_husk".to_string(),
+                    format!("burrower_husk_{index}"),
+                    format!("chitin_burrower_husk_{index}"),
+                    "burnable".to_string(),
                 ],
                 ..Default::default()
             }
@@ -153,20 +177,19 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
         "spore_hulk" => {
             let (desc, alias_item) = hulk_keepsake(index);
             ItemDefinition {
-                id: format!("spore_hulk_husk_{index}"),
-                label: format!("Spore Hulk Husk #{index}"),
+                id: husk_id.to_string(),
+                label: "Spore Hulk Husk".to_string(),
                 description: desc,
                 aliases: vec![
                     "spore_hulk_husk".to_string(),
-                    format!("spore_hulk_husk_{index}"),
                     "husk".to_string(),
                     "hulk husk".to_string(),
                     "spore hulk husk".to_string(),
-                    format!("hulk husk {index}"),
-                    format!("spore hulk husk {index}"),
-                    format!("husk {index}"),
                     alias_item.to_string(),
                     "corpse".to_string(),
+                    format!("hulk_husk_{index}"),
+                    format!("spore_hulk_husk_{index}"),
+                    format!("husk {index}"),
                 ],
                 tags: vec![
                     "corpse".to_string(),
@@ -174,6 +197,9 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
                     "bio_waste".to_string(),
                     "spore_hulk_husk".to_string(),
                     "hulk_husk".to_string(),
+                    format!("hulk_husk_{index}"),
+                    format!("spore_hulk_husk_{index}"),
+                    "burnable".to_string(),
                 ],
                 ..Default::default()
             }
@@ -181,20 +207,19 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
         "thorn_strider" => {
             let (desc, alias_item) = strider_keepsake(index);
             ItemDefinition {
-                id: format!("thorn_strider_husk_{index}"),
-                label: format!("Thorn Strider Husk #{index}"),
+                id: husk_id.to_string(),
+                label: "Thorn Strider Husk".to_string(),
                 description: desc,
                 aliases: vec![
                     "thorn_strider_husk".to_string(),
-                    format!("thorn_strider_husk_{index}"),
                     "husk".to_string(),
                     "strider husk".to_string(),
                     "thorn strider husk".to_string(),
-                    format!("strider husk {index}"),
-                    format!("thorn strider husk {index}"),
-                    format!("husk {index}"),
                     alias_item.to_string(),
                     "corpse".to_string(),
+                    format!("strider_husk_{index}"),
+                    format!("thorn_strider_husk_{index}"),
+                    format!("husk {index}"),
                 ],
                 tags: vec![
                     "corpse".to_string(),
@@ -202,25 +227,48 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
                     "bio_waste".to_string(),
                     "thorn_strider_husk".to_string(),
                     "strider_husk".to_string(),
+                    format!("strider_husk_{index}"),
+                    format!("thorn_strider_husk_{index}"),
+                    "burnable".to_string(),
                 ],
                 ..Default::default()
             }
         }
         _ => ItemDefinition {
-            id: format!("{archetype}_husk_{index}"),
-            label: format!("{archetype} Husk #{index}"),
+            id: husk_id.to_string(),
+            label: format!("{} Husk", title_case(archetype)),
             description: format!(
                 "A deflated {archetype} husk. Frozen into the residue is a scorched human keepsake from the settlement."
             ),
-            aliases: vec![format!("{archetype} husk"), format!("husk {index}")],
+            aliases: vec![
+                format!("{archetype} husk"),
+                "husk".to_string(),
+                "corpse".to_string(),
+            ],
             tags: vec![
                 "corpse".to_string(),
                 "husk".to_string(),
                 "bio_waste".to_string(),
+                format!("{archetype}_husk"),
+                "burnable".to_string(),
             ],
             ..Default::default()
         },
     }
+}
+
+fn title_case(s: &str) -> String {
+    s.split(['_', ' '])
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut chars = w.chars();
+            match chars.next() {
+                None => String::new(),
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn mite_keepsake(index: usize) -> (String, &'static str) {

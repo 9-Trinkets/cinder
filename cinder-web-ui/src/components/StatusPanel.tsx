@@ -329,27 +329,8 @@ export default function StatusPanel({
         <ul className="space-y-0.5">
           {items.map((item, i) => (
             <li key={i} className="text-text text-xs">
-              {item.items && item.items.length > 0 ? (
-                <details className="group">
-                  <summary className="cursor-pointer hover:opacity-80 list-none flex items-center select-none">
-                    <span className="text-muted mr-1 group-open:rotate-90 transition-transform inline-block font-mono text-[10px]">▶</span>
-                    <span>• {titleize(item.label.replace(/_/g, ' '))}</span>
-                    <span className="text-muted ml-1">×{item.count}</span>
-                  </summary>
-                  <ul className="pl-4 mt-0.5 space-y-0.5 border-l border-subtle ml-1.5">
-                    {item.items.map((sub, j) => (
-                      <li key={j} className="text-text text-xs">
-                        • {titleize(sub.label.replace(/_/g, ' '))}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ) : (
-                <>
-                  • {titleize(item.label.replace(/_/g, ' '))}
-                  {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
-                </>
-              )}
+              • {titleize(item.label.replace(/_/g, ' '))}
+              {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
             </li>
           ))}
         </ul>
@@ -373,55 +354,28 @@ export default function StatusPanel({
     room_items: () => {
       if (!uiSnapshot.current_room_items || uiSnapshot.current_room_items.length === 0) return null
 
-      // Group numbered room items (e.g. Slime Mite Husk #1, #2 or Slime_Mite_Husk_1, _2)
+      // Group room items dynamically by label
       const rawItems = uiSnapshot.current_room_items
       const groups = new Map<string, api.InventoryItem[]>()
       const order: string[] = []
       for (const item of rawItems) {
-        if (item.items && item.items.length > 0) {
-          const key = `group:${item.label}`
-          groups.set(key, [item])
-          order.push(key)
-          continue
-        }
-        const m = item.label.match(/^(.*?)(?:[ _]#?(\d+))$/i)
-        if (m) {
-          const base = titleize(m[1].replace(/_/g, ' '))
-          const key = `base:${base}`
-          if (!groups.has(key)) {
-            groups.set(key, [])
-            order.push(key)
-          }
-          groups.get(key)!.push(item)
-        } else {
-          const key = `item:${item.id ?? item.label}`
-          groups.set(key, [item])
+        const key = item.label
+        if (!groups.has(key)) {
+          groups.set(key, [])
           order.push(key)
         }
+        groups.get(key)!.push(item)
       }
 
       const consolidatedItems: api.InventoryItem[] = []
       for (const key of order) {
         const list = groups.get(key)!
-        if (list.length > 1 && key.startsWith('base:')) {
-          const baseLabel = key.replace('base:', '')
-          const totalCount = list.reduce((sum, it) => sum + (it.count || 1), 0)
-          consolidatedItems.push({
-            label: baseLabel,
-            count: totalCount,
-            id: list[0].id,
-            items: list.map((it, idx) => {
-              const numMatch = it.label.match(/\d+$/)
-              const num = numMatch ? numMatch[0] : `${idx + 1}`
-              return {
-                ...it,
-                label: `${baseLabel} #${num}`,
-              }
-            }),
-          })
-        } else {
-          consolidatedItems.push(...list)
-        }
+        const totalCount = list.reduce((sum, it) => sum + (it.count || 1), 0)
+        consolidatedItems.push({
+          label: key,
+          count: totalCount,
+          id: list[0].id,
+        })
       }
 
       return (
@@ -429,32 +383,7 @@ export default function StatusPanel({
           <ul className="space-y-0.5">
             {consolidatedItems.map((item, i) => (
               <li key={i} className="text-text text-xs">
-                {item.items && item.items.length > 0 ? (
-                  <details className="group">
-                    <summary className="cursor-pointer hover:opacity-80 list-none flex items-center select-none">
-                      <span className="text-muted mr-1 group-open:rotate-90 transition-transform inline-block font-mono text-[10px]">▶</span>
-                      <span>• {titleize(item.label.replace(/_/g, ' '))}</span>
-                      <span className="text-muted ml-1">×{item.count}</span>
-                    </summary>
-                    <ul className="pl-4 mt-0.5 space-y-0.5 border-l border-subtle ml-1.5">
-                      {item.items.map((sub, j) => (
-                        <li key={j} className="text-text text-xs">
-                          {onTakeItem && sub.id ? (
-                            <button
-                              type="button"
-                              onClick={() => onTakeItem(sub.id!)}
-                              className="hover:opacity-80 cursor-pointer text-left"
-                            >
-                              {t('hud.takeItem', { item: titleize(sub.label.replace(/_/g, ' ')) })}
-                            </button>
-                          ) : (
-                            <span>• {titleize(sub.label.replace(/_/g, ' '))}</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : (onTakeItem && item.id) ? (
+                {onTakeItem && item.id ? (
                   <button
                     type="button"
                     onClick={() => onTakeItem(item.id!)}

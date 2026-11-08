@@ -180,7 +180,7 @@ pub(super) fn build_party_members(
                 })
                 .collect::<Vec<_>>();
             inventory.sort_by(|a, b| a.label.cmp(&b.label));
-            let inventory = group_numbered_inventory_items(inventory);
+            let inventory = group_inventory_items_by_label(inventory);
             let in_room = state.actor_is_in_room(content, &actor_id, &state.current_room_id);
             let mut skills_set = state
                 .combat
@@ -466,7 +466,7 @@ pub(super) fn build_inventory(
         })
         .collect::<Vec<_>>();
     inventory.sort_by(|left, right| left.label.cmp(&right.label));
-    group_numbered_inventory_items(inventory)
+    group_inventory_items_by_label(inventory)
 }
 
 pub(super) fn build_current_room_items(
@@ -496,30 +496,19 @@ pub(super) fn build_current_room_items(
             }
         })
         .collect::<Vec<_>>();
-    group_numbered_inventory_items(items)
+    group_inventory_items_by_label(items)
 }
 
-pub(super) fn group_numbered_inventory_items(items: Vec<InventoryItem>) -> Vec<InventoryItem> {
+pub(super) fn group_inventory_items_by_label(items: Vec<InventoryItem>) -> Vec<InventoryItem> {
     let mut groups: BTreeMap<(Option<String>, String), Vec<InventoryItem>> = BTreeMap::new();
     let mut order: Vec<(Option<String>, String)> = Vec::new();
 
-    for mut item in items {
-        if let Some((base, num)) = parse_numbered_label(&item.label) {
-            // Normalize sub-item label to "Base #N"
-            let formatted_base = super::panels::shared::title_case(&base);
-            item.label = format!("{formatted_base} #{num}");
-            let key = (item.group.clone(), formatted_base);
-            if !groups.contains_key(&key) {
-                order.push(key.clone());
-            }
-            groups.entry(key).or_default().push(item);
-        } else {
-            let key = (item.group.clone(), item.label.clone());
-            if !groups.contains_key(&key) {
-                order.push(key.clone());
-            }
-            groups.entry(key).or_default().push(item);
+    for item in items {
+        let key = (item.group.clone(), item.label.clone());
+        if !groups.contains_key(&key) {
+            order.push(key.clone());
         }
+        groups.entry(key).or_default().push(item);
     }
 
     let mut result = Vec::new();
@@ -544,26 +533,6 @@ pub(super) fn group_numbered_inventory_items(items: Vec<InventoryItem>) -> Vec<I
         }
     }
     result
-}
-
-fn parse_numbered_label(label: &str) -> Option<(String, u32)> {
-    if let Some((base, num_str)) = label.rsplit_once(" #") {
-        if let Ok(num) = num_str.parse::<u32>() {
-            return Some((base.to_string(), num));
-        }
-    }
-    if let Some((base, num_str)) = label.rsplit_once('#') {
-        if let Ok(num) = num_str.trim().parse::<u32>() {
-            return Some((base.trim().to_string(), num));
-        }
-    }
-    if let Some((base, num_str)) = label.rsplit_once('_') {
-        if let Ok(num) = num_str.parse::<u32>() {
-            let clean_base = base.replace('_', " ");
-            return Some((clean_base, num));
-        }
-    }
-    None
 }
 
 #[cfg(test)]
@@ -940,35 +909,32 @@ mod tests {
     #[test]
     fn build_current_room_items_groups_dynamic_husks() {
         let content = minimal_test_pack();
+        let husk1 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 1);
+        let husk2 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 2);
+        let stalker_husk =
+            cinder_core::content::dynamic_generator::generate_single_husk("slime_stalker", 1);
+        let husk1_id = husk1.id.clone();
+        let husk2_id = husk2.id.clone();
+        let stalker_husk_id = stalker_husk.id.clone();
+        content.insert_dynamic_item(husk1);
+        content.insert_dynamic_item(husk2);
+        content.insert_dynamic_item(stalker_husk);
+
         let mut state = WorldState::new(&content);
         let room_id = state.current_room_id.clone();
-        state.add_item_to_storage(
-            "slime_mite_husk_1",
-            ItemStorageTarget::CurrentRoom,
-            &room_id,
-        );
-        state.add_item_to_storage(
-            "slime_mite_husk_2",
-            ItemStorageTarget::CurrentRoom,
-            &room_id,
-        );
-        state.add_item_to_storage(
-            "slime_stalker_husk_1",
-            ItemStorageTarget::CurrentRoom,
-            &room_id,
-        );
+        state.add_item_to_storage(&husk1_id, ItemStorageTarget::CurrentRoom, &room_id);
+        state.add_item_to_storage(&husk2_id, ItemStorageTarget::CurrentRoom, &room_id);
+        state.add_item_to_storage(&stalker_husk_id, ItemStorageTarget::CurrentRoom, &room_id);
 
         let items = build_current_room_items(&content, &state, &room_id);
         assert_eq!(items.len(), 2);
         let mite_group = items.iter().find(|i| i.label == "Slime Mite Husk").unwrap();
         assert_eq!(mite_group.count, 2);
         assert_eq!(mite_group.items.len(), 2);
-        assert_eq!(mite_group.items[0].label, "Slime Mite Husk #1");
-        assert_eq!(mite_group.items[1].label, "Slime Mite Husk #2");
 
         let stalker_item = items
             .iter()
-            .find(|i| i.label == "Slime Stalker Husk #1")
+            .find(|i| i.label == "Slime Stalker Husk")
             .unwrap();
         assert_eq!(stalker_item.count, 1);
         assert_eq!(stalker_item.items.len(), 0);

@@ -463,21 +463,10 @@ impl ContentPack {
                 return self.dynamic_items.get(&lower_id);
             }
         }
-        if let Some((archetype, index)) =
-            crate::content::dynamic_generator::parse_dynamic_husk_id(clean_id)
-        {
-            let canonical_id = format!("{archetype}_husk_{index}");
-            if let Some(item) = self.dynamic_items.get(&canonical_id) {
-                return Some(item);
-            }
-            if let Ok(Some(item)) = self.dynamic_store.get_item("default", &canonical_id) {
-                self.dynamic_items.insert(item);
-                return self.dynamic_items.get(&canonical_id);
-            }
-            let item = crate::content::dynamic_generator::generate_single_husk(&archetype, index);
-            let _ = self.dynamic_store.save_item("default", &item);
+        if clean_id.starts_with("husk-") || clean_id.starts_with("husk_") {
+            let item = crate::content::dynamic_generator::generate_husk_for_id(clean_id);
             self.dynamic_items.insert(item);
-            return self.dynamic_items.get(&canonical_id);
+            return self.dynamic_items.get(clean_id);
         }
         None
     }

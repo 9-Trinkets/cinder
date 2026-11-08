@@ -5,24 +5,6 @@ import { titleize } from '../utils/text'
 import type { QuickPanel } from '../hooks/playUtils'
 import { useI18n } from '../i18n'
 
-function parseOptionNumberedInfo(title: string): { base: string; formattedTitle: string } | null {
-  const m1 = title.match(/^(.*) #(\d+)$/)
-  if (m1) {
-    return { base: m1[1], formattedTitle: `${m1[1]} #${m1[2]}` }
-  }
-  const m2 = title.match(/^(.*)[_ ]husk[_ ]#?(\d+)$/i)
-  if (m2) {
-    const base = `${titleize(m2[1].replace(/_/g, ' '))} Husk`
-    return { base, formattedTitle: `${base} #${m2[2]}` }
-  }
-  const m3 = title.match(/^(.*)[_ ](\d+)$/)
-  if (m3 && m3[1].toLowerCase().includes('husk')) {
-    const base = titleize(m3[1].replace(/_/g, ' '))
-    return { base, formattedTitle: `${base} #${m3[2]}` }
-  }
-  return null
-}
-
 const QuickActionPanel = memo(function QuickActionPanel({
   panel,
   panelConfig,
@@ -127,77 +109,38 @@ const QuickActionPanel = memo(function QuickActionPanel({
               <p className="text-muted italic text-sm px-1">{t('hud.nothingInteresting')}</p>
             ) : (
               groupLookOptions(uiSnapshot.look_options, uiSnapshot.ui_text, t, uiSnapshot.party).map(([group, options]) => {
-                const renderLookButton = (opt: api.PanelOptionData) => {
-                  const info = parseOptionNumberedInfo(opt.title)
-                  const displayTitle = info ? info.formattedTitle : titleize(opt.title.replace(/_/g, ' '))
-                  return (
-                    <button
-                      key={opt.id}
-                      onClick={() => { void onLook(opt.command || opt.id) }}
-                      disabled={busy}
-                      className="block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer"
-                    >
-                      {displayTitle}
-                    </button>
-                  )
-                }
-
-                const groups = new Map<string, api.PanelOptionData[]>()
-                const groupBaseTitles = new Map<string, string>()
-                const orderedKeys: string[] = []
+                const titleCounts = new Map<string, number>()
                 for (const opt of options) {
-                  const info = parseOptionNumberedInfo(opt.title)
-                  const key = info ? info.base : opt.id
-                  if (!groups.has(key)) {
-                    groups.set(key, [])
-                    orderedKeys.push(key)
-                    if (info) {
-                      groupBaseTitles.set(key, info.base)
-                    }
-                  }
-                  groups.get(key)!.push(opt)
+                  titleCounts.set(opt.title, (titleCounts.get(opt.title) ?? 0) + 1)
                 }
-
-                const hasNumberedGroups = Array.from(groups.entries()).some(
-                  ([key, opts]) => opts.length > 1 && groupBaseTitles.has(key)
-                )
+                const titleIndices = new Map<string, number>()
 
                 return (
                   <div key={group} className="space-y-2">
                     <p className="text-[11px] text-muted uppercase tracking-wider px-1">{group}</p>
-                    {!hasNumberedGroups ? (
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {options.map(renderLookButton)}
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {orderedKeys.map(key => {
-                          const opts = groups.get(key)!
-                          const baseTitle = groupBaseTitles.get(key)
-                          if (baseTitle && opts.length > 1) {
-                            return (
-                              <details key={key} className="group border border-subtle rounded-xl overflow-hidden">
-                                <summary className="p-3 bg-overlay/40 hover:bg-overlay cursor-pointer flex items-center justify-between font-medium select-none list-none">
-                                  <span className="flex items-center gap-2">
-                                    <span className="text-muted group-open:rotate-90 transition-transform inline-block font-mono text-xs">▶</span>
-                                    <span>{titleize(baseTitle)}</span>
-                                  </span>
-                                  <span className="text-muted text-xs font-mono">×{opts.length}</span>
-                                </summary>
-                                <div className="p-2 grid gap-2 sm:grid-cols-2 bg-overlay/10 border-t border-subtle">
-                                  {opts.map(renderLookButton)}
-                                </div>
-                              </details>
-                            )
-                          }
-                          return (
-                            <div key={key} className="grid gap-2 sm:grid-cols-2">
-                              {opts.map(renderLookButton)}
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {options.map(opt => {
+                        const total = titleCounts.get(opt.title) ?? 1
+                        const idx = (titleIndices.get(opt.title) ?? 0) + 1
+                        titleIndices.set(opt.title, idx)
+
+                        let displayTitle = titleize(opt.title.replace(/_/g, ' '))
+                        if (total > 1 && !/#\d+$/.test(displayTitle)) {
+                          displayTitle = `${displayTitle} #${idx}`
+                        }
+
+                        return (
+                          <button
+                            key={opt.id}
+                            onClick={() => { void onLook(opt.command || opt.id) }}
+                            disabled={busy}
+                            className="block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer text-xs"
+                          >
+                            <span className="font-medium">{displayTitle}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
                 )
               })
@@ -421,88 +364,52 @@ const QuickActionPanel = memo(function QuickActionPanel({
               }
             }
 
-            const renderOptionButton = (opt: api.PanelOptionData) => {
-              const info = parseOptionNumberedInfo(opt.title)
-              const displayTitle = info ? info.formattedTitle : titleize(opt.title.replace(/_/g, ' '))
-              return (
-                <button
-                  key={opt.id}
-                  onClick={() => onSelectOption(panel, opt)}
-                  disabled={busy || opt.disabled}
-                  aria-pressed={opt.selected}
-                  className={`group block w-full text-left px-3 py-2.5 rounded-xl border transition duration-200 ${
-                    opt.selected
-                      ? 'border-gold/50 bg-gold/10 text-text cursor-default'
-                      : 'border-subtle hover:bg-overlay hover:border-muted cursor-pointer'
-                  } disabled:cursor-not-allowed`}
-                >
-                  <span className="flex items-center justify-between gap-3">
-                    <span>
-                      <span className="block font-medium">{displayTitle}</span>
-                      {opt.subtitle && opt.subtitle.toLowerCase() !== opt.title.toLowerCase() && (
-                        <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
-                      )}
-                    </span>
-                    {opt.selected && <span className="text-gold text-sm" aria-label={t('hud.currentOrder')}>✓</span>}
-                  </span>
-                </button>
-              )
-            }
-
-            // Check if options have numbered items like `<Base> #<N>`
-            const groups = new Map<string, api.PanelOptionData[]>()
-            const groupBaseTitles = new Map<string, string>()
-            const orderedKeys: string[] = []
+            // Number options dynamically (#1, #2...) when multiple options share the same label
+            const titleCounts = new Map<string, number>()
             for (const opt of genericOptions) {
-              const info = parseOptionNumberedInfo(opt.title)
-              const key = info ? info.base : opt.id
-              if (!groups.has(key)) {
-                groups.set(key, [])
-                orderedKeys.push(key)
-                if (info) {
-                  groupBaseTitles.set(key, info.base)
-                }
-              }
-              groups.get(key)!.push(opt)
+              const key = opt.subtitle ? `${opt.title}:::${opt.subtitle}` : opt.title
+              titleCounts.set(key, (titleCounts.get(key) ?? 0) + 1)
             }
-
-            const hasNumberedGroups = Array.from(groups.entries()).some(
-              ([key, opts]) => opts.length > 1 && groupBaseTitles.has(key)
-            )
-
-            if (!hasNumberedGroups) {
-              return (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {genericOptions.map(renderOptionButton)}
-                </div>
-              )
-            }
+            const titleIndices = new Map<string, number>()
 
             return (
-              <div className="space-y-3">
-                {orderedKeys.map(key => {
-                  const opts = groups.get(key)!
-                  const baseTitle = groupBaseTitles.get(key)
-                  if (baseTitle && opts.length > 1) {
-                    return (
-                      <details key={key} className="group border border-subtle rounded-xl overflow-hidden">
-                        <summary className="p-3 bg-overlay/40 hover:bg-overlay cursor-pointer flex items-center justify-between font-medium select-none list-none">
-                          <span className="flex items-center gap-2">
-                            <span className="text-muted group-open:rotate-90 transition-transform inline-block font-mono text-xs">▶</span>
-                            <span>{titleize(baseTitle)}</span>
-                          </span>
-                          <span className="text-muted text-xs font-mono">×{opts.length}</span>
-                        </summary>
-                        <div className="p-2 grid gap-2 sm:grid-cols-2 bg-overlay/10 border-t border-subtle">
-                          {opts.map(renderOptionButton)}
-                        </div>
-                      </details>
-                    )
+              <div className="grid gap-2 sm:grid-cols-2">
+                {genericOptions.map(opt => {
+                  const key = opt.subtitle ? `${opt.title}:::${opt.subtitle}` : opt.title
+                  const total = titleCounts.get(key) ?? 1
+                  const idx = (titleIndices.get(key) ?? 0) + 1
+                  titleIndices.set(key, idx)
+
+                  let displayTitle = titleize(opt.title.replace(/_/g, ' '))
+                  if (total > 1 && !/#\d+$/.test(displayTitle)) {
+                    displayTitle = `${displayTitle} #${idx}`
                   }
+
+                  const isSelected = opt.selected
+                  const isDisabled = busy || opt.disabled
+
                   return (
-                    <div key={key} className="grid gap-2 sm:grid-cols-2">
-                      {opts.map(renderOptionButton)}
-                    </div>
+                    <button
+                      key={opt.id}
+                      onClick={() => onSelectOption(panel, opt)}
+                      disabled={isDisabled}
+                      aria-pressed={isSelected}
+                      className={`group block w-full text-left px-3 py-2.5 rounded-xl border transition duration-200 ${
+                        isSelected
+                          ? 'border-gold/50 bg-gold/10 text-text cursor-default'
+                          : 'border-subtle hover:bg-overlay hover:border-muted cursor-pointer'
+                      } disabled:cursor-not-allowed`}
+                    >
+                      <span className="flex items-center justify-between gap-3">
+                        <span>
+                          <span className="block font-medium">{displayTitle}</span>
+                          {opt.subtitle && opt.subtitle.toLowerCase() !== opt.title.toLowerCase() && (
+                            <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
+                          )}
+                        </span>
+                        {isSelected && <span className="text-gold text-sm" aria-label={t('hud.currentOrder')}>✓</span>}
+                      </span>
+                    </button>
                   )
                 })}
               </div>

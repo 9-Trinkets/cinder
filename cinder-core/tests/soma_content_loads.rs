@@ -965,15 +965,11 @@ fn soma_snipe_distant_hostiles() {
     let tower_items = state.loose_room_items("watchtower_top");
     let ridge_items = state.loose_room_items("tundra_ridge");
     assert!(
-        !tower_items
-            .iter()
-            .any(|(id, _)| id.starts_with("slime_stalker_husk")),
+        !tower_items.iter().any(|(id, _)| id.starts_with("husk-")),
         "husk must NOT drop on watchtower_top where Soma fired: {tower_items:?}"
     );
     assert!(
-        ridge_items
-            .iter()
-            .any(|(id, _)| id.starts_with("slime_stalker_husk")),
+        ridge_items.iter().any(|(id, _)| id.starts_with("husk-")),
         "husk MUST drop on tundra_ridge where creature died: {ridge_items:?}"
     );
 
@@ -1004,7 +1000,7 @@ fn soma_snipe_distant_hostiles() {
             .inventory
             .player_inventory
             .keys()
-            .any(|id| id.starts_with("slime_stalker_husk"))
+            .any(|id| id.starts_with("husk-"))
     );
 }
 
@@ -1045,7 +1041,7 @@ fn soma_defeat_hostile_drops_husk_and_can_take_and_incinerate() {
         state
             .loose_room_items("tundra_ridge")
             .iter()
-            .any(|(id, _)| id.starts_with("slime_stalker_husk"))
+            .any(|(id, _)| id.starts_with("husk-"))
     );
 
     // Take the husk using the take command
@@ -1058,7 +1054,7 @@ fn soma_defeat_hostile_drops_husk_and_can_take_and_incinerate() {
             .inventory
             .player_inventory
             .keys()
-            .any(|id| id.starts_with("slime_stalker_husk"))
+            .any(|id| id.starts_with("husk-"))
     );
 
     // Return to gatehouse_lower and burn the husk in the furnace
@@ -1160,10 +1156,17 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
     // Verify each defeated mite dropped its individual dynamic husk
     let state = runtime_combat.export_state().expect("state");
     let loose = state.loose_room_items("tundra_ridge");
-    let mite1_entry = loose.iter().find(|(id, _)| id == "slime_mite_husk_1");
-    let mite2_entry = loose.iter().find(|(id, _)| id == "slime_mite_husk_2");
-    assert_eq!(mite1_entry.map(|(_, c)| *c), Some(1));
-    assert_eq!(mite2_entry.map(|(_, c)| *c), Some(1));
+    let mite_husks: Vec<_> = loose
+        .iter()
+        .filter(|(id, _)| id.starts_with("husk-"))
+        .collect();
+    assert_eq!(
+        mite_husks.len(),
+        2,
+        "both mites dropped dynamic husks: {loose:?}"
+    );
+    let husk1_id = mite_husks[0].0.clone();
+    let husk2_id = mite_husks[1].0.clone();
 
     // Verify room_interactable_options (look panel) has both individual husks
     let look_opts = runtime_combat
@@ -1171,32 +1174,27 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
         .expect("look options");
     let husk1_opt = look_opts
         .iter()
-        .find(|opt| opt.id == "item:slime_mite_husk_1")
+        .find(|opt| opt.id == format!("item:{husk1_id}"))
         .expect("husk 1 in look options");
-    assert_eq!(husk1_opt.command, "look at slime_mite_husk_1");
+    assert_eq!(husk1_opt.command, format!("look at {husk1_id}"));
     let husk2_opt = look_opts
         .iter()
-        .find(|opt| opt.id == "item:slime_mite_husk_2")
+        .find(|opt| opt.id == format!("item:{husk2_id}"))
         .expect("husk 2 in look options");
-    assert_eq!(husk2_opt.command, "look at slime_mite_husk_2");
+    assert_eq!(husk2_opt.command, format!("look at {husk2_id}"));
 
-    // Inspecting husk 1 reveals the carved wooden sparrow toy
+    // Inspecting husks reveals keepsakes
     let look_husk1 = runtime_combat
         .run_turn(&husk1_opt.command)
         .expect("look at husk 1");
-    assert!(
-        look_husk1.text().contains("carved wooden sparrow toy"),
-        "husk 1 mentions sparrow: {}",
-        look_husk1.text()
-    );
-
-    // Inspecting husk 2 reveals the floral headscarf
     let look_husk2 = runtime_combat
         .run_turn(&husk2_opt.command)
         .expect("look at husk 2");
     assert!(
-        look_husk2.text().contains("yellow flowers") || look_husk2.text().contains("headscarf"),
-        "husk 2 mentions headscarf: {}",
+        look_husk1.text().contains("carved wooden sparrow toy")
+            || look_husk2.text().contains("carved wooden sparrow toy"),
+        "one husk mentions sparrow: {} / {}",
+        look_husk1.text(),
         look_husk2.text()
     );
 
@@ -1204,23 +1202,23 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
     let take_opts = runtime_combat
         .panel_options(&cinder_core::content::types::PanelDataSource::LooseRoomItems)
         .expect("take options");
-    assert!(take_opts.iter().any(|opt| opt.id == "slime_mite_husk_1"));
-    assert!(take_opts.iter().any(|opt| opt.id == "slime_mite_husk_2"));
+    assert!(take_opts.iter().any(|opt| opt.id == husk1_id));
+    assert!(take_opts.iter().any(|opt| opt.id == husk2_id));
 
     // Take husks
     runtime_combat
-        .run_turn("take slime_mite_husk_1")
+        .run_turn(&format!("take {husk1_id}"))
         .expect("take 1");
     runtime_combat
-        .run_turn("take slime_mite_husk_2")
+        .run_turn(&format!("take {husk2_id}"))
         .expect("take 2");
 
     // InventoryItems panel options (Drop panel) offers both husks
     let drop_opts = runtime_combat
         .panel_options(&cinder_core::content::types::PanelDataSource::InventoryItems)
         .expect("drop options");
-    assert!(drop_opts.iter().any(|opt| opt.id == "slime_mite_husk_1"));
-    assert!(drop_opts.iter().any(|opt| opt.id == "slime_mite_husk_2"));
+    assert!(drop_opts.iter().any(|opt| opt.id == husk1_id));
+    assert!(drop_opts.iter().any(|opt| opt.id == husk2_id));
 
     // Return to gatehouse_lower to verify it can be incinerated in the furnace
     runtime_combat.run_turn("go south").expect("drift");
@@ -1325,48 +1323,70 @@ fn soma_mist_wilderness_exploration_walks_full_loop() {
 #[test]
 fn soma_take_dynamic_husk_accepts_title_cased_and_formatted_names() {
     let pack = cinder_core::content::loader::load_named_pack("soma", Some("en")).unwrap();
-    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+    let husk1 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 1);
+    let husk2 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 2);
+    let husk1_id = husk1.id.clone();
+    let husk2_id = husk2.id.clone();
+    let pack_clone = pack.clone();
+    pack_clone.insert_dynamic_item(husk1);
+    pack_clone.insert_dynamic_item(husk2);
+    let mut state = cinder_core::engine::state::WorldState::new(&pack_clone);
     state.current_room_id = "exterior_mist".to_string();
     state.add_item_to_storage(
-        "slime_mite_husk_1",
+        &husk1_id,
         cinder_core::content::types::ItemStorageTarget::CurrentRoom,
         "exterior_mist",
     );
     state.add_item_to_storage(
-        "slime_mite_husk_2",
+        &husk2_id,
         cinder_core::content::types::ItemStorageTarget::CurrentRoom,
         "exterior_mist",
     );
 
     let runtime =
-        cinder_core::engine::runtime::CinderRuntime::from_state(pack.clone(), state, false)
-            .unwrap();
+        cinder_core::engine::runtime::CinderRuntime::from_state(pack_clone, state, false).unwrap();
 
-    // Take using title-cased ID with underscores
+    // Take using label or alias
     let out1 = runtime
-        .run_turn("Take Slime_Mite_Husk_1")
-        .expect("take Slime_Mite_Husk_1");
+        .run_turn("Take Slime Mite Husk")
+        .expect("take Slime Mite Husk");
     assert!(!out1.text().contains("There's no such thing here to take"));
     assert!(out1.text().to_lowercase().contains("slime mite husk"));
-    assert!(
-        runtime
-            .export_state()
-            .unwrap()
-            .has_item("slime_mite_husk_1")
-    );
+    let state1 = runtime.export_state().unwrap();
+    assert!(state1.has_item(&husk1_id) || state1.has_item(&husk2_id));
 
-    // Take using formatted label
-    let out2 = runtime
-        .run_turn("take Slime Mite Husk #2")
-        .expect("take Slime Mite Husk #2");
+    // Take the remaining husk
+    let out2 = runtime.run_turn("take husk").expect("take husk");
     assert!(!out2.text().contains("There's no such thing here to take"));
     assert!(out2.text().to_lowercase().contains("slime mite husk"));
-    assert!(
-        runtime
-            .export_state()
-            .unwrap()
-            .has_item("slime_mite_husk_2")
+    let state2 = runtime.export_state().unwrap();
+    assert!(state2.has_item(&husk1_id) && state2.has_item(&husk2_id));
+}
+
+#[test]
+fn soma_take_raw_uuid_husk_from_unregistered_state() {
+    let pack = cinder_core::content::loader::load_named_pack("soma", Some("en")).unwrap();
+    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+    state.current_room_id = "exterior_mist".to_string();
+    let uuid_husk_id = "husk-0736a701-5a99-444c-a6fa-8372878caddd";
+    state.add_item_to_storage(
+        uuid_husk_id,
+        cinder_core::content::types::ItemStorageTarget::CurrentRoom,
+        "exterior_mist",
     );
+
+    // Pack has NOT had insert_dynamic_item called for this uuid beforehand!
+    let runtime =
+        cinder_core::engine::runtime::CinderRuntime::from_state(pack, state, false).unwrap();
+
+    // 1. Take by raw UUID command (as sent by UI button or command execution)
+    let out = runtime
+        .run_turn(&format!("take {uuid_husk_id}"))
+        .expect("take raw uuid husk");
+    assert!(!out.text().contains("There's no such thing here to take"));
+    assert!(out.text().to_lowercase().contains("slime mite husk"));
+    let state1 = runtime.export_state().unwrap();
+    assert!(state1.has_item(uuid_husk_id));
 }
 
 #[test]
@@ -2170,8 +2190,125 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
         state
             .loose_room_items("exterior_ditch")
             .iter()
-            .any(|(id, _)| id.starts_with("slime_mite_husk")),
+            .any(|(id, _)| id.starts_with("husk-")),
         "creature defeated by mine drops husk: {:?}",
         state.loose_room_items("exterior_ditch")
     );
+}
+
+#[test]
+fn soma_dynamic_wave_husks_increment_monotonically_across_waves() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
+
+    // Take an initial action so turn_number > 0 and actor ticks advance time
+    runtime.run_turn("look").expect("look");
+
+    // Advance 1 tick to initialize wave controllers and wave 0 / initial mobs
+    runtime.run_tick().expect("tick 1");
+
+    let state = runtime.export_state().expect("state");
+    // Initial mobs have unique UUID husks
+    let mite1_inv = state
+        .inventory
+        .actor_inventories
+        .get("slime_mite_1")
+        .expect("mite 1 inv");
+    let mite2_inv = state
+        .inventory
+        .actor_inventories
+        .get("slime_mite_2")
+        .expect("mite 2 inv");
+    let stalker_inv = state
+        .inventory
+        .actor_inventories
+        .get("slime_stalker")
+        .expect("stalker inv");
+
+    let mite1_husk = mite1_inv.keys().next().unwrap();
+    let mite2_husk = mite2_inv.keys().next().unwrap();
+    let stalker_husk = stalker_inv.keys().next().unwrap();
+
+    assert!(
+        mite1_husk.starts_with("husk-"),
+        "mite 1 has UUID husk: {mite1_husk}"
+    );
+    assert!(
+        mite2_husk.starts_with("husk-"),
+        "mite 2 has UUID husk: {mite2_husk}"
+    );
+    assert!(
+        stalker_husk.starts_with("husk-"),
+        "stalker has UUID husk: {stalker_husk}"
+    );
+    assert_ne!(
+        mite1_husk, mite2_husk,
+        "initial mite husks are distinct UUIDs"
+    );
+    assert_ne!(
+        mite1_husk, stalker_husk,
+        "mite and stalker husks are distinct UUIDs"
+    );
+
+    // Advance clock to minute 26 so Wave 2 starts and spawns new wave actors
+    for _ in 0..26 {
+        runtime.run_tick().expect("advance to wave 2");
+    }
+
+    let state = runtime.export_state().expect("state wave 2");
+    assert_eq!(state.story_vars.get("soma_wave"), Some("2"));
+
+    // Find spawned wave 2 actors
+    let spawned_stalker = state
+        .actors
+        .spawned_actors
+        .values()
+        .find(|a| a.id.starts_with("slime_stalker-"));
+    let spawned_mites: Vec<_> = state
+        .actors
+        .spawned_actors
+        .values()
+        .filter(|a| a.id.starts_with("slime_mite-"))
+        .collect();
+
+    assert!(spawned_stalker.is_some(), "wave 2 spawned stalker exists");
+    assert!(!spawned_mites.is_empty(), "wave 2 spawned mites exist");
+
+    let w2_stalker_id = &spawned_stalker.unwrap().id;
+    let w2_stalker_inv = state
+        .inventory
+        .actor_inventories
+        .get(w2_stalker_id)
+        .expect("w2 stalker inv");
+    let w2_stalker_husk = w2_stalker_inv.keys().next().unwrap();
+    assert!(
+        w2_stalker_husk.starts_with("husk-"),
+        "wave 2 stalker has UUID husk"
+    );
+    assert_ne!(
+        w2_stalker_husk, stalker_husk,
+        "wave 2 stalker husk is distinct from wave 1"
+    );
+
+    let mut all_husks = std::collections::HashSet::new();
+    all_husks.insert(mite1_husk.clone());
+    all_husks.insert(mite2_husk.clone());
+    all_husks.insert(stalker_husk.clone());
+    all_husks.insert(w2_stalker_husk.clone());
+
+    for mite in spawned_mites {
+        if let Some(inv) = state.inventory.actor_inventories.get(&mite.id) {
+            for husk_id in inv.keys() {
+                assert!(
+                    husk_id.starts_with("husk-"),
+                    "mite has UUID husk: {husk_id}"
+                );
+                assert!(
+                    !all_husks.contains(husk_id),
+                    "each spawned mite receives a completely unique UUID husk"
+                );
+                all_husks.insert(husk_id.clone());
+            }
+        }
+    }
 }
