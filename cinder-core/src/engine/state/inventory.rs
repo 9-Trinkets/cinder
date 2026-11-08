@@ -196,16 +196,31 @@ impl WorldState {
             }
             ItemStorageTarget::CurrentRoom => {
                 let key = room_item_key(current_room_id, item_id);
+                let actual_key = if self.inventory.room_item_stock.contains_key(&key) {
+                    Some(key)
+                } else {
+                    let prefix = format!("{current_room_id}:");
+                    self.inventory
+                        .room_item_stock
+                        .keys()
+                        .find(|k| {
+                            k.starts_with(&prefix)
+                                && k[prefix.len()..].eq_ignore_ascii_case(item_id)
+                        })
+                        .cloned()
+                };
                 let mut removed = false;
-                if let Some(count) = self.inventory.room_item_stock.get_mut(&key)
-                    && *count > 0
-                {
-                    *count -= 1;
-                    removed = true;
-                }
-                if let Some(0) = self.inventory.room_item_stock.get(&key) {
-                    self.inventory.room_item_stock.remove(&key);
-                    self.inventory.room_item_charges.remove(&key);
+                if let Some(k) = actual_key {
+                    if let Some(count) = self.inventory.room_item_stock.get_mut(&k)
+                        && *count > 0
+                    {
+                        *count -= 1;
+                        removed = true;
+                    }
+                    if let Some(0) = self.inventory.room_item_stock.get(&k) {
+                        self.inventory.room_item_stock.remove(&k);
+                        self.inventory.room_item_charges.remove(&k);
+                    }
                 }
                 removed
             }

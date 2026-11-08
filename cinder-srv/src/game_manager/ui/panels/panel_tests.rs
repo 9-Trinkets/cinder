@@ -159,16 +159,19 @@ fn take_panel_resolves_husk_uuid_without_displaying_raw_uuid() {
     // Simulate raw UUID husks left on the ground (from previous turn or old save)
     let uuid_husk_1 = "husk-0736a701-5a99-444c-a6fa-8372878caddd";
     let uuid_husk_2 = "husk-6ddc3dbf-e9b3-4843-979d-7755b9048256";
+    let uuid_husk_3 = "Husk-Bb74ae1e-F42c-410e-A6cf-39a79448078e";
     state.add_item_to_storage(uuid_husk_1, ItemStorageTarget::CurrentRoom, &room_id);
     state.add_item_to_storage(uuid_husk_2, ItemStorageTarget::CurrentRoom, &room_id);
+    state.add_item_to_storage(uuid_husk_3, ItemStorageTarget::CurrentRoom, &room_id);
 
     let (_, take) = build_action_bar_and_take(&content, &state);
     let titles: Vec<&str> = take.iter().map(|opt| opt.title.as_str()).collect();
-    assert_eq!(titles.len(), 2);
+    assert_eq!(titles.len(), 3);
     for title in &titles {
         assert_eq!(*title, "Slime Mite Husk");
         assert!(!title.contains("0736a701"));
         assert!(!title.contains("6ddc3dbf"));
+        assert!(!title.contains("Bb74ae1e"));
     }
 }
 

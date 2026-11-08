@@ -374,6 +374,17 @@ impl CinderRuntime {
                 menu_text: String::new(),
             });
         }
+        let mut present_item_ids: std::collections::BTreeSet<String> =
+            state.inventory.player_inventory.keys().cloned().collect();
+        for (item_id, count) in state.loose_room_items(current_room_id) {
+            if count > 0 {
+                present_item_ids.insert(item_id);
+            }
+        }
+        for item_id in &present_item_ids {
+            let _ = self.content.item(item_id);
+        }
+
         for item in self.content.all_items() {
             if self
                 .content

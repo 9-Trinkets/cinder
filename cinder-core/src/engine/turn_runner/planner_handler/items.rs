@@ -37,8 +37,12 @@ pub(crate) fn plan_take_command(
         .iter()
         .copied()
         .filter(|item| {
-            loose.iter().any(|(id, _)| id == &item.id)
-                || held.iter().any(|(_, id, _)| id == &item.id)
+            loose
+                .iter()
+                .any(|(id, _)| id.eq_ignore_ascii_case(&item.id))
+                || held
+                    .iter()
+                    .any(|(_, id, _)| id.eq_ignore_ascii_case(&item.id))
         })
         .collect::<Vec<_>>();
 
@@ -51,7 +55,10 @@ pub(crate) fn plan_take_command(
         .collect();
 
     for item in &room_item_defs {
-        if in_room.iter().any(|existing| existing.id == item.id) {
+        if in_room
+            .iter()
+            .any(|existing| existing.id.eq_ignore_ascii_case(&item.id))
+        {
             continue;
         }
         let matches = item.id.eq_ignore_ascii_case(trimmed)
@@ -59,9 +66,12 @@ pub(crate) fn plan_take_command(
             || item.aliases.iter().any(|a| a.eq_ignore_ascii_case(trimmed))
             || item.tags.iter().any(|t| t.eq_ignore_ascii_case(trimmed))
             || candidates.iter().any(|cand| {
-                cand.id == item.id
-                    || item.tags.contains(&cand.id)
-                    || item.aliases.contains(&cand.id)
+                cand.id.eq_ignore_ascii_case(&item.id)
+                    || item.tags.iter().any(|t| t.eq_ignore_ascii_case(&cand.id))
+                    || item
+                        .aliases
+                        .iter()
+                        .any(|a| a.eq_ignore_ascii_case(&cand.id))
             });
         if matches {
             in_room.push(item);
@@ -72,7 +82,10 @@ pub(crate) fn plan_take_command(
         let target_tokens = reference_tokens(trimmed);
         if !target_tokens.is_empty() {
             for item in &room_item_defs {
-                if in_room.iter().any(|existing| existing.id == item.id) {
+                if in_room
+                    .iter()
+                    .any(|existing| existing.id.eq_ignore_ascii_case(&item.id))
+                {
                     continue;
                 }
                 let mut item_tokens = reference_tokens(&item.id);
@@ -119,15 +132,25 @@ pub(crate) fn plan_take_command(
 
     // An item lying loose is picked up first. Otherwise it comes from the first
     // feature that holds one.
-    let feature_id = if loose.iter().any(|(id, _)| id == &chosen.id) {
-        None
+    let exact_loose_id = loose
+        .iter()
+        .find(|(id, _)| id.eq_ignore_ascii_case(&chosen.id))
+        .map(|(id, _)| id.clone());
+    let (actual_item_id, feature_id) = if let Some(loose_id) = exact_loose_id {
+        (loose_id, None)
     } else {
-        held.iter()
-            .find(|(_, id, _)| id == &chosen.id)
-            .map(|(feature_id, _, _)| feature_id.clone())
+        let held_item = held
+            .iter()
+            .find(|(_, id, _)| id.eq_ignore_ascii_case(&chosen.id));
+        (
+            held_item
+                .map(|(_, id, _)| id.clone())
+                .unwrap_or_else(|| chosen.id.clone()),
+            held_item.map(|(fid, _, _)| fid.clone()),
+        )
     };
     planned.events.push(WorldEvent::PlayerTookItem {
-        item_id: chosen.id.clone(),
+        item_id: actual_item_id,
         feature_id,
     });
     true

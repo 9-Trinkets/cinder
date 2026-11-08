@@ -7,10 +7,19 @@ import { useI18n } from '../i18n'
 
 function cleanDisplayTitle(title: string): string {
   if (!title) return ''
-  if (/^husk[-_][0-9a-fA-F-]+$/i.test(title.trim())) {
-    return 'Husk'
+  let cleaned = title.trim()
+  // Strip any embedded or trailing UUID
+  cleaned = cleaned.replace(/[-_]?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g, '').trim()
+  // Normalize husks
+  if (/husk\b/i.test(cleaned) || cleaned.toLowerCase() === 'husk') {
+    if (/stalker/i.test(title)) return 'Slime Stalker Husk'
+    if (/crawler/i.test(title)) return 'Frost Crawler Husk'
+    if (/burrower/i.test(title)) return 'Chitin Burrower Husk'
+    if (/hulk/i.test(title)) return 'Spore Hulk Husk'
+    if (/strider/i.test(title)) return 'Thorn Strider Husk'
+    if (/mite/i.test(title) || /husk/i.test(cleaned)) return 'Slime Mite Husk'
   }
-  return titleize(title.replace(/_/g, ' '))
+  return titleize(cleaned.replace(/_/g, ' ')).trim()
 }
 
 function getBaseActionTitle(title: string): string {
@@ -165,7 +174,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
             <div className="grid gap-2 sm:grid-cols-2">
               {selectedSubgroup.options.map((opt, idx) => {
                 let displayTitle = cleanDisplayTitle(opt.title)
-                if (!opt.subtitle && !/#\d+$/.test(displayTitle)) {
+                if (!/#\d+\b/.test(displayTitle)) {
                   displayTitle = `${displayTitle} #${idx + 1}`
                 }
                 const isDisabled = busy || opt.disabled
@@ -188,9 +197,12 @@ const QuickActionPanel = memo(function QuickActionPanel({
                     <span className="flex items-center justify-between gap-3">
                       <span>
                         <span className="block font-medium">{displayTitle}</span>
-                        {opt.subtitle && opt.subtitle.toLowerCase() !== opt.title.toLowerCase() && (
-                          <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
-                        )}
+                        {opt.subtitle &&
+                          opt.subtitle.toLowerCase() !== opt.title.toLowerCase() &&
+                          opt.subtitle.toLowerCase() !== selectedSubgroup.title.toLowerCase() &&
+                          opt.subtitle.toLowerCase() !== 'on the ground' && (
+                            <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
+                          )}
                       </span>
                     </span>
                   </button>

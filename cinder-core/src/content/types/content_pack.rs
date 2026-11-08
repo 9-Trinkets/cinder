@@ -463,7 +463,10 @@ impl ContentPack {
                 return self.dynamic_items.get(&lower_id);
             }
         }
-        if lower_id.starts_with("husk-") || lower_id.starts_with("husk_") {
+        if lower_id.starts_with("husk-")
+            || lower_id.starts_with("husk_")
+            || lower_id.contains("husk")
+        {
             let item = crate::content::dynamic_generator::generate_husk_for_id(clean_id);
             self.dynamic_items.insert(item);
             return self
@@ -503,7 +506,7 @@ impl ContentPack {
             return item.label.as_str();
         }
         let lower = item_id.trim().to_ascii_lowercase();
-        if lower.starts_with("husk-") || lower.starts_with("husk_") {
+        if lower.starts_with("husk-") || lower.starts_with("husk_") || lower.contains("husk") {
             if lower.contains("stalker") {
                 return "Slime Stalker Husk";
             } else if lower.contains("crawler") {
