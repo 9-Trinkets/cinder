@@ -134,14 +134,6 @@ impl CinderRuntime {
                 };
 
                 let title = format!("Feed {} into furnace", item.label);
-                let subtitle =
-                    if let Some(pos) = item.description.find("Frozen into the residue is ") {
-                        item.description[pos + "Frozen into the residue is ".len()..]
-                            .trim_end_matches('.')
-                            .to_string()
-                    } else {
-                        item.description.clone()
-                    };
 
                 let interaction_id = if item.tags.iter().any(|t| t == "slime_mite_husk_1") {
                     "burn_mite_husk_1".to_string()
@@ -157,7 +149,7 @@ impl CinderRuntime {
                     id: format!("reclamation_furnace:{interaction_id}"),
                     title,
                     command: format!("{verb} reclamation_furnace:{interaction_id}"),
-                    menu_text: subtitle,
+                    menu_text: String::new(),
                 });
             }
         }

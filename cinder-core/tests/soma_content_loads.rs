@@ -1449,11 +1449,11 @@ fn soma_furnace_individualizes_seven_mites_and_four_stalkers() {
         stalker_opts.len()
     );
 
-    // Verify keepsakes are in menu_text
+    // Verify descriptions / keepsakes are NOT revealed in menu_text (spoiler prevention)
     for opt in &mite_opts {
         assert!(
-            !opt.menu_text.is_empty(),
-            "option {} has empty menu_text",
+            opt.menu_text.is_empty(),
+            "option {} should not reveal description in menu_text",
             opt.id
         );
     }
