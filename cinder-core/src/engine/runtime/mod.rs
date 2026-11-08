@@ -87,13 +87,26 @@ impl CinderRuntime {
         Ok(drain_scripted_sequences(self.content.as_ref(), &mut state))
     }
 
-    pub fn new(content: ContentPack, trace_events: bool) -> Result<Self, Box<dyn Error>> {
+    pub fn new(mut content: ContentPack, trace_events: bool) -> Result<Self, Box<dyn Error>> {
         let workflow_id = if content.settings.workflow_id.is_empty() {
             "cinder_turn".to_string()
         } else {
             content.settings.workflow_id.clone()
         };
         let workflow = load_workflow(&workflow_path_for_id(&workflow_id))?;
+        let dynamic_enabled = content.settings.dynamic_content_generation
+            || std::env::var("CINDER_DYNAMIC_LLM").as_deref() == Ok("1")
+            || std::env::var("CINDER_DYNAMIC_LLM").as_deref() == Ok("true");
+        if dynamic_enabled {
+            if let Ok(neuron_gen) =
+                crate::content::generator::NeuronContentGenerator::new(workflow.clone())
+            {
+                let gen_arc = Arc::new(neuron_gen);
+                content.generator = gen_arc.clone();
+                content.prefetch =
+                    Arc::new(crate::content::generator::PrefetchBuffer::new(gen_arc));
+            }
+        }
         let dialogue = Arc::new(
             SynapseDialogueGenerator::new(workflow.clone())
                 .map_err(|error| format!("failed to configure dialogue roles: {error}"))?,
@@ -111,7 +124,7 @@ impl CinderRuntime {
     }
 
     pub fn from_state(
-        content: ContentPack,
+        mut content: ContentPack,
         mut state: WorldState,
         trace_events: bool,
     ) -> Result<Self, Box<dyn Error>> {
@@ -138,6 +151,19 @@ impl CinderRuntime {
             content.settings.workflow_id.clone()
         };
         let workflow = load_workflow(&workflow_path_for_id(&workflow_id))?;
+        let dynamic_enabled = content.settings.dynamic_content_generation
+            || std::env::var("CINDER_DYNAMIC_LLM").as_deref() == Ok("1")
+            || std::env::var("CINDER_DYNAMIC_LLM").as_deref() == Ok("true");
+        if dynamic_enabled {
+            if let Ok(neuron_gen) =
+                crate::content::generator::NeuronContentGenerator::new(workflow.clone())
+            {
+                let gen_arc = Arc::new(neuron_gen);
+                content.generator = gen_arc.clone();
+                content.prefetch =
+                    Arc::new(crate::content::generator::PrefetchBuffer::new(gen_arc));
+            }
+        }
         let dialogue = Arc::new(
             SynapseDialogueGenerator::new(workflow.clone())
                 .map_err(|error| format!("failed to configure dialogue roles: {error}"))?,

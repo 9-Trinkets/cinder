@@ -4,6 +4,9 @@
 //! procedural waves, and observation narratives at runtime via procedural rules
 //! or LLM (Neuron / Synapse).
 
+pub mod neuron;
+pub use neuron::NeuronContentGenerator;
+
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, RwLock};
 
@@ -95,12 +98,22 @@ impl DynamicContentGenerator for ProceduralContentGenerator {
         let base_id = ctx.base_template_id.as_deref().unwrap_or(&ctx.archetype);
 
         for i in 0..count {
-            let instance_id = format!("{base_id}_var_{}", uuid::Uuid::new_v4());
+            let instance_id = if count == 1 {
+                base_id.to_string()
+            } else {
+                format!("{base_id}_var_{}", i + 1)
+            };
             let label = format!("{} Variant #{}", title_case(&ctx.archetype), i + 1);
             let mut actor = ActorDefinition {
                 id: instance_id,
-                name: label,
+                name: label.clone(),
                 inspect_text: format!("A dynamic variant of {}.", ctx.archetype),
+                attackable: true,
+                aliases: vec![
+                    ctx.archetype.clone(),
+                    ctx.archetype.replace('_', " "),
+                    label.to_ascii_lowercase(),
+                ],
                 ..Default::default()
             };
             if ctx.scaling_factor > 1.0 {
@@ -238,7 +251,7 @@ impl PrefetchBuffer {
     }
 }
 
-fn title_case(s: &str) -> String {
+pub fn title_case(s: &str) -> String {
     s.split(['_', ' '])
         .filter(|w| !w.is_empty())
         .map(|w| {

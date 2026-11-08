@@ -193,6 +193,12 @@ pub fn load_pack_from_dir_with_locale(
     let action_index = build_index(&actions, |action| &action.id);
     let skill_index = build_index(&skills.skills, |skill| &skill.id);
 
+    let generator: std::sync::Arc<dyn crate::content::generator::DynamicContentGenerator> =
+        std::sync::Arc::new(crate::content::generator::ProceduralContentGenerator);
+    let prefetch = std::sync::Arc::new(crate::content::generator::PrefetchBuffer::new(
+        generator.clone(),
+    ));
+
     let pack = ContentPack {
         locale: effective_locale,
         settings,
@@ -223,7 +229,8 @@ pub fn load_pack_from_dir_with_locale(
         dynamic_items: std::sync::Arc::new(crate::content::store::DynamicItemRegistry::new()),
         dynamic_actors: std::sync::Arc::new(crate::content::store::DynamicActorRegistry::new()),
         dynamic_waves: std::sync::Arc::new(crate::content::store::DynamicWaveRegistry::new()),
-        generator: std::sync::Arc::new(crate::content::generator::ProceduralContentGenerator),
+        generator,
+        prefetch,
         variables,
         levels,
         messages,

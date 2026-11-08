@@ -3,6 +3,7 @@
 //! Drives clock-driven waves, periodic squad dispatches, lane progression,
 //! repeatable survival scaling, and objective-based rout conditions.
 
+use crate::content::generator::DynamicContentGenerator;
 use crate::content::types::{ContentPack, WaveControllerDefinition};
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::{
@@ -140,10 +141,20 @@ pub fn step_wave_controllers(state: &mut WorldState, content: &ContentPack) -> V
 
         // Check wave advancement when active
         if controller_state.status == WaveControllerStatus::Active {
-            if let Some(current_wave) = controller_def
+            let current_wave_opt = controller_def
                 .waves
                 .get(controller_state.current_wave_index)
-            {
+                .cloned()
+                .or_else(|| {
+                    content
+                        .wave(&format!(
+                            "{}_dynamic_{}",
+                            controller_def.id, controller_state.current_wave_index
+                        ))
+                        .cloned()
+                });
+
+            if let Some(current_wave) = current_wave_opt {
                 let elapsed = state
                     .clock
                     .current_time_minutes
@@ -151,6 +162,18 @@ pub fn step_wave_controllers(state: &mut WorldState, content: &ContentPack) -> V
                 if current_wave.duration_minutes > 0 && elapsed >= current_wave.duration_minutes {
                     let next_idx = controller_state.current_wave_index + 1;
                     if next_idx < controller_def.waves.len() {
+                        controller_state.current_wave_index = next_idx;
+                        controller_state.current_wave_started_at = state.clock.current_time_minutes;
+                        activate_wave(
+                            state,
+                            content,
+                            &mut lines,
+                            &mut controller_state,
+                            &controller_def,
+                            next_idx,
+                        );
+                    } else if controller_def.dynamic_expansion {
+                        controller_state.cycle_count += 1;
                         controller_state.current_wave_index = next_idx;
                         controller_state.current_wave_started_at = state.clock.current_time_minutes;
                         activate_wave(
@@ -205,9 +228,65 @@ fn activate_wave(
     controller_def: &WaveControllerDefinition,
     wave_idx: usize,
 ) {
-    let Some(wave) = controller_def.waves.get(wave_idx) else {
-        return;
+    let wave_key = format!("{}_dynamic_{}", controller_def.id, wave_idx);
+    let wave = if let Some(authored) = controller_def.waves.get(wave_idx) {
+        authored.clone()
+    } else if let Some(existing) = content.wave(&wave_key) {
+        existing.clone()
+    } else if let Some(mut popped) = content.prefetch.pop_wave() {
+        popped.id = wave_key;
+        content.insert_dynamic_wave(popped.clone());
+        popped
+    } else {
+        let default_room = controller_def
+            .waves
+            .last()
+            .and_then(|w| w.spawns.first())
+            .map(|s| s.room_id.clone())
+            .unwrap_or_else(|| "tundra_ridge".to_string());
+        let target_room = controller_def
+            .waves
+            .last()
+            .and_then(|w| w.spawns.first())
+            .and_then(|s| s.party_order.as_ref())
+            .and_then(|order| order.strip_prefix("deploy "))
+            .unwrap_or("exterior_gate")
+            .to_string();
+
+        let ctx = crate::content::generator::WaveGenerationContext {
+            wave_number: wave_idx + 1,
+            category_index: controller_state.cycle_count as usize,
+            difficulty_scale: 1.0
+                + controller_def.cycle_scale.unwrap_or(0.25)
+                    * (controller_state.cycle_count as f32),
+            duration_minutes: 20,
+            approach_rooms: vec![default_room],
+            target_room,
+            metadata: std::collections::HashMap::new(),
+        };
+        let mut generated = content.generator.generate_wave(&ctx).unwrap_or_else(|_| {
+            crate::content::generator::ProceduralContentGenerator
+                .generate_wave(&ctx)
+                .unwrap()
+        });
+        generated.id = wave_key;
+        content.insert_dynamic_wave(generated.clone());
+        generated
     };
+
+    // Pre-fetch the NEXT wave in the background so it's ready ahead of time
+    let next_wave_num = wave_idx + 2;
+    let next_ctx = crate::content::generator::WaveGenerationContext {
+        wave_number: next_wave_num,
+        category_index: controller_state.cycle_count as usize,
+        difficulty_scale: 1.0
+            + controller_def.cycle_scale.unwrap_or(0.25) * (controller_state.cycle_count as f32),
+        duration_minutes: 20,
+        approach_rooms: vec!["tundra_ridge".to_string()],
+        target_room: "exterior_gate".to_string(),
+        metadata: std::collections::HashMap::new(),
+    };
+    content.prefetch.prefetch_wave(&next_ctx);
 
     // Record stage started minutes for compatibility with clock queries
     state
@@ -234,6 +313,24 @@ fn activate_wave(
 
     // Register wave spawns as active schedules
     for spawn_def in &wave.spawns {
+        // If template_id actor does not exist in content, dynamically author it!
+        if content.actor(&spawn_def.template_id).is_none() {
+            let actor_ctx = crate::content::generator::ActorGenerationContext {
+                archetype: spawn_def.template_id.clone(),
+                variant_count: 1,
+                scaling_factor: 1.0
+                    + controller_def.cycle_scale.unwrap_or(0.25)
+                        * (controller_state.cycle_count as f32),
+                ..Default::default()
+            };
+            if let Ok(actors) = content.generator.generate_actors(&actor_ctx) {
+                for actor in actors {
+                    let _ = content.dynamic_store.save_actor("default", &actor);
+                    content.insert_dynamic_actor(actor);
+                }
+            }
+        }
+
         let schedule_id = spawn_def
             .id
             .clone()
@@ -262,34 +359,8 @@ fn activate_wave(
             state
                 .story_vars
                 .set_unchecked("initial_mites_husks_seeded", "true");
-            let ctx1 = crate::content::generator::ItemGenerationContext {
-                archetype: "slime_mite".to_string(),
-                count: 1,
-                start_index: 0,
-                ..Default::default()
-            };
-            let ctx2 = crate::content::generator::ItemGenerationContext {
-                archetype: "slime_mite".to_string(),
-                count: 1,
-                start_index: 1,
-                ..Default::default()
-            };
-            let husk1 = content
-                .generator
-                .generate_items(&ctx1)
-                .ok()
-                .and_then(|mut items| items.pop())
-                .unwrap_or_else(|| {
-                    crate::content::dynamic_generator::generate_single_husk("slime_mite", 1)
-                });
-            let husk2 = content
-                .generator
-                .generate_items(&ctx2)
-                .ok()
-                .and_then(|mut items| items.pop())
-                .unwrap_or_else(|| {
-                    crate::content::dynamic_generator::generate_single_husk("slime_mite", 2)
-                });
+            let husk1 = crate::content::dynamic_generator::generate_single_husk("slime_mite", 1);
+            let husk2 = crate::content::dynamic_generator::generate_single_husk("slime_mite", 2);
             let husk1_id = husk1.id.clone();
             let husk2_id = husk2.id.clone();
             let _ = content.dynamic_store.save_item("default", &husk1);
@@ -319,20 +390,7 @@ fn activate_wave(
             state
                 .story_vars
                 .set_unchecked("initial_stalker_husk_seeded", "true");
-            let ctx = crate::content::generator::ItemGenerationContext {
-                archetype: "slime_stalker".to_string(),
-                count: 1,
-                start_index: 0,
-                ..Default::default()
-            };
-            let husk = content
-                .generator
-                .generate_items(&ctx)
-                .ok()
-                .and_then(|mut items| items.pop())
-                .unwrap_or_else(|| {
-                    crate::content::dynamic_generator::generate_single_husk("slime_stalker", 1)
-                });
+            let husk = crate::content::dynamic_generator::generate_single_husk("slime_stalker", 1);
             let husk_id = husk.id.clone();
             let _ = content.dynamic_store.save_item("default", &husk);
             state.dynamic_items.insert(husk_id.clone(), husk.clone());
@@ -431,10 +489,15 @@ fn dispatch_active_schedules(
                         ..Default::default()
                     };
                     let husk = content
-                        .generator
-                        .generate_items(&ctx)
-                        .ok()
-                        .and_then(|mut items| items.pop())
+                        .prefetch
+                        .pop_item(archetype)
+                        .or_else(|| {
+                            content
+                                .generator
+                                .generate_items(&ctx)
+                                .ok()
+                                .and_then(|mut items| items.pop())
+                        })
                         .unwrap_or_else(|| {
                             crate::content::dynamic_generator::generate_single_husk(
                                 archetype,

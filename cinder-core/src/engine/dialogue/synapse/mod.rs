@@ -42,11 +42,7 @@ pub struct SynapseDialogueGenerator {
 }
 
 fn build_role_service() -> Result<NeuronRoleService, String> {
-    let project_dir = crate::project_dir();
-    let config_path = project_dir.join("neuron.toml");
-    let dotenv_path = project_dir.join(".env");
-    NeuronRoleService::new_with_config_path_and_dotenv_path(&config_path, &dotenv_path)
-        .map_err(|error| format!("failed to initialize role execution service: {error}"))
+    crate::engine::neuron::build_role_service()
 }
 
 impl SynapseDialogueGenerator {

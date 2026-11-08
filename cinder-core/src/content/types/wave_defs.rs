@@ -80,6 +80,9 @@ pub struct WaveControllerDefinition {
     /// Stat scaling multiplier added per loop cycle (e.g. 0.25).
     #[serde(default)]
     pub cycle_scale: Option<f32>,
+    /// If true, dynamically generates new waves rather than terminating or statically looping.
+    #[serde(default)]
+    pub dynamic_expansion: bool,
 }
 
 /// Top-level definition loaded from `waves.json`.

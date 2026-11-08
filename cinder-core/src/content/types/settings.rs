@@ -117,6 +117,9 @@ pub struct ContentSettingsDefinition {
     pub default_language: String,
     #[serde(default)]
     pub autonomous_actor_dialogue: bool,
+    /// Whether dynamic content generation (items, waves, actors) uses live LLM authoring.
+    #[serde(default)]
+    pub dynamic_content_generation: bool,
     /// Whether the web UI shows the player's free-text input box. Spectator
     /// packs (e.g. spectator packs) set this to false so the player
     /// watches the show instead of typing commands.
@@ -220,6 +223,7 @@ impl Default for ContentSettingsDefinition {
             player_actions_advance_time: true,
             default_language: default_default_language(),
             autonomous_actor_dialogue: false,
+            dynamic_content_generation: false,
             show_player_input: true,
             show_clock: true,
             actor_tick_scope: ActorTickScope::default(),

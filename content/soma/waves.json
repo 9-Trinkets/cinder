@@ -7,6 +7,7 @@
     "rout_on_stop": true,
     "rout_message": "soma.anomaly_collapsed",
     "repeating": true,
+    "dynamic_expansion": true,
     "cycle_scale": 0.25,
     "initial_delay_minutes": 0,
     "waves": [
