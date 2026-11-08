@@ -1368,7 +1368,7 @@ fn soma_take_raw_uuid_husk_from_unregistered_state() {
     let pack = cinder_core::content::loader::load_named_pack("soma", Some("en")).unwrap();
     let mut state = cinder_core::engine::state::WorldState::new(&pack);
     state.current_room_id = "exterior_mist".to_string();
-    let uuid_husk_id = "husk-0736a701-5a99-444c-a6fa-8372878caddd";
+    let uuid_husk_id = "Husk-0736a701-5a99-444c-A6fa-8372878caddd";
     state.add_item_to_storage(
         uuid_husk_id,
         cinder_core::content::types::ItemStorageTarget::CurrentRoom,
@@ -1378,6 +1378,12 @@ fn soma_take_raw_uuid_husk_from_unregistered_state() {
     // Pack has NOT had insert_dynamic_item called for this uuid beforehand!
     let runtime =
         cinder_core::engine::runtime::CinderRuntime::from_state(pack, state, false).unwrap();
+
+    // Verify item_label does NOT surface the raw UUID
+    assert_eq!(
+        runtime.content().item_label(uuid_husk_id),
+        "Slime Mite Husk"
+    );
 
     // 1. Take by raw UUID command (as sent by UI button or command execution)
     let out = runtime

@@ -463,10 +463,13 @@ impl ContentPack {
                 return self.dynamic_items.get(&lower_id);
             }
         }
-        if clean_id.starts_with("husk-") || clean_id.starts_with("husk_") {
+        if lower_id.starts_with("husk-") || lower_id.starts_with("husk_") {
             let item = crate::content::dynamic_generator::generate_husk_for_id(clean_id);
             self.dynamic_items.insert(item);
-            return self.dynamic_items.get(clean_id);
+            return self
+                .dynamic_items
+                .get(clean_id)
+                .or_else(|| self.dynamic_items.get(&lower_id));
         }
         None
     }
@@ -493,12 +496,29 @@ impl ContentPack {
         }
     }
 
-    /// Display label for an item, falling back to the raw id when the item is
+    /// Display label for an item, falling back to a clean label or raw id when the item is
     /// unknown so callers always have a renderable name.
     pub fn item_label<'a>(&'a self, item_id: &'a str) -> &'a str {
-        self.item(item_id)
-            .map(|item| item.label.as_str())
-            .unwrap_or(item_id)
+        if let Some(item) = self.item(item_id) {
+            return item.label.as_str();
+        }
+        let lower = item_id.trim().to_ascii_lowercase();
+        if lower.starts_with("husk-") || lower.starts_with("husk_") {
+            if lower.contains("stalker") {
+                return "Slime Stalker Husk";
+            } else if lower.contains("crawler") {
+                return "Frost Crawler Husk";
+            } else if lower.contains("burrower") {
+                return "Chitin Burrower Husk";
+            } else if lower.contains("hulk") {
+                return "Spore Hulk Husk";
+            } else if lower.contains("strider") {
+                return "Thorn Strider Husk";
+            } else {
+                return "Slime Mite Husk";
+            }
+        }
+        item_id
     }
 
     /// Advance table for an actor: their per-actor override if declared,

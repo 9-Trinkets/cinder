@@ -5,6 +5,39 @@ import { titleize } from '../utils/text'
 import type { QuickPanel } from '../hooks/playUtils'
 import { useI18n } from '../i18n'
 
+function cleanDisplayTitle(title: string): string {
+  if (!title) return ''
+  if (/^husk[-_][0-9a-fA-F-]+$/i.test(title.trim())) {
+    return 'Husk'
+  }
+  return titleize(title.replace(/_/g, ' '))
+}
+
+function getBaseActionTitle(title: string): string {
+  const clean = cleanDisplayTitle(title)
+  return clean.replace(/\s+#\d+$/, '').trim()
+}
+
+function groupOptionsByTitle(options: api.PanelOptionData[]): Array<{
+  baseTitle: string
+  options: api.PanelOptionData[]
+}> {
+  const groups = new Map<string, api.PanelOptionData[]>()
+  const order: string[] = []
+  for (const opt of options) {
+    const base = getBaseActionTitle(opt.title)
+    if (!groups.has(base)) {
+      groups.set(base, [])
+      order.push(base)
+    }
+    groups.get(base)!.push(opt)
+  }
+  return order.map(base => ({
+    baseTitle: base,
+    options: groups.get(base)!,
+  }))
+}
+
 const QuickActionPanel = memo(function QuickActionPanel({
   panel,
   panelConfig,
@@ -26,13 +59,21 @@ const QuickActionPanel = memo(function QuickActionPanel({
 }) {
   const { t } = useI18n()
   const [selectedGiveItem, setSelectedGiveItem] = useState<{ id: string; title: string } | null>(null)
+  const [selectedSubgroup, setSelectedSubgroup] = useState<{
+    title: string
+    prompt?: string
+    options: api.PanelOptionData[]
+  } | null>(null)
 
-  // Reset give selection whenever panel switches or closes
+  // Reset give and subgroup selection whenever panel switches or closes
   const prevPanelRef = useRef(panel)
   if (prevPanelRef.current !== panel) {
     prevPanelRef.current = panel
     if (selectedGiveItem !== null) {
       setSelectedGiveItem(null)
+    }
+    if (selectedSubgroup !== null) {
+      setSelectedSubgroup(null)
     }
   }
 
@@ -40,25 +81,31 @@ const QuickActionPanel = memo(function QuickActionPanel({
 
   const genericOptions = uiSnapshot.panel_options?.[panel] ?? []
 
+  const isSubgroupStep2 = selectedSubgroup !== null
   const isGiveStep2 = panel === 'give' && selectedGiveItem !== null
   const isDeploySubpanel = panel.startsWith('party-order-deploy:')
   const deployMemberId = isDeploySubpanel ? panel.slice('party-order-deploy:'.length) : null
 
-  const title = isGiveStep2
-    ? t('hud.giveItem', { item: titleize(selectedGiveItem.title) })
-    : (panelConfig?.title
-      ?? (panel === 'look'
-        ? uiSnapshot.ui_text.look_panel_title
-        : panel === 'overflow'
-          ? uiSnapshot.ui_text.commands_panel_title
-          : panel))
+  const title = isSubgroupStep2
+    ? selectedSubgroup.title
+    : isGiveStep2
+      ? t('hud.giveItem', { item: cleanDisplayTitle(selectedGiveItem.title) })
+      : (panelConfig?.title
+        ?? (panel === 'look'
+          ? uiSnapshot.ui_text.look_panel_title
+          : panel === 'overflow'
+            ? uiSnapshot.ui_text.commands_panel_title
+            : panel))
 
-  const prompt = isGiveStep2
-    ? t('hud.chooseCompanion')
-    : panelConfig?.prompt
+  const prompt = isSubgroupStep2
+    ? (selectedSubgroup.prompt ?? t('hud.chooseSpecificItem'))
+    : isGiveStep2
+      ? t('hud.chooseCompanion')
+      : panelConfig?.prompt
 
   const handleClose = () => {
     setSelectedGiveItem(null)
+    setSelectedSubgroup(null)
     onClose()
   }
 
@@ -67,6 +114,16 @@ const QuickActionPanel = memo(function QuickActionPanel({
       <div className="max-w-2xl w-full pointer-events-auto rounded-2xl border border-subtle bg-surface/98 shadow-2xl backdrop-blur-sm">
         <div className="flex items-center justify-between px-4 py-3 border-b border-subtle">
           <div className="flex items-center gap-2.5">
+            {isSubgroupStep2 && (
+              <button
+                type="button"
+                onClick={() => setSelectedSubgroup(null)}
+                className="text-xs text-muted hover:text-text px-2 py-0.5 rounded-md border border-subtle hover:border-muted cursor-pointer transition-colors"
+                title={t('hud.back')}
+              >
+                &larr; {t('hud.back')}
+              </button>
+            )}
             {isGiveStep2 && (
               <button
                 type="button"
@@ -104,39 +161,90 @@ const QuickActionPanel = memo(function QuickActionPanel({
         </div>
 
         <div className="max-h-[40dvh] overflow-y-auto p-3 space-y-3">
-          {panel === 'look' && (
+          {isSubgroupStep2 && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {selectedSubgroup.options.map((opt, idx) => {
+                let displayTitle = cleanDisplayTitle(opt.title)
+                if (!opt.subtitle && !/#\d+$/.test(displayTitle)) {
+                  displayTitle = `${displayTitle} #${idx + 1}`
+                }
+                const isDisabled = busy || opt.disabled
+
+                return (
+                  <button
+                    key={opt.id}
+                    onClick={() => {
+                      setSelectedSubgroup(null)
+                      if (panel === 'look') {
+                        void onLook(opt.command || opt.id)
+                      } else {
+                        onSelectOption(panel, opt)
+                      }
+                    }}
+                    disabled={isDisabled}
+                    aria-pressed={opt.selected}
+                    className="group block w-full text-left px-3 py-2.5 rounded-xl border border-subtle hover:bg-overlay hover:border-muted cursor-pointer transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="flex items-center justify-between gap-3">
+                      <span>
+                        <span className="block font-medium">{displayTitle}</span>
+                        {opt.subtitle && opt.subtitle.toLowerCase() !== opt.title.toLowerCase() && (
+                          <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {!isSubgroupStep2 && panel === 'look' && (
             (uiSnapshot.look_options ?? []).length === 0 ? (
               <p className="text-muted italic text-sm px-1">{t('hud.nothingInteresting')}</p>
             ) : (
               groupLookOptions(uiSnapshot.look_options, uiSnapshot.ui_text, t, uiSnapshot.party).map(([group, options]) => {
-                const titleCounts = new Map<string, number>()
-                for (const opt of options) {
-                  titleCounts.set(opt.title, (titleCounts.get(opt.title) ?? 0) + 1)
-                }
-                const titleIndices = new Map<string, number>()
+                const grouped = groupOptionsByTitle(options)
 
                 return (
                   <div key={group} className="space-y-2">
                     <p className="text-[11px] text-muted uppercase tracking-wider px-1">{group}</p>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {options.map(opt => {
-                        const total = titleCounts.get(opt.title) ?? 1
-                        const idx = (titleIndices.get(opt.title) ?? 0) + 1
-                        titleIndices.set(opt.title, idx)
-
-                        let displayTitle = titleize(opt.title.replace(/_/g, ' '))
-                        if (total > 1 && !/#\d+$/.test(displayTitle)) {
-                          displayTitle = `${displayTitle} #${idx}`
+                      {grouped.map(grp => {
+                        if (grp.options.length === 1) {
+                          const opt = grp.options[0]
+                          return (
+                            <button
+                              key={opt.id}
+                              onClick={() => { void onLook(opt.command || opt.id) }}
+                              disabled={busy}
+                              className="block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer text-xs"
+                            >
+                              <span className="font-medium">{cleanDisplayTitle(grp.baseTitle)}</span>
+                            </button>
+                          )
                         }
 
                         return (
                           <button
-                            key={opt.id}
-                            onClick={() => { void onLook(opt.command || opt.id) }}
+                            key={grp.baseTitle}
+                            onClick={() => {
+                              setSelectedSubgroup({
+                                title: cleanDisplayTitle(grp.baseTitle),
+                                prompt: t('hud.chooseSpecificItem'),
+                                options: grp.options,
+                              })
+                            }}
                             disabled={busy}
-                            className="block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer text-xs"
+                            className="group block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay hover:border-muted border border-subtle disabled:opacity-50 cursor-pointer text-xs transition duration-200"
                           >
-                            <span className="font-medium">{displayTitle}</span>
+                            <span className="flex items-center justify-between gap-2">
+                              <span className="font-medium">
+                                {cleanDisplayTitle(grp.baseTitle)}
+                                <span className="text-muted ml-1.5 font-normal">×{grp.options.length}</span>
+                              </span>
+                              <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
+                            </span>
                           </button>
                         )
                       })}
@@ -147,7 +255,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
             )
           )}
 
-          {panel === 'overflow' && (
+          {!isSubgroupStep2 && panel === 'overflow' && (
             (uiSnapshot.overflow_actions ?? []).length === 0 ? (
               <p className="text-muted italic text-sm px-1">{uiSnapshot.ui_text.commands_panel_empty}</p>
             ) : (
@@ -171,7 +279,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
             )
           )}
 
-          {panel === 'give' && isGiveStep2 && (
+          {!isSubgroupStep2 && panel === 'give' && isGiveStep2 && (
             <div className="grid gap-2 sm:grid-cols-2">
               {uiSnapshot.party.filter(member => member.in_room !== false).map(member => (
                 <button
@@ -204,7 +312,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
             </div>
           )}
 
-          {panel === 'give' && !isGiveStep2 && (
+          {!isSubgroupStep2 && panel === 'give' && !isGiveStep2 && (
             genericOptions.length === 0 ? (
               <p className="text-muted italic text-sm px-1">{t('hud.noItemsToGive')}</p>
             ) : (
@@ -225,7 +333,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
                   >
                     <span className="flex items-center justify-between gap-3">
                       <span>
-                        <span className="block font-medium text-text">{titleize(opt.title)}</span>
+                        <span className="block font-medium">{titleize(opt.title)}</span>
                         {opt.subtitle && <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>}
                       </span>
                       {uiSnapshot.party.length > 1 && (
@@ -238,11 +346,11 @@ const QuickActionPanel = memo(function QuickActionPanel({
             )
           )}
 
-          {panel !== 'look' && panel !== 'overflow' && panel !== 'give' && genericOptions.length === 0 && (
+          {!isSubgroupStep2 && panel !== 'look' && panel !== 'overflow' && panel !== 'give' && genericOptions.length === 0 && (
             <p className="text-muted italic text-sm px-1">{t('hud.nothingAvailable')}</p>
           )}
 
-          {panel !== 'look' && panel !== 'overflow' && panel !== 'give' && genericOptions.length > 0 && (() => {
+          {!isSubgroupStep2 && panel !== 'look' && panel !== 'overflow' && panel !== 'give' && genericOptions.length > 0 && (() => {
             if (panelConfig?.layout === 'list') {
               // One option per row, in the player's own words: no title-casing.
               return (
@@ -364,50 +472,65 @@ const QuickActionPanel = memo(function QuickActionPanel({
               }
             }
 
-            // Number options dynamically (#1, #2...) when multiple options share the same label
-            const titleCounts = new Map<string, number>()
-            for (const opt of genericOptions) {
-              const key = opt.subtitle ? `${opt.title}:::${opt.subtitle}` : opt.title
-              titleCounts.set(key, (titleCounts.get(key) ?? 0) + 1)
-            }
-            const titleIndices = new Map<string, number>()
+            // Group options dynamically under a single button when multiple options share the same base title
+            const grouped = groupOptionsByTitle(genericOptions)
 
             return (
               <div className="grid gap-2 sm:grid-cols-2">
-                {genericOptions.map(opt => {
-                  const key = opt.subtitle ? `${opt.title}:::${opt.subtitle}` : opt.title
-                  const total = titleCounts.get(key) ?? 1
-                  const idx = (titleIndices.get(key) ?? 0) + 1
-                  titleIndices.set(key, idx)
+                {grouped.map(grp => {
+                  if (grp.options.length === 1) {
+                    const opt = grp.options[0]
+                    const isSelected = opt.selected
+                    const isDisabled = busy || opt.disabled
 
-                  let displayTitle = titleize(opt.title.replace(/_/g, ' '))
-                  if (total > 1 && !/#\d+$/.test(displayTitle)) {
-                    displayTitle = `${displayTitle} #${idx}`
+                    return (
+                      <button
+                        key={opt.id}
+                        onClick={() => onSelectOption(panel, opt)}
+                        disabled={isDisabled}
+                        aria-pressed={isSelected}
+                        className={`group block w-full text-left px-3 py-2.5 rounded-xl border transition duration-200 ${
+                          isSelected
+                            ? 'border-gold/50 bg-gold/10 text-text cursor-default'
+                            : 'border-subtle hover:bg-overlay hover:border-muted cursor-pointer'
+                        } disabled:cursor-not-allowed`}
+                      >
+                        <span className="flex items-center justify-between gap-3">
+                          <span>
+                            <span className="block font-medium">{cleanDisplayTitle(grp.baseTitle)}</span>
+                            {opt.subtitle && opt.subtitle.toLowerCase() !== grp.baseTitle.toLowerCase() && (
+                              <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
+                            )}
+                          </span>
+                          {isSelected && <span className="text-gold text-sm" aria-label={t('hud.currentOrder')}>✓</span>}
+                        </span>
+                      </button>
+                    )
                   }
 
-                  const isSelected = opt.selected
-                  const isDisabled = busy || opt.disabled
+                  const allDisabled = grp.options.every(o => o.disabled)
 
                   return (
                     <button
-                      key={opt.id}
-                      onClick={() => onSelectOption(panel, opt)}
-                      disabled={isDisabled}
-                      aria-pressed={isSelected}
-                      className={`group block w-full text-left px-3 py-2.5 rounded-xl border transition duration-200 ${
-                        isSelected
-                          ? 'border-gold/50 bg-gold/10 text-text cursor-default'
-                          : 'border-subtle hover:bg-overlay hover:border-muted cursor-pointer'
-                      } disabled:cursor-not-allowed`}
+                      key={grp.baseTitle}
+                      onClick={() => {
+                        setSelectedSubgroup({
+                          title: cleanDisplayTitle(grp.baseTitle),
+                          prompt: t('hud.chooseSpecificItem'),
+                          options: grp.options,
+                        })
+                      }}
+                      disabled={busy || allDisabled}
+                      className="group block w-full text-left px-3 py-2.5 rounded-xl border border-subtle hover:bg-overlay hover:border-muted cursor-pointer transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <span className="flex items-center justify-between gap-3">
                         <span>
-                          <span className="block font-medium">{displayTitle}</span>
-                          {opt.subtitle && opt.subtitle.toLowerCase() !== opt.title.toLowerCase() && (
-                            <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
-                          )}
+                          <span className="block font-medium">
+                            {cleanDisplayTitle(grp.baseTitle)}
+                            <span className="text-muted ml-1.5 font-normal text-xs">×{grp.options.length}</span>
+                          </span>
                         </span>
-                        {isSelected && <span className="text-gold text-sm" aria-label={t('hud.currentOrder')}>✓</span>}
+                        <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
                       </span>
                     </button>
                   )

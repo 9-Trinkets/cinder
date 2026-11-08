@@ -24,10 +24,11 @@ pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
 
 pub fn generate_husk_for_id(id: &str) -> ItemDefinition {
     let clean_id = id.trim();
-    let rest = clean_id
+    let lower = clean_id.to_ascii_lowercase();
+    let rest = lower
         .strip_prefix("husk-")
-        .or_else(|| clean_id.strip_prefix("husk_"))
-        .unwrap_or(clean_id);
+        .or_else(|| lower.strip_prefix("husk_"))
+        .unwrap_or(&lower);
 
     let archetype = if rest.contains("stalker") {
         "slime_stalker"
@@ -57,7 +58,7 @@ pub fn generate_husk_for_id(id: &str) -> ItemDefinition {
 }
 
 pub fn generate_husk_with_id(husk_id: &str, archetype: &str, index: usize) -> ItemDefinition {
-    match archetype {
+    let mut item = match archetype {
         "slime_mite" => {
             let (desc, alias_item) = mite_keepsake(index);
             ItemDefinition {
@@ -254,7 +255,19 @@ pub fn generate_husk_with_id(husk_id: &str, archetype: &str, index: usize) -> It
             ],
             ..Default::default()
         },
+    };
+
+    if !item.aliases.iter().any(|a| a.eq_ignore_ascii_case(husk_id)) {
+        item.aliases.push(husk_id.to_string());
+        let lower = husk_id.to_ascii_lowercase();
+        if lower != husk_id {
+            item.aliases.push(lower);
+        }
     }
+    if !item.tags.iter().any(|t| t.eq_ignore_ascii_case(husk_id)) {
+        item.tags.push(husk_id.to_string());
+    }
+    item
 }
 
 fn title_case(s: &str) -> String {
