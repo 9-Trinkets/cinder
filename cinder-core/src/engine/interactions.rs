@@ -168,16 +168,25 @@ pub(crate) fn resolve_interaction<'a>(
     input: &str,
 ) -> Option<RoomInteraction<'a>> {
     let input = input.trim();
+    let normalized_input = if let Some((base, _item_suffix)) = input.rsplit_once(':') {
+        if base.contains(':') { base } else { input }
+    } else {
+        input
+    };
     room_interactions(content, state)
         .into_iter()
         .find(|offered| {
-            format!("{}:{}", offered.owner_id(), offered.interaction.id).eq_ignore_ascii_case(input)
-                || offered.interaction.label.eq_ignore_ascii_case(input)
+            format!("{}:{}", offered.owner_id(), offered.interaction.id)
+                .eq_ignore_ascii_case(normalized_input)
+                || offered
+                    .interaction
+                    .label
+                    .eq_ignore_ascii_case(normalized_input)
                 || offered
                     .interaction
                     .aliases
                     .iter()
-                    .any(|alias| alias.eq_ignore_ascii_case(input))
+                    .any(|alias| alias.eq_ignore_ascii_case(normalized_input))
         })
 }
 

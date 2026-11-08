@@ -1396,6 +1396,94 @@ fn soma_take_raw_uuid_husk_from_unregistered_state() {
 }
 
 #[test]
+fn soma_furnace_individualizes_seven_mites_and_four_stalkers() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+    state.current_room_id = "gatehouse_lower".to_string();
+
+    // Generate 7 distinct mite husks and 4 distinct stalker husks
+    let mut mite_ids = Vec::new();
+    for i in 1..=7 {
+        let husk = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", i);
+        let id = husk.id.clone();
+        pack.insert_dynamic_item(husk.clone());
+        state.dynamic_items.insert(id.clone(), husk);
+        state.add_item(&id);
+        mite_ids.push(id);
+    }
+    let mut stalker_ids = Vec::new();
+    for i in 1..=4 {
+        let husk =
+            cinder_core::content::dynamic_generator::generate_single_husk("slime_stalker", i);
+        let id = husk.id.clone();
+        pack.insert_dynamic_item(husk.clone());
+        state.dynamic_items.insert(id.clone(), husk);
+        state.add_item(&id);
+        stalker_ids.push(id);
+    }
+
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime starts");
+    let opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
+        .expect("feature interactions");
+
+    let mite_opts: Vec<_> = opts
+        .iter()
+        .filter(|o| o.title == "Feed Slime Mite Husk into furnace")
+        .collect();
+    let stalker_opts: Vec<_> = opts
+        .iter()
+        .filter(|o| o.title == "Feed Slime Stalker Husk into furnace")
+        .collect();
+
+    assert_eq!(
+        mite_opts.len(),
+        7,
+        "expected 7 mite husk feed options, got {}",
+        mite_opts.len()
+    );
+    assert_eq!(
+        stalker_opts.len(),
+        4,
+        "expected 4 stalker husk feed options, got {}",
+        stalker_opts.len()
+    );
+
+    // Verify keepsakes are in menu_text
+    for opt in &mite_opts {
+        assert!(
+            !opt.menu_text.is_empty(),
+            "option {} has empty menu_text",
+            opt.id
+        );
+    }
+
+    // Incinerate a specific mite husk
+    let target_mite = &mite_ids[2]; // 3rd mite
+    let out = runtime
+        .run_turn(&format!(
+            "do reclamation_furnace:burn_mite_husk:{target_mite}"
+        ))
+        .expect("burn 3rd mite");
+    assert!(out.text().contains("+50 Star Points!"));
+    let state_after = runtime.export_state().unwrap();
+    assert!(
+        !state_after.has_item(target_mite),
+        "burned husk should be removed"
+    );
+    assert_eq!(
+        state_after.item_count(&mite_ids[0]),
+        1,
+        "other husks should remain"
+    );
+    assert_eq!(
+        state_after.item_count(&mite_ids[1]),
+        1,
+        "other husks should remain"
+    );
+}
+
+#[test]
 fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");

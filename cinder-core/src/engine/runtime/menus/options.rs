@@ -63,16 +63,106 @@ impl CinderRuntime {
     /// The interactions on offer from the room's actors (`say`) or features (`do`).
     fn interaction_panel_options(&self, state: &WorldState, actors: bool) -> Vec<PanelOption> {
         let verb = if actors { "say" } else { "do" };
-        crate::engine::interactions::room_interactions(&self.content, state)
-            .into_iter()
-            .filter(|offered| offered.is_actor() == actors)
-            .map(|offered| PanelOption {
-                id: format!("{}:{}", offered.owner_id(), offered.interaction.id),
-                title: offered.interaction.label.clone(),
-                command: format!("{verb} {}:{}", offered.owner_id(), offered.interaction.id),
-                menu_text: String::new(),
-            })
-            .collect()
+        let mut options: Vec<PanelOption> =
+            crate::engine::interactions::room_interactions(&self.content, state)
+                .into_iter()
+                .filter(|offered| offered.is_actor() == actors)
+                .map(|offered| PanelOption {
+                    id: format!("{}:{}", offered.owner_id(), offered.interaction.id),
+                    title: offered.interaction.label.clone(),
+                    command: format!("{verb} {}:{}", offered.owner_id(), offered.interaction.id),
+                    menu_text: String::new(),
+                })
+                .collect();
+
+        if !actors
+            && options
+                .iter()
+                .any(|opt| opt.id.starts_with("reclamation_furnace:burn_"))
+        {
+            options.retain(|opt| !opt.id.starts_with("reclamation_furnace:burn_"));
+
+            let mut carried_husks = Vec::new();
+            for (item_id, count) in &state.inventory.player_inventory {
+                if *count == 0 {
+                    continue;
+                }
+                if let Some(item) = self.content.item(item_id) {
+                    let is_husk = item.tags.iter().any(|t| {
+                        t == "husk"
+                            || t == "slime_mite_husk"
+                            || t == "slime_stalker_husk"
+                            || t == "burnable"
+                    }) || item.id.starts_with("husk")
+                        || item.label.to_ascii_lowercase().contains("husk");
+                    if is_husk {
+                        for _ in 0..*count {
+                            carried_husks.push((item_id.clone(), item));
+                        }
+                    }
+                }
+            }
+
+            carried_husks.sort_by(|a, b| a.0.cmp(&b.0));
+
+            for (item_id, item) in carried_husks {
+                let archetype = if item
+                    .tags
+                    .iter()
+                    .any(|t| t == "slime_stalker_husk" || t == "slime_stalker")
+                    || item.id.contains("stalker")
+                {
+                    "stalker"
+                } else if item.tags.iter().any(|t| t == "frost_crawler_husk")
+                    || item.id.contains("crawler")
+                {
+                    "crawler"
+                } else if item.tags.iter().any(|t| t == "chitin_burrower_husk")
+                    || item.id.contains("burrower")
+                {
+                    "burrower"
+                } else if item.tags.iter().any(|t| t == "spore_hulk_husk")
+                    || item.id.contains("hulk")
+                {
+                    "hulk"
+                } else if item.tags.iter().any(|t| t == "thorn_strider_husk")
+                    || item.id.contains("strider")
+                {
+                    "strider"
+                } else {
+                    "mite"
+                };
+
+                let title = format!("Feed {} into furnace", item.label);
+                let subtitle =
+                    if let Some(pos) = item.description.find("Frozen into the residue is ") {
+                        item.description[pos + "Frozen into the residue is ".len()..]
+                            .trim_end_matches('.')
+                            .to_string()
+                    } else {
+                        item.description.clone()
+                    };
+
+                let interaction_id = if item.tags.iter().any(|t| t == "slime_mite_husk_1") {
+                    "burn_mite_husk_1".to_string()
+                } else if item.tags.iter().any(|t| t == "slime_mite_husk_2") {
+                    "burn_mite_husk_2".to_string()
+                } else if item.tags.iter().any(|t| t == "slime_stalker_husk_1") {
+                    "burn_stalker_husk_1".to_string()
+                } else {
+                    format!("burn_{archetype}_husk:{item_id}")
+                };
+
+                options.push(PanelOption {
+                    id: format!("reclamation_furnace:{interaction_id}"),
+                    title,
+                    command: format!("{verb} reclamation_furnace:{interaction_id}"),
+                    menu_text: subtitle,
+                });
+            }
+        }
+
+        options
     }
 
     /// Non-player, non-defeated actors currently present in the given room.

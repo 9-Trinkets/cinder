@@ -231,10 +231,11 @@ pub struct PanelOptionData {
 
 impl From<PanelOption> for PanelOptionData {
     fn from(option: PanelOption) -> Self {
+        let subtitle = (!option.menu_text.is_empty()).then_some(option.menu_text);
         PanelOptionData {
             id: option.id,
             title: option.title,
-            subtitle: None,
+            subtitle,
             command: Some(option.command),
             disabled: false,
             selected: false,

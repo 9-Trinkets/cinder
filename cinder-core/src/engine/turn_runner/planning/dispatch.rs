@@ -22,11 +22,21 @@ fn plan_interaction_command(
     if let Some(offered) =
         crate::engine::interactions::resolve_interaction(content, planner_state, target)
     {
+        let full_id = if let Some(colon_pos) = target.find(':') {
+            let after_owner = &target[colon_pos + 1..];
+            if after_owner.starts_with(&offered.interaction.id) {
+                after_owner.to_string()
+            } else {
+                offered.interaction.id.clone()
+            }
+        } else {
+            offered.interaction.id.clone()
+        };
         planned
             .events
             .push(crate::engine::events::WorldEvent::InteractionUsed {
                 owner: offered.owner_key(),
-                interaction_id: offered.interaction.id.clone(),
+                interaction_id: full_id,
             });
         return true;
     }

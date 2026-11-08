@@ -196,7 +196,15 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     let state = &mut *ctx.state;
     let content = ctx.content;
     let lines = &mut *ctx.lines;
-    let Some(found) = find_interaction(content, owner, interaction_id) else {
+
+    let (base_interaction_id, specific_item_id) =
+        if let Some((base, item)) = interaction_id.split_once(':') {
+            (base, Some(item))
+        } else {
+            (interaction_id, None)
+        };
+
+    let Some(found) = find_interaction(content, owner, base_interaction_id) else {
         return;
     };
     let interaction = found.interaction;
@@ -240,7 +248,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     }
     state
         .story_vars
-        .set_unchecked(&interaction_used_var(owner, interaction_id), "true");
+        .set_unchecked(&interaction_used_var(owner, base_interaction_id), "true");
     // An effect that names no feature acts on the one that owns the interaction.
     let owner_feature = owner.strip_prefix("feature:");
     let effects: Vec<_> = interaction
@@ -248,6 +256,18 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
         .iter()
         .cloned()
         .map(|effect| match (effect, owner_feature) {
+            (
+                AdvanceEffect::RemoveItem {
+                    item_id: _,
+                    count,
+                    message,
+                },
+                _,
+            ) if specific_item_id.is_some() => AdvanceEffect::RemoveItem {
+                item_id: specific_item_id.unwrap().to_string(),
+                count,
+                message,
+            },
             (AdvanceEffect::SetFeatureState { feature, state }, Some(owner_feature))
                 if feature.is_empty() =>
             {
@@ -265,6 +285,9 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,
-        &format!("interaction_done:{}:{interaction_id}", found.owner_id()),
+        &format!(
+            "interaction_done:{}:{base_interaction_id}",
+            found.owner_id()
+        ),
     ));
 }

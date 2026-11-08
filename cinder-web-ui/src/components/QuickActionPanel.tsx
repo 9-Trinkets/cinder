@@ -15,7 +15,7 @@ function cleanDisplayTitle(title: string): string {
 
 function getBaseActionTitle(title: string): string {
   const clean = cleanDisplayTitle(title)
-  return clean.replace(/\s+#\d+$/, '').trim()
+  return clean.replace(/\s*#\d+\b/g, '').replace(/\s{2,}/g, ' ').trim()
 }
 
 function groupOptionsByTitle(options: api.PanelOptionData[]): Array<{
@@ -352,27 +352,59 @@ const QuickActionPanel = memo(function QuickActionPanel({
 
           {!isSubgroupStep2 && panel !== 'look' && panel !== 'overflow' && panel !== 'give' && genericOptions.length > 0 && (() => {
             if (panelConfig?.layout === 'list') {
-              // One option per row, in the player's own words: no title-casing.
+              const grouped = groupOptionsByTitle(genericOptions)
               return (
                 <div className="space-y-2">
-                  {genericOptions.map((opt, index) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => onSelectOption(panel, opt)}
-                      disabled={busy || opt.disabled}
-                      aria-pressed={opt.selected}
-                      className={`block w-full text-left px-3 py-2 rounded-xl border transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed ${
-                        opt.selected
-                          ? 'border-pine bg-pine/15 text-text cursor-pointer'
-                          : 'border-subtle hover:bg-overlay text-text cursor-pointer'
-                      }`}
-                    >
-                      <span className="text-muted mr-2">{index + 1}.</span>
-                      <span className="font-medium">{opt.title}</span>
-                      {opt.subtitle && <span className="text-muted ml-2">— {opt.subtitle}</span>}
-                      {opt.selected && <span className="text-pine ml-2" aria-label={t('hud.currentOrder')}>✓</span>}
-                    </button>
-                  ))}
+                  {grouped.map((grp, index) => {
+                    if (grp.options.length === 1) {
+                      const opt = grp.options[0]
+                      return (
+                        <button
+                          key={opt.id}
+                          onClick={() => onSelectOption(panel, opt)}
+                          disabled={busy || opt.disabled}
+                          aria-pressed={opt.selected}
+                          className={`block w-full text-left px-3 py-2 rounded-xl border transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed ${
+                            opt.selected
+                              ? 'border-pine bg-pine/15 text-text cursor-pointer'
+                              : 'border-subtle hover:bg-overlay text-text cursor-pointer'
+                          }`}
+                        >
+                          <span className="text-muted mr-2">{index + 1}.</span>
+                          <span className="font-medium">{cleanDisplayTitle(grp.baseTitle)}</span>
+                          {opt.subtitle && <span className="text-muted ml-2">— {opt.subtitle}</span>}
+                          {opt.selected && <span className="text-pine ml-2" aria-label={t('hud.currentOrder')}>✓</span>}
+                        </button>
+                      )
+                    }
+
+                    const allDisabled = grp.options.every(o => o.disabled)
+                    return (
+                      <button
+                        key={grp.baseTitle}
+                        onClick={() => {
+                          setSelectedSubgroup({
+                            title: cleanDisplayTitle(grp.baseTitle),
+                            prompt: t('hud.chooseSpecificItem'),
+                            options: grp.options,
+                          })
+                        }}
+                        disabled={busy || allDisabled}
+                        className="group block w-full text-left px-3 py-2.5 rounded-xl border border-subtle hover:bg-overlay hover:border-muted cursor-pointer transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span>
+                            <span className="text-muted mr-2">{index + 1}.</span>
+                            <span className="font-medium">
+                              {cleanDisplayTitle(grp.baseTitle)}
+                              <span className="text-muted ml-1.5 font-normal text-xs">×{grp.options.length}</span>
+                            </span>
+                          </span>
+                          <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
+                        </div>
+                      </button>
+                    )
+                  })}
                 </div>
               )
             }
