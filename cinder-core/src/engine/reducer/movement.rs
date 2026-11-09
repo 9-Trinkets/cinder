@@ -44,12 +44,14 @@ pub(super) fn apply_actor_move_transition(
     let is_player = movement.actor_id == content.settings.combat.player_actor_id;
     let actor_name = movement
         .actor_name
-        .or_else(|| {
-            content
-                .actor(movement.actor_id)
-                .map(|actor| actor.name.as_str())
-        })
-        .unwrap_or(movement.actor_id);
+        .or_else(|| state.actor_display_name(content, movement.actor_id))
+        .unwrap_or_else(|| {
+            if uuid::Uuid::parse_str(movement.actor_id).is_ok() {
+                "An unknown creature"
+            } else {
+                movement.actor_id
+            }
+        });
     if let Some(command_text) = movement.command_text {
         if state.current_room_id == movement.from_room_id || is_followed_actor {
             lines.narration(command_text.to_string());
@@ -277,10 +279,15 @@ fn sync_followers_of_actor_inner(
         if state.current_room_id == to_room_id
             && let Some(origin) = content.room(from_room_id)
         {
-            let actor_name = content
-                .actor(&follower_id)
-                .map(|actor| actor.name.as_str())
-                .unwrap_or(follower_id.as_str());
+            let actor_name = state
+                .actor_display_name(content, &follower_id)
+                .unwrap_or_else(|| {
+                    if uuid::Uuid::parse_str(&follower_id).is_ok() {
+                        "An unknown creature"
+                    } else {
+                        follower_id.as_str()
+                    }
+                });
             lines.narration(content.render_template(
                 &content.presentation.presentation_text.actor_arrived,
                 &[
@@ -292,10 +299,15 @@ fn sync_followers_of_actor_inner(
         if state.current_room_id == from_room_id
             && let Some(destination) = content.room(to_room_id)
         {
-            let actor_name = content
-                .actor(&follower_id)
-                .map(|actor| actor.name.as_str())
-                .unwrap_or(follower_id.as_str());
+            let actor_name = state
+                .actor_display_name(content, &follower_id)
+                .unwrap_or_else(|| {
+                    if uuid::Uuid::parse_str(&follower_id).is_ok() {
+                        "An unknown creature"
+                    } else {
+                        follower_id.as_str()
+                    }
+                });
             lines.narration(content.render_template(
                 &content.presentation.presentation_text.actor_departed,
                 &[

@@ -2282,3 +2282,61 @@ fn soma_dynamic_wave_husks_increment_monotonically_across_waves() {
         "wave 2 spawned actors must have dynamically authored husks"
     );
 }
+
+#[test]
+fn soma_spawned_uuid_actor_movement_narration_uses_display_name_and_no_double_determiner() {
+    use cinder_core::engine::state::{
+        ActorStance, SpawnActorConfig, SpawnActorOutcome, WorldState,
+    };
+
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "exterior_ditch".to_string();
+
+    let outcome = state.spawn_actor(
+        &pack,
+        SpawnActorConfig {
+            template_id: "slime_mite",
+            room_id: Some("exterior_mist"),
+            stance: Some(ActorStance::Hostile),
+            follows_player: false,
+            scale_with_actor_id: None,
+            scale_stat: None,
+            max_active_instances: None,
+        },
+    );
+    let SpawnActorOutcome::Success(info) = outcome else {
+        panic!("spawn failed");
+    };
+    let uuid = info.instance_id;
+
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    runtime.run_turn("look").expect("initial look");
+    let mut moved_text = String::new();
+    for _ in 0..10 {
+        let tick = runtime.run_tick().expect("tick");
+        let text = tick
+            .lines
+            .iter()
+            .map(|l| l.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        if !text.is_empty() {
+            moved_text.push_str(&text);
+            moved_text.push(' ');
+        }
+    }
+
+    assert!(
+        moved_text.contains("comes in from the Edge of the Mist."),
+        "must announce arrival with display name and clean grammar without double 'the The': {moved_text}"
+    );
+    assert!(
+        !moved_text.contains(&uuid),
+        "must never leak raw UUID: {moved_text}"
+    );
+    assert!(
+        !moved_text.contains("the The"),
+        "must not contain 'the The': {moved_text}"
+    );
+}

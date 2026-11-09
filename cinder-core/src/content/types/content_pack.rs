@@ -954,6 +954,30 @@ impl ContentPack {
         for (key, value) in replacements {
             rendered = rendered.replace(&format!("{{{key}}}"), value);
         }
-        rendered
+        clean_double_determiners(&rendered)
     }
+}
+
+fn clean_double_determiners(text: &str) -> String {
+    let mut result = text.to_string();
+    let patterns = [
+        (" from the The ", " from the "),
+        (" to the The ", " to the "),
+        (" in the The ", " in the "),
+        (" into the The ", " into the "),
+        (" toward the The ", " toward the "),
+        (" the The ", " the "),
+        (" the the ", " the "),
+        (" The The ", " The "),
+        (" a A ", " a "),
+        (" a a ", " a "),
+        (" an An ", " an "),
+        (" an an ", " an "),
+    ];
+    for (from, to) in patterns {
+        while result.contains(from) {
+            result = result.replace(from, to);
+        }
+    }
+    result
 }
