@@ -113,11 +113,14 @@ impl EffectRealizer for ObserveActorRealizer {
         let Some(target_actor_id) = context.target_actor_id else {
             return false;
         };
-        let Some(target_actor) = content.actor(target_actor_id) else {
-            return false;
+        let inspect_text = {
+            let Some(target_actor) = state.actor(content, target_actor_id) else {
+                return false;
+            };
+            target_actor.inspect_text.clone()
         };
         state.mark_actor_studied_actor(context.actor_id, target_actor_id);
-        state.push_actor_observation_note(context.actor_id, target_actor.inspect_text.clone());
+        state.push_actor_observation_note(context.actor_id, inspect_text);
         true
     }
 }
@@ -263,8 +266,8 @@ impl EffectRealizer for AttackTargetRealizer {
         let Some(target_actor_id) = context.target_actor_id else {
             return false;
         };
-        content
-            .actor(target_actor_id)
+        state
+            .actor(content, target_actor_id)
             .is_some_and(|actor| actor.attackable)
             && state.actor_stat(target_actor_id, &content.settings.combat.health_stat_id) > 0
             && state.stance(target_actor_id) != ActorStance::Allied

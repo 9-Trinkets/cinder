@@ -1,5 +1,6 @@
 use super::{ActorStance, WorldState};
 use crate::content::types::ContentPack;
+use uuid::Uuid;
 
 #[derive(Debug, Clone)]
 pub struct SpawnActorConfig<'a> {
@@ -35,16 +36,24 @@ impl WorldState {
     /// Removes every runtime instance created from `template_id` that is not allied to the player.
     pub fn despawn_template_instances(&mut self, template_id: &str) -> usize {
         let prefix = format!("{template_id}-");
+        let template_tag = format!("template:{template_id}");
         let actor_ids = self
             .actors
             .spawned_actors
-            .keys()
-            .filter(|actor_id| actor_id.starts_with(&prefix))
-            .filter(|actor_id| {
+            .iter()
+            .filter(|(actor_id, actor)| {
+                actor_id.as_str() == template_id
+                    || actor_id.starts_with(&prefix)
+                    || actor
+                        .tags
+                        .iter()
+                        .any(|t| t == template_id || t == &template_tag)
+            })
+            .filter(|(actor_id, _)| {
                 let rel = self.relationship(actor_id);
                 rel.stance != ActorStance::Allied && !rel.follows_player
             })
-            .cloned()
+            .map(|(actor_id, _)| actor_id.clone())
             .collect::<Vec<_>>();
         for actor_id in &actor_ids {
             self.remove_spawned_actor(actor_id);
@@ -115,10 +124,24 @@ impl WorldState {
             .unwrap_or_else(|| self.current_room_id.clone());
 
         self.spawn_counter += 1;
-        let instance_id = format!("{}-{}", config.template_id, self.spawn_counter);
+        let instance_id = Uuid::new_v4().to_string();
         let mut instance = template;
         instance.id = instance_id.clone();
         instance.room_id = target_room_id.clone();
+        if !instance.tags.iter().any(|t| t == config.template_id) {
+            instance.tags.push(config.template_id.to_string());
+        }
+        let template_tag = format!("template:{}", config.template_id);
+        if !instance.tags.iter().any(|t| t == &template_tag) {
+            instance.tags.push(template_tag);
+        }
+        if !instance.aliases.iter().any(|a| a == config.template_id) {
+            instance.aliases.push(config.template_id.to_string());
+        }
+        let spaced = config.template_id.replace('_', " ");
+        if !instance.aliases.iter().any(|a| a == &spaced) {
+            instance.aliases.push(spaced);
+        }
 
         let health_stat_id = if content.settings.combat.health_stat_id.is_empty() {
             "hp"

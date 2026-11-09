@@ -37,9 +37,15 @@ fn sprites(runtime: &CinderRuntime) -> Vec<String> {
         .unwrap()
         .actors
         .spawned_actors
-        .keys()
-        .filter(|id| id.starts_with("summoned-fire-sprite-"))
-        .cloned()
+        .iter()
+        .filter(|(id, actor)| {
+            id.starts_with("summoned-fire-sprite-")
+                || actor
+                    .tags
+                    .iter()
+                    .any(|t| t == "summoned-fire-sprite" || t == "template:summoned-fire-sprite")
+        })
+        .map(|(id, _)| id.clone())
         .collect();
     ids.sort();
     ids

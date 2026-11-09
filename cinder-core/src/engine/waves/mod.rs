@@ -239,14 +239,22 @@ fn hostile_archetypes(content: &ContentPack) -> Vec<String> {
     for actor in content
         .actors
         .iter()
-        .filter(|a| a.initial_hostile || a.tags.iter().any(|t| t == "hostile"))
+        .filter(|a| a.initial_hostile || a.tags.iter().any(|t| t == "hostile" || t == "enemy"))
     {
-        let norm = if actor.id.starts_with("slime_mite_") {
-            "slime_mite".to_string()
-        } else {
-            actor.id.clone()
-        };
-        if !archetypes.contains(&norm) {
+        let raw = actor
+            .tags
+            .iter()
+            .find_map(|t| t.strip_prefix("template:"))
+            .or_else(|| {
+                actor
+                    .tags
+                    .iter()
+                    .find(|t| content.actor(t).is_some_and(|a| a.room_id.is_empty()))
+                    .map(|s| s.as_str())
+            })
+            .unwrap_or(&actor.id);
+        let norm = crate::content::dynamic_generator::normalize_archetype(raw).to_string();
+        if !archetypes.contains(&norm) && content.actor(&norm).is_some() {
             archetypes.push(norm);
         }
     }
@@ -432,33 +440,37 @@ fn activate_wave(
     // On wave 0 / initial start, ensure any initial enemy actors (such as the initial mites and stalker)
     // also have individually assigned dynamic husks with unique personal keepsakes.
     if wave_idx == 0 {
-        if state
-            .inventory
-            .actor_inventories
-            .contains_key("slime_mite_1")
-            && state.story_vars.get("initial_mites_husks_seeded").is_none()
-        {
-            state
-                .story_vars
-                .set_unchecked("initial_mites_husks_seeded", "true");
-            let husk1 = crate::content::dynamic_generator::generate_single_husk("slime_mite", 1);
-            let husk2 = crate::content::dynamic_generator::generate_single_husk("slime_mite", 2);
-            let husk1_id = husk1.id.clone();
-            let husk2_id = husk2.id.clone();
-            let _ = content.dynamic_store.save_item("default", &husk1);
-            let _ = content.dynamic_store.save_item("default", &husk2);
-            state.dynamic_items.insert(husk1_id.clone(), husk1.clone());
-            state.dynamic_items.insert(husk2_id.clone(), husk2.clone());
-            content.insert_dynamic_item(husk1);
-            content.insert_dynamic_item(husk2);
-            state.inventory.actor_inventories.insert(
-                "slime_mite_1".to_string(),
-                std::collections::HashMap::from([(husk1_id, 1)]),
-            );
-            state.inventory.actor_inventories.insert(
-                "slime_mite_2".to_string(),
-                std::collections::HashMap::from([(husk2_id, 1)]),
-            );
+        if state.story_vars.get("initial_mites_husks_seeded").is_none() {
+            let mut mite_ids: Vec<String> = state
+                .onstage_actors(content)
+                .filter(|a| {
+                    a.tags
+                        .iter()
+                        .any(|t| t == "slime_mite" || t == "template:slime_mite")
+                        || a.id.contains("mite")
+                })
+                .map(|a| a.id.clone())
+                .collect();
+            mite_ids.sort();
+            if !mite_ids.is_empty() {
+                state
+                    .story_vars
+                    .set_unchecked("initial_mites_husks_seeded", "true");
+                for (idx, mite_id) in mite_ids.into_iter().enumerate() {
+                    let husk = crate::content::dynamic_generator::generate_single_husk(
+                        "slime_mite",
+                        idx + 1,
+                    );
+                    let husk_id = husk.id.clone();
+                    let _ = content.dynamic_store.save_item("default", &husk);
+                    state.dynamic_items.insert(husk_id.clone(), husk.clone());
+                    content.insert_dynamic_item(husk);
+                    state
+                        .inventory
+                        .actor_inventories
+                        .insert(mite_id, std::collections::HashMap::from([(husk_id, 1)]));
+                }
+            }
         }
         if state
             .inventory

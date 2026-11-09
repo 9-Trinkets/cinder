@@ -52,8 +52,8 @@ pub(in crate::engine::reducer) fn defeat_actor(
             "actor_id": actor_id,
             "actor_name": actor_name,
             "room_id": death_room,
-            "tags": content
-                .actor(actor_id)
+            "tags": state
+                .actor(content, actor_id)
                 .map(|actor| &actor.tags)
                 .unwrap_or(&VEC_EMPTY_TAGS),
             "story_vars": state.story_vars.to_map(),
@@ -111,7 +111,10 @@ fn award_defeat_xp(
     defeated_actor_id: &str,
     lines: &mut NarrativeLines,
 ) {
-    let Some(xp) = content.actor(defeated_actor_id).map(|actor| actor.xp_drop) else {
+    let Some(xp) = state
+        .actor(content, defeated_actor_id)
+        .map(|actor| actor.xp_drop)
+    else {
         return;
     };
     let player_actor_id = &content.settings.combat.player_actor_id;

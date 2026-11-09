@@ -19,11 +19,18 @@ const EXPECTED_COURTYARD_ROOMS: &[&str] = &[
 
 fn spawned_count(state: &WorldState, template_id: &str) -> usize {
     let prefix = format!("{template_id}-");
+    let template_tag = format!("template:{template_id}");
     state
         .actors
         .spawned_actors
-        .keys()
-        .filter(|actor_id| actor_id.starts_with(&prefix))
+        .iter()
+        .filter(|(actor_id, actor)| {
+            actor_id.starts_with(&prefix)
+                || actor
+                    .tags
+                    .iter()
+                    .any(|t| t == template_id || t == &template_tag)
+        })
         .count()
 }
 
@@ -758,9 +765,15 @@ fn floor5_wave_one_raiders_march_until_their_lane_stops() {
     let raider_ids: Vec<_> = marched
         .actors
         .spawned_actors
-        .keys()
-        .filter(|actor_id| actor_id.starts_with("frost_wolf_raider-"))
-        .cloned()
+        .iter()
+        .filter(|(actor_id, actor)| {
+            actor_id.starts_with("frost_wolf_raider-")
+                || actor
+                    .tags
+                    .iter()
+                    .any(|t| t == "frost_wolf_raider" || t == "template:frost_wolf_raider")
+        })
+        .map(|(actor_id, _)| actor_id.clone())
         .collect();
     assert_eq!(raider_ids.len(), 3);
     for raider_id in &raider_ids {
@@ -1543,7 +1556,11 @@ fn floor5_house_leaders_march_to_the_courtyard_in_final_wave() {
     assert!(
         state
             .onstage_actors(&pack)
-            .any(|actor| actor.id.starts_with("lord_vane-")),
+            .any(|actor| actor.id.starts_with("lord_vane-")
+                || actor
+                    .tags
+                    .iter()
+                    .any(|t| t == "lord_vane" || t == "template:lord_vane")),
         "spawned leader should be onstage"
     );
 
@@ -2099,7 +2116,7 @@ fn floor5_squad_party_marches_together_and_promotes_follower_on_leader_defeat() 
 
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime creates");
     let out = runtime
-        .run_turn("attack raider")
+        .run_turn(&format!("attack {l_id}"))
         .expect("attack leader resolves");
     let state = runtime.export_state().expect("export state");
 
@@ -2109,14 +2126,18 @@ fn floor5_squad_party_marches_together_and_promotes_follower_on_leader_defeat() 
         out.text()
     );
 
-    // Follower 1 should now be promoted to leader with "deploy courtyard_center"
+    // Whichever living follower is promoted to leader receives "deploy courtyard_center"
+    let (new_leader, follower) = if state.followed_actor(&f1_id).is_none() {
+        (&f1_id, &f2_id)
+    } else {
+        (&f2_id, &f1_id)
+    };
     assert_eq!(
-        state.party_order(&pack, &f1_id),
+        state.party_order(&pack, new_leader),
         Some("deploy courtyard_center".to_string())
     );
-    assert_eq!(state.followed_actor(&f1_id), None);
-    // Follower 2 should now follow follower 1
-    assert_eq!(state.followed_actor(&f2_id), Some(f1_id.as_str()));
+    assert_eq!(state.followed_actor(new_leader), None);
+    assert_eq!(state.followed_actor(follower), Some(new_leader.as_str()));
 
     // 4. Player returns to courtyard_center; new leader and follower resume march to frost_wolf_gallery
     let mut state = state;

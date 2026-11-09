@@ -100,8 +100,8 @@ fn try_surround_room(
             "actor_name": actor_name,
             "room_id": room_id,
             "item_id": item_id,
-            "tags": content
-                .actor(&actor_id)
+            "tags": state
+                .actor(content, &actor_id)
                 .map(|actor| &actor.tags)
                 .unwrap_or(&VEC_EMPTY_TAGS),
             "story_vars": state.story_vars.to_map(),

@@ -682,28 +682,59 @@ impl ContentPack {
     }
 
     /// An actor with no entry in movement.json simply has no target rules -- it still
+    /// Gets movement rules for a concrete actor instance, checking specific actor ID first,
+    /// then any matching tags (such as `template:<template_id>` or `<archetype>`), then prefix fallbacks.
+    pub fn movement_rules_for_actor(
+        &self,
+        actor: &ActorDefinition,
+    ) -> ActorMovementRulesDefinition {
+        if let Some(rules) = self.movement.actors.get(&actor.id) {
+            return rules.clone();
+        }
+        for tag in &actor.tags {
+            if let Some(rules) = self.movement.actors.get(tag.as_str()) {
+                return rules.clone();
+            }
+            if let Some(stripped) = tag.strip_prefix("template:") {
+                if let Some(rules) = self.movement.actors.get(stripped) {
+                    return rules.clone();
+                }
+            }
+        }
+        self.movement_rules(&actor.id)
+    }
+
     /// gets NPC turns like any other actor. Never returns None.
     pub fn movement_rules(&self, actor_id: &str) -> ActorMovementRulesDefinition {
+        if let Some(rules) = self.movement.actors.get(actor_id) {
+            return rules.clone();
+        }
+        if let Some(actor) = self.actor(actor_id) {
+            for tag in &actor.tags {
+                if let Some(rules) = self.movement.actors.get(tag.as_str()) {
+                    return rules.clone();
+                }
+                if let Some(stripped) = tag.strip_prefix("template:") {
+                    if let Some(rules) = self.movement.actors.get(stripped) {
+                        return rules.clone();
+                    }
+                }
+            }
+        }
         self.movement
             .actors
-            .get(actor_id)
-            .or_else(|| {
-                self.movement
-                    .actors
-                    .iter()
-                    .filter(|(template_id, _)| {
-                        actor_id
-                            .strip_prefix(template_id.as_str())
-                            .is_some_and(|suffix| {
-                                suffix.strip_prefix('-').is_some_and(|counter| {
-                                    !counter.is_empty()
-                                        && counter.chars().all(|ch| ch.is_ascii_digit())
-                                })
-                            })
+            .iter()
+            .filter(|(template_id, _)| {
+                actor_id
+                    .strip_prefix(template_id.as_str())
+                    .is_some_and(|suffix| {
+                        suffix.strip_prefix('-').is_some_and(|counter| {
+                            !counter.is_empty() && counter.chars().all(|ch| ch.is_ascii_digit())
+                        })
                     })
-                    .max_by_key(|(template_id, _)| template_id.len())
-                    .map(|(_, rules)| rules)
             })
+            .max_by_key(|(template_id, _)| template_id.len())
+            .map(|(_, rules)| rules)
             .cloned()
             .unwrap_or_default()
     }

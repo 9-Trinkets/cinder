@@ -182,9 +182,16 @@ impl WorldState {
         } else {
             &content.settings.combat.health_stat_id
         };
+        let prefix = format!("{template_id}-");
+        let template_tag = format!("template:{template_id}");
         self.onstage_actors(content)
             .filter(|actor| {
-                (actor.id == template_id || actor.id.starts_with(&format!("{template_id}-")))
+                (actor.id == template_id
+                    || actor.id.starts_with(&prefix)
+                    || actor
+                        .tags
+                        .iter()
+                        .any(|t| t == template_id || t == &template_tag))
                     && !self.actor_is_defeated(&actor.id, health_stat_id)
             })
             .count()

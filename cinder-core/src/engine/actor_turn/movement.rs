@@ -90,7 +90,10 @@ pub(crate) fn is_actor_movement_locked(
         return Ok(true);
     }
     let current_room_id = state.actor_current_room_id(content, actor_id);
-    let rules = content.movement_rules(actor_id);
+    let rules = state
+        .actor(content, actor_id)
+        .map(|a| content.movement_rules_for_actor(a))
+        .unwrap_or_else(|| content.movement_rules(actor_id));
     if actor_is_locked_to_target_room(content, state, &rules, current_room_id) {
         return Ok(true);
     }
@@ -160,7 +163,10 @@ pub(crate) fn effective_movement_target_room_id(
             return Some(target.to_string());
         }
     }
-    let rules = content.movement_rules(actor_id);
+    let rules = state
+        .actor(content, actor_id)
+        .map(|a| content.movement_rules_for_actor(a))
+        .unwrap_or_else(|| content.movement_rules(actor_id));
     required_movement_target_room_id(content, state, &rules, current_room_id)
 }
 

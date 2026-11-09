@@ -311,7 +311,18 @@ fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
     // HP: 4 + 9 = 13
     // STR: 2 + 9 / 3 = 5
     // INT: 2 + 9 / 2 = 6
-    let instance_id = "summoned-fire-sprite-1";
+    let instance_id = state
+        .actors
+        .spawned_actors
+        .keys()
+        .find(|k| {
+            state.actors.spawned_actors.get(*k).is_some_and(|a| {
+                a.tags
+                    .iter()
+                    .any(|t| t == "summoned-fire-sprite" || t == "template:summoned-fire-sprite")
+            })
+        })
+        .expect("spawned sprite");
     assert_eq!(state.stance(instance_id), ActorStance::Allied);
     assert!(state.relationship(instance_id).follows_player);
     assert_eq!(state.actor_stat(instance_id, "stamina"), 13);

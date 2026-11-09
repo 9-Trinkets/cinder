@@ -564,11 +564,18 @@ fn dispatch_actor_spawns_for_stage(
         .total_count
         .min(schedule.batch_size.saturating_mul(due_batches as usize));
     let instance_prefix = format!("{}-", schedule.template_id);
+    let template_tag = format!("template:{}", schedule.template_id);
     let dispatched_count = state
         .actors
         .spawned_actors
-        .keys()
-        .filter(|actor_id| actor_id.starts_with(&instance_prefix))
+        .iter()
+        .filter(|(actor_id, actor)| {
+            actor_id.starts_with(&instance_prefix)
+                || actor
+                    .tags
+                    .iter()
+                    .any(|t| t == &schedule.template_id || t == &template_tag)
+        })
         .count();
 
     let mut current_batch_leader: Option<String> = None;

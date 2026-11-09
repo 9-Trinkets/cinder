@@ -2,6 +2,9 @@ use cinder_core::content::loader::load_named_pack;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{GamePhase, WorldState};
 
+const SOMA_MITE_1_ID: &str = "a1f8c148-356b-4f96-856d-e490e5dc7981";
+const SOMA_MITE_2_ID: &str = "b2e9d259-467c-50a7-967e-f5a1f6ed8092";
+
 #[test]
 fn soma_pack_loads_and_validates_en() {
     let pack = load_named_pack("soma", Some("en"))
@@ -314,11 +317,11 @@ fn soma_alien_wave_advances_toward_gate() {
         "tundra_ridge"
     );
     assert_eq!(
-        state.actor_room_id("slime_mite_1", "tundra_ridge"),
+        state.actor_room_id(SOMA_MITE_1_ID, "tundra_ridge"),
         "tundra_ridge"
     );
     assert_eq!(
-        state.actor_room_id("slime_mite_2", "tundra_ridge"),
+        state.actor_room_id(SOMA_MITE_2_ID, "tundra_ridge"),
         "tundra_ridge"
     );
 
@@ -344,11 +347,11 @@ fn soma_alien_wave_advances_toward_gate() {
         "tundra_drift"
     );
     assert_eq!(
-        state.actor_room_id("slime_mite_1", "tundra_ridge"),
+        state.actor_room_id(SOMA_MITE_1_ID, "tundra_ridge"),
         "tundra_drift"
     );
     assert_eq!(
-        state.actor_room_id("slime_mite_2", "tundra_ridge"),
+        state.actor_room_id(SOMA_MITE_2_ID, "tundra_ridge"),
         "tundra_drift"
     );
 
@@ -392,11 +395,11 @@ fn soma_alien_wave_advances_toward_gate() {
         "exterior_gate"
     );
     assert_eq!(
-        state.actor_room_id("slime_mite_1", "tundra_ridge"),
+        state.actor_room_id(SOMA_MITE_1_ID, "tundra_ridge"),
         "exterior_gate"
     );
     assert_eq!(
-        state.actor_room_id("slime_mite_2", "tundra_ridge"),
+        state.actor_room_id(SOMA_MITE_2_ID, "tundra_ridge"),
         "exterior_gate"
     );
 
@@ -1136,25 +1139,25 @@ fn soma_two_mite_husks_are_individually_inspectable_and_actionable() {
     // Set HP to 1 and defeat both mites in combat (and defeat stalker so she doesn't breach the open gate)
     let mut state = runtime.export_state().expect("export state");
     let hp_stalker = state.actor_stat("slime_stalker", "hp");
-    let hp1 = state.actor_stat("slime_mite_1", "hp");
-    let hp2 = state.actor_stat("slime_mite_2", "hp");
+    let hp1 = state.actor_stat(SOMA_MITE_1_ID, "hp");
+    let hp2 = state.actor_stat(SOMA_MITE_2_ID, "hp");
     state
         .adjust_actor_stat(&pack, "slime_stalker", "hp", -hp_stalker)
         .expect("defeat stalker");
     state
-        .adjust_actor_stat(&pack, "slime_mite_1", "hp", -(hp1 - 1))
+        .adjust_actor_stat(&pack, SOMA_MITE_1_ID, "hp", -(hp1 - 1))
         .expect("set mite 1 hp to 1");
     state
-        .adjust_actor_stat(&pack, "slime_mite_2", "hp", -(hp2 - 1))
+        .adjust_actor_stat(&pack, SOMA_MITE_2_ID, "hp", -(hp2 - 1))
         .expect("set mite 2 hp to 1");
     let runtime_combat =
         CinderRuntime::from_state(pack.clone(), state, false).expect("runtime combat");
 
     runtime_combat
-        .run_turn("attack slime_mite_1")
+        .run_turn(&format!("attack {SOMA_MITE_1_ID}"))
         .expect("kill mite 1");
     runtime_combat
-        .run_turn("attack slime_mite_2")
+        .run_turn(&format!("attack {SOMA_MITE_2_ID}"))
         .expect("kill mite 2");
 
     // Verify each defeated mite dropped its individual dynamic husk
@@ -1504,12 +1507,12 @@ fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
 
     let mut state = runtime.export_state().expect("export state");
     let hp_stalker = state.actor_stat("slime_stalker", "hp");
-    let hp1 = state.actor_stat("slime_mite_1", "hp");
+    let hp1 = state.actor_stat(SOMA_MITE_1_ID, "hp");
     state
         .adjust_actor_stat(&pack, "slime_stalker", "hp", -(hp_stalker - 1))
         .expect("reduce stalker hp");
     state
-        .adjust_actor_stat(&pack, "slime_mite_1", "hp", -(hp1 - 1))
+        .adjust_actor_stat(&pack, SOMA_MITE_1_ID, "hp", -(hp1 - 1))
         .expect("reduce mite 1 hp");
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
 
@@ -1517,7 +1520,7 @@ fn soma_inspecting_any_husk_reveals_personal_item_as_clue() {
         .run_turn("attack slime_stalker")
         .expect("kill stalker");
     runtime
-        .run_turn("attack slime_mite_1")
+        .run_turn(&format!("attack {SOMA_MITE_1_ID}"))
         .expect("kill mite 1");
 
     // Before inspection, clue is not yet found
@@ -2146,7 +2149,7 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
 
     // Advance mob (slime_mite_1 at full 5 HP) into exterior_ditch:
     let mut state = runtime.export_state().expect("state");
-    state.set_actor_room("slime_mite_1", "exterior_mist");
+    state.set_actor_room(SOMA_MITE_1_ID, "exterior_mist");
     // Clock at 5 so the next tick (6) triggers movement cadence (multiple of 6)
     state.clock.current_time_minutes = 5;
 
@@ -2200,12 +2203,12 @@ fn soma_dynamic_wave_husks_increment_monotonically_across_waves() {
     let mite1_inv = state
         .inventory
         .actor_inventories
-        .get("slime_mite_1")
+        .get(SOMA_MITE_1_ID)
         .expect("mite 1 inv");
     let mite2_inv = state
         .inventory
         .actor_inventories
-        .get("slime_mite_2")
+        .get(SOMA_MITE_2_ID)
         .expect("mite 2 inv");
     let stalker_inv = state
         .inventory

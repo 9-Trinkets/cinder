@@ -23,7 +23,7 @@ impl ActorTickRoleRunner {
             .actor(&self.content, &actor_id)
             .cloned()
             .ok_or_else(|| format!("missing actor '{actor_id}'"))?;
-        let rules = self.content.movement_rules(&actor_id);
+        let rules = self.content.movement_rules_for_actor(&actor);
         if !self.content.settings.autonomous_actor_dialogue {
             let events =
                 run_actor_turn(self.content.clone(), &state, &actor, &rules).map_err(|error| {
@@ -121,7 +121,7 @@ impl ActorTickRoleRunner {
             .actor(&self.content, &actor_id)
             .cloned()
             .ok_or_else(|| format!("missing actor '{actor_id}'"))?;
-        let rules = self.content.movement_rules(&actor_id);
+        let rules = self.content.movement_rules_for_actor(&actor);
         let build = build_actor_turn(self.content.clone(), &state, &actor, &rules)
             .map_err(|error| error.to_string())?;
         drop(state);
@@ -176,7 +176,7 @@ impl ActorTickRoleRunner {
             .actor(&self.content, &actor_id)
             .cloned()
             .ok_or_else(|| format!("missing actor '{actor_id}'"))?;
-        let rules = self.content.movement_rules(&actor_id);
+        let rules = self.content.movement_rules_for_actor(&actor);
         let build = build_actor_turn(self.content.clone(), &state, &actor, &rules)
             .map_err(|error| error.to_string())?;
         let mut emit_trace = |role_name: &str, topic: &str, payload: serde_json::Value| {

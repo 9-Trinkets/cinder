@@ -184,12 +184,13 @@ impl MovementStrategyResolver for DefaultMovementStrategyResolver {
         if has_unjoined_followers(content, state, actor_id) {
             return Some(Box::new(StayStrategy));
         }
+        let rules = state
+            .actor(content, actor_id)
+            .map(|a| content.movement_rules_for_actor(a))
+            .unwrap_or_else(|| content.movement_rules(actor_id));
+        let authored = rules.order.as_ref();
+
         if let Some(order) = state.party_order(content, actor_id) {
-            let authored = content
-                .movement
-                .actors
-                .get(actor_id)
-                .and_then(|rules| rules.order.as_ref());
             return match parse_order(&order) {
                 Some(OrderKind::Hold) => Some(Box::new(StayStrategy)),
                 Some(OrderKind::Patrol) => authored
@@ -254,11 +255,9 @@ impl MovementStrategyResolver for DefaultMovementStrategyResolver {
             };
         }
 
-        content
-            .movement
-            .actors
-            .get(actor_id)
-            .and_then(|rules| rules.order.as_ref())
+        rules
+            .order
+            .as_ref()
             .or(content.movement.defaults.order.as_ref())
             .and_then(strategy_from_order)
     }
@@ -353,7 +352,7 @@ pub(crate) fn decide_movement(
     } else {
         required_movement_target_room_id(&content, state, rules, current_room_id)
             .or_else(|| {
-                let content_rules = content.movement_rules(&actor.id);
+                let content_rules = content.movement_rules_for_actor(actor);
                 required_movement_target_room_id(&content, state, &content_rules, current_room_id)
             })
             .or_else(|| preferred_target_room_id.map(str::to_string))

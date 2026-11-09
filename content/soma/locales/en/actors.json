@@ -178,7 +178,7 @@
     }
   },
   {
-    "id": "slime_mite_1",
+    "id": "a1f8c148-356b-4f96-856d-e490e5dc7981",
     "name": "Slime Sprout",
     "room_id": "tundra_ridge",
     "level": 1,
@@ -200,9 +200,12 @@
       "mite",
       "green mite",
       "slime mite",
+      "slime_mite",
       "goo mite"
     ],
     "tags": [
+      "slime_mite",
+      "template:slime_mite",
       "enemy",
       "alien",
       "slime",
@@ -223,7 +226,7 @@
     }
   },
   {
-    "id": "slime_mite_2",
+    "id": "b2e9d259-467c-50a7-967e-f5a1f6ed8092",
     "name": "Slime Sprout",
     "room_id": "tundra_ridge",
     "level": 1,
@@ -245,9 +248,12 @@
       "mite",
       "green mite",
       "slime mite",
+      "slime_mite",
       "goo mite"
     ],
     "tags": [
+      "slime_mite",
+      "template:slime_mite",
       "enemy",
       "alien",
       "slime",

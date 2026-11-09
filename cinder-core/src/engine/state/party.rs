@@ -190,7 +190,7 @@ impl WorldState {
         if let Some(order) = self.relations.party_orders.get(actor_id) {
             return Some(order.clone());
         }
-        if let Some(order) = authored_party_order(content, actor_id) {
+        if let Some(order) = authored_party_order(content, Some(self), actor_id) {
             return Some(order);
         }
         if self.stance(actor_id) == ActorStance::Allied && !content.is_player_actor(actor_id) {
@@ -223,8 +223,8 @@ impl WorldState {
         if self.relations.party_orders.contains_key(&actor_id) {
             return;
         }
-        let order =
-            authored_party_order(content, &actor_id).unwrap_or_else(|| "follow".to_string());
+        let order = authored_party_order(content, Some(self), &actor_id)
+            .unwrap_or_else(|| "follow".to_string());
         let holds_position = matches!(
             parse_order(&order),
             Some(OrderKind::Hold | OrderKind::Patrol | OrderKind::Deploy(_))
@@ -236,17 +236,40 @@ impl WorldState {
     }
 }
 
-/// The authored standing order for `actor_id`: exact id first, then the
+/// Fallback party order from content when the actor does not have a runtime
+/// override. Checks exact actor_id first, then tags/templates on the actor, then
 /// template prefix before the first `-` (so `elf-pawn-1` matches `elf-pawn`).
-fn authored_party_order(content: &ContentPack, actor_id: &str) -> Option<PartyOrderKind> {
+fn authored_party_order(
+    content: &ContentPack,
+    state: Option<&WorldState>,
+    actor_id: &str,
+) -> Option<PartyOrderKind> {
+    for party in &content.settings.parties {
+        if let Some(order) = party.initial_orders.get(actor_id) {
+            return Some(order.clone());
+        }
+    }
+    if let Some(state) = state {
+        if let Some(actor) = state.actor(content, actor_id) {
+            for tag in &actor.tags {
+                for party in &content.settings.parties {
+                    if let Some(order) = party.initial_orders.get(tag) {
+                        return Some(order.clone());
+                    }
+                    if let Some(stripped) = tag.strip_prefix("template:") {
+                        if let Some(order) = party.initial_orders.get(stripped) {
+                            return Some(order.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
     let template_id = actor_id
         .split_once('-')
         .map(|(template, _)| template)
         .unwrap_or(actor_id);
     for party in &content.settings.parties {
-        if let Some(order) = party.initial_orders.get(actor_id) {
-            return Some(order.clone());
-        }
         if let Some(order) = party.initial_orders.get(template_id) {
             return Some(order.clone());
         }
