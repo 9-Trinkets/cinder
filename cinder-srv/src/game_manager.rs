@@ -27,6 +27,33 @@ use db::{
     insert_transcript_entries, load_play_row, load_play_row_unlocked, narrative_kind, parse_uuid,
 };
 
+static PACK_CACHE: std::sync::OnceLock<
+    std::sync::RwLock<
+        std::collections::HashMap<(String, String), cinder_core::content::types::ContentPack>,
+    >,
+> = std::sync::OnceLock::new();
+
+pub fn get_cached_pack(
+    pack_id: &str,
+    locale: &str,
+) -> Result<cinder_core::content::types::ContentPack, String> {
+    let cache = PACK_CACHE.get_or_init(|| std::sync::RwLock::new(std::collections::HashMap::new()));
+    {
+        let read = cache.read().unwrap();
+        if let Some(pack) = read.get(&(pack_id.to_string(), locale.to_string())) {
+            return Ok(pack.clone());
+        }
+    }
+    let mut write = cache.write().unwrap();
+    if let Some(pack) = write.get(&(pack_id.to_string(), locale.to_string())) {
+        return Ok(pack.clone());
+    }
+    let pack = loader::load_named_pack(pack_id, Some(locale))
+        .map_err(|e| format!("failed to load pack '{pack_id}' locale '{locale}': {e}"))?;
+    write.insert((pack_id.to_string(), locale.to_string()), pack.clone());
+    Ok(pack)
+}
+
 async fn with_runtime<F, R>(
     pool: &PgPool,
     play_id: &Uuid,
@@ -53,9 +80,7 @@ where
         let base_state_json = state_json.clone();
         let (result, transcript_entries, persisted_locale, new_state_json, turn_number) =
             tokio::task::spawn_blocking(move || {
-                let content = loader::load_named_pack(&pack_id, Some(&locale)).map_err(|e| {
-                    format!("failed to load pack '{pack_id}' locale '{locale}': {e}")
-                })?;
+                let content = get_cached_pack(&pack_id, &locale)?;
 
                 let runtime = build_runtime_impl(content, &state_json)?;
                 let _ = runtime.set_transcript(transcript_lines.clone());
@@ -131,8 +156,7 @@ pub async fn get_play_ui(
     let transcript_lines = fetch_transcript_lines(pool, &play_id, &player_id).await?;
 
     let snapshot = tokio::task::spawn_blocking(move || {
-        let content = loader::load_named_pack(&pack_id, Some(&locale))
-            .map_err(|e| format!("failed to load pack '{pack_id}' locale '{locale}': {e}"))?;
+        let content = get_cached_pack(&pack_id, &locale)?;
         let runtime = build_runtime_impl(content, &state_json)?;
         ui::build_ui_snapshot(&runtime, &pack_id, &transcript_lines)
     })

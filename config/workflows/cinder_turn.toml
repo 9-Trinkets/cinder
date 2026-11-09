@@ -153,6 +153,7 @@ Rules:
    - OR you may invent new thematic creature templates. If you invent new creature templates, you MUST declare them in the "actors" array with their stats, name, and inspect text so the engine can register and spawn them.
 3. KLAXON / ALERT: "start_message" must match the world's broadcast/warning conventions (e.g. "<world_title_lowercase>.wave_<wave_number>_alert" or an urgent broadcast alert). "narrative_lines" should be [] unless room narrative is explicitly needed.
 4. SQUAD ORDERS: "party_order" should deploy squads toward target_room (e.g. "deploy <target_room>").
+5. WAVE DURATION & PACING: Keep "duration_minutes" equal to the wave's planned duration (at least 15 minutes, or 40 minutes for breather waves). Never output tiny durations like 1 or 2 minutes.
 
 Respond ONLY with a single valid JSON object matching this schema:
 {

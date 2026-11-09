@@ -242,6 +242,21 @@ fn activate_wave(
     controller_def: &WaveControllerDefinition,
     wave_idx: usize,
 ) {
+    let default_room = controller_def
+        .waves
+        .last()
+        .and_then(|w| w.spawns.first())
+        .map(|s| s.room_id.clone())
+        .unwrap_or_else(|| "tundra_ridge".to_string());
+    let target_room = controller_def
+        .waves
+        .last()
+        .and_then(|w| w.spawns.first())
+        .and_then(|s| s.party_order.as_ref())
+        .and_then(|order| order.strip_prefix("deploy "))
+        .unwrap_or("exterior_gate")
+        .to_string();
+
     let wave_key = format!("{}_dynamic_{}", controller_def.id, wave_idx);
     let wave = if let Some(authored) = controller_def.waves.get(wave_idx) {
         authored.clone()
@@ -253,21 +268,6 @@ fn activate_wave(
         state.dynamic_waves.insert(wave_key.clone(), popped.clone());
         popped
     } else {
-        let default_room = controller_def
-            .waves
-            .last()
-            .and_then(|w| w.spawns.first())
-            .map(|s| s.room_id.clone())
-            .unwrap_or_else(|| "tundra_ridge".to_string());
-        let target_room = controller_def
-            .waves
-            .last()
-            .and_then(|w| w.spawns.first())
-            .and_then(|s| s.party_order.as_ref())
-            .and_then(|order| order.strip_prefix("deploy "))
-            .unwrap_or("exterior_gate")
-            .to_string();
-
         let duration_minutes = match wave_idx + 1 {
             2 => 15,
             3 => 40,
@@ -294,8 +294,8 @@ fn activate_wave(
                 + controller_def.cycle_scale.unwrap_or(0.25)
                     * (controller_state.cycle_count as f32),
             duration_minutes,
-            approach_rooms: vec![default_room],
-            target_room,
+            approach_rooms: vec![default_room.clone()],
+            target_room: target_room.clone(),
             world_title: content.settings.title.clone(),
             world_description: content.settings.description.clone(),
             world_tags: content.settings.tags.clone(),
@@ -303,11 +303,9 @@ fn activate_wave(
             alert_style: None,
             metadata: std::collections::HashMap::new(),
         };
-        let mut generated = content.generator.generate_wave(&ctx).unwrap_or_else(|_| {
-            crate::content::generator::ProceduralContentGenerator
-                .generate_wave(&ctx)
-                .unwrap()
-        });
+        let mut generated = crate::content::generator::ProceduralContentGenerator
+            .generate_wave(&ctx)
+            .unwrap();
         generated.id = wave_key.clone();
         content.insert_dynamic_wave(generated.clone());
         state.dynamic_waves.insert(wave_key, generated.clone());
@@ -329,14 +327,20 @@ fn activate_wave(
         .filter(|a| a.initial_hostile || a.tags.iter().any(|t| t == "hostile"))
         .map(|a| a.id.clone())
         .collect();
+    let next_duration_minutes = match next_wave_num {
+        3 => 40,
+        6 => 40,
+        9 => 40,
+        _ => 15,
+    };
     let next_ctx = crate::content::generator::WaveGenerationContext {
         wave_number: next_wave_num,
         category_index: controller_state.cycle_count as usize,
         difficulty_scale: 1.0
             + controller_def.cycle_scale.unwrap_or(0.25) * (controller_state.cycle_count as f32),
-        duration_minutes: 20,
-        approach_rooms: vec!["tundra_ridge".to_string()],
-        target_room: "exterior_gate".to_string(),
+        duration_minutes: next_duration_minutes,
+        approach_rooms: vec![default_room],
+        target_room,
         world_title: content.settings.title.clone(),
         world_description: content.settings.description.clone(),
         world_tags: content.settings.tags.clone(),
@@ -550,24 +554,11 @@ fn dispatch_active_schedules(
 
                     // Assign unique dynamic husk drop to this spawned instance
                     let archetype = &active_sched.schedule.template_id;
-                    let ctx = crate::content::generator::ItemGenerationContext {
-                        archetype: archetype.to_string(),
-                        count: 1,
-                        start_index: active_sched.dispatched_count.saturating_sub(1),
-                        room_id: Some(active_sched.schedule.room_id.clone()),
-                        ..Default::default()
-                    };
                     let husk = content
                         .prefetch
-                        .pop_item(archetype)
-                        .or_else(|| {
-                            content
-                                .generator
-                                .generate_items(&ctx)
-                                .ok()
-                                .and_then(|mut items| items.pop())
-                        })
+                        .pop_buffered_item(archetype)
                         .unwrap_or_else(|| {
+                            content.prefetch.prefetch_items(archetype, 3);
                             crate::content::dynamic_generator::generate_single_husk(
                                 archetype,
                                 active_sched.dispatched_count,

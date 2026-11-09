@@ -225,15 +225,17 @@ impl PrefetchBuffer {
         }
     }
 
+    /// Pops an item directly from the buffer without any synchronous network calls.
+    /// Returns None if no item is currently ready.
+    pub fn pop_buffered_item(&self, archetype: &str) -> Option<ItemDefinition> {
+        let mut map = self.item_buffer.write().unwrap();
+        map.get_mut(archetype).and_then(|queue| queue.pop_front())
+    }
+
     /// Fetches the next item for the given archetype from the buffer, or generates it immediately.
     pub fn pop_item(&self, archetype: &str) -> Option<ItemDefinition> {
-        {
-            let mut map = self.item_buffer.write().unwrap();
-            if let Some(queue) = map.get_mut(archetype) {
-                if let Some(item) = queue.pop_front() {
-                    return Some(item);
-                }
-            }
+        if let Some(item) = self.pop_buffered_item(archetype) {
+            return Some(item);
         }
         // If empty, generate a batch and return the first
         let ctx = ItemGenerationContext {
@@ -260,7 +262,7 @@ impl PrefetchBuffer {
         queue.pop_front()
     }
 
-    /// Pre-fetches items for a given archetype up to the specified target count.
+    /// Pre-fetches items for a given archetype up to the specified target count in the background.
     pub fn prefetch_items(&self, archetype: &str, target_count: usize) {
         let current_count = {
             let map = self.item_buffer.read().unwrap();
@@ -273,10 +275,16 @@ impl PrefetchBuffer {
                 count: needed,
                 ..Default::default()
             };
-            if let Ok(items) = self.generator.generate_items(&ctx) {
-                let mut map = self.item_buffer.write().unwrap();
-                map.entry(archetype.to_string()).or_default().extend(items);
-            }
+            let generator = Arc::clone(&self.generator);
+            let item_buffer = Arc::clone(&self.item_buffer);
+            let arch = archetype.to_string();
+            std::thread::spawn(move || {
+                if let Ok(items) = generator.generate_items(&ctx) {
+                    if let Ok(mut map) = item_buffer.write() {
+                        map.entry(arch).or_default().extend(items);
+                    }
+                }
+            });
         }
     }
 
@@ -292,6 +300,15 @@ impl PrefetchBuffer {
                 }
             }
         });
+    }
+
+    pub fn clear(&self) {
+        if let Ok(mut item_buf) = self.item_buffer.write() {
+            item_buf.clear();
+        }
+        if let Ok(mut wave_buf) = self.wave_buffer.write() {
+            wave_buf.clear();
+        }
     }
 }
 

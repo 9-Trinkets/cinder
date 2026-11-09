@@ -367,7 +367,10 @@ pub fn parse_wave_json(
     let id = raw
         .id
         .unwrap_or_else(|| format!("dynamic_wave_{}", ctx.wave_number));
-    let duration_minutes = raw.duration_minutes.unwrap_or(ctx.duration_minutes.max(15));
+    let duration_minutes = raw
+        .duration_minutes
+        .map(|d| d.max(ctx.duration_minutes))
+        .unwrap_or(ctx.duration_minutes.max(15));
     let narrative_lines = raw.narrative_lines;
 
     let default_room = ctx
