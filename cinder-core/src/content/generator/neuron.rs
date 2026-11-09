@@ -366,11 +366,7 @@ pub fn parse_wave_json(
         .id
         .unwrap_or_else(|| format!("dynamic_wave_{}", ctx.wave_number));
     let duration_minutes = raw.duration_minutes.unwrap_or(ctx.duration_minutes.max(15));
-    let narrative_lines = if !raw.narrative_lines.is_empty() {
-        raw.narrative_lines
-    } else {
-        vec![format!("Wave {} approaches!", ctx.wave_number)]
-    };
+    let narrative_lines = vec![];
 
     let default_room = ctx
         .approach_rooms
@@ -378,34 +374,74 @@ pub fn parse_wave_json(
         .cloned()
         .unwrap_or_else(|| "tundra_ridge".to_string());
 
+    let tier_archetypes = match (ctx.wave_number.saturating_sub(1)) / 3 {
+        0 => ("slime_stalker", "slime_mite"),
+        1 => ("frost_crawler", "chitin_burrower"),
+        _ => ("spore_hulk", "thorn_strider"),
+    };
+
     let spawns = if !raw.spawns.is_empty() {
         raw.spawns
             .into_iter()
             .enumerate()
-            .map(|(i, s)| ActorSpawnScheduleDefinition {
-                id: s.id.or_else(|| Some(format!("{id}_squad_{i}"))),
-                template_id: s.template_id.unwrap_or_else(|| "slime_mite".to_string()),
-                room_id: s.room_id.unwrap_or_else(|| default_room.clone()),
-                batch_size: s.batch_size.unwrap_or(2),
-                interval_minutes: s.interval_minutes.unwrap_or(1),
-                total_count: s.total_count.unwrap_or(4),
-                party_order: s
-                    .party_order
-                    .or_else(|| Some(format!("deploy {}", ctx.target_room))),
-                ..Default::default()
+            .map(|(i, s)| {
+                let template_id = s
+                    .template_id
+                    .map(|t| match t.as_str() {
+                        "slime_stalker" | "slime_mite" | "frost_crawler" | "chitin_burrower"
+                        | "spore_hulk" | "thorn_strider" => t,
+                        _ => {
+                            if i % 2 == 0 {
+                                tier_archetypes.0.to_string()
+                            } else {
+                                tier_archetypes.1.to_string()
+                            }
+                        }
+                    })
+                    .unwrap_or_else(|| {
+                        if i % 2 == 0 {
+                            tier_archetypes.0.to_string()
+                        } else {
+                            tier_archetypes.1.to_string()
+                        }
+                    });
+                ActorSpawnScheduleDefinition {
+                    id: s.id.or_else(|| Some(format!("{id}_squad_{i}"))),
+                    template_id,
+                    room_id: s.room_id.unwrap_or_else(|| default_room.clone()),
+                    batch_size: s.batch_size.unwrap_or(2),
+                    interval_minutes: s.interval_minutes.unwrap_or(1),
+                    total_count: s.total_count.unwrap_or(2),
+                    party_order: s
+                        .party_order
+                        .or_else(|| Some(format!("deploy {}", ctx.target_room))),
+                    ..Default::default()
+                }
             })
             .collect()
     } else {
-        vec![ActorSpawnScheduleDefinition {
-            id: Some(format!("{id}_squad_0")),
-            template_id: "slime_mite".to_string(),
-            room_id: default_room,
-            batch_size: 2,
-            interval_minutes: 1,
-            total_count: (ctx.wave_number * 2).max(4),
-            party_order: Some(format!("deploy {}", ctx.target_room)),
-            ..Default::default()
-        }]
+        vec![
+            ActorSpawnScheduleDefinition {
+                id: Some(format!("{id}_squad_0")),
+                template_id: tier_archetypes.0.to_string(),
+                room_id: default_room.clone(),
+                batch_size: 1,
+                interval_minutes: 1,
+                total_count: 2,
+                party_order: Some(format!("deploy {}", ctx.target_room)),
+                ..Default::default()
+            },
+            ActorSpawnScheduleDefinition {
+                id: Some(format!("{id}_squad_1")),
+                template_id: tier_archetypes.1.to_string(),
+                room_id: default_room,
+                batch_size: 2,
+                interval_minutes: 1,
+                total_count: 2,
+                party_order: Some(format!("deploy {}", ctx.target_room)),
+                ..Default::default()
+            },
+        ]
     };
 
     let on_start_effects = vec![crate::content::types::AdvanceEffect::SetStoryVar {
@@ -413,13 +449,18 @@ pub fn parse_wave_json(
         value: ctx.wave_number.to_string(),
     }];
 
+    let start_message = if ctx.wave_number <= 9 {
+        Some(format!("soma.wave_{}_alert", ctx.wave_number))
+    } else {
+        raw.start_message
+            .or_else(|| Some(format!("soma.wave_{}_alert", ctx.wave_number)))
+    };
+
     Ok(WaveDefinition {
         id,
         duration_minutes,
         narrative_lines,
-        start_message: raw
-            .start_message
-            .or_else(|| Some(format!("soma.wave_{}_alert", ctx.wave_number))),
+        start_message,
         spawns,
         on_start_effects,
     })
@@ -483,6 +524,11 @@ impl DynamicContentGenerator for NeuronContentGenerator {
     }
 
     fn generate_wave(&self, ctx: &WaveGenerationContext) -> Result<WaveDefinition, String> {
+        let tier_archetypes = match (ctx.wave_number.saturating_sub(1)) / 3 {
+            0 => vec!["slime_stalker", "slime_mite"],
+            1 => vec!["frost_crawler", "chitin_burrower"],
+            _ => vec!["spore_hulk", "thorn_strider"],
+        };
         let prompt = serde_json::json!({
             "wave_number": ctx.wave_number,
             "category_index": ctx.category_index,
@@ -490,6 +536,9 @@ impl DynamicContentGenerator for NeuronContentGenerator {
             "duration_minutes": ctx.duration_minutes,
             "approach_rooms": ctx.approach_rooms,
             "target_room": ctx.target_room,
+            "theme": "sub-zero tundra wasteland perimeter defense against alien bio-anomalies at the Great Wall",
+            "allowed_archetypes": tier_archetypes,
+            "expected_start_message": format!("soma.wave_{}_alert", ctx.wave_number),
             "metadata": ctx.metadata,
         })
         .to_string();
@@ -632,9 +681,7 @@ mod tests {
         assert_eq!(wave.duration_minutes, 20);
         assert_eq!(wave.spawns.len(), 1);
         assert_eq!(wave.spawns[0].total_count, 6);
-        assert_eq!(
-            wave.narrative_lines[0],
-            "Alarms shriek as blast door 4 ruptures!"
-        );
+        assert!(wave.narrative_lines.is_empty());
+        assert_eq!(wave.start_message.as_deref(), Some("soma.wave_3_alert"));
     }
 }

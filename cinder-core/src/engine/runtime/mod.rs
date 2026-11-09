@@ -132,6 +132,12 @@ impl CinderRuntime {
         for item in state.dynamic_items.values() {
             content.insert_dynamic_item(item.clone());
         }
+        for actor in state.dynamic_actors.values() {
+            content.insert_dynamic_actor(actor.clone());
+        }
+        for wave in state.dynamic_waves.values() {
+            content.insert_dynamic_wave(wave.clone());
+        }
         for key in state.inventory.room_item_stock.keys() {
             if let Some((_room, item_id)) = key.split_once("::") {
                 let _ = content.item(item_id);

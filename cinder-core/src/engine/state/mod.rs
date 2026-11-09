@@ -2,7 +2,7 @@ use rand::Rng;
 
 use crate::content::types::{
     ActorDefinition, ContentPack, ItemDefinition, OpeningMenuOptionDefinition, RoomDefinition,
-    SkillDefinition, SkillKind,
+    SkillDefinition, SkillKind, WaveDefinition,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -159,6 +159,12 @@ pub struct WorldState {
     /// Dynamically generated items that exist in this play session.
     #[serde(default)]
     pub dynamic_items: BTreeMap<String, ItemDefinition>,
+    /// Dynamically generated actor definitions that exist in this play session.
+    #[serde(default)]
+    pub dynamic_actors: BTreeMap<String, ActorDefinition>,
+    /// Dynamically generated wave definitions that exist in this play session.
+    #[serde(default)]
+    pub dynamic_waves: BTreeMap<String, WaveDefinition>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -421,6 +427,8 @@ impl WorldState {
             periodic_effects_reported: BTreeMap::new(),
             wave_controllers: BTreeMap::new(),
             dynamic_items: BTreeMap::new(),
+            dynamic_actors: BTreeMap::new(),
+            dynamic_waves: BTreeMap::new(),
         };
         let _ = crate::engine::waves::step_wave_controllers(&mut state, content);
         state
@@ -455,6 +463,7 @@ impl WorldState {
         self.actors
             .spawned_actors
             .get(actor_id)
+            .or_else(|| self.dynamic_actors.get(actor_id))
             .or_else(|| content.actor(actor_id))
     }
 

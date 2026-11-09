@@ -248,8 +248,9 @@ fn activate_wave(
     } else if let Some(existing) = content.wave(&wave_key) {
         existing.clone()
     } else if let Some(mut popped) = content.prefetch.pop_wave() {
-        popped.id = wave_key;
+        popped.id = wave_key.clone();
         content.insert_dynamic_wave(popped.clone());
+        state.dynamic_waves.insert(wave_key.clone(), popped.clone());
         popped
     } else {
         let default_room = controller_def
@@ -295,8 +296,9 @@ fn activate_wave(
                 .generate_wave(&ctx)
                 .unwrap()
         });
-        generated.id = wave_key;
+        generated.id = wave_key.clone();
         content.insert_dynamic_wave(generated.clone());
+        state.dynamic_waves.insert(wave_key, generated.clone());
         generated
     };
 
@@ -360,9 +362,13 @@ fn activate_wave(
                     if actor.id != spawn_def.template_id {
                         let mut alias_actor = actor.clone();
                         alias_actor.id = spawn_def.template_id.clone();
-                        content.insert_dynamic_actor(alias_actor);
+                        content.insert_dynamic_actor(alias_actor.clone());
+                        state
+                            .dynamic_actors
+                            .insert(spawn_def.template_id.clone(), alias_actor);
                     }
-                    content.insert_dynamic_actor(actor);
+                    content.insert_dynamic_actor(actor.clone());
+                    state.dynamic_actors.insert(actor.id.clone(), actor);
                 }
             }
         }

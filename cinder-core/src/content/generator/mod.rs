@@ -212,7 +212,7 @@ impl DynamicContentGenerator for ProceduralContentGenerator {
             id: wave_id,
             duration_minutes: ctx.duration_minutes.max(15),
             on_start_effects,
-            narrative_lines: vec![format!("Wave {} approaches!", ctx.wave_number)],
+            narrative_lines: vec![],
             start_message: Some(format!("soma.wave_{}_alert", ctx.wave_number)),
             spawns,
         })
@@ -231,16 +231,16 @@ impl DynamicContentGenerator for ProceduralContentGenerator {
 #[derive(Debug)]
 pub struct PrefetchBuffer {
     generator: Arc<dyn DynamicContentGenerator>,
-    item_buffer: RwLock<HashMap<String, VecDeque<ItemDefinition>>>,
-    wave_buffer: RwLock<VecDeque<WaveDefinition>>,
+    item_buffer: Arc<RwLock<HashMap<String, VecDeque<ItemDefinition>>>>,
+    wave_buffer: Arc<RwLock<VecDeque<WaveDefinition>>>,
 }
 
 impl PrefetchBuffer {
     pub fn new(generator: Arc<dyn DynamicContentGenerator>) -> Self {
         Self {
             generator,
-            item_buffer: RwLock::new(HashMap::new()),
-            wave_buffer: RwLock::new(VecDeque::new()),
+            item_buffer: Arc::new(RwLock::new(HashMap::new())),
+            wave_buffer: Arc::new(RwLock::new(VecDeque::new())),
         }
     }
 
@@ -299,12 +299,18 @@ impl PrefetchBuffer {
         }
     }
 
-    /// Pre-fetches an upcoming wave.
+    /// Pre-fetches an upcoming wave asynchronously in the background.
     pub fn prefetch_wave(&self, ctx: &WaveGenerationContext) {
-        if let Ok(wave) = self.generator.generate_wave(ctx) {
-            let mut queue = self.wave_buffer.write().unwrap();
-            queue.push_back(wave);
-        }
+        let generator = Arc::clone(&self.generator);
+        let wave_buffer = Arc::clone(&self.wave_buffer);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            if let Ok(wave) = generator.generate_wave(&ctx) {
+                if let Ok(mut queue) = wave_buffer.write() {
+                    queue.push_back(wave);
+                }
+            }
+        });
     }
 }
 

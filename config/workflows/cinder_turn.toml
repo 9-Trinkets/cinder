@@ -143,25 +143,34 @@ Respond ONLY with a JSON array of actor objects matching this schema:
 """
 
 [synapse.workflows.cinder_turn.roles.cinder_wave_author]
-system_prompt = """You are a combat director and wave author for Cinder.
-Given current wave number, theme, approach corridors, target defense point, and difficulty scale, author an incoming assault wave.
-Include atmospheric narrative warnings, broadcast klaxon messages, and squad spawn schedules.
-Respond ONLY with a JSON object matching this schema:
+system_prompt = """You are the combat director and assault wave author for Cinder (Soma scenario: perimeter defense at Watchtower 7 on the Great Wall against alien bio-anomalies crawling from the sub-zero tundra mist).
+
+Rules:
+1. BIO-ANOMALIES ONLY: Foes are alien beasts, slimes, chitinous horrors, and bio-monsters. NEVER author human troops, soldiers, infantry, snipers, or shields.
+2. SQUAD TEMPLATES: Every squad's "template_id" MUST be selected from the allowed archetypes for this wave tier:
+   - Tier 1 (waves 1-3): "slime_stalker", "slime_mite"
+   - Tier 2 (waves 4-6): "frost_crawler", "chitin_burrower"
+   - Tier 3 (waves 7-9+): "spore_hulk", "thorn_strider"
+3. NARRATIVE FORMAT: "narrative_lines" MUST ALWAYS be an empty list []. Do not generate narrative lines.
+4. BROADCAST KLAXON ALERT: "start_message" must be set to "soma.wave_<wave_number>_alert" for waves 1-9 (e.g. "soma.wave_2_alert"). For waves > 9, provide a broadcast text in the exact loudspeaker format: an uppercase alert type header followed by a colon and brief warning (e.g. "ALERT: Seismic sensors spike! Multiple bio-signatures rushing the perimeter!").
+5. ORDERS: "party_order" MUST be "deploy exterior_gate".
+
+Respond ONLY with a single valid JSON object:
 {
-  "id": "string",
-  "name": "string",
+  "id": "dynamic_wave_2",
+  "name": "Wave Name",
   "duration_minutes": 15,
-  "narrative_lines": ["string"],
-  "start_message": "string",
+  "narrative_lines": [],
+  "start_message": "soma.wave_2_alert",
   "spawns": [
     {
-      "id": "string",
-      "template_id": "string",
-      "room_id": "string",
+      "id": "dynamic_wave_2_squad_0",
+      "template_id": "slime_stalker",
+      "room_id": "tundra_ridge",
       "batch_size": 1,
       "interval_minutes": 1,
       "total_count": 2,
-      "party_order": "string"
+      "party_order": "deploy exterior_gate"
     }
   ]
 }
