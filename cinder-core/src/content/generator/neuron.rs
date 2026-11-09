@@ -279,11 +279,16 @@ pub fn parse_actors_json(
         return Err("empty actors list returned by author".to_string());
     }
 
-    let mut actors = Vec::with_capacity(raw_actors.len());
+    let total_actors = raw_actors.len();
+    let mut actors = Vec::with_capacity(total_actors);
     for (i, raw) in raw_actors.into_iter().enumerate() {
-        let id = raw
-            .id
-            .unwrap_or_else(|| format!("{}_var_{}_{}", ctx.archetype, i + 1, Uuid::new_v4()));
+        let id = raw.id.unwrap_or_else(|| {
+            if total_actors == 1 {
+                ctx.archetype.clone()
+            } else {
+                format!("{}_var_{}", ctx.archetype, i + 1)
+            }
+        });
         let name = raw
             .name
             .unwrap_or_else(|| format!("{} Variant #{}", super::title_case(&ctx.archetype), i + 1));
@@ -321,14 +326,24 @@ pub fn parse_actors_json(
             tags.push("hostile".to_string());
         }
 
+        let mut aliases = raw.aliases;
+        if !aliases.contains(&ctx.archetype) {
+            aliases.push(ctx.archetype.clone());
+        }
+        let lower_name = name.to_ascii_lowercase();
+        if !aliases.contains(&lower_name) {
+            aliases.push(lower_name);
+        }
+
         actors.push(ActorDefinition {
             id,
             name,
             inspect_text,
             initial_stats,
             attackable: true,
+            initial_hostile: true,
             tags,
-            aliases: raw.aliases,
+            aliases,
             ..Default::default()
         });
     }
@@ -393,13 +408,20 @@ pub fn parse_wave_json(
         }]
     };
 
+    let on_start_effects = vec![crate::content::types::AdvanceEffect::SetStoryVar {
+        key: "soma_wave".to_string(),
+        value: ctx.wave_number.to_string(),
+    }];
+
     Ok(WaveDefinition {
         id,
         duration_minutes,
         narrative_lines,
-        start_message: raw.start_message,
+        start_message: raw
+            .start_message
+            .or_else(|| Some(format!("soma.wave_{}_alert", ctx.wave_number))),
         spawns,
-        on_start_effects: Vec::new(),
+        on_start_effects,
     })
 }
 

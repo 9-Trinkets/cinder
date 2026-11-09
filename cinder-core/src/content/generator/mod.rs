@@ -109,6 +109,7 @@ impl DynamicContentGenerator for ProceduralContentGenerator {
                 name: label.clone(),
                 inspect_text: format!("A dynamic variant of {}.", ctx.archetype),
                 attackable: true,
+                initial_hostile: true,
                 aliases: vec![
                     ctx.archetype.clone(),
                     ctx.archetype.replace('_', " "),
@@ -127,37 +128,93 @@ impl DynamicContentGenerator for ProceduralContentGenerator {
 
     fn generate_wave(&self, ctx: &WaveGenerationContext) -> Result<WaveDefinition, String> {
         let wave_id = format!("dynamic_wave_{}", ctx.wave_number);
-        let archetype = match ctx.category_index % 3 {
-            0 => "slime_mite",
-            1 => "frost_crawler",
-            _ => "spore_hulk",
-        };
-        let spawn_count =
-            (ctx.wave_number.max(1) as f32 * ctx.difficulty_scale.max(1.0)).round() as usize;
         let room = ctx
             .approach_rooms
             .first()
             .cloned()
             .unwrap_or_else(|| "tundra_ridge".to_string());
 
-        let spawn = crate::content::types::ActorSpawnScheduleDefinition {
-            id: Some(format!("{wave_id}_squad")),
-            template_id: archetype.to_string(),
-            room_id: room,
-            batch_size: 2.max(spawn_count / 2),
-            interval_minutes: 1,
-            total_count: spawn_count.max(2),
-            party_order: Some(format!("deploy {}", ctx.target_room)),
-            ..Default::default()
+        let spawns = match (ctx.wave_number.saturating_sub(1)) / 3 {
+            0 => vec![
+                crate::content::types::ActorSpawnScheduleDefinition {
+                    id: Some(format!("{wave_id}_stalker")),
+                    template_id: "slime_stalker".to_string(),
+                    room_id: room.clone(),
+                    batch_size: 1,
+                    interval_minutes: 1,
+                    total_count: (ctx.wave_number / 2).max(1),
+                    party_order: Some(format!("deploy {}", ctx.target_room)),
+                    ..Default::default()
+                },
+                crate::content::types::ActorSpawnScheduleDefinition {
+                    id: Some(format!("{wave_id}_mite")),
+                    template_id: "slime_mite".to_string(),
+                    room_id: room,
+                    batch_size: 2,
+                    interval_minutes: 1,
+                    total_count: (ctx.wave_number + 1).max(2),
+                    party_order: Some(format!("deploy {}", ctx.target_room)),
+                    ..Default::default()
+                },
+            ],
+            1 => vec![
+                crate::content::types::ActorSpawnScheduleDefinition {
+                    id: Some(format!("{wave_id}_crawler")),
+                    template_id: "frost_crawler".to_string(),
+                    room_id: room.clone(),
+                    batch_size: 2,
+                    interval_minutes: 1,
+                    total_count: 2,
+                    party_order: Some(format!("deploy {}", ctx.target_room)),
+                    ..Default::default()
+                },
+                crate::content::types::ActorSpawnScheduleDefinition {
+                    id: Some(format!("{wave_id}_burrower")),
+                    template_id: "chitin_burrower".to_string(),
+                    room_id: room,
+                    batch_size: 1,
+                    interval_minutes: 1,
+                    total_count: 1,
+                    party_order: Some(format!("deploy {}", ctx.target_room)),
+                    ..Default::default()
+                },
+            ],
+            _ => vec![
+                crate::content::types::ActorSpawnScheduleDefinition {
+                    id: Some(format!("{wave_id}_hulk")),
+                    template_id: "spore_hulk".to_string(),
+                    room_id: room.clone(),
+                    batch_size: 2,
+                    interval_minutes: 1,
+                    total_count: 2,
+                    party_order: Some(format!("deploy {}", ctx.target_room)),
+                    ..Default::default()
+                },
+                crate::content::types::ActorSpawnScheduleDefinition {
+                    id: Some(format!("{wave_id}_strider")),
+                    template_id: "thorn_strider".to_string(),
+                    room_id: room,
+                    batch_size: 2,
+                    interval_minutes: 1,
+                    total_count: 3,
+                    party_order: Some(format!("deploy {}", ctx.target_room)),
+                    ..Default::default()
+                },
+            ],
         };
+
+        let on_start_effects = vec![crate::content::types::AdvanceEffect::SetStoryVar {
+            key: "soma_wave".to_string(),
+            value: ctx.wave_number.to_string(),
+        }];
 
         Ok(WaveDefinition {
             id: wave_id,
             duration_minutes: ctx.duration_minutes.max(15),
-            on_start_effects: Vec::new(),
+            on_start_effects,
             narrative_lines: vec![format!("Wave {} approaches!", ctx.wave_number)],
-            start_message: None,
-            spawns: vec![spawn],
+            start_message: Some(format!("soma.wave_{}_alert", ctx.wave_number)),
+            spawns,
         })
     }
 
@@ -317,13 +374,14 @@ mod tests {
         let wave = generator.generate_wave(&ctx).expect("generate wave");
         assert_eq!(wave.id, "dynamic_wave_4");
         assert_eq!(wave.duration_minutes, 20);
-        assert_eq!(wave.spawns.len(), 1);
+        assert_eq!(wave.spawns.len(), 2);
         assert_eq!(wave.spawns[0].template_id, "frost_crawler");
         assert_eq!(wave.spawns[0].room_id, "exterior_mist");
         assert_eq!(
             wave.spawns[0].party_order.as_deref(),
             Some("deploy exterior_gate")
         );
+        assert_eq!(wave.spawns[1].template_id, "chitin_burrower");
     }
 
     #[test]

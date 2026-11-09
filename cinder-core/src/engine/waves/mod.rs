@@ -108,6 +108,20 @@ pub fn step_wave_controllers(state: &mut WorldState, content: &ContentPack) -> V
                 for sched in &controller_state.active_schedules {
                     state.despawn_template_instances(&sched.schedule.template_id);
                 }
+                let non_allied_spawned: Vec<String> = state
+                    .actors
+                    .spawned_actors
+                    .keys()
+                    .filter(|actor_id| {
+                        let rel = state.relationship(actor_id);
+                        rel.stance != crate::engine::state::ActorStance::Allied
+                            && !rel.follows_player
+                    })
+                    .cloned()
+                    .collect();
+                for id in non_allied_spawned {
+                    state.dismiss_spawned_actor(&id);
+                }
             }
             if let Some(rout_msg) = &controller_def.rout_message {
                 if let Some(rendered) = content.render_message(rout_msg, &[]) {
@@ -253,13 +267,25 @@ fn activate_wave(
             .unwrap_or("exterior_gate")
             .to_string();
 
+        let duration_minutes = match wave_idx + 1 {
+            2 => 15,
+            3 => 40,
+            4 => 15,
+            5 => 15,
+            6 => 40,
+            7 => 15,
+            8 => 15,
+            9 => 40,
+            _ => 20,
+        };
+
         let ctx = crate::content::generator::WaveGenerationContext {
             wave_number: wave_idx + 1,
             category_index: controller_state.cycle_count as usize,
             difficulty_scale: 1.0
                 + controller_def.cycle_scale.unwrap_or(0.25)
                     * (controller_state.cycle_count as f32),
-            duration_minutes: 20,
+            duration_minutes,
             approach_rooms: vec![default_room],
             target_room,
             metadata: std::collections::HashMap::new(),
@@ -292,6 +318,11 @@ fn activate_wave(
     state
         .stage_started_minutes
         .insert(wave.id.clone(), state.clock.current_time_minutes);
+
+    // Record story var for wave progression
+    state
+        .story_vars
+        .set_unchecked("soma_wave", &(wave_idx + 1).to_string());
 
     // Apply on-start effects
     for effect in &wave.on_start_effects {
@@ -326,6 +357,11 @@ fn activate_wave(
             if let Ok(actors) = content.generator.generate_actors(&actor_ctx) {
                 for actor in actors {
                     let _ = content.dynamic_store.save_actor("default", &actor);
+                    if actor.id != spawn_def.template_id {
+                        let mut alias_actor = actor.clone();
+                        alias_actor.id = spawn_def.template_id.clone();
+                        content.insert_dynamic_actor(alias_actor);
+                    }
                     content.insert_dynamic_actor(actor);
                 }
             }
@@ -467,7 +503,7 @@ fn dispatch_active_schedules(
                 SpawnActorConfig {
                     template_id: &active_sched.schedule.template_id,
                     room_id: Some(&active_sched.schedule.room_id),
-                    stance: None,
+                    stance: Some(crate::engine::state::ActorStance::Hostile),
                     follows_player: false,
                     scale_with_actor_id: None,
                     scale_stat: None,
@@ -569,5 +605,66 @@ fn dispatch_active_schedules(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::content::loader::load_named_pack;
+
+    #[test]
+    fn test_soma_rout_on_stop_dismisses_spawned_actors() {
+        let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+        let mut state = WorldState::new(&pack);
+
+        // Spawn a test actor
+        let outcome = state.spawn_actor(
+            &pack,
+            SpawnActorConfig {
+                template_id: "frost_crawler",
+                room_id: Some("exterior_gate"),
+                stance: Some(crate::engine::state::ActorStance::Hostile),
+                follows_player: false,
+                scale_with_actor_id: None,
+                scale_stat: None,
+                max_active_instances: None,
+            },
+        );
+        assert!(matches!(outcome, SpawnActorOutcome::Success(..)));
+        assert_eq!(state.actors.spawned_actors.len(), 1);
+
+        state.story_vars.set_unchecked("soma_awakened", "true");
+        let lines = step_wave_controllers(&mut state, &pack);
+        assert!(!lines.is_empty());
+        assert_eq!(state.actors.spawned_actors.len(), 0);
+
+        // Now test through CinderRuntime::from_state and run_turn("look")
+        let runtime =
+            crate::engine::runtime::CinderRuntime::new(pack.clone(), false).expect("runtime");
+        let mut state = runtime.export_state().expect("export");
+        state.spawn_actor(
+            &pack,
+            SpawnActorConfig {
+                template_id: "frost_crawler",
+                room_id: Some("exterior_gate"),
+                stance: Some(crate::engine::state::ActorStance::Hostile),
+                follows_player: false,
+                scale_with_actor_id: None,
+                scale_stat: None,
+                max_active_instances: None,
+            },
+        );
+        assert_eq!(state.actors.spawned_actors.len(), 1);
+        state.story_vars.set_unchecked("soma_awakened", "true");
+        let runtime = crate::engine::runtime::CinderRuntime::from_state(pack.clone(), state, false)
+            .expect("from_state");
+        let out = runtime.run_turn("look").expect("look");
+        assert!(
+            out.text()
+                .contains("A terrible shudder runs through the air")
+        );
+        let state = runtime.export_state().expect("export after");
+        assert_eq!(state.actors.spawned_actors.len(), 0);
     }
 }
