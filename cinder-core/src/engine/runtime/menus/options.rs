@@ -75,11 +75,11 @@ impl CinderRuntime {
                 })
                 .collect();
 
-        if !actors
-            && options
-                .iter()
-                .any(|opt| opt.id.starts_with("reclamation_furnace:burn_"))
-        {
+        let has_furnace = self
+            .content
+            .feature(&state.current_room_id, "reclamation_furnace")
+            .is_some();
+        if !actors && has_furnace {
             options.retain(|opt| !opt.id.starts_with("reclamation_furnace:burn_"));
 
             let mut carried_husks = Vec::new();

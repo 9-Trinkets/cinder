@@ -5,20 +5,37 @@ import { titleize } from '../utils/text'
 import type { QuickPanel } from '../hooks/playUtils'
 import { useI18n } from '../i18n'
 
+function normalizeHuskName(raw: string): string {
+  const lower = raw.toLowerCase()
+  if (/stalker/i.test(lower)) return 'Slime Stalker Husk'
+  if (/crawler/i.test(lower)) return 'Frost Crawler Husk'
+  if (/burrower/i.test(lower)) return 'Chitin Burrower Husk'
+  if (/hulk/i.test(lower)) return 'Spore Hulk Husk'
+  if (/strider/i.test(lower)) return 'Thorn Strider Husk'
+  if (/mite/i.test(lower) || /husk/i.test(lower)) return 'Slime Mite Husk'
+  return titleize(raw.replace(/_/g, ' ')).trim()
+}
+
 function cleanDisplayTitle(title: string): string {
   if (!title) return ''
   let cleaned = title.trim()
   // Strip any embedded or trailing UUID
   cleaned = cleaned.replace(/[-_]?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g, '').trim()
-  // Normalize husks
-  if (/husk\b/i.test(cleaned) || cleaned.toLowerCase() === 'husk') {
-    if (/stalker/i.test(title)) return 'Slime Stalker Husk'
-    if (/crawler/i.test(title)) return 'Frost Crawler Husk'
-    if (/burrower/i.test(title)) return 'Chitin Burrower Husk'
-    if (/hulk/i.test(title)) return 'Spore Hulk Husk'
-    if (/strider/i.test(title)) return 'Thorn Strider Husk'
-    if (/mite/i.test(title) || /husk/i.test(cleaned)) return 'Slime Mite Husk'
+
+  // If this is a furnace feed action, preserve the "Feed <Husk> into furnace" format
+  const feedMatch = cleaned.match(/^feed\s+(.*?)\s+into\s+furnace$/i)
+  if (feedMatch) {
+    const rawHusk = feedMatch[1].trim()
+    const huskName = normalizeHuskName(rawHusk)
+    return `Feed ${huskName} into furnace`
   }
+
+  // If this is a bare husk item reference (e.g. in Take panel, Look panel, or Inventory)
+  const isBareHusk = /husk\b/i.test(cleaned) && !/\b(?:into|from|with|at|to)\b/i.test(cleaned)
+  if (isBareHusk) {
+    return normalizeHuskName(cleaned)
+  }
+
   return titleize(cleaned.replace(/_/g, ' ')).trim()
 }
 
