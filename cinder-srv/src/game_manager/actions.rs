@@ -182,7 +182,10 @@ pub async fn run_command(
                 .map(|s| s.active_menu_id.is_some())
                 .unwrap_or(false);
 
-            if outcome.phase == GamePhase::Active && !menu_active {
+            if outcome.phase == GamePhase::Active
+                && !menu_active
+                && runtime.content().settings.player_actions_advance_time
+            {
                 match runtime.run_tick() {
                     Ok(tick) => {
                         narrative.extend(tick.lines);

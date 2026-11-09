@@ -234,6 +234,25 @@ pub fn step_wave_controllers(state: &mut WorldState, content: &ContentPack) -> V
     lines.0
 }
 
+fn hostile_archetypes(content: &ContentPack) -> Vec<String> {
+    let mut archetypes = Vec::new();
+    for actor in content
+        .actors
+        .iter()
+        .filter(|a| a.initial_hostile || a.tags.iter().any(|t| t == "hostile"))
+    {
+        let norm = if actor.id.starts_with("slime_mite_") {
+            "slime_mite".to_string()
+        } else {
+            actor.id.clone()
+        };
+        if !archetypes.contains(&norm) {
+            archetypes.push(norm);
+        }
+    }
+    archetypes
+}
+
 fn activate_wave(
     state: &mut WorldState,
     content: &ContentPack,
@@ -280,12 +299,7 @@ fn activate_wave(
             _ => 20,
         };
 
-        let known_hostile_archetypes: Vec<String> = content
-            .actors
-            .iter()
-            .filter(|a| a.initial_hostile || a.tags.iter().any(|t| t == "hostile"))
-            .map(|a| a.id.clone())
-            .collect();
+        let known_hostile_archetypes = hostile_archetypes(content);
 
         let ctx = crate::content::generator::WaveGenerationContext {
             wave_number: wave_idx + 1,
@@ -321,12 +335,7 @@ fn activate_wave(
 
     // Pre-fetch the NEXT wave in the background so it's ready ahead of time
     let next_wave_num = wave_idx + 2;
-    let next_hostile_archetypes: Vec<String> = content
-        .actors
-        .iter()
-        .filter(|a| a.initial_hostile || a.tags.iter().any(|t| t == "hostile"))
-        .map(|a| a.id.clone())
-        .collect();
+    let next_hostile_archetypes = hostile_archetypes(content);
     let next_duration_minutes = match next_wave_num {
         3 => 40,
         6 => 40,

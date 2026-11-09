@@ -17,9 +17,29 @@ pub fn generate_dynamic_husks(
     items
 }
 
+pub fn normalize_archetype(archetype: &str) -> &str {
+    let lower = archetype.trim().to_ascii_lowercase();
+    if lower.contains("stalker") {
+        "slime_stalker"
+    } else if lower.contains("crawler") {
+        "frost_crawler"
+    } else if lower.contains("burrower") {
+        "chitin_burrower"
+    } else if lower.contains("hulk") {
+        "spore_hulk"
+    } else if lower.contains("strider") {
+        "thorn_strider"
+    } else if lower.contains("mite") || lower.contains("sprout") {
+        "slime_mite"
+    } else {
+        archetype
+    }
+}
+
 pub fn generate_single_husk(archetype: &str, index: usize) -> ItemDefinition {
-    let husk_id = format!("husk-{archetype}-{}", Uuid::new_v4());
-    generate_husk_with_id(&husk_id, archetype, index)
+    let normalized = normalize_archetype(archetype);
+    let husk_id = format!("husk-{normalized}-{}", Uuid::new_v4());
+    generate_husk_with_id(&husk_id, normalized, index)
 }
 
 pub fn generate_husk_for_id(id: &str) -> ItemDefinition {
@@ -58,7 +78,8 @@ pub fn generate_husk_for_id(id: &str) -> ItemDefinition {
 }
 
 pub fn generate_husk_with_id(husk_id: &str, archetype: &str, index: usize) -> ItemDefinition {
-    let mut item = match archetype {
+    let normalized = normalize_archetype(archetype);
+    let mut item = match normalized {
         "slime_mite" => {
             let (desc, alias_item) = mite_keepsake(index);
             ItemDefinition {
