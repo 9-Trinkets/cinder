@@ -136,6 +136,8 @@ struct RawDynamicWave {
     #[serde(default)]
     start_message: Option<String>,
     #[serde(default)]
+    actors: Vec<RawDynamicActor>,
+    #[serde(default)]
     spawns: Vec<RawDynamicSpawn>,
 }
 
@@ -366,19 +368,51 @@ pub fn parse_wave_json(
         .id
         .unwrap_or_else(|| format!("dynamic_wave_{}", ctx.wave_number));
     let duration_minutes = raw.duration_minutes.unwrap_or(ctx.duration_minutes.max(15));
-    let narrative_lines = vec![];
+    let narrative_lines = raw.narrative_lines;
 
     let default_room = ctx
         .approach_rooms
         .first()
         .cloned()
-        .unwrap_or_else(|| "tundra_ridge".to_string());
+        .unwrap_or_else(|| "entry".to_string());
 
-    let tier_archetypes = match (ctx.wave_number.saturating_sub(1)) / 3 {
-        0 => ("slime_stalker", "slime_mite"),
-        1 => ("frost_crawler", "chitin_burrower"),
-        _ => ("spore_hulk", "thorn_strider"),
-    };
+    let mut actors = Vec::new();
+    let mut actor_ids = std::collections::HashSet::new();
+    for raw_actor in raw.actors {
+        let act_id = raw_actor
+            .id
+            .unwrap_or_else(|| format!("{}_threat_{}", id, actors.len() + 1));
+        actor_ids.insert(act_id.clone());
+        let name = raw_actor.name.unwrap_or_else(|| super::title_case(&act_id));
+        let inspect_text = raw_actor
+            .inspect_text
+            .or(raw_actor.description)
+            .unwrap_or_else(|| format!("An aggressive threat in {}.", ctx.world_title));
+        let mut initial_stats = std::collections::BTreeMap::new();
+        initial_stats.insert("hp".to_string(), raw_actor.max_hp.unwrap_or(20));
+        if let Some(att) = raw_actor.attack {
+            initial_stats.insert("attack".to_string(), att);
+        }
+        if let Some(def) = raw_actor.defense {
+            initial_stats.insert("defense".to_string(), def);
+        }
+        actors.push(ActorDefinition {
+            id: act_id.clone(),
+            name,
+            inspect_text,
+            initial_stats,
+            attackable: true,
+            initial_hostile: true,
+            aliases: vec![act_id],
+            ..Default::default()
+        });
+    }
+
+    let default_archetype = ctx
+        .known_hostile_archetypes
+        .first()
+        .cloned()
+        .unwrap_or_else(|| "hostile_threat".to_string());
 
     let spawns = if !raw.spawns.is_empty() {
         raw.spawns
@@ -387,22 +421,13 @@ pub fn parse_wave_json(
             .map(|(i, s)| {
                 let template_id = s
                     .template_id
-                    .map(|t| match t.as_str() {
-                        "slime_stalker" | "slime_mite" | "frost_crawler" | "chitin_burrower"
-                        | "spore_hulk" | "thorn_strider" => t,
-                        _ => {
-                            if i % 2 == 0 {
-                                tier_archetypes.0.to_string()
-                            } else {
-                                tier_archetypes.1.to_string()
-                            }
-                        }
-                    })
+                    .filter(|t| ctx.known_hostile_archetypes.contains(t) || actor_ids.contains(t))
                     .unwrap_or_else(|| {
-                        if i % 2 == 0 {
-                            tier_archetypes.0.to_string()
+                        if ctx.known_hostile_archetypes.is_empty() {
+                            default_archetype.clone()
                         } else {
-                            tier_archetypes.1.to_string()
+                            ctx.known_hostile_archetypes[i % ctx.known_hostile_archetypes.len()]
+                                .clone()
                         }
                     });
                 ActorSpawnScheduleDefinition {
@@ -420,41 +445,33 @@ pub fn parse_wave_json(
             })
             .collect()
     } else {
-        vec![
-            ActorSpawnScheduleDefinition {
-                id: Some(format!("{id}_squad_0")),
-                template_id: tier_archetypes.0.to_string(),
-                room_id: default_room.clone(),
-                batch_size: 1,
-                interval_minutes: 1,
-                total_count: 2,
-                party_order: Some(format!("deploy {}", ctx.target_room)),
-                ..Default::default()
-            },
-            ActorSpawnScheduleDefinition {
-                id: Some(format!("{id}_squad_1")),
-                template_id: tier_archetypes.1.to_string(),
-                room_id: default_room,
-                batch_size: 2,
-                interval_minutes: 1,
-                total_count: 2,
-                party_order: Some(format!("deploy {}", ctx.target_room)),
-                ..Default::default()
-            },
-        ]
+        vec![ActorSpawnScheduleDefinition {
+            id: Some(format!("{id}_squad_0")),
+            template_id: default_archetype,
+            room_id: default_room,
+            batch_size: 2,
+            interval_minutes: 1,
+            total_count: 2,
+            party_order: Some(format!("deploy {}", ctx.target_room)),
+            ..Default::default()
+        }]
     };
 
+    let wave_var = format!("{}_wave", ctx.world_title.to_lowercase());
     let on_start_effects = vec![crate::content::types::AdvanceEffect::SetStoryVar {
-        key: "soma_wave".to_string(),
+        key: wave_var,
         value: ctx.wave_number.to_string(),
     }];
 
-    let start_message = if ctx.wave_number <= 9 {
-        Some(format!("soma.wave_{}_alert", ctx.wave_number))
-    } else {
-        raw.start_message
-            .or_else(|| Some(format!("soma.wave_{}_alert", ctx.wave_number)))
-    };
+    let start_message = ctx.alert_style.clone().or_else(|| {
+        raw.start_message.or_else(|| {
+            Some(format!(
+                "{}.wave_{}_alert",
+                ctx.world_title.to_lowercase(),
+                ctx.wave_number
+            ))
+        })
+    });
 
     Ok(WaveDefinition {
         id,
@@ -462,6 +479,7 @@ pub fn parse_wave_json(
         narrative_lines,
         start_message,
         spawns,
+        actors,
         on_start_effects,
     })
 }
@@ -524,11 +542,6 @@ impl DynamicContentGenerator for NeuronContentGenerator {
     }
 
     fn generate_wave(&self, ctx: &WaveGenerationContext) -> Result<WaveDefinition, String> {
-        let tier_archetypes = match (ctx.wave_number.saturating_sub(1)) / 3 {
-            0 => vec!["slime_stalker", "slime_mite"],
-            1 => vec!["frost_crawler", "chitin_burrower"],
-            _ => vec!["spore_hulk", "thorn_strider"],
-        };
         let prompt = serde_json::json!({
             "wave_number": ctx.wave_number,
             "category_index": ctx.category_index,
@@ -536,9 +549,10 @@ impl DynamicContentGenerator for NeuronContentGenerator {
             "duration_minutes": ctx.duration_minutes,
             "approach_rooms": ctx.approach_rooms,
             "target_room": ctx.target_room,
-            "theme": "sub-zero tundra wasteland perimeter defense against alien bio-anomalies at the Great Wall",
-            "allowed_archetypes": tier_archetypes,
-            "expected_start_message": format!("soma.wave_{}_alert", ctx.wave_number),
+            "world_title": ctx.world_title,
+            "world_description": ctx.world_description,
+            "world_tags": ctx.world_tags,
+            "known_hostile_archetypes": ctx.known_hostile_archetypes,
             "metadata": ctx.metadata,
         })
         .to_string();
@@ -674,6 +688,8 @@ mod tests {
             wave_number: 3,
             approach_rooms: vec!["east_shaft".to_string()],
             target_room: "soma_shrine".to_string(),
+            world_title: "Soma".to_string(),
+            known_hostile_archetypes: vec!["slime_stalker".to_string()],
             ..Default::default()
         };
         let wave = parse_wave_json(json, &ctx).expect("parse wave");
@@ -681,7 +697,10 @@ mod tests {
         assert_eq!(wave.duration_minutes, 20);
         assert_eq!(wave.spawns.len(), 1);
         assert_eq!(wave.spawns[0].total_count, 6);
-        assert!(wave.narrative_lines.is_empty());
+        assert_eq!(
+            wave.narrative_lines[0],
+            "Alarms shriek as blast door 4 ruptures!"
+        );
         assert_eq!(wave.start_message.as_deref(), Some("soma.wave_3_alert"));
     }
 }

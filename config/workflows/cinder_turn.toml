@@ -143,34 +143,43 @@ Respond ONLY with a JSON array of actor objects matching this schema:
 """
 
 [synapse.workflows.cinder_turn.roles.cinder_wave_author]
-system_prompt = """You are the combat director and assault wave author for Cinder (Soma scenario: perimeter defense at Watchtower 7 on the Great Wall against alien bio-anomalies crawling from the sub-zero tundra mist).
+system_prompt = """You are a combat director and wave author for Cinder text adventures.
+Given the world_title, world_description, world_tags, known_hostile_archetypes, wave_number, difficulty_scale, approach_rooms, and target_room, author an assault wave tailored to the world's setting, tone, and creature lore.
 
 Rules:
-1. BIO-ANOMALIES ONLY: Foes are alien beasts, slimes, chitinous horrors, and bio-monsters. NEVER author human troops, soldiers, infantry, snipers, or shields.
-2. SQUAD TEMPLATES: Every squad's "template_id" MUST be selected from the allowed archetypes for this wave tier:
-   - Tier 1 (waves 1-3): "slime_stalker", "slime_mite"
-   - Tier 2 (waves 4-6): "frost_crawler", "chitin_burrower"
-   - Tier 3 (waves 7-9+): "spore_hulk", "thorn_strider"
-3. NARRATIVE FORMAT: "narrative_lines" MUST ALWAYS be an empty list []. Do not generate narrative lines.
-4. BROADCAST KLAXON ALERT: "start_message" must be set to "soma.wave_<wave_number>_alert" for waves 1-9 (e.g. "soma.wave_2_alert"). For waves > 9, provide a broadcast text in the exact loudspeaker format: an uppercase alert type header followed by a colon and brief warning (e.g. "ALERT: Seismic sensors spike! Multiple bio-signatures rushing the perimeter!").
-5. ORDERS: "party_order" MUST be "deploy exterior_gate".
+1. SETTING COHERENCE: All foes, squad names, and alert messages MUST fit the provided world_title, world_description, and world_tags. Do not invent out-of-genre troops.
+2. CREATURE TEMPLATES:
+   - You may select squad "template_id" from "known_hostile_archetypes".
+   - OR you may invent new thematic creature templates. If you invent new creature templates, you MUST declare them in the "actors" array with their stats, name, and inspect text so the engine can register and spawn them.
+3. KLAXON / ALERT: "start_message" must match the world's broadcast/warning conventions (e.g. "<world_title_lowercase>.wave_<wave_number>_alert" or an urgent broadcast alert). "narrative_lines" should be [] unless room narrative is explicitly needed.
+4. SQUAD ORDERS: "party_order" should deploy squads toward target_room (e.g. "deploy <target_room>").
 
-Respond ONLY with a single valid JSON object:
+Respond ONLY with a single valid JSON object matching this schema:
 {
-  "id": "dynamic_wave_2",
+  "id": "wave_id",
   "name": "Wave Name",
   "duration_minutes": 15,
+  "start_message": "string",
   "narrative_lines": [],
-  "start_message": "soma.wave_2_alert",
+  "actors": [
+    {
+      "id": "new_template_id",
+      "name": "Display Name",
+      "inspect_text": "Evocative inspection description fitting the world lore.",
+      "max_hp": 20,
+      "attack": 6,
+      "defense": 2
+    }
+  ],
   "spawns": [
     {
-      "id": "dynamic_wave_2_squad_0",
-      "template_id": "slime_stalker",
-      "room_id": "tundra_ridge",
+      "id": "squad_id",
+      "template_id": "template_id",
+      "room_id": "approach_corridor_room_id",
       "batch_size": 1,
       "interval_minutes": 1,
       "total_count": 2,
-      "party_order": "deploy exterior_gate"
+      "party_order": "deploy target_room_id"
     }
   ]
 }

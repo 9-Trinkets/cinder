@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{AdvanceEffect, Condition};
+use super::{ActorDefinition, AdvanceEffect, Condition};
 
 fn default_actor_spawn_batch_size() -> usize {
     1
@@ -31,7 +31,7 @@ pub struct ActorSpawnScheduleDefinition {
 }
 
 /// A discrete wave in a wave controller.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WaveDefinition {
     pub id: String,
     /// Duration of this wave in game clock minutes before advancing to next wave.
@@ -46,7 +46,22 @@ pub struct WaveDefinition {
     pub start_message: Option<String>,
     #[serde(default)]
     pub spawns: Vec<ActorSpawnScheduleDefinition>,
+    #[serde(default)]
+    pub actors: Vec<ActorDefinition>,
 }
+
+impl PartialEq for WaveDefinition {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+            && self.duration_minutes == other.duration_minutes
+            && self.on_start_effects == other.on_start_effects
+            && self.narrative_lines == other.narrative_lines
+            && self.start_message == other.start_message
+            && self.spawns == other.spawns
+    }
+}
+
+impl Eq for WaveDefinition {}
 
 /// A wave controller managing a sequence of waves (e.g. a siege or endless survival).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

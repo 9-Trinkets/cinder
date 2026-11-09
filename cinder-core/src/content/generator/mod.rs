@@ -44,6 +44,11 @@ pub struct WaveGenerationContext {
     pub duration_minutes: u32,
     pub approach_rooms: Vec<String>,
     pub target_room: String,
+    pub world_title: String,
+    pub world_description: String,
+    pub world_tags: Vec<String>,
+    pub known_hostile_archetypes: Vec<String>,
+    pub alert_style: Option<String>,
     pub metadata: HashMap<String, String>,
 }
 
@@ -132,89 +137,65 @@ impl DynamicContentGenerator for ProceduralContentGenerator {
             .approach_rooms
             .first()
             .cloned()
-            .unwrap_or_else(|| "tundra_ridge".to_string());
+            .unwrap_or_else(|| "entry".to_string());
 
-        let spawns = match (ctx.wave_number.saturating_sub(1)) / 3 {
-            0 => vec![
-                crate::content::types::ActorSpawnScheduleDefinition {
-                    id: Some(format!("{wave_id}_stalker")),
-                    template_id: "slime_stalker".to_string(),
-                    room_id: room.clone(),
-                    batch_size: 1,
-                    interval_minutes: 1,
-                    total_count: (ctx.wave_number / 2).max(1),
-                    party_order: Some(format!("deploy {}", ctx.target_room)),
-                    ..Default::default()
-                },
-                crate::content::types::ActorSpawnScheduleDefinition {
-                    id: Some(format!("{wave_id}_mite")),
-                    template_id: "slime_mite".to_string(),
-                    room_id: room,
-                    batch_size: 2,
-                    interval_minutes: 1,
-                    total_count: (ctx.wave_number + 1).max(2),
-                    party_order: Some(format!("deploy {}", ctx.target_room)),
-                    ..Default::default()
-                },
-            ],
-            1 => vec![
-                crate::content::types::ActorSpawnScheduleDefinition {
-                    id: Some(format!("{wave_id}_crawler")),
-                    template_id: "frost_crawler".to_string(),
-                    room_id: room.clone(),
-                    batch_size: 2,
-                    interval_minutes: 1,
-                    total_count: 2,
-                    party_order: Some(format!("deploy {}", ctx.target_room)),
-                    ..Default::default()
-                },
-                crate::content::types::ActorSpawnScheduleDefinition {
-                    id: Some(format!("{wave_id}_burrower")),
-                    template_id: "chitin_burrower".to_string(),
-                    room_id: room,
-                    batch_size: 1,
-                    interval_minutes: 1,
-                    total_count: 1,
-                    party_order: Some(format!("deploy {}", ctx.target_room)),
-                    ..Default::default()
-                },
-            ],
-            _ => vec![
-                crate::content::types::ActorSpawnScheduleDefinition {
-                    id: Some(format!("{wave_id}_hulk")),
-                    template_id: "spore_hulk".to_string(),
-                    room_id: room.clone(),
-                    batch_size: 2,
-                    interval_minutes: 1,
-                    total_count: 2,
-                    party_order: Some(format!("deploy {}", ctx.target_room)),
-                    ..Default::default()
-                },
-                crate::content::types::ActorSpawnScheduleDefinition {
-                    id: Some(format!("{wave_id}_strider")),
-                    template_id: "thorn_strider".to_string(),
-                    room_id: room,
-                    batch_size: 2,
-                    interval_minutes: 1,
-                    total_count: 3,
-                    party_order: Some(format!("deploy {}", ctx.target_room)),
-                    ..Default::default()
-                },
-            ],
+        let (archetype_primary, archetype_secondary) = if ctx.known_hostile_archetypes.is_empty() {
+            ("hostile_raider".to_string(), "hostile_scout".to_string())
+        } else {
+            let total = ctx.known_hostile_archetypes.len();
+            let tier = (ctx.wave_number.saturating_sub(1)) / 3;
+            let idx1 = (tier * 2) % total;
+            let idx2 = (tier * 2 + 1) % total;
+            (
+                ctx.known_hostile_archetypes[idx1].clone(),
+                ctx.known_hostile_archetypes[idx2].clone(),
+            )
         };
 
+        let spawns = vec![
+            crate::content::types::ActorSpawnScheduleDefinition {
+                id: Some(format!("{wave_id}_squad_0")),
+                template_id: archetype_primary,
+                room_id: room.clone(),
+                batch_size: 1,
+                interval_minutes: 1,
+                total_count: (ctx.wave_number / 2).max(1),
+                party_order: Some(format!("deploy {}", ctx.target_room)),
+                ..Default::default()
+            },
+            crate::content::types::ActorSpawnScheduleDefinition {
+                id: Some(format!("{wave_id}_squad_1")),
+                template_id: archetype_secondary,
+                room_id: room,
+                batch_size: 2,
+                interval_minutes: 1,
+                total_count: (ctx.wave_number + 1).max(2),
+                party_order: Some(format!("deploy {}", ctx.target_room)),
+                ..Default::default()
+            },
+        ];
+
         let on_start_effects = vec![crate::content::types::AdvanceEffect::SetStoryVar {
-            key: "soma_wave".to_string(),
+            key: format!("{}_wave", ctx.world_title.to_lowercase()),
             value: ctx.wave_number.to_string(),
         }];
+
+        let start_message = ctx.alert_style.clone().or_else(|| {
+            Some(format!(
+                "{}.wave_{}_alert",
+                ctx.world_title.to_lowercase(),
+                ctx.wave_number
+            ))
+        });
 
         Ok(WaveDefinition {
             id: wave_id,
             duration_minutes: ctx.duration_minutes.max(15),
             on_start_effects,
             narrative_lines: vec![],
-            start_message: Some(format!("soma.wave_{}_alert", ctx.wave_number)),
+            start_message,
             spawns,
+            actors: vec![],
         })
     }
 
@@ -375,6 +356,13 @@ mod tests {
             duration_minutes: 20,
             approach_rooms: vec!["exterior_mist".to_string()],
             target_room: "exterior_gate".to_string(),
+            world_title: "Soma".to_string(),
+            known_hostile_archetypes: vec![
+                "slime_stalker".to_string(),
+                "slime_mite".to_string(),
+                "frost_crawler".to_string(),
+                "chitin_burrower".to_string(),
+            ],
             ..Default::default()
         };
         let wave = generator.generate_wave(&ctx).expect("generate wave");

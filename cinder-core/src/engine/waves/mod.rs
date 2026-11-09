@@ -280,6 +280,13 @@ fn activate_wave(
             _ => 20,
         };
 
+        let known_hostile_archetypes: Vec<String> = content
+            .actors
+            .iter()
+            .filter(|a| a.initial_hostile || a.tags.iter().any(|t| t == "hostile"))
+            .map(|a| a.id.clone())
+            .collect();
+
         let ctx = crate::content::generator::WaveGenerationContext {
             wave_number: wave_idx + 1,
             category_index: controller_state.cycle_count as usize,
@@ -289,6 +296,11 @@ fn activate_wave(
             duration_minutes,
             approach_rooms: vec![default_room],
             target_room,
+            world_title: content.settings.title.clone(),
+            world_description: content.settings.description.clone(),
+            world_tags: content.settings.tags.clone(),
+            known_hostile_archetypes,
+            alert_style: None,
             metadata: std::collections::HashMap::new(),
         };
         let mut generated = content.generator.generate_wave(&ctx).unwrap_or_else(|_| {
@@ -302,8 +314,21 @@ fn activate_wave(
         generated
     };
 
+    // Register any dynamic actors defined within the wave
+    for actor in &wave.actors {
+        let _ = content.dynamic_store.save_actor("default", actor);
+        content.insert_dynamic_actor(actor.clone());
+        state.dynamic_actors.insert(actor.id.clone(), actor.clone());
+    }
+
     // Pre-fetch the NEXT wave in the background so it's ready ahead of time
     let next_wave_num = wave_idx + 2;
+    let next_hostile_archetypes: Vec<String> = content
+        .actors
+        .iter()
+        .filter(|a| a.initial_hostile || a.tags.iter().any(|t| t == "hostile"))
+        .map(|a| a.id.clone())
+        .collect();
     let next_ctx = crate::content::generator::WaveGenerationContext {
         wave_number: next_wave_num,
         category_index: controller_state.cycle_count as usize,
@@ -312,6 +337,11 @@ fn activate_wave(
         duration_minutes: 20,
         approach_rooms: vec!["tundra_ridge".to_string()],
         target_room: "exterior_gate".to_string(),
+        world_title: content.settings.title.clone(),
+        world_description: content.settings.description.clone(),
+        world_tags: content.settings.tags.clone(),
+        known_hostile_archetypes: next_hostile_archetypes,
+        alert_style: None,
         metadata: std::collections::HashMap::new(),
     };
     content.prefetch.prefetch_wave(&next_ctx);
@@ -322,9 +352,10 @@ fn activate_wave(
         .insert(wave.id.clone(), state.clock.current_time_minutes);
 
     // Record story var for wave progression
+    let wave_var = format!("{}_wave", content.settings.title.to_lowercase());
     state
         .story_vars
-        .set_unchecked("soma_wave", &(wave_idx + 1).to_string());
+        .set_unchecked(&wave_var, &(wave_idx + 1).to_string());
 
     // Apply on-start effects
     for effect in &wave.on_start_effects {
@@ -346,31 +377,27 @@ fn activate_wave(
 
     // Register wave spawns as active schedules
     for spawn_def in &wave.spawns {
-        // If template_id actor does not exist in content, dynamically author it!
+        // If template_id actor does not exist in content, create a dynamic definition for it
         if content.actor(&spawn_def.template_id).is_none() {
-            let actor_ctx = crate::content::generator::ActorGenerationContext {
-                archetype: spawn_def.template_id.clone(),
-                variant_count: 1,
-                scaling_factor: 1.0
-                    + controller_def.cycle_scale.unwrap_or(0.25)
-                        * (controller_state.cycle_count as f32),
+            let synthesized = crate::content::types::ActorDefinition {
+                id: spawn_def.template_id.clone(),
+                name: crate::content::generator::title_case(&spawn_def.template_id),
+                inspect_text: format!(
+                    "An anomaly detected during the siege in {}.",
+                    content.settings.title
+                ),
+                attackable: true,
+                initial_hostile: true,
+                aliases: vec![
+                    spawn_def.template_id.clone(),
+                    spawn_def.template_id.replace('_', " "),
+                ],
                 ..Default::default()
             };
-            if let Ok(actors) = content.generator.generate_actors(&actor_ctx) {
-                for actor in actors {
-                    let _ = content.dynamic_store.save_actor("default", &actor);
-                    if actor.id != spawn_def.template_id {
-                        let mut alias_actor = actor.clone();
-                        alias_actor.id = spawn_def.template_id.clone();
-                        content.insert_dynamic_actor(alias_actor.clone());
-                        state
-                            .dynamic_actors
-                            .insert(spawn_def.template_id.clone(), alias_actor);
-                    }
-                    content.insert_dynamic_actor(actor.clone());
-                    state.dynamic_actors.insert(actor.id.clone(), actor);
-                }
-            }
+            content.insert_dynamic_actor(synthesized.clone());
+            state
+                .dynamic_actors
+                .insert(spawn_def.template_id.clone(), synthesized);
         }
 
         let schedule_id = spawn_def
