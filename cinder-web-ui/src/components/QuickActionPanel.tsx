@@ -533,6 +533,88 @@ const QuickActionPanel = memo(function QuickActionPanel({
               }
             }
 
+            const hasGroups = genericOptions.some(opt => Boolean(opt.group))
+            if (hasGroups) {
+              const groupMap = new Map<string, api.PanelOptionData[]>()
+              for (const opt of genericOptions) {
+                const g = opt.group || ''
+                if (!groupMap.has(g)) groupMap.set(g, [])
+                groupMap.get(g)!.push(opt)
+              }
+              return (
+                <div className="space-y-4">
+                  {Array.from(groupMap.entries()).map(([groupName, groupOpts]) => {
+                    const grouped = groupOptionsByTitle(groupOpts)
+                    return (
+                      <div key={groupName} className="space-y-2">
+                        {groupName && (
+                          <p className="text-[11px] font-semibold text-muted uppercase tracking-wider px-1">
+                            {groupName}
+                          </p>
+                        )}
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {grouped.map(grp => {
+                            if (grp.options.length === 1) {
+                              const opt = grp.options[0]
+                              const isSelected = opt.selected
+                              const isDisabled = busy || opt.disabled
+                              return (
+                                <button
+                                  key={opt.id}
+                                  onClick={() => onSelectOption(panel, opt)}
+                                  disabled={isDisabled}
+                                  aria-pressed={isSelected}
+                                  className={`group block w-full text-left px-3 py-2.5 rounded-xl border transition duration-200 ${
+                                    isSelected
+                                      ? 'border-gold/50 bg-gold/10 text-text cursor-default'
+                                      : 'border-subtle hover:bg-overlay hover:border-muted cursor-pointer'
+                                  } disabled:cursor-not-allowed`}
+                                >
+                                  <span className="flex items-center justify-between gap-3">
+                                    <span>
+                                      <span className="block font-medium">{titleize(opt.title)}</span>
+                                      {opt.subtitle && (
+                                        <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
+                                      )}
+                                    </span>
+                                    {isSelected && <span className="text-gold text-sm" aria-label={t('hud.currentOrder')}>✓</span>}
+                                  </span>
+                                </button>
+                              )
+                            }
+
+                            const allDisabled = grp.options.every(o => o.disabled)
+                            return (
+                              <button
+                                key={grp.baseTitle}
+                                onClick={() => {
+                                  setSelectedSubgroup({
+                                    title: groupName ? `${titleize(grp.baseTitle)} (${groupName})` : titleize(grp.baseTitle),
+                                    prompt: t('hud.chooseSpecificItem'),
+                                    options: grp.options,
+                                  })
+                                }}
+                                disabled={busy || allDisabled}
+                                className="group block w-full text-left px-3 py-2.5 rounded-xl border border-subtle hover:bg-overlay hover:border-muted cursor-pointer transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="font-medium">
+                                    {titleize(grp.baseTitle)}
+                                    <span className="text-muted ml-1.5 font-normal text-xs">×{grp.options.length}</span>
+                                  </span>
+                                  <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
+                                </div>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            }
+
             // Group options dynamically under a single button when multiple options share the same base title
             const grouped = groupOptionsByTitle(genericOptions)
 

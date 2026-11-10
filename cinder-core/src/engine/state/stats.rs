@@ -173,10 +173,15 @@ impl WorldState {
     /// combat) are not considered defeated, so packs without combat are
     /// unaffected.
     pub fn actor_is_defeated(&self, actor_id: &str, health_stat_id: &str) -> bool {
+        let stat_id = if health_stat_id.is_empty() {
+            "hp"
+        } else {
+            health_stat_id
+        };
         self.combat
             .actor_stats
             .get(actor_id)
-            .and_then(|stats| stats.get(health_stat_id))
+            .and_then(|stats| stats.get(stat_id))
             .is_some_and(|hp| *hp <= 0)
     }
 

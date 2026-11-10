@@ -309,7 +309,7 @@ fn soma_tour_and_gate_lever_mechanics() {
 #[test]
 fn soma_alien_wave_advances_toward_gate() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
     let state = runtime.export_state().expect("state");
     assert_eq!(
@@ -417,7 +417,7 @@ fn soma_alien_wave_advances_toward_gate() {
 #[test]
 fn soma_combat_narration_renders() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
     // Move player downstairs, open gate, and walk outside to tundra_ridge where the stalker is
     runtime.run_turn("go downstairs").expect("downstairs");
@@ -446,7 +446,7 @@ fn soma_combat_narration_renders() {
 #[test]
 fn soma_player_attack_and_party_reactions_work() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
     // 1. Move to gatehouse_lower
     runtime.run_turn("go downstairs").expect("downstairs");
@@ -506,7 +506,7 @@ fn soma_player_attack_and_party_reactions_work() {
 #[test]
 fn soma_pip_healer_repairs_wounded_ally() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
     // Move downstairs and have Pip follow Soma
     runtime.run_turn("go downstairs").expect("downstairs");
@@ -543,7 +543,7 @@ fn soma_pip_healer_repairs_wounded_ally() {
 #[test]
 fn soma_bumble_tanks_and_counters_when_guarding() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
     // Move downstairs where Bumble is stationed under guard
     runtime.run_turn("go downstairs").expect("downstairs");
@@ -640,7 +640,7 @@ fn soma_equipment_stats_and_unequip_drop_attack_and_defense() {
 #[test]
 fn soma_aliens_breach_gatehouse_when_gate_open_and_detonate_failsafe() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
     // 1. Initial look so turn > 0
     runtime.run_turn("look").expect("initial look");
@@ -881,7 +881,7 @@ fn soma_hostiles_batter_closed_gate_and_collapse_it() {
 #[test]
 fn soma_snipe_distant_hostiles() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime starts");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
     // 1. Order Pip and Bumble to follow Soma upstairs
     runtime.run_turn("go downstairs").expect("downstairs");
@@ -904,7 +904,54 @@ fn soma_snipe_distant_hostiles() {
     // Return upstairs to watchtower_top
     runtime.run_turn("go upstairs").expect("back upstairs");
 
-    // 2. Soma snipes the stalker from the watchtower parapet.
+    // 2. Alpha Slime Stalker is initially at tundra_ridge (outside the watchtower minimap).
+    // Sniping it while beyond the minimap (exterior_mist or closer) must be rejected!
+    let too_far_snipe = runtime.run_turn("snipe stalker").expect("snipe rejected");
+    assert!(
+        too_far_snipe
+            .text()
+            .contains("too far away into the mist to snipe"),
+        "snipe should reject targets outside current minimap: {}",
+        too_far_snipe.text()
+    );
+
+    // Initial panel options for ranged targets must be empty while hostiles are past the mist:
+    let initial_panel_opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::RangedTargets)
+        .expect("ranged target panel options");
+    assert!(
+        !initial_panel_opts
+            .iter()
+            .any(|o| o.title.contains("Alpha Slime Stalker")),
+        "ranged targets should NOT include hostiles outside the minimap: {initial_panel_opts:?}"
+    );
+
+    // Move the stalker into exterior_mist ("The Edge of the Mist"), which IS on the watchtower minimap
+    let mut state = runtime.export_state().expect("state");
+    let stalker_id = "slime_stalker";
+    state.set_actor_room(stalker_id, "exterior_mist");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime updated");
+
+    // Check panel options for snipe:
+    let panel_opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::RangedTargets)
+        .expect("ranged target panel options");
+    let stalker_opt = panel_opts
+        .iter()
+        .find(|o| o.title == "Alpha Slime Stalker")
+        .expect("stalker should appear in ranged options without room suffix");
+    assert_eq!(
+        stalker_opt.group.as_deref(),
+        Some("The Edge of the Mist"),
+        "ranged option must be grouped by room title"
+    );
+    assert!(
+        !stalker_opt.title.contains('('),
+        "target title must not contain room suffix: {}",
+        stalker_opt.title
+    );
+
+    // 3. Soma snipes the stalker from the watchtower parapet.
     // Bots following upstairs must NOT add bonus attacks to distant targets!
     let snipe_outcome = runtime.run_turn("snipe stalker").expect("snipe succeeds");
     let text = snipe_outcome.text();
@@ -917,17 +964,7 @@ fn soma_snipe_distant_hostiles() {
         "following bots should NOT join attack against distant targets: {text}"
     );
 
-    // Check panel options for snipe:
-    let panel_opts = runtime
-        .panel_options(&cinder_core::content::types::PanelDataSource::RangedTargets)
-        .expect("ranged target panel options");
-    let titles: Vec<&str> = panel_opts.iter().map(|o| o.title.as_str()).collect();
-    assert!(
-        titles.iter().any(|t| t.contains("Alpha Slime Stalker")),
-        "ranged target panel options should include stalker: {titles:?}"
-    );
-
-    // 3. Immediate follow-up snipe is rejected due to cooldown!
+    // 4. Immediate follow-up snipe is rejected due to cooldown!
     let blocked_snipe = runtime
         .run_turn("snipe stalker")
         .expect("turn succeeds with rejection");
@@ -957,7 +994,7 @@ fn soma_snipe_distant_hostiles() {
     runtime.run_turn("look").expect("wait turn 1");
     runtime.run_turn("look").expect("wait turn 2");
 
-    // Fatal snipe lands the killing blow on the distant stalker
+    // Fatal snipe lands the killing blow on the stalker at The Edge of the Mist
     let fatal_snipe = runtime
         .run_turn("snipe stalker")
         .expect("fatal snipe succeeds");
@@ -967,37 +1004,58 @@ fn soma_snipe_distant_hostiles() {
         "sniper sees the distant target fall: {fatal_text}"
     );
 
-    // 4. Husk drops where the creature actually was (tundra_ridge), NOT on watchtower_top!
+    // 5. The defeated target MUST IMMEDIATELY GO AWAY from ranged targets, onstage actors, and room presence!
+    let post_defeat_panel_opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::RangedTargets)
+        .expect("post defeat ranged target panel options");
+    assert!(
+        !post_defeat_panel_opts
+            .iter()
+            .any(|o| o.title.contains("Alpha Slime Stalker")),
+        "dead target must immediately disappear from snipe panel: {post_defeat_panel_opts:?}"
+    );
+
     let state = runtime.export_state().expect("state");
+    assert!(
+        state.actor_is_offstage(&pack, stalker_id),
+        "dead target must be offstage"
+    );
+    assert!(
+        !state.actor_is_in_room(&pack, stalker_id, "exterior_mist"),
+        "dead target must not be in room"
+    );
+    assert!(
+        !state.onstage_actors(&pack).any(|a| a.id == stalker_id),
+        "dead target must not be in onstage actors"
+    );
+
+    // 6. Husk drops where the creature actually was (exterior_mist), NOT on watchtower_top!
     let tower_items = state.loose_room_items("watchtower_top");
-    let ridge_items = state.loose_room_items("tundra_ridge");
+    let mist_items = state.loose_room_items("exterior_mist");
     assert!(
         !tower_items.iter().any(|(id, _)| id.starts_with("husk-")),
         "husk must NOT drop on watchtower_top where Soma fired: {tower_items:?}"
     );
     assert!(
-        ridge_items.iter().any(|(id, _)| id.starts_with("husk-")),
-        "husk MUST drop on tundra_ridge where creature died: {ridge_items:?}"
+        mist_items.iter().any(|(id, _)| id.starts_with("husk-")),
+        "husk MUST drop on exterior_mist where creature died: {mist_items:?}"
     );
 
-    // 5. Soma travels out to tundra_ridge and picks up the fallen creature's husk
+    // 7. Soma travels out to exterior_mist and picks up the fallen creature's husk
     runtime.run_turn("go downstairs").expect("downstairs");
     runtime.run_turn("open gate").expect("open gate");
     runtime.run_turn("go outside").expect("outside");
     runtime.run_turn("go into the ditch").expect("ditch");
     runtime.run_turn("go into the mist").expect("mist");
-    runtime.run_turn("go north").expect("expanse");
-    runtime.run_turn("go north").expect("drift");
-    runtime.run_turn("go north").expect("ridge");
-    assert_eq!(runtime.current_room_id().unwrap(), "tundra_ridge");
+    assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
 
-    let take_outcome = runtime.run_turn("take husk").expect("take husk on ridge");
+    let take_outcome = runtime.run_turn("take husk").expect("take husk in mist");
     assert!(
         take_outcome
             .text()
             .to_lowercase()
             .contains("slime stalker husk"),
-        "can take husk on ridge: {}",
+        "can take husk in mist: {}",
         take_outcome.text()
     );
     assert!(

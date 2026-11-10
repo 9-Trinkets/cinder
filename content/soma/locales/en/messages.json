@@ -22,6 +22,7 @@
   "combat.breach_detonation": "The emergency reclamation core in the tower foundation detonates with a blinding white flash. Watchtower 7 collapses in roaring flame.",
   "error.cannot_command_here": "You cannot do that from here. You must be in {room}.",
   "error.action_on_cooldown": "The solar capacitor is recharging. Ready in {turns} turn(s).",
+  "error.target_out_of_range": "{actor} is too far away into the mist to snipe.",
   "combat.level_up": {
     "voice": "speaker",
     "speaker": "loudspeaker_klaxon",

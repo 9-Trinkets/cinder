@@ -300,6 +300,7 @@ fn render_menu_choice_options(
             title: option.title.clone(),
             command: (index + 1).to_string(),
             menu_text: option.menu_text.clone(),
+            group: None,
         })
         .collect();
     if _menu.max_selections > 0 {
@@ -312,6 +313,7 @@ fn render_menu_choice_options(
             menu_text: content
                 .render_message("ui.menu_confirm_selection", &[])
                 .unwrap_or_default(),
+            group: None,
         });
     }
     result

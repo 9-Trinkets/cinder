@@ -695,6 +695,9 @@ impl WorldState {
 
     /// Whether the actor is offstage, checking runtime spawned actors and room overrides first.
     pub fn actor_is_offstage(&self, content: &ContentPack, actor_id: &str) -> bool {
+        if self.actor_is_defeated(actor_id, &content.settings.combat.health_stat_id) {
+            return true;
+        }
         if self
             .actors
             .actor_room_overrides

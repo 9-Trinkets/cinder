@@ -47,6 +47,7 @@ impl CinderRuntime {
                     title,
                     command: format!("take {item_id}"),
                     menu_text: String::new(),
+                    group: None,
                 })
                 .collect(),
             PanelDataSource::InventoryItems => self.inventory_panel_options(&state),
@@ -72,6 +73,7 @@ impl CinderRuntime {
                     title: offered.interaction.label.clone(),
                     command: format!("{verb} {}:{}", offered.owner_id(), offered.interaction.id),
                     menu_text: String::new(),
+                    group: None,
                 })
                 .collect();
 
@@ -150,6 +152,7 @@ impl CinderRuntime {
                     title,
                     command: format!("{verb} reclamation_furnace:{interaction_id}"),
                     menu_text: String::new(),
+                    group: None,
                 });
             }
         }
@@ -168,13 +171,15 @@ impl CinderRuntime {
                     title: actor_name.clone(),
                     command: format!("talk to {}", actor.id),
                     menu_text: actor_name,
+                    group: None,
                 }
             })
             .collect()
     }
 
-    /// Living hostiles on stage available for ranged targeting.
+    /// Living hostiles on stage available for ranged targeting within the current minimap.
     fn ranged_targets_panel_options(&self, state: &WorldState) -> Vec<PanelOption> {
+        let current_map = self.content.map_for_room(&state.current_room_id);
         state
             .actors(&self.content)
             .filter_map(|actor| {
@@ -191,8 +196,14 @@ impl CinderRuntime {
                 if state.actor_is_offstage(&self.content, &actor.id) {
                     return None;
                 }
-                let actor_name = display_actor_name(state, actor);
                 let room_id = state.actor_room_id(&actor.id, &actor.room_id);
+                // Soma can only snipe targets that show up on the current minimap
+                if let Some(map) = current_map {
+                    if !map.rooms.iter().any(|r| r.room_id == room_id) {
+                        return None;
+                    }
+                }
+                let actor_name = display_actor_name(state, actor);
                 let room_title = self
                     .content
                     .room(room_id)
@@ -200,9 +211,10 @@ impl CinderRuntime {
                     .unwrap_or(room_id);
                 Some(PanelOption {
                     id: format!("actor:{}", actor.id),
-                    title: format!("{actor_name} ({room_title})"),
+                    title: actor_name.clone(),
                     command: format!("snipe {}", actor.id),
-                    menu_text: format!("{actor_name} ({room_title})"),
+                    menu_text: actor_name,
+                    group: Some(room_title.to_string()),
                 })
             })
             .collect()
@@ -261,6 +273,7 @@ impl CinderRuntime {
                     title: title.clone(),
                     command: format!("go {exit_label}"),
                     menu_text: room.title.clone(),
+                    group: None,
                 }
             })
             .collect::<Vec<_>>();
@@ -295,6 +308,7 @@ impl CinderRuntime {
                     title: feature.label.clone(),
                     command: format!("x {alias}"),
                     menu_text: String::new(),
+                    group: None,
                 }
             })
             .collect()
@@ -321,6 +335,7 @@ impl CinderRuntime {
                     title,
                     command: format!("drop {item_id}"),
                     menu_text: String::new(),
+                    group: None,
                 }
             })
             .collect()
@@ -344,6 +359,7 @@ impl CinderRuntime {
             title: room.title.clone(),
             command: "look".to_string(),
             menu_text: String::new(),
+            group: None,
         });
         for feature in &room.features {
             if state
@@ -363,6 +379,7 @@ impl CinderRuntime {
                 title: feature.label.clone(),
                 command: format!("x {alias}"),
                 menu_text: String::new(),
+                group: None,
             });
         }
         for (actor, _) in self.in_room_actor_ids(&state) {
@@ -372,6 +389,7 @@ impl CinderRuntime {
                 title: actor_name,
                 command: format!("look at {}", actor.id),
                 menu_text: String::new(),
+                group: None,
             });
         }
         let mut present_item_ids: std::collections::BTreeSet<String> =
@@ -413,6 +431,7 @@ impl CinderRuntime {
                     title: item.label.clone(),
                     command: format!("look at {}", item.id),
                     menu_text: String::new(),
+                    group: None,
                 });
             }
         }
@@ -426,6 +445,7 @@ impl CinderRuntime {
             title: nobody_label.clone(),
             command: "unfollow".to_string(),
             menu_text: nobody_label,
+            group: None,
         }];
         options.extend(
             self.content
@@ -445,6 +465,7 @@ impl CinderRuntime {
                         title: actor_name.clone(),
                         command: format!("follow {}", actor.id),
                         menu_text: format!("{} ({room_title})", actor_name),
+                        group: None,
                     }
                 }),
         );
@@ -462,6 +483,7 @@ impl CinderRuntime {
                 title: anchor.title.clone(),
                 command: format!("teleport {}", anchor.room_id),
                 menu_text: "permanent".to_string(),
+                group: None,
             });
         }
         for room_id in &state.chalk_anchors {
@@ -475,6 +497,7 @@ impl CinderRuntime {
                 title: room_title.to_string(),
                 command: format!("teleport {room_id}"),
                 menu_text: "ephemeral".to_string(),
+                group: None,
             });
         }
         options
@@ -530,6 +553,7 @@ mod tests {
             title: title.to_string(),
             command: id.to_string(),
             menu_text: title.to_string(),
+            group: None,
         }
     }
 }

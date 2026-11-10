@@ -190,19 +190,32 @@ pub(super) fn plan_targeted_state_command(
             }
         }
         PlayerCommandTargetMode::RangedActorReference => {
+            let current_map = content.map_for_room(context.current_room_id);
             let remainder = input.unwrap_or_default().trim();
             if remainder.is_empty() {
-                let hostiles: Vec<_> = content
-                    .actors
-                    .iter()
+                let hostiles: Vec<_> = context
+                    .planner_state
+                    .actors(content)
                     .filter(|actor| {
-                        !content.is_player_actor(&actor.id)
-                            && context.planner_state.stance(&actor.id) == ActorStance::Hostile
-                            && !context.planner_state.actor_is_defeated(
+                        if content.is_player_actor(&actor.id)
+                            || context.planner_state.stance(&actor.id) != ActorStance::Hostile
+                            || context.planner_state.actor_is_defeated(
                                 &actor.id,
                                 &content.settings.combat.health_stat_id,
                             )
-                            && !context.planner_state.actor_is_offstage(content, &actor.id)
+                            || context.planner_state.actor_is_offstage(content, &actor.id)
+                        {
+                            return false;
+                        }
+                        if let Some(map) = current_map {
+                            let room_id = context
+                                .planner_state
+                                .actor_room_id(&actor.id, &actor.room_id);
+                            if !map.rooms.iter().any(|r| r.room_id == room_id) {
+                                return false;
+                            }
+                        }
+                        true
                     })
                     .collect();
                 if hostiles.len() == 1 {
@@ -280,6 +293,26 @@ pub(super) fn plan_targeted_state_command(
                         ),
                     });
                     return false;
+                }
+                if let Some(map) = current_map {
+                    let target_actor = context.planner_state.actor(content, &resolved.actor_id);
+                    let static_room = target_actor.map(|a| a.room_id.as_str()).unwrap_or_default();
+                    let target_room = context
+                        .planner_state
+                        .actor_room_id(&resolved.actor_id, static_room);
+                    if !map.rooms.iter().any(|r| r.room_id == target_room) {
+                        planned.events.push(WorldEvent::ActionRejected {
+                            message: content
+                                .render_message(
+                                    "error.target_out_of_range",
+                                    &[("actor", &resolved.actor_name)],
+                                )
+                                .unwrap_or_else(|| {
+                                    format!("{} is too far away to target.", resolved.actor_name)
+                                }),
+                        });
+                        return false;
+                    }
                 }
                 let room_id = context.current_room_id.to_string();
                 let actor_name = content.opening.title.as_str();

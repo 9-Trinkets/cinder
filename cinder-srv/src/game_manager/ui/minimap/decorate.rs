@@ -79,10 +79,10 @@ impl<'a> RoomDecorator<'a> {
                 continue;
             }
             let name = self
-                .content
-                .actor(&actor.id)
-                .map(|a| a.name.clone())
-                .unwrap_or_else(|| actor.id.clone());
+                .state
+                .actor_display_name(self.content, &actor.id)
+                .unwrap_or(&actor.name)
+                .to_string();
             match self.state.stance(&actor.id) {
                 ActorStance::Allied => allies.push(name),
                 ActorStance::Hostile => hostiles.push(name),

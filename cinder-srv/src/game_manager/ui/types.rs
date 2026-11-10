@@ -231,7 +231,8 @@ pub struct PanelOptionData {
 
 impl From<PanelOption> for PanelOptionData {
     fn from(option: PanelOption) -> Self {
-        let subtitle = (!option.menu_text.is_empty()).then_some(option.menu_text);
+        let subtitle = (!option.menu_text.is_empty() && option.menu_text != option.title)
+            .then_some(option.menu_text);
         PanelOptionData {
             id: option.id,
             title: option.title,
@@ -239,7 +240,7 @@ impl From<PanelOption> for PanelOptionData {
             command: Some(option.command),
             disabled: false,
             selected: false,
-            group: None,
+            group: option.group,
             panel: None,
         }
     }

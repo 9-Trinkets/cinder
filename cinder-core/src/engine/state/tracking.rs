@@ -72,6 +72,9 @@ impl WorldState {
         if actor.is_offstage() {
             return false;
         }
+        if self.actor_is_defeated(actor_id, &content.settings.combat.health_stat_id) {
+            return false;
+        }
         self.actor_room_id(actor_id, &actor.room_id) == room_id
     }
 
