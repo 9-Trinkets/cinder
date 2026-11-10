@@ -1346,6 +1346,10 @@
           "pocket",
           "blankets"
         ],
+        "items": {
+          "family_diary": 1
+        },
+        "items_text": "\n\nTucked inside the frozen pocket: {items}.",
         "inspect_text": "A child's woolen winter coat, stiff as cardboard with frost. Looking closely at the pocket, the dog-eared corner of a handwritten notebook pokes through the frozen seam."
       }
     ],

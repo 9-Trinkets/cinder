@@ -667,7 +667,11 @@ impl ContentPack {
                     &item.id,
                     super::ItemStorageTarget::CurrentRoom,
                     current_room_id,
-                ))
+                )
+                || state
+                    .takeable_feature_items(self, current_room_id)
+                    .iter()
+                    .any(|(_, id, _)| id.eq_ignore_ascii_case(&item.id)))
                 && (item.id.eq_ignore_ascii_case(&target)
                     || item.label.eq_ignore_ascii_case(&target)
                     || item

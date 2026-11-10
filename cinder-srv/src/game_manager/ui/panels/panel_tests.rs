@@ -907,3 +907,19 @@ fn soma_player_status_surfaces_rank_and_star_points_without_score_stat() {
     assert_eq!(status.xp_label.as_deref(), Some("Star Points"));
     assert!(!status.stats.iter().any(|s| s.id == "score"));
 }
+
+#[test]
+fn take_panel_surfaces_diary_on_child_coat_feature() {
+    let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "makeshift_shelter".to_string();
+
+    let (_, take_opts, _) = build_action_bar_items(&pack, &state, &[]);
+    let diary_opt = take_opts
+        .iter()
+        .find(|opt| opt.id.contains("family_diary"))
+        .expect("take options must include family diary");
+    assert_eq!(diary_opt.title, "Tattered Oilcloth Diary");
+    assert_eq!(diary_opt.subtitle.as_deref(), Some("Frozen Child's Coat"));
+    assert_eq!(diary_opt.command.as_deref(), Some("take family_diary"));
+}

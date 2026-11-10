@@ -14,7 +14,8 @@
         "inspect room",
         "inspect",
         "examine",
-        "x"
+        "x",
+        "read"
       ],
       "player_enabled": true,
       "target_mode": "none",

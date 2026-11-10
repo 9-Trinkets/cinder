@@ -191,5 +191,26 @@
       "husk",
       "bio_waste"
     ]
+  },
+  {
+    "id": "family_diary",
+    "label": "Tattered Oilcloth Diary",
+    "aliases": [
+      "diary",
+      "notebook",
+      "journal",
+      "book",
+      "oilcloth diary",
+      "handwritten notebook",
+      "elena's diary",
+      "elenas diary"
+    ],
+    "description": "A small, dog-eared notebook wrapped in black oilcloth to keep out the blizzard. The pages are filled with frantic, cramped Russian handwriting in blue pencil:\n\n'Oct 14 — Ilya's cough is worse. Masha lost her glove in the ravine, but she won't let go of the little pine sparrow her father whittled. We heard the broadcast again on the shortwave radio. The woman's voice said the watchtower has soup, blankets, and a medical bay for anyone who crosses the wire. We only have to reach the gate.'\n'Oct 16 — Mikhail never came back from the mine. I'm keeping his brass wedding band on my thumb so I don't lose it. If the guards on the wall see us coming through the mist, they'll see I'm holding children. They won't shoot mothers. Just two more miles to the gatehouse. Keep walking, my sweet ones. Almost warm.'\n\nThe last entry trails off in a smeared water stain. Tucked into the rear leaf is the negative of the smiling family portrait you found stuck to the scorched husk.",
+    "tags": [
+      "clue",
+      "diary",
+      "journal",
+      "reading"
+    ]
   }
 ]

@@ -28,13 +28,14 @@ fn soma_pack_loads_and_validates_en() {
     );
     assert_eq!(
         pack.items.len(),
-        10,
-        "soma: expected 10 items (zapper, shield, stalker husk, mite husk, crawler, burrower, hulk, strider, solar_spark_mine, bot_repair_kit)"
+        11,
+        "soma: expected 11 items (zapper, shield, stalker husk, mite husk, crawler, burrower, hulk, strider, solar_spark_mine, bot_repair_kit, family_diary)"
     );
     assert!(pack.item("solar_zapper").is_some());
     assert!(pack.item("force_shield").is_some());
     assert!(pack.item("solar_spark_mine").is_some());
     assert!(pack.item("bot_repair_kit").is_some());
+    assert!(pack.item("family_diary").is_some());
     assert!(pack.item("slime_stalker_husk").is_some());
     assert!(pack.item("slime_mite_husk").is_some());
     assert_eq!(pack.skills.skills.len(), 8, "soma: expected 8 skills");
@@ -1400,6 +1401,81 @@ fn soma_mist_wilderness_exploration_walks_full_loop() {
     assert_eq!(runtime.current_room_id().unwrap(), "tundra_expanse");
     runtime.run_turn("go south").expect("back to mist");
     assert_eq!(runtime.current_room_id().unwrap(), "exterior_mist");
+}
+
+#[test]
+fn soma_take_and_read_diary_from_child_coat_feature() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
+
+    // Walk out to makeshift shelter
+    runtime.run_turn("go downstairs").expect("downstairs");
+    runtime.run_turn("open gate").expect("open gate");
+    runtime.run_turn("go outside").expect("outside");
+    runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("go into the mist").expect("mist");
+    runtime.run_turn("go north").expect("expanse");
+    runtime.run_turn("go north").expect("drift");
+    runtime.run_turn("go north").expect("ridge");
+    runtime.run_turn("go east").expect("shelter");
+    assert_eq!(runtime.current_room_id().unwrap(), "makeshift_shelter");
+
+    // 1. Inspect the child's coat feature - lists the diary in the pocket
+    let coat_inspect = runtime.run_turn("x coat").expect("x coat");
+    assert!(coat_inspect.text().contains("Tattered Oilcloth Diary"));
+    assert!(
+        coat_inspect
+            .text()
+            .contains("Tucked inside the frozen pocket")
+    );
+
+    // 2. Read the diary directly on the coat before picking it up
+    let state_before = runtime.export_state().unwrap();
+    assert_eq!(state_before.story_vars.get("clue_diary_found"), None);
+    assert_eq!(
+        state_before.feature_item_count("makeshift_shelter", "child_coat", "family_diary"),
+        1
+    );
+
+    let read_on_coat = runtime.run_turn("read diary").expect("read diary");
+    assert!(
+        read_on_coat
+            .text()
+            .contains("Mikhail never came back from the mine")
+    );
+    assert!(read_on_coat.text().contains("brass wedding band"));
+    assert!(read_on_coat.text().contains("little pine sparrow"));
+
+    let state_after_read = runtime.export_state().unwrap();
+    assert_eq!(
+        state_after_read.story_vars.get("clue_diary_found"),
+        Some("true")
+    );
+    assert!(!state_after_read.has_item("family_diary"));
+
+    // 3. Take the diary off the coat into player inventory
+    let take_res = runtime.run_turn("take diary").expect("take diary");
+    assert!(
+        take_res
+            .text()
+            .to_lowercase()
+            .contains("tattered oilcloth diary")
+    );
+
+    let state_after_take = runtime.export_state().unwrap();
+    assert!(state_after_take.has_item("family_diary"));
+    assert_eq!(
+        state_after_take.feature_item_count("makeshift_shelter", "child_coat", "family_diary"),
+        0
+    );
+
+    // 4. Once taken, inspecting the coat no longer lists the diary
+    let coat_inspect_empty = runtime.run_turn("x coat").expect("x coat empty");
+    assert!(
+        !coat_inspect_empty
+            .text()
+            .contains("Tattered Oilcloth Diary")
+    );
 }
 
 #[test]

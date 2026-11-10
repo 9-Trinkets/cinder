@@ -41,6 +41,18 @@ pub(crate) fn handle_item_acquired(
                 content,
                 "item_acquired",
             ));
+            if item_id == "family_diary"
+                || content
+                    .item(item_id)
+                    .is_some_and(|item| item.tags.iter().any(|t| t == "diary"))
+            {
+                state.story_vars.set_unchecked("clue_diary_found", "true");
+                lines.extend_lines(advance_objective_for_signal(
+                    state,
+                    content,
+                    "clue_diary_found",
+                ));
+            }
         }
         ItemStorageTarget::CurrentRoom => {
             if content.item(item_id).is_some_and(|item| item.trace_mark) {
@@ -407,6 +419,9 @@ pub(crate) fn handle_item_observed(ctx: &mut ReduceCtx<'_>, item_id: &str) {
         if item.tags.iter().any(|tag| tag == "husk") {
             state.story_vars.set_unchecked("clue_husk_found", "true");
         }
+        if item_id == "family_diary" || item.tags.iter().any(|tag| tag == "diary") {
+            state.story_vars.set_unchecked("clue_diary_found", "true");
+        }
     } else {
         lines.narration(content.presentation.error_text.feature_unknown.clone());
     }
@@ -415,13 +430,20 @@ pub(crate) fn handle_item_observed(ctx: &mut ReduceCtx<'_>, item_id: &str) {
         content,
         &format!("item_observed:{item_id}"),
     ));
-    if let Some(item) = content.item(item_id)
-        && item.tags.iter().any(|tag| tag == "husk")
-    {
-        lines.extend_lines(advance_objective_for_signal(
-            state,
-            content,
-            "clue_husk_found",
-        ));
+    if let Some(item) = content.item(item_id) {
+        if item.tags.iter().any(|tag| tag == "husk") {
+            lines.extend_lines(advance_objective_for_signal(
+                state,
+                content,
+                "clue_husk_found",
+            ));
+        }
+        if item_id == "family_diary" || item.tags.iter().any(|tag| tag == "diary") {
+            lines.extend_lines(advance_objective_for_signal(
+                state,
+                content,
+                "clue_diary_found",
+            ));
+        }
     }
 }
