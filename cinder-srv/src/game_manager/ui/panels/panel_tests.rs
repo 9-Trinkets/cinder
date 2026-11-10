@@ -863,19 +863,38 @@ fn soma_action_bar_surfaces_cooldown_remaining_for_snipe() {
     let mut state = WorldState::new(&pack);
     state.current_room_id = "watchtower_top".to_string();
 
-    // Initially when off cooldown, snipe is on the bar with no cooldown_remaining
+    // 1. Initially with all hostiles beyond the mist at tundra_ridge, snipe is hidden from the bar
+    let (empty_bar, _, _) = build_action_bar_items(&pack, &state, &[]);
+    assert!(
+        !empty_bar.iter().any(|a| a.id == "snipe"),
+        "snipe must NOT appear on bar when there are no targets in range"
+    );
+
+    // 2. Bring a hostile into range (exterior_mist, which is on the watchtower minimap)
+    state.set_actor_room("slime_stalker", "exterior_mist");
     let (bar, _, _) = build_action_bar_items(&pack, &state, &[]);
-    let snipe = bar.iter().find(|a| a.id == "snipe").expect("snipe on bar");
+    let snipe = bar
+        .iter()
+        .find(|a| a.id == "snipe")
+        .expect("snipe on bar when target is in range");
     assert_eq!(snipe.cooldown_remaining, None);
 
-    // Put snipe on cooldown for 2 turns
+    // 3. Put snipe on cooldown for 2 turns
     state.set_action_cooldown("snipe", state.clock.turn_number + 2);
     let (cooldown_bar, _, _) = build_action_bar_items(&pack, &state, &[]);
     let cd_snipe = cooldown_bar
         .iter()
         .find(|a| a.id == "snipe")
-        .expect("snipe remains visible on bar during cooldown");
+        .expect("snipe remains visible on bar during cooldown while target is in range");
     assert_eq!(cd_snipe.cooldown_remaining, Some(2));
+
+    // 4. Once the target is defeated, snipe immediately disappears from the bar
+    let _ = state.adjust_actor_stat(&pack, "slime_stalker", "hp", -100);
+    let (post_defeat_bar, _, _) = build_action_bar_items(&pack, &state, &[]);
+    assert!(
+        !post_defeat_bar.iter().any(|a| a.id == "snipe"),
+        "snipe must immediately hide from the bar when the target is defeated"
+    );
 }
 
 #[test]

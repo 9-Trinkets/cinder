@@ -360,11 +360,24 @@ fn action_has_available_target(
             .player_inventory
             .iter()
             .any(|(_, count)| *count > 0),
-        PanelDataSource::RangedTargets => state.actors(content).any(|actor| {
-            !content.is_player_actor(&actor.id)
-                && state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
-                && !state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
-                && !state.actor_is_offstage(content, &actor.id)
-        }),
+        PanelDataSource::RangedTargets => {
+            let current_map = content.map_for_room(room_id);
+            state.actors(content).any(|actor| {
+                if content.is_player_actor(&actor.id)
+                    || state.stance(&actor.id) != crate::engine::state::ActorStance::Hostile
+                    || state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+                    || state.actor_is_offstage(content, &actor.id)
+                {
+                    return false;
+                }
+                if let Some(map) = current_map {
+                    let target_room_id = state.actor_room_id(&actor.id, &actor.room_id);
+                    if !map.rooms.iter().any(|r| r.room_id == target_room_id) {
+                        return false;
+                    }
+                }
+                true
+            })
+        }
     }
 }
