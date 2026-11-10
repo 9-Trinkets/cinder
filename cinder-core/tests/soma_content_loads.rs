@@ -930,6 +930,7 @@ fn soma_snipe_distant_hostiles() {
     let mut state = runtime.export_state().expect("state");
     let stalker_id = "slime_stalker";
     state.set_actor_room(stalker_id, "exterior_mist");
+    state.set_authored_party_order(stalker_id, "guard".to_string());
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime updated");
 
     // Check panel options for snipe:
@@ -976,9 +977,25 @@ fn soma_snipe_distant_hostiles() {
         blocked_snipe.text()
     );
 
-    // Wait 2 turns for capacitor to recharge
-    runtime.run_turn("look").expect("wait turn 1");
-    runtime.run_turn("look").expect("wait turn 2");
+    // Verify workaround fails: moving to another room and back does NOT clear the cooldown!
+    runtime.run_turn("go downstairs").expect("go downstairs");
+    assert_eq!(runtime.current_room_id().unwrap(), "gatehouse_lower");
+    runtime.run_turn("go upstairs").expect("go upstairs");
+    assert_eq!(runtime.current_room_id().unwrap(), "watchtower_top");
+    let still_blocked = runtime
+        .run_turn("snipe stalker")
+        .expect("turn succeeds with rejection");
+    assert!(
+        still_blocked
+            .text()
+            .contains("solar capacitor is recharging"),
+        "moving to another room and back should not bypass cooldown: {}",
+        still_blocked.text()
+    );
+
+    // Wait 2 background ticks (time-advancing) for capacitor to recharge
+    runtime.run_tick().expect("wait tick 1");
+    runtime.run_tick().expect("wait tick 2");
 
     // Second snipe succeeds after cooldown elapses
     let second_snipe = runtime
@@ -990,9 +1007,9 @@ fn soma_snipe_distant_hostiles() {
         second_snipe.text()
     );
 
-    // Wait 2 turns again
-    runtime.run_turn("look").expect("wait turn 1");
-    runtime.run_turn("look").expect("wait turn 2");
+    // Wait 2 ticks again
+    runtime.run_tick().expect("wait tick 1");
+    runtime.run_tick().expect("wait tick 2");
 
     // Fatal snipe lands the killing blow on the stalker at The Edge of the Mist
     let fatal_snipe = runtime

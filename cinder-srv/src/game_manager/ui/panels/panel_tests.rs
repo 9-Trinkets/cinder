@@ -880,7 +880,7 @@ fn soma_action_bar_surfaces_cooldown_remaining_for_snipe() {
     assert_eq!(snipe.cooldown_remaining, None);
 
     // 3. Put snipe on cooldown for 2 turns
-    state.set_action_cooldown("snipe", state.clock.turn_number + 2);
+    state.set_action_cooldown("snipe", 2);
     let (cooldown_bar, _, _) = build_action_bar_items(&pack, &state, &[]);
     let cd_snipe = cooldown_bar
         .iter()

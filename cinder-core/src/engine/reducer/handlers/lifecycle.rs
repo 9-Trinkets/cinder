@@ -16,6 +16,7 @@ pub(crate) fn handle_turn_started(
     let lines = &mut *ctx.lines;
     state.clock.turn_number = turn_number;
     if advances_time {
+        state.decrement_action_cooldowns();
         increment_shared_room_safety(state, content);
         state.clear_stale_pending_replies();
         let previous_time_minutes = state.clock.current_time_minutes;

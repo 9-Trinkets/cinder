@@ -40,7 +40,7 @@ pub struct CombatState {
     /// visible.
     #[serde(default)]
     pub invisible_until_minute: Option<u32>,
-    /// Turn at which an action comes off cooldown (action_id -> ready_at_turn).
+    /// Remaining turns on an action cooldown (action_id -> remaining_turns).
     #[serde(default)]
     pub action_cooldowns: BTreeMap<String, u32>,
 }
@@ -53,18 +53,30 @@ impl WorldState {
 
     /// Number of turns remaining until an action is ready. 0 means ready now.
     pub fn action_cooldown_remaining(&self, action_id: &str) -> u32 {
-        if let Some(&ready_at) = self.combat.action_cooldowns.get(action_id) {
-            ready_at.saturating_sub(self.clock.turn_number)
+        self.combat
+            .action_cooldowns
+            .get(action_id)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// Sets the remaining cooldown turns for an action.
+    pub fn set_action_cooldown(&mut self, action_id: &str, remaining_turns: u32) {
+        if remaining_turns > 0 {
+            self.combat
+                .action_cooldowns
+                .insert(action_id.to_string(), remaining_turns);
         } else {
-            0
+            self.combat.action_cooldowns.remove(action_id);
         }
     }
 
-    /// Records the ready_at turn number for an action.
-    pub fn set_action_cooldown(&mut self, action_id: &str, ready_at_turn: u32) {
-        self.combat
-            .action_cooldowns
-            .insert(action_id.to_string(), ready_at_turn);
+    /// Decrements all active action cooldowns by 1 on turns where time advances.
+    pub fn decrement_action_cooldowns(&mut self) {
+        self.combat.action_cooldowns.retain(|_, remaining| {
+            *remaining = remaining.saturating_sub(1);
+            *remaining > 0
+        });
     }
     /// Whether `actor_id` is the player-controlled actor.
     pub fn is_player_actor(&self, actor_id: &str) -> bool {

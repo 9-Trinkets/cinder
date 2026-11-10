@@ -88,8 +88,7 @@ pub(super) fn handle_actor_command_used(
     apply_new_command_effects(state, content, command, command_context, &mut lines, outbox);
     apply_command_objective_progress_effects(state, command);
     if command.available.cooldown_turns > 0 {
-        let ready_at = state.clock.turn_number + command.available.cooldown_turns;
-        state.set_action_cooldown(&command.id, ready_at);
+        state.set_action_cooldown(&command.id, command.available.cooldown_turns);
     }
     if let Some(item_id) = created_item_id {
         let storage = item_creation_storage(command);
