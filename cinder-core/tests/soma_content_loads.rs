@@ -2491,3 +2491,175 @@ fn soma_spawned_uuid_actor_movement_narration_uses_display_name_and_no_double_de
         "must not contain 'the The': {moved_text}"
     );
 }
+
+#[test]
+fn soma_three_clues_trigger_awakening_and_companion_unmasking() {
+    let pack = cinder_core::content::loader::load_named_pack("soma", Some("en")).unwrap();
+    let mut state = cinder_core::engine::state::WorldState::new(&pack);
+
+    // Initial check: not awakened, bots have default names
+    assert_eq!(state.story_vars.get("soma_awakened"), None);
+    let pip_def = pack.actor("bot_pip").unwrap();
+    let bumble_def = pack.actor("bot_bumble").unwrap();
+    assert_eq!(
+        cinder_core::engine::state::display_actor_name(&state, pip_def),
+        "Pip"
+    );
+    assert_eq!(
+        cinder_core::engine::state::display_actor_name(&state, bumble_def),
+        "Bumble"
+    );
+
+    // Put a husk in player inventory so Clue 1 can be inspected
+    state.add_item("slime_stalker_husk");
+
+    let runtime =
+        cinder_core::engine::runtime::CinderRuntime::from_state(pack.clone(), state, false)
+            .unwrap();
+
+    // 1. Inspect husk -> Clue 1 found
+    let inspect_husk = runtime.run_turn("x husk").expect("inspect husk");
+    assert!(inspect_husk.text().contains("brass wedding ring"));
+    assert!(inspect_husk.text().contains("photograph"));
+    let state_c1 = runtime.export_state().unwrap();
+    assert_eq!(state_c1.story_vars.get("clue_husk_found"), Some("true"));
+    assert_eq!(state_c1.story_vars.get("soma_awakened"), None);
+
+    // 2. Injure Bumble and enter gatehouse_lower -> Clue 2 found (bot comfort scene)
+    let health_stat = &pack.settings.combat.health_stat_id;
+    let mut state_for_c2 = runtime.export_state().unwrap();
+    let bumble_hp = state_for_c2.actor_stat("bot_bumble", health_stat);
+    state_for_c2
+        .adjust_actor_stat(&pack, "bot_bumble", health_stat, -(bumble_hp - 8))
+        .expect("reduce bumble hp");
+    let runtime =
+        cinder_core::engine::runtime::CinderRuntime::from_state(pack.clone(), state_for_c2, false)
+            .unwrap();
+    let go_downstairs = runtime.run_turn("go downstairs").expect("go downstairs");
+    assert!(go_downstairs.text().contains("Дядя Артур"));
+    assert!(go_downstairs.text().contains("I'm alright, Pyotr"));
+    let state_c2 = runtime.export_state().unwrap();
+    assert_eq!(state_c2.story_vars.get("clue_bot_found"), Some("true"));
+    assert_eq!(state_c2.story_vars.get("soma_awakened"), None);
+
+    // 3. Go to makeshift shelter where the child coat and diary are
+    let mut state_for_c3 = runtime.export_state().unwrap();
+    state_for_c3.current_room_id = "makeshift_shelter".to_string();
+    let runtime =
+        cinder_core::engine::runtime::CinderRuntime::from_state(pack.clone(), state_for_c3, false)
+            .unwrap();
+
+    // Read the family diary -> Clue 3 found -> All 3 clues found -> AWAKENING TRIGGERS!
+    let awaken_turn = runtime.run_turn("read diary").expect("read diary");
+    let text = awaken_turn.text();
+
+    // Verify diary text was shown
+    assert!(text.contains("Mikhail never came back from the mine"));
+
+    // Verify glitch & realization narration occurred
+    assert!(text.contains("A violent, ear-splitting squeal tears through your helmet speakers"));
+    assert!(text.contains("You yank off the suffocating helmet"));
+    assert!(text.contains("There are no laser zappers"));
+    assert!(text.contains("freezing refugees in tattered coats"));
+    assert!(text.contains("Pip and Bumble are not robots"));
+
+    let state_awakened = runtime.export_state().unwrap();
+    assert_eq!(
+        state_awakened.story_vars.get("clue_diary_found"),
+        Some("true")
+    );
+    assert_eq!(state_awakened.story_vars.get("soma_awakened"), Some("true"));
+
+    // Verify wave controller stopped / completed
+    if let Some(controller) = state_awakened
+        .wave_controllers
+        .get("soma_perimeter_assault")
+    {
+        assert_eq!(
+            controller.status,
+            cinder_core::engine::state::WaveControllerStatus::Completed
+        );
+    }
+
+    // Verify companion transformations
+    assert!(state_awakened.is_actor_transformed("bot_pip", "awakening"));
+    assert!(state_awakened.is_actor_transformed("bot_bumble", "awakening"));
+    assert_eq!(
+        cinder_core::engine::state::display_actor_name(&state_awakened, pip_def),
+        "Pyotr"
+    );
+    assert_eq!(
+        cinder_core::engine::state::display_actor_name(&state_awakened, bumble_def),
+        "Arthur"
+    );
+
+    // Move back to gatehouse_lower to inspect Pyotr, Arthur, stalls, and furnace
+    let mut state_in_gatehouse = state_awakened.clone();
+    state_in_gatehouse.current_room_id = "gatehouse_lower".to_string();
+    let runtime = cinder_core::engine::runtime::CinderRuntime::from_state(
+        pack.clone(),
+        state_in_gatehouse,
+        false,
+    )
+    .unwrap();
+
+    // Inspect room
+    let look_gatehouse = runtime.run_turn("look").expect("look gatehouse");
+    assert!(
+        look_gatehouse
+            .text()
+            .contains("penal checkpoint and execution post")
+    );
+
+    // Inspect Pyotr
+    let inspect_pyotr = runtime.run_turn("x pyotr").expect("x pyotr");
+    assert!(
+        inspect_pyotr
+            .text()
+            .contains("Pyotr, the young man you called Pip")
+    );
+    assert!(inspect_pyotr.text().contains("chemical burns on his hands"));
+
+    // Inspect Arthur
+    let inspect_arthur = runtime.run_turn("x arthur").expect("x arthur");
+    assert!(
+        inspect_arthur
+            .text()
+            .contains("Arthur, the veteran laborer you called Bumble")
+    );
+    assert!(inspect_arthur.text().contains("Faded US Navy work denim"));
+
+    // Inspect stalls
+    let inspect_stalls = runtime.run_turn("x stalls").expect("x stalls");
+    assert!(
+        inspect_stalls
+            .text()
+            .contains("Two squalid penal holding cells")
+    );
+
+    // Inspect furnace
+    let inspect_furnace = runtime.run_turn("x furnace").expect("x furnace");
+    assert!(inspect_furnace.text().contains("industrial cremation kiln"));
+
+    // Move to watchtower_top and check awakened descriptions
+    let mut state_in_top = runtime.export_state().unwrap();
+    state_in_top.current_room_id = "watchtower_top".to_string();
+    let runtime =
+        cinder_core::engine::runtime::CinderRuntime::from_state(pack.clone(), state_in_top, false)
+            .unwrap();
+
+    let look_top = runtime.run_turn("look").expect("look top");
+    assert!(
+        look_top
+            .text()
+            .contains("frozen human beings in rags, cut down by your rifle")
+    );
+
+    let inspect_rail = runtime.run_turn("x rail").expect("x rail");
+    assert!(inspect_rail.text().contains("cold steel receiver"));
+    assert!(
+        inspect_rail
+            .text()
+            .contains("forty-seven crossed-out lines")
+    );
+}

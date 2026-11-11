@@ -44,7 +44,10 @@
       "yellow bot",
       "bot a",
       "helper a",
-      "helper bot a"
+      "helper bot a",
+      "pyotr",
+      "petya",
+      "morozov"
     ],
     "tags": [
       "bot",
@@ -82,7 +85,39 @@
       "response_notes": [
         "Do not reveal your real name or the truth about the camp. Make clicking robotic noises and beep sounds for Soma. If pressed, only whisper broken, muffled Russian words of panic or grunts."
       ]
-    }
+    },
+    "transformations": [
+      {
+        "id": "awakening",
+        "trigger": {
+          "kind": "story_var",
+          "key": "soma_awakened",
+          "value": "true"
+        },
+        "rename": {
+          "name": "Pyotr",
+          "who": "Pyotr Morozov, 19, a shivering Russian railway apprentice forced into a burlap hood and shock collar",
+          "fragment": "My name is Pyotr. Please... don't pull the trigger. We're human beings. We're just people.",
+          "inspect_text": "Pyotr, the young man you called Pip. Beneath the torn burlap smock and grease-stained quilted trousers is a gaunt, shivering youth with matted straw-blond hair and chemical burns on his hands. Welded to his cervical collar is a cruel, 14-inch stamped iron wind-up key, and a high-voltage shock collar bites deep into his raw neck.",
+          "prompt_context": {
+            "character_notes": [
+              "You are Pyotr 'Petya' Morozov, 19, a Russian railway apprentice interned at Watchtower 7.",
+              "Soma has finally seen the truth and dropped his gun."
+            ],
+            "subtext_notes": [
+              "You are freezing, your neck is bleeding from the shock collar, but you are relieved Soma didn't kill you.",
+              "You want to escape this frozen hell and get south to the railway lines."
+            ],
+            "response_notes": [
+              "Speak in soft, shivering, relieved Russian and broken English. Call Arthur 'Uncle Artie'."
+            ]
+          }
+        },
+        "stance": "allied",
+        "follows_player": false,
+        "silent": true
+      }
+    ]
   },
   {
     "id": "bot_bumble",
@@ -94,7 +129,10 @@
       "big bot",
       "bot b",
       "helper b",
-      "helper bot b"
+      "helper bot b",
+      "arthur",
+      "artie",
+      "kowalski"
     ],
     "tags": [
       "bot",
@@ -129,7 +167,38 @@
       "response_notes": [
         "Do not reveal your real name or who you are. Keep your answers short, calm, and protective, answering like a heavy unit ('Understood, Ranger', 'Holding the line', 'Stay back')."
       ]
-    }
+    },
+    "transformations": [
+      {
+        "id": "awakening",
+        "trigger": {
+          "kind": "story_var",
+          "key": "soma_awakened",
+          "value": "true"
+        },
+        "rename": {
+          "name": "Arthur",
+          "who": "Arthur Kowalski, 54, a weary American heavy laborer interned by Solar Dawn and locked into a shock collar",
+          "fragment": "Easy, son. Drop the gun. Take a breath. Look at me. I'm Arthur. We're not machines.",
+          "inspect_text": "Arthur, the veteran laborer you called Bumble. A massive, broad-shouldered man with a frostbitten gray beard and heavily scarred forearms. Faded US Navy work denim peeks from beneath his oilcloth tunic. Heavy iron cuffs weight his wrists, and an industrial pneumatic shock collar is bolted tight around his thick neck.",
+          "prompt_context": {
+            "character_notes": [
+              "You are Arthur 'Artie' Kowalski, 54, a veteran American dockworker and laborer interned at Watchtower 7.",
+              "Soma's conditioning has cracked. He realizes what he's done."
+            ],
+            "subtext_notes": [
+              "You don't hate the kid—Solar Dawn brainwashed him. You need to keep him and Pyotr alive and get out before the commissars or the cold finish everyone off."
+            ],
+            "response_notes": [
+              "Speak in a calm, gravelly, fatherly tone. Direct, steady, and protective."
+            ]
+          }
+        },
+        "stance": "allied",
+        "follows_player": false,
+        "silent": true
+      }
+    ]
   },
   {
     "id": "slime_stalker",

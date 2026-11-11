@@ -4,6 +4,15 @@
     "title": "Watchtower 7: Top",
     "summary": "You stand at the top of Watchtower 7 on the Great Wall. A cold wind blows across the stone floor. Next to the parapet are a brass gun mount and a yellow loudspeaker horn.",
     "inspect_text": "The top of the tower looks out over the Great Wall. Far below is a deep frozen ditch, and past that is the gray mist. Bolted to the stone wall is a brass gun mount with yellow paint that reads: 'STAND FIRM, LITTLE RANGER!' A big brass horn hangs from the roof beam, humming with quiet static from Command.",
+    "descriptions": [
+      {
+        "when": [
+          "soma_awakened=true"
+        ],
+        "summary": "You stand on the freezing, blood-splattered stone parapet of Watchtower 7. The arctic gale howls unimpeded through the crenels. Outside, the frozen ditch is strewn with refugee bodies.",
+        "inspect_text": "The wind howls across the top of Watchtower 7, stripping away all illusion. The yellow plastic paint on the parapet is peeling and chipped, showing rusted steel and frostbitten cement. Down in the ditch and out across the tundra, the 'slime abominations' lie still: frozen human beings in rags, cut down by your rifle. Cold silence blankets the wasteland."
+      }
+    ],
     "features": [
       {
         "id": "sniper_rail",
@@ -14,7 +23,15 @@
           "gun mount",
           "stand"
         ],
-        "inspect_text": "A shiny brass stand bolted to the stone wall. It holds your laser gun steady so you can aim down at the ditch and the field."
+        "inspect_text": "A shiny brass stand bolted to the stone wall. It holds your laser gun steady so you can aim down at the ditch and the field.",
+        "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "A cold, chipped iron pintle mount. Scratched into the greasy metal is a tally mark count: forty-seven crossed-out lines. It doesn't hold a laser gun; it holds a heavy bolt-action sniper rifle with a cold steel receiver."
+          }
+        ]
       },
       {
         "id": "loudspeaker",
@@ -195,6 +212,15 @@
     "title": "Watchtower 7 - Downstairs",
     "summary": "The ground floor is cold and dark. Two metal stalls stand against the wall. A big red lever sits next to the heavy iron gate, with a roaring furnace and yellow locker in the corner.",
     "inspect_text": "The ground floor smells like machine oil, coal smoke, and cold stone. Two narrow metal stalls are labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron support collars. A big red lever controls the front gate, next to a cast-iron reclamation furnace that vents orange heat into the room. A stone staircase leads back up to the top of the tower.",
+    "descriptions": [
+      {
+        "when": [
+          "soma_awakened=true"
+        ],
+        "summary": "The gatehouse is a grim, ice-cold dungeon smelling of char, sweat, and dried blood. Two holding cells stand against the wall. The reclamation furnace hums with sickly heat.",
+        "inspect_text": "The ground floor is no cheerful robot staging area. It is a penal checkpoint and execution post. Frost coats the floor stones, mixed with greasy black soot from the furnace. The walls are scored with shrapnel and heavy lead impacts."
+      }
+    ],
     "features": [
       {
         "id": "bot_stalls",
@@ -205,7 +231,15 @@
           "bays",
           "slots"
         ],
-        "inspect_text": "Two tall metal stalls with heavy iron rings at neck height. A water bowl and dirty rags sit on the floor. Pip and Bumble stand locked in their stalls, waiting for your orders."
+        "inspect_text": "Two tall metal stalls with heavy iron rings at neck height. A water bowl and dirty rags sit on the floor. Pip and Bumble stand locked in their stalls, waiting for your orders.",
+        "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "Two squalid penal holding cells. Heavy iron neck shackles hang from rusted chains on the stone wall. On the frozen ground lie a frozen bucket of gray sludge, bloody burlap rags, and two disconnected high-voltage shock leads."
+          }
+        ]
       },
       {
         "id": "gate_lever",
@@ -402,6 +436,14 @@
           "oven"
         ],
         "inspect_text": "A massive cast-iron furnace built into the wall, stenciled with a smiling sun: 'FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!' White-hot coals roar behind its iron hatch, venting cozy heat into the lower tower. A wide hopper on top feeds bio-waste directly into the fire.",
+        "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "A heavy industrial cremation kiln built into the outer wall. The peeling yellow paint of the 'Feed the Sun' cartoon logo barely masks the Cyrillic manufacturer plates and soot-blackened steel mouth. The stench of burned wool, oil, and bone ash is nauseating."
+          }
+        ],
         "interactions": [
           {
             "id": "burn_stalker_husk_1",

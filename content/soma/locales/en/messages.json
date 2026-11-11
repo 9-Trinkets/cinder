@@ -93,5 +93,7 @@
     "voice": "speaker",
     "speaker": "loudspeaker_klaxon",
     "text": "ATTENTION RANGER SOMA: Maintenance Automatons Pip and Bumble are stationed in this sector. You may command them using Party Orders: assign them to GUARD to hold their position and absorb damage, or FOLLOW to have them accompany you with repair and fire support!"
-  }
+  },
+  "soma.awakening_glitch": "A violent, ear-splitting squeal tears through your helmet speakers. Across your visor display, the smiling sun mascot fragments into searing static. The neon ammo counters and cartoon reticles stutter, buzz, and dissolve into jagged scanlines. The jaunty digital fanfare warps into a groaning electrical whine—and then your HUD clicks black.",
+  "soma.awakening_realization": "You yank off the suffocating helmet. The freezing arctic gale hits your face like a hammer, smelling of bitter permafrost and cordite.\n\nThere are no laser zappers. There are no bio-goo abominations.\n\nClutched in your frozen gloves is a battered, bolt-action infantry rifle. Scattered across the snow drifts outside the wall, the 'purple slime husks' are human bodies—freezing refugees in tattered coats and wool blankets, cut down in their tracks. Tucked in their frozen pockets are wedding rings, handwritten letters, and carved wooden toys.\n\nDownstairs in the gatehouse, Pip and Bumble are not robots. They are two shivering, terrified human prisoners in grease-stained smocks and burlap hoods with painted clown smiles, their necks locked into high-voltage shock collars.\n\nThe awful silence of the tundra settles over Watchtower 7."
 }

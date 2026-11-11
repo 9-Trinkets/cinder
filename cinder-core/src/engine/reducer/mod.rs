@@ -77,14 +77,6 @@ pub fn apply_events(
             pending.push_back(TimestampedWorldEvent::now(event));
         }
     }
-    // Transformation triggers are evaluated once the whole batch has settled, so
-    // a stage keyed on a story variable or stat applies in the same turn the
-    // condition became true, whether or not the actor auto-equipped anything.
-    transformations::apply_pending_transformations(state, content, &mut lines);
-    lines.extend_lines(crate::engine::waves::step_wave_controllers(state, content));
-    lines.extend_lines(beat_advance::route_stopped_spawn_schedules(state, content));
-    protection::apply_active_protection_rules(state, content, &mut lines);
-    lines.extend_lines(tick::advance_story_var_objectives(state, content));
     if !events.is_empty()
         && !events
             .iter()
@@ -93,6 +85,15 @@ pub fn apply_events(
         combat::evaluate_offscreen_combat_dispatches(state, content, &mut lines);
     }
     combat::evaluate_bot_comfort_scene(state, content, &mut lines);
+    combat::evaluate_soma_awakening(state, content, &mut lines);
+    // Transformation triggers are evaluated once the whole batch has settled, so
+    // a stage keyed on a story variable or stat applies in the same turn the
+    // condition became true, whether or not the actor auto-equipped anything.
+    transformations::apply_pending_transformations(state, content, &mut lines);
+    lines.extend_lines(crate::engine::waves::step_wave_controllers(state, content));
+    lines.extend_lines(beat_advance::route_stopped_spawn_schedules(state, content));
+    protection::apply_active_protection_rules(state, content, &mut lines);
+    lines.extend_lines(tick::advance_story_var_objectives(state, content));
     combat::defeat_player_if_dead(state, content, &mut lines);
     ReducerOutput {
         lines,
