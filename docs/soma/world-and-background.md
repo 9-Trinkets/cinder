@@ -6,63 +6,63 @@
 
 ## 1. Core Concept & Thematic Engine
 
-* **The Protagonist**: Soma, a young border warden stationed at Watchtower 7 on the Great Wall.
-* **The Premise**: Soma defends the frontier against shambling, neon-hued "alien zombies" armed with a toy-like laser zapper, a humming force shield, and disposable robotic "helper bots."
-* **The Central Psychological Horror**: The entire world Soma experiences—the bright colors, the Saturday-morning cartoon slogans, the 8-bit fanfares, the "Star Points"—is an **infantile gamified mask** engineered by a totalitarian sun-worship cult (*The Solar Dawn*).
-* **The Reality Behind the Mask**:
-  * The "alien zombies" are starving civilian refugees escaping internal purges across the frozen wastes.
-  * The "helper bots" are lobotomized lower-class prisoners forced into sacrificial suicide charges.
-  * The watchtower itself is rigged with high-explosive charges: if the border is breached, the cult detonates the entire outpost to preserve ideological "purity."
+* **The Protagonist**: **Soma (蒼真 / 颯真)**, a Japanese youth stationed as a lone sentry at Watchtower 7 along the northern Great Wall.
+* **The Premise**: Soma believes he is defending an idyllic frontier outpost against shambling, neon-colored "alien slimes," armed with a gleaming "Solar Zapper," an impenetrable "Force Shield," and two faithful clockwork "helper bots."
+* **The Central Psychological Horror**: The entire cartoon framework—the bright primary colors, the Saturday-morning anime slogans, the cheerful "Star Badges"—is a **profound psychological delusion**. Soma is an indoctrinated child soldier whose fractured mind mapped a childhood cartoon over the horrific, low-tech reality of a totalitarian border execution post.
+* **The Reality Behind the Delusion**:
+  * The "alien slimes" are starving civilian refugees escaping volcanic winter and famine across the Siberian wastes.
+  * The "helper bots" are two exhausted, frostbitten human prisoners (**Arthur Kowalski**, 54, and **Pyotr Morozov**, 19) chained by their necks to the gatehouse wall.
+  * The "Solar Zapper" is a standard issue bolt-action infantry rifle (Arisaka-pattern) whose deafening report and heavy recoil Soma rationalizes away.
+  * The watchtower is rigged with high-explosive charges: if the perimeter gate is breached, the regime's automated failsafe detonates the entire outpost to prevent any unauthorized entry.
 
 ---
 
-## 2. The Cult of the Solar Dawn
+## 2. The Regime: Solar Dawn (大東亜共栄圏)
 
-### Ideology: "The Pure Meridian"
-The Solar Dawn (*Dai Taiyo*) is an alternate-history Imperial Japanese order that triumphed in the mid-20th century, metastasizing into an ultra-isolationist, technocratic sun-worship cult. Having subjugated mainland China, annexed the Russian Far East, and broken Allied naval power, the regime retreated behind titanic fortress walls, convinced that all outside races and nations are biologically corrupted "extraterrestrial parasites."
+### Historical Origin: The Northern March
+Solar Dawn is an alternate-history evolution of the **Greater East Asia Co-Prosperity Sphere** that pushed north into the Russian Far East and Siberia during a catastrophic mid-20th-century climate collapse (the "Great Freeze"). 
 
-* **Gamification as Pacification**:
-  To prevent border guards from experiencing trauma or questioning orders, the cult treats military service as a children's adventure game:
-  * Kills are tallied as **"Star Points"**.
-  * Medals are plastic star-shaped badges with cartoon mascots.
-  * Casualties are reported as *“getting booped”* or *“graduating to the Sunshine Meadow.”*
-  * Rations include sugary fruit-flavored sedatives (*"Courage Lozenges"*) that chemically suppress empathy, induce mild euphoria, and distort perception.
+Having established absolute dominance over the eastern seaboard and resource corridors, the regime sealed its interior behind titanic reinforced concrete walls. The state's propaganda proclaims that the Imperial Sun brings warmth, modern technology, and order to the frozen wastes, while outside lies only uncivilized, subhuman chaos.
 
-### The Caste Division
-The cult operates on a rigid racial and ideological caste system:
+### Indoctrination & Psychological Erasure
+To maintain a generation of obedient border sentries without the psychological collapse of shooting starving civilians:
+* The state takes children of executed dissidents and isolates them in youth frontier corps.
+* Rote military training, imperial sun-worship, and early-childhood cultural media are weaponized to replace the child's autonomous moral compass.
+* Border sentries are not given futuristic tech; they are given standard military rifles and isolated in towers for years, left to retreat into infantile coping mechanisms.
+* Kill counts are recorded as **"Star Badges"** and **"Sun-Cadet Ranks."**
+* The automated garrison megaphone continually reinforces the game framing with boisterous nursery cheer.
 
-1. **The Pureborn (Wardens / Rangers)**:
-   * Indoctrinated from childhood in imperial solar creches.
-   * Given clean, toy-like uniforms, high vantage points on the battlements, and directed-energy weapons.
-   * Kept completely insulated from the physical horrors of war through sensory filters and HUD overlays.
-2. **The "Automata" / The Unclean (The Disposable Fodder)**:
-   * White Allied and Soviet prisoners of war, displaced Russian emigres, and captured American laborers.
-   * Legally classified by Imperial edict not as humans, but as "Biological Mechanical Units" (BMUs) or "Helper Bots."
-   * Stripped of their real names, fitted with pneumatic shock collars, masked in burlap sacks with painted clown smiles, and tagged with demeaning toy monikers (*Pip*, *Bumble*, *Scamp*).
-   * Deployed at ground level to absorb blows, weld battered gates, and detonate improvised defensive charges.
+### The Caste Structure at Watchtower 7
+1. **The Sentry (Soma)**:
+   * Indoctrinated since age six following the execution of his dissident parents.
+   * Stationed atop Watchtower 7 in complete isolation for eighteen months, desperate to earn praise from the disembodied voice in the loudspeaker.
+2. **The Penal Laborers (Arthur & Pyotr)**:
+   * Foreign prisoners of war and local Eurasian conscripts classified as state property.
+   * Stripped of legal human status and forced to perform heavy maintenance, snow clearing, and gate repairs under the threat of high-voltage shock leads.
+   * Held in heavy iron neck shackles bolted to the lower gatehouse wall.
 
 ---
 
-## 3. The Threat: The "Alien Zombies"
+## 3. The Threat: The Refugees
 
-### What Soma Sees (The Cult Filter)
-* **Designation**: *Category-X Slime Shamblers*.
-* **Appearance**: Goofy, neon-green and radioactive-purple bipeds with awkward, stumbling gaits.
-* **Audio**: High-pitched digitized groans (*"Blargh... zzzzt... blurp..."*) transmitted through the watchtower's speaker array.
-* **Behavior**: Mindless advance toward the wall to "infect" the machinery.
+### In Soma's Delusion
+* **Designation**: *Category-X Slime Stalkers & Goo Mites*.
+* **Appearance**: Goofy, bulbous purple and green bipeds crawling through the blizzard.
+* **Audio**: Grotesque alien hisses, gurgles, and buzzing.
+* **Behavior**: Mindless monsters seeking to infect the outpost and destroy the clubhouse.
 
-### The Unfiltered Reality (The Bleed-Through)
-* Desperate families and ragged survivors who have walked hundreds of miles across the sub-zero permafrost.
-* Clothed in patched woolen coats, wrapped in flour sacks, their faces blackened by frostbite and coal smoke.
-* The "slime" is frozen mud, melted snow, and motor oil used to insulate clothing against the arctic wind.
-* Small personal items—a hand-knitted sock with yellow ducklings, a child's tin music box, a dented copper spoon—accidentally shatter the cartoon illusion when inspected closely.
+### The Grounded Reality
+* Desperate families, mothers, railway workers, and children who have walked hundreds of miles across the sub-zero permafrost toward the promised warmth of the southern border.
+* Clothed in threadbare quilted overcoats (*vatniks*), wrapped in coarse flour sacks and sheepskins, their faces blackened by frostbite and woodstove soot.
+* The "slime" is frozen slush, melted permafrost mud, and machinery grease rubbed into clothing to block the arctic gale.
+* Small personal belongings—hand-embroidered floral headscarves, children's carved wooden toys, brass wedding rings, and family diaries—accidentally pierce Soma's conditioning when inspected closely.
 
 ---
 
 ## 4. The Fail-Safe: Protocol Zero
 
-The cult tolerates zero failure and zero ideological contamination.
-* Beneath the floorboards of every watchtower sits a sealed steel containment drum packed with liquid tri-nitro charges.
-* If a single enemy crosses the threshold of the wall gate, automated tripwires activate **Protocol Zero**:
+The regime tolerates zero infiltration and zero ideological contamination.
+* Beneath the floorboards of the lower gatehouse sits a sealed steel containment drum packed with industrial mining explosives.
+* If an unauthorized entity crosses the inner threshold of the gatehouse, automated tripwires activate **Protocol Zero**:
   > *"SECTOR CONTAMINATED. SACRIFICE ACCEPTED BY THE SUN."*
-* A 5-second Klaxon sounds before the entire tower and its occupants are vaporized in a blinding blast. There are no retreats, no surrenders, and no second chances.
+* A 5-second emergency klaxon sounds before the entire watchtower, its sentry, and its prisoners are vaporized in a blinding blast.
