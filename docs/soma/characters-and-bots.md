@@ -19,7 +19,7 @@ In Soma's traumatized mind, his two companions are loyal clockwork automatons fr
 
 ## 2. Character Profiles
 
-### Commander Soma (蒼真 / 颯真) — The Sentry
+### Commander Soma (相馬) — The Sentry
 * **Identity:** A Japanese youth, approximately 16–17 years old, born to dissident civilian parents who were executed by the Imperial Security Police (Kempeitai).
 * **Role:** Lone sentry at Watchtower 7, serving eighteen months of isolated duty.
 * **Gear:** 

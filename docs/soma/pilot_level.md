@@ -7,7 +7,7 @@
 
 ## 1. High-Level Concept & Tone
 
-* **The Protagonist**: **Soma (蒼真 / 颯真)**, a Japanese youth stationed at Watchtower 7.
+* **The Protagonist**: **Soma (相馬)**, a Japanese youth stationed at Watchtower 7.
 * **The Aesthetic**: Childish, Saturday-morning cartoon military propaganda mapped over early-to-mid 20th-century frontier reality.
   * Bright yellow labels ("Zapper"), iron shields ("Force Shield"), 8-bit mental fanfares, and "Star Points".
   * The delusion acts as Soma's psychological shield against the horror of his duties.

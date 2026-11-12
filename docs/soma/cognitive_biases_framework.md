@@ -11,10 +11,10 @@ This document outlines the psychological architecture and daily routines for Som
 * **The Imperial Ideology:** The regime clothes its militarism in paternalistic, utopian rhetoric: the Imperial Sun bringing "Warmth, Modern Order, and Civilization" to the dark, barbarian northern wastes.
 * **The Iron Border:** As famine and cold worsened, the promised sanctuary closed its doors. The Great Wall was erected to seal out the freezing Eurasian populations.
 
-### The Protagonist: Soma (蒼真 / 颯真)
+### The Protagonist: Soma (相馬)
 * **Heritage:** A Japanese youth born in the northern frontier railway settlements.
 * **The Dissident Parents:** 
-  * His mother, **Dr. Vanya**, was a triage physician; his father, **Mikhail**, was a civil railway logistics engineer.
+  * His mother, **Dr. Keiko Soma (相馬 恵子)**, was a triage physician in the frontier rail clinic; his father, **Kenji Soma (相馬 健二)**, was a civil railway logistics engineer on the northern lines.
   * When the borders closed, they secretly joined the **"Winter Thaw"** underground network, smuggling freezing families through rail maintenance culverts and coal tenders.
 * **The Abduction & Re-education:**
   * Discovered by the Imperial State Security (Kempeitai), his parents were executed or disappeared into the penal mines.

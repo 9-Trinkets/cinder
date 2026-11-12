@@ -6,7 +6,7 @@
 
 ## 1. Core Concept & Thematic Engine
 
-* **The Protagonist**: **Soma (蒼真 / 颯真)**, a Japanese youth stationed as a lone sentry at Watchtower 7 along the northern Great Wall.
+* **The Protagonist**: **Soma (相馬)**, a Japanese youth stationed as a lone sentry at Watchtower 7 along the northern Great Wall.
 * **The Premise**: Soma believes he is defending an idyllic frontier outpost against shambling, neon-colored "alien slimes," armed with a gleaming "Solar Zapper," an impenetrable "Force Shield," and two faithful clockwork "helper bots."
 * **The Central Psychological Horror**: The entire cartoon framework—the bright primary colors, the Saturday-morning anime slogans, the cheerful "Star Badges"—is a **profound psychological delusion**. Soma is an indoctrinated child soldier whose fractured mind mapped a childhood cartoon over the horrific, low-tech reality of a totalitarian border execution post.
 * **The Reality Behind the Delusion**:
