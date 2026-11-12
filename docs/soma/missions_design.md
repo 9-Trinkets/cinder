@@ -86,11 +86,62 @@ Soma must pass through the lower gatehouse and travel east along the perimeter r
 
 ---
 
-## 3. Mission 2: [Draft Placeholder] "The Silent Relay"
+## 3. Mission 2: "Gate Maintenance at Watchtower 6"
 
-* **When:** Triggers during Interlude Window 2 (after Wave 2).
-* **Concept:** Command reports that an automated signal repeater beacon at a nearby weather station has gone dark. Soma is dispatched to "clear ice from the Solar transmitter."
-* **The Reality:** The weather station was used as a civilian radio haven by smugglers (the *Winter Thaw*). In restoring the relay, Soma uncovers a taped recording or an equipment log containing his mother's voice (**Dr. Keiko Soma**) or a reference to refugee evacuation train schedules.
+### Overview
+* **When:** Triggers during Interlude Window 2 (after Wave 2 has been repelled and the perimeter quietens).
+* **Command's Framing:**
+  * The rooftop megaphone blares an official mutual-aid order:
+    > *"ATTENTION RANGER SOMA! Mutual Aid Directive! Watchtower 6 reports severe portcullis stress following the blizzard. Dispatch Helper Unit Model A (Pip) to assist Ranger Tachibana with gate reinforcement! Cooperation earns +50 Star Points!"*
+* **Soma's Mindset:** A routine equipment transfer to lend his "maintenance droid" to a neighboring sentry post.
+
+### Map & Route
+Soma takes Pip and walks west along the elevated wall walkway:
+```
+[Watchtower 7 Gatehouse] ──► [Wall Walkway West] ──► [Watchtower 6 Gatehouse]
+```
+
+* **`wall_walkway_west`:**
+  * Narrow, windswept flagstone walkway atop the Great Wall connecting towers 7 and 6.
+  * Ice-caked iron safety railings overlooking the sheer drop into the frozen perimeter ditch.
+* **`watchtower_6_gatehouse`:**
+  * A grim mirror of Watchtower 7, but messier: grease rags, tools scattered on crates, and a single empty holding stall where an iron neck ring hangs unlatched.
+  * Ranger Rin is using a prybar to clear frozen ice from her jammed iron portcullis.
+
+### The Encounter: Ranger Rin & The Task
+* **Meeting Rin (`talk to rin`):**
+  * Rin looks up, exhausted, wiping soot from her forehead with a greasy sleeve.
+  * She explains that her own laborer collapsed from frostbite two days ago and didn't survive the freeze, leaving her with no one to handle heavy welding.
+* **The Gameplay Action:**
+  * Soma commands Pip to weld: `order pip repair` (or selects **Repair Gate** from the Do menu).
+  * Pip fires up his welding torch. Bright blue sparks hiss against the frosted steel as Pip reinforces the gate fractures, restoring its durability.
+
+### The Climax: The Baked Potato
+* When Pip finishes, he steps back, trembling with exhaustion, his chemical-burned hands shaking violently.
+* Rin watches him, turns to her small iron coal stove, and pulls out **a steaming baked potato wrapped in newspaper**.
+* She walks over and hands it directly to Pip:
+  > *"Good job, kid. Eat it while it's hot."*
+* Pyotr stares at the food in utter disbelief. His raw, blistered fingers wrap around the warm potato, tears cutting through the coal soot on his cheeks, and he whispers:
+  > *"...Spasibo. Spasibo, gospozha..."* (Thank you. Thank you, ma'am...)
+  * He hungrily bites into it, burning his tongue on the steam.
+
+### The Perplexing Collision for Soma
+* Soma watches this scene unfold in complete bewilderment:
+  > *"Ranger Tachibana! What are you doing?! Helper Bot Model A doesn't have an organic combustion tract! You're wasting precious calorie rations on a maintenance droid!"*
+* Rin turns around, looks at the trembling 19-year-old boy stuffing hot potato into his mouth, then looks at Soma standing rigidly in his spotless yellow-trimmed uniform.
+* She pauses, her voice quiet and tired:
+  > *"Soma... he's nineteen years old, his hands are bleeding, and he's freezing to death. He's a human being, not a toaster."*
+* Soma freezes. There is no script in his Sun-Ranger Handbook for this response.
+* Rin doesn't argue or yell; she quietly tells Soma to take Pip back before the next freeze sets in.
+
+### Mission Resolution & The Lingering Crack
+* Soma and Pip walk back along the wall to Watchtower 7.
+* In `gatehouse_lower`, Pip returns to his stall, quietly holding the leftover potato skin in his pocket.
+* Soma stands in the dark room, his brain trying to reconcile what he just witnessed:
+  * *Robots don't eat potatoes.*
+  * *Robots don't cry when handed food.*
+  * *Why did Pip say 'Spasibo'?*
+  * *Why does Rin see a person where the Handbook says there is only a machine?*
 
 ---
 
@@ -101,9 +152,15 @@ Soma must pass through the lower gatehouse and travel east along the perimeter r
 2. **New Rooms & Features (`content/soma/locales/en/rooms.json`):**
    * `depot_tracks`: Perimeter rail siding.
    * `dispatcher_shed`: Crash site with `sled_wreckage`, `watanabe_body`, and `dispatch_cylinder`.
-3. **Items & Actions (`content/soma/items.json`):**
+   * `wall_walkway_west`: Elevated wall passage connecting Watchtowers 7 and 6.
+   * `watchtower_6_gatehouse`: Rin's gatehouse with `iron_gate`, `empty_stall`, and `coal_stove`.
+3. **New Actors & NPC Definitions (`content/soma/locales/en/actors.json`):**
+   * `rin_tachibana`: Allied sentry stationed at Watchtower 6, with dialogue topics regarding the gate and laborers.
+4. **Items & Actions (`content/soma/items.json`):**
    * `dispatch_cylinder`: Inspectable item containing the survey document signed by *Kenji Soma*.
-4. **Quest Signals & Story Vars:**
-   * `mission_watanabe_active = "true"`
-   * `mission_watanabe_completed = "true"`
+   * `baked_potato`: Food item used in the cutscene interaction.
+5. **Quest Signals & Story Vars:**
+   * `mission_watanabe_active = "true"` / `mission_watanabe_completed = "true"`
    * `clue_father_name_known = "true"`
+   * `mission_gate_repair_active = "true"` / `mission_gate_repair_completed = "true"`
+   * `clue_pip_eats_food = "true"`
