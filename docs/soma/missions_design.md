@@ -19,11 +19,18 @@ To allow missions to breathe, the defense cycle is structured around alternating
 [Wave 2: Heavy Approach] (Combat / Gate Defense)
                  │
                  ▼
-[Interlude Window 2: Extended Perimeter Lull] (Cooldown: 40–50 Mins)
- └── Mission 2: [Field Recon / Relay Salvage]
+[Interlude Window 2: Extended Perimeter Lull] (Cooldown: 30–40 Mins)
+ └── Mission 2: "Gate Maintenance at Watchtower 6" (Lending Pip to Rin)
                  │
                  ▼
-[Wave 3: Desperate Breach & Climax] (Convergence & Awakening)
+[Wave 3: Coordinated Probe] (Combat / Sentry Defense)
+                 │
+                 ▼
+[Interlude Window 3: Extended Perimeter Lull] (Cooldown: 30–40 Mins)
+ └── Mission 3: "The Sunken Greenhouse" (Infiltrating the Ravine Walipini)
+                 │
+                 ▼
+[The Final Approach & Climax] (Elena's Family / Convergence & Awakening)
 ```
 
 ### Why Extending Cooldowns Between Waves Works:
@@ -145,7 +152,70 @@ Soma takes Pip and walks west along the elevated wall walkway:
 
 ---
 
-## 4. Technical Engine Requirements for Missions
+## 4. Mission 3: "The Sunken Greenhouse"
+
+### Overview
+* **When:** Triggers during Interlude Window 3 (after Wave 3 has been repelled).
+* **Command's Framing:**
+  * The rooftop megaphone blares an aggressive offensive order:
+    > *"ATTENTION RANGER SOMA! Offensive Sortie Directive! A Class-A Bio-Nest has been detected in the sunken ravine of Sector 5! Infiltrate the hive and neutralize the spawning cluster for +100 Star Points! Scorched earth, Little Ranger!"*
+* **Soma's Mindset:** A heroic extermination raid into the heart of an alien bio-nest.
+
+### Map & Route
+Soma leaves the wall through the exterior gate and treks into a sheltered ravine beyond the outer tundra ridge:
+```
+[Exterior Gate] ──► [Exterior Mist] ──► [Sheltered Ravine] ──► [Sunken Greenhouse]
+```
+
+* **`sheltered_ravine`:**
+  * A steep, wind-sheltered gully cutting through the permafrost, protected from the worst of the arctic gales.
+  * A stovepipe made of stacked, rusted oil drums pokes through the snow, venting sweet, gray birch smoke.
+* **`sunken_greenhouse`:**
+  * A **walipini**—an earth-bermed underground pit greenhouse built into the permafrost.
+  * The roof is constructed of double-layered glass and transparent acrylic sheets salvaged from old passenger train windows, half-covered in snow.
+  * An insulated blanket curtain serves as the airlock doorway.
+
+### The Atmosphere & Discovery
+* When Soma slips through the insulated curtain with his rifle raised, the sensory contrast hits him immediately:
+  * **Warmth & Humidity:** The air is warm (65°F), humid, and thick with the rich scent of dark, damp soil, birch ash, and living green leaves.
+  * **Cultivation Boxes:** Long wooden crates filled with thawed permafrost soil enriched with compost. Creeping strawberry runners, leafy potato greens, and tomato vines tied to upright willow stakes with rag strips.
+
+### The Observation: Peaceful Farming
+* Concealed behind a row of wooden stakes, Soma observes the "monsters" through the Do panel (`observe targets`):
+  * An older "Stalker" (a middle-aged Siberian man in patched overalls) kneels in the black dirt, gently using small iron shears to prune yellowed leaves off a vine.
+  * A small "Goo Mite" (a 7-year-old child) carefully carries a dented tin can of warm snowmelt, pouring water at the roots of a leafy seedling.
+  * They pass a hand-carved wooden trowel between them. The child laughs silently at something the adult whispers.
+* **The Cognitive Shock:**
+  * There are no fangs, no acid pods, and no bloodlust.
+  * **Monsters do not farm.** Parasites do not cultivate seedlings with patience and tenderness in the middle of a frozen wasteland.
+
+### The Fruit: A Sensory Breakthrough
+* Near the entrance by an empty packing crate sits a small wicker basket of freshly harvested **wild greenhouse strawberries / cherry tomatoes**.
+* In the Do panel, the player has the choice to examine and taste: `eat berry` / `take fruit`.
+* **The Taste:**
+  * Soma puts one in his mouth.
+  * The fruit bursts with warm, sweet, tangy juice—the undeniable taste of real sunlight, living earth, and summer.
+  * After eighteen months of chalky, chemical "Citrus Paste" from squeeze tubes, the taste makes his eyes water. It is miraculously, undeniably real food.
+* Soma pockets a handful of berries (`greenhouse_fruit`).
+* **The Inability to Fire:**
+  * He has his rifle. He was ordered to scorch the nest.
+  * But looking at the leafy vines and the child watering the dirt, his hands tremble on the wooden stock. He cannot pull the trigger.
+  * He backs out through the blanket curtain into the blizzard without firing a single shot.
+
+### Mission Resolution & The Seedling Connection
+* Soma returns to Watchtower 7.
+* When Command asks for a debrief, Soma files an evasive report: *"Sector 5 sweep complete. Bio-signatures dispersed into the ravine."*
+* Back at his desk in `watchtower_top`:
+  * Soma takes out the fresh red berries and places one directly beside **his own stunted onion seedling in the tin can**.
+  * The connection is undeniable: *I nurture my plant. They nurture theirs. How can something evil grow something so sweet?*
+* Downstairs in `gatehouse_lower`:
+  * Soma has the option to secretly give a berry to Arthur or Pyotr (`give greenhouse_fruit to bot_pip`):
+    * Pyotr closes his eyes as he tastes it, tears rolling down his cheeks: *"A strawberry... I haven't tasted a strawberry since Irkutsk..."*
+    * Arthur smiles faintly, his voice a low rumble: *"Where did you find this, kid?"*
+
+---
+
+## 5. Technical Engine Requirements for Missions
 
 1. **Waves Controller Configuration (`content/soma/waves.json`):**
    * Increase `duration_minutes` or add inter-wave delay states (`delay_minutes`) to create substantial 30–40 minute lulls between wave alarms.
@@ -154,13 +224,19 @@ Soma takes Pip and walks west along the elevated wall walkway:
    * `dispatcher_shed`: Crash site with `sled_wreckage`, `watanabe_body`, and `dispatch_cylinder`.
    * `wall_walkway_west`: Elevated wall passage connecting Watchtowers 7 and 6.
    * `watchtower_6_gatehouse`: Rin's gatehouse with `iron_gate`, `empty_stall`, and `coal_stove`.
+   * `sheltered_ravine`: Sunken valley path leading to the refugee farm.
+   * `sunken_greenhouse`: The walipini greenhouse with `soil_beds`, `vegetation_vines`, and `fruit_basket`.
 3. **New Actors & NPC Definitions (`content/soma/locales/en/actors.json`):**
    * `rin_tachibana`: Allied sentry stationed at Watchtower 6, with dialogue topics regarding the gate and laborers.
+   * `greenhouse_farmer`: Sentry/refugee tending vines peacefully in the walipini.
 4. **Items & Actions (`content/soma/items.json`):**
    * `dispatch_cylinder`: Inspectable item containing the survey document signed by *Kenji Soma*.
    * `baked_potato`: Food item used in the cutscene interaction.
+   * `greenhouse_fruit`: Edible item that can be tasted, kept, or shared with Pip/Arthur.
 5. **Quest Signals & Story Vars:**
    * `mission_watanabe_active = "true"` / `mission_watanabe_completed = "true"`
    * `clue_father_name_known = "true"`
    * `mission_gate_repair_active = "true"` / `mission_gate_repair_completed = "true"`
    * `clue_pip_eats_food = "true"`
+   * `mission_greenhouse_active = "true"` / `mission_greenhouse_completed = "true"`
+   * `clue_monsters_farm = "true"`

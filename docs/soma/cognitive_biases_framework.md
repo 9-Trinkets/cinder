@@ -125,5 +125,11 @@ Soma's shift at Watchtower 7 consists of 5 recurring duties that serve as the in
    * Standing at the parapet in the biting arctic wind. Observing silhouettes through the rifle sight, noting human gait, limping, and swaddled bundles instead of creature locomotion.
 4. **Furnace Tending (Incineration & Ash Clearance):**
    * Feeding the lower kiln. Discovering unburned metallic items in the ash chute: wedding bands, silver crosses, and pocket knives.
-5. **Cadet Logbook & Window Seedling (The Buried Soul):**
-   * In his private quarters, Soma tends a single stunted onion sprout in a dented tin can and doodles cartoon suns in his logbook, while subconscious memories of his mother's lullaby and railway engines bleed into the margins.
+5. **Cadet Desk & Window Seedling (`water seedling` Do Action):**
+   * **Location:** `watchtower_top` (beside his sentry cot and cadet logbook).
+   * **Interactive Feature:** `cadet_desk` / `onion_seedling` (a dented ration tin holding a single stunted onion sprout under a kerosene lamp).
+   * **The Gameplay Action:** The player can select **"Water seedling"** (`water plant`, `water seedling`) from the Do panel at `watchtower_top`.
+   * **The Routine & Meaning:**
+     * Soma catches fresh snowdrift powder on his wool mitten, lets it melt in his cupped palm, and carefully dribbles clean droplets into the dry soil around the frail green sprout.
+     * It is his only quiet, non-military ritual—an unprompted act of pure gentleness performed without orders, rewards, or Star Points.
+     * **Narrative Payoff:** When Soma later discovers the hidden refugee walipini in Mission 3 and sees the "monsters" patiently watering their tomato vines with tin cans, the mirror is instant and devastating. He places the sweet red greenhouse berries directly beside his onion sprout on the desk, connecting his own buried soul to the people he was ordered to kill.

@@ -28,7 +28,7 @@
 1. **`watchtower_top` (Battlements)**:
    * **Sniper Rail**: High iron vantage point allowing ranged attacks with the bolt-action rifle.
    * **Megaphone Horn**: Cast-iron loudspeaker wired to rooftop rafters, blaring imperial directives.
-   * **Bunk & Desk**: Soma's personal quarters with his cadet logbook and onion seedling.
+   * **Bunk & Desk**: Soma's personal quarters with his cadet logbook and interactive `onion_seedling` feature (supports the `water seedling` Do action to melt snow on his palms and nurture his sprout).
    * **Stairs**: Connects down to the Gatehouse.
 
 2. **`gatehouse_lower` (Ground Level)**:
