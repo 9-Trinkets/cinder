@@ -221,3 +221,31 @@ fn resolve_weighted_pool(
         }
     }
 }
+
+pub(super) fn seeded_room_item_stock(content: &ContentPack) -> BTreeMap<String, u32> {
+    content
+        .rooms
+        .iter()
+        .flat_map(|room| {
+            room.items
+                .iter()
+                .filter(|(_, count)| **count > 0)
+                .map(|(item_id, count)| {
+                    (super::inventory::room_item_key(&room.id, item_id), *count)
+                })
+        })
+        .collect()
+}
+
+pub(super) fn initial_stage_menu_id(content: &ContentPack) -> Option<String> {
+    content.beats.initial_stage_ids.iter().find_map(|stage_id| {
+        content
+            .beats
+            .stages
+            .iter()
+            .find(|stage| stage.id == *stage_id)
+            .map(|stage| stage.open_menu.as_str())
+            .filter(|menu_id| !menu_id.is_empty())
+            .map(str::to_string)
+    })
+}

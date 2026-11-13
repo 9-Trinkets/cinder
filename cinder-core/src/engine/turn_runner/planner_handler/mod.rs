@@ -42,93 +42,15 @@ pub(super) fn build_planned_turn(
         planned.events.extend(events);
         advances_time
     } else {
-        match aggregated.command.command {
-            PlayerCommand::Authored { command_id, input } => plan_authored_command(
-                content,
-                &command_id,
-                input.as_deref(),
-                PlanningContext {
-                    raw_input: &aggregated.command.raw_input,
-                    current_room_id: &aggregated.world.current_room_id,
-                    planner_state,
-                    turn_number,
-                },
-                &mut planned,
-            ),
-            PlayerCommand::Take { target } => plan_take_command(
-                content,
-                planner_state,
-                &aggregated.world.current_room_id,
-                &target,
-                &mut planned,
-            ),
-            PlayerCommand::Drop { target } => {
-                plan_drop_command(content, planner_state, &target, &mut planned)
-            }
-            PlayerCommand::Equip { target } => {
-                plan_equip_command(content, planner_state, &target, &mut planned)
-            }
-            PlayerCommand::Unequip { target } => {
-                plan_unequip_command(content, planner_state, &target, &mut planned)
-            }
-            PlayerCommand::Use { target } => {
-                plan_use_command(content, planner_state, &target, &mut planned)
-            }
-            PlayerCommand::PartyOrder {
-                actor_reference,
-                order,
-            } => plan_party_order(
-                content,
-                planner_state,
-                &aggregated.world.current_room_id,
-                &actor_reference,
-                order,
-                &mut planned,
-            ),
-            PlayerCommand::GiveToPartyMember {
-                item_target,
-                actor_reference,
-            } => plan_give_to_party_member(
-                content,
-                planner_state,
-                &aggregated.world.current_room_id,
-                &item_target,
-                &actor_reference,
-                &mut planned,
-            ),
-            PlayerCommand::TakeFromPartyMember {
-                item_target,
-                actor_reference,
-            } => plan_take_from_party_member(
-                content,
-                planner_state,
-                &aggregated.world.current_room_id,
-                &item_target,
-                &actor_reference,
-                &mut planned,
-            ),
-            PlayerCommand::Follow { target } => plan_follow_command(
-                content,
-                planner_state,
-                &aggregated.world.current_room_id,
-                target.as_deref(),
-                &mut planned,
-            ),
-            PlayerCommand::Help => {
-                planned.events.push(WorldEvent::HelpShown);
-                false
-            }
-            PlayerCommand::Quit => {
-                planned.events.push(WorldEvent::ActEnded);
-                false
-            }
-            PlayerCommand::Unknown => plan_unknown_command(
-                content,
-                planner_state,
-                &aggregated.command.raw_input,
-                &mut planned,
-            ),
-        }
+        dispatch_player_command(
+            content,
+            aggregated.command.command,
+            &aggregated.command.raw_input,
+            &aggregated.world.current_room_id,
+            planner_state,
+            turn_number,
+            &mut planned,
+        )
     };
     let advances_time = advances_time && content.settings.player_actions_advance_time;
     planned.events.insert(
@@ -148,6 +70,93 @@ pub(super) fn build_planned_turn(
             .extend(advance_scripted_sequences(content, planner_state));
     }
     (planned, advances_time)
+}
+
+fn dispatch_player_command(
+    content: &ContentPack,
+    command: PlayerCommand,
+    raw_input: &str,
+    current_room_id: &str,
+    planner_state: &WorldState,
+    turn_number: u32,
+    planned: &mut PlannedTurn,
+) -> bool {
+    match command {
+        PlayerCommand::Authored { command_id, input } => plan_authored_command(
+            content,
+            &command_id,
+            input.as_deref(),
+            PlanningContext {
+                raw_input,
+                current_room_id,
+                planner_state,
+                turn_number,
+            },
+            planned,
+        ),
+        PlayerCommand::Take { target } => {
+            plan_take_command(content, planner_state, current_room_id, &target, planned)
+        }
+        PlayerCommand::Drop { target } => {
+            plan_drop_command(content, planner_state, &target, planned)
+        }
+        PlayerCommand::Equip { target } => {
+            plan_equip_command(content, planner_state, &target, planned)
+        }
+        PlayerCommand::Unequip { target } => {
+            plan_unequip_command(content, planner_state, &target, planned)
+        }
+        PlayerCommand::Use { target } => plan_use_command(content, planner_state, &target, planned),
+        PlayerCommand::PartyOrder {
+            actor_reference,
+            order,
+        } => plan_party_order(
+            content,
+            planner_state,
+            current_room_id,
+            &actor_reference,
+            order,
+            planned,
+        ),
+        PlayerCommand::GiveToPartyMember {
+            item_target,
+            actor_reference,
+        } => plan_give_to_party_member(
+            content,
+            planner_state,
+            current_room_id,
+            &item_target,
+            &actor_reference,
+            planned,
+        ),
+        PlayerCommand::TakeFromPartyMember {
+            item_target,
+            actor_reference,
+        } => plan_take_from_party_member(
+            content,
+            planner_state,
+            current_room_id,
+            &item_target,
+            &actor_reference,
+            planned,
+        ),
+        PlayerCommand::Follow { target } => plan_follow_command(
+            content,
+            planner_state,
+            current_room_id,
+            target.as_deref(),
+            planned,
+        ),
+        PlayerCommand::Help => {
+            planned.events.push(WorldEvent::HelpShown);
+            false
+        }
+        PlayerCommand::Quit => {
+            planned.events.push(WorldEvent::ActEnded);
+            false
+        }
+        PlayerCommand::Unknown => plan_unknown_command(content, planner_state, raw_input, planned),
+    }
 }
 
 pub(super) fn resolve_next_role(

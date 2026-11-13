@@ -127,61 +127,43 @@ pub fn sanitize_comms_dispatch(raw: &str, reporter_name: &str) -> String {
         .trim()
         .to_string();
 
-    // Strip speaker prefix if present (e.g. "Siraj: ...")
+    text = strip_speaker_prefix(text, reporter_name);
+    strip_enclosed_spans(&mut text, '[', ']');
+    strip_enclosed_spans(&mut text, '*', '*');
+    strip_enclosed_spans(&mut text, '(', ')');
+
+    strip_bounding_punctuation(&text).to_string()
+}
+
+fn strip_speaker_prefix(text: String, reporter_name: &str) -> String {
     let prefix = format!("{reporter_name}:");
     if let Some(stripped) = text.strip_prefix(&prefix) {
-        text = stripped.trim().to_string();
+        stripped.trim().to_string()
     } else if text
         .to_ascii_lowercase()
         .starts_with(&prefix.to_ascii_lowercase())
     {
-        text = text[prefix.len()..].trim().to_string();
+        text[prefix.len()..].trim().to_string()
+    } else {
+        text
     }
+}
 
-    // Strip bracketed meta tags e.g. [GIVE: sensory-enhancer]
-    while let Some(start) = text.find('[') {
-        if let Some(end) = text[start..].find(']') {
-            text.replace_range(start..=start + end, "");
-        } else {
-            break;
-        }
-    }
-
-    // Strip markdown italic blocks (*sound effects*, *stage directions*)
-    while let Some(start) = text.find('*') {
-        if let Some(end) = text[start + 1..].find('*') {
+fn strip_enclosed_spans(text: &mut String, open: char, close: char) {
+    while let Some(start) = text.find(open) {
+        if let Some(end) = text[start + 1..].find(close) {
             text.replace_range(start..=start + 1 + end, "");
         } else {
             break;
         }
     }
+}
 
-    // Strip parenthetical stage directions e.g. (hisses with steam)
-    while let Some(start) = text.find('(') {
-        if let Some(end) = text[start..].find(')') {
-            text.replace_range(start..=start + end, "");
-        } else {
-            break;
-        }
-    }
-
-    // Strip leading and trailing punctuation often left over from stage directions (e.g. "—", "-", ":")
-    let cleaned = text.trim();
-    let trimmed = cleaned
-        .trim_start_matches(|c: char| {
-            c == '—'
-                || c == '-'
-                || c == ':'
-                || c == ';'
-                || c == ','
-                || c == '.'
-                || c == '"'
-                || c == '\''
-        })
-        .trim_end_matches(|c: char| c == '"' || c == '\'')
-        .trim();
-
-    trimmed.to_string()
+fn strip_bounding_punctuation(text: &str) -> &str {
+    text.trim()
+        .trim_start_matches(|c: char| matches!(c, '—' | '-' | ':' | ';' | ',' | '.' | '"' | '\''))
+        .trim_end_matches(|c: char| matches!(c, '"' | '\''))
+        .trim()
 }
 
 #[cfg(test)]

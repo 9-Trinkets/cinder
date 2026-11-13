@@ -1,4 +1,41 @@
 use super::*;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConversationMemoryLine {
+    pub turn_number: u32,
+    #[serde(default)]
+    pub event_sequence: u64,
+    pub speaker_id: String,
+    pub speaker_name: String,
+    #[serde(default)]
+    pub kind: ConversationMemoryKind,
+    #[serde(default)]
+    pub target_label: Option<String>,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ConversationSummaryState {
+    pub summary: Option<String>,
+    pub pending_line_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PendingReplyState {
+    pub speaker_id: String,
+    pub listener_id: String,
+    pub room_id: String,
+    pub turn_number: u32,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ConversationMemoryKind {
+    #[default]
+    Speech,
+    Action,
+}
 
 pub const MAX_CONVERSATION_RECENT_LINES: usize = 4;
 pub const CONVERSATION_SUMMARY_TRIGGER_LINES: usize = 4;

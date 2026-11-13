@@ -4,6 +4,26 @@ use crate::engine::orders::{OrderKind, parse_order};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// Discrete stance of an actor toward the player's faction. Mutual exclusion
+/// is inherent: a stance is a single value, not independent flags.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActorStance {
+    #[default]
+    Neutral,
+    Hostile,
+    Allied,
+}
+
+/// Relationship of one actor to the player's faction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ActorRelationship {
+    #[serde(default)]
+    pub stance: ActorStance,
+    #[serde(default)]
+    pub follows_player: bool,
+}
+
 /// Relationships of actors toward the player's faction, plus the party's
 /// follow target, standing orders, and reaction cooldowns.
 #[derive(Debug, Clone, Serialize, Deserialize)]

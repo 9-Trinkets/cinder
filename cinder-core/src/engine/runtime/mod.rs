@@ -145,61 +145,16 @@ impl CinderRuntime {
         trace_events: bool,
     ) -> Result<Self, Box<dyn Error>> {
         state.reconcile_authored_actor_skills(&content);
-        for item in state.dynamic_items.values() {
-            content.insert_dynamic_item(item.clone());
-        }
-        for actor in state.dynamic_actors.values() {
-            content.insert_dynamic_actor(actor.clone());
-        }
-        for wave in state.dynamic_waves.values() {
-            content.insert_dynamic_wave(wave.clone());
-        }
-        for key in state.inventory.room_item_stock.keys() {
-            if let Some((_room, item_id)) = key.split_once("::") {
-                let _ = content.item(item_id);
-            }
-        }
-        for item_id in state.inventory.player_inventory.keys() {
-            let _ = content.item(item_id);
-        }
-        for actor_inv in state.inventory.actor_inventories.values() {
-            for item_id in actor_inv.keys() {
-                let _ = content.item(item_id);
-            }
-        }
+        sync_dynamic_state_to_content(&mut content, &state);
+
         let workflow_id = if content.settings.workflow_id.is_empty() {
             "cinder_turn".to_string()
         } else {
             content.settings.workflow_id.clone()
         };
         let workflow = load_workflow(&workflow_path_for_id(&workflow_id))?;
-        let in_test = cfg!(test)
-            || std::env::var("RUST_TEST_THREADS").is_ok()
-            || std::env::var("CARGO_TARGET_TMPDIR").is_ok()
-            || std::env::current_exe()
-                .map(|p| p.to_string_lossy().contains("/deps/"))
-                .unwrap_or(false);
-        let dynamic_llm_env = std::env::var("CINDER_DYNAMIC_LLM").as_deref() == Ok("1")
-            || std::env::var("CINDER_DYNAMIC_LLM").as_deref() == Ok("true");
-        let dynamic_enabled =
-            (content.settings.dynamic_content_generation && !in_test) || dynamic_llm_env;
-        if dynamic_enabled {
-            let is_default_gen = content
-                .generator
-                .generate_description(&crate::content::generator::DescriptionContext::default())
-                .map(|d| d.contains("identified as"))
-                .unwrap_or(false);
-            if is_default_gen {
-                if let Ok(neuron_gen) =
-                    crate::content::generator::NeuronContentGenerator::new(workflow.clone())
-                {
-                    let gen_arc = Arc::new(neuron_gen);
-                    content.generator = gen_arc.clone();
-                    content.prefetch =
-                        Arc::new(crate::content::generator::PrefetchBuffer::new(gen_arc));
-                }
-            }
-        }
+        configure_dynamic_generator(&mut content, &workflow);
+
         let dialogue = Arc::new(
             SynapseDialogueGenerator::new(workflow.clone())
                 .map_err(|error| format!("failed to configure dialogue roles: {error}"))?,
@@ -326,6 +281,63 @@ impl CinderRuntime {
             )
         };
         Ok(lines)
+    }
+}
+
+fn sync_dynamic_state_to_content(content: &mut ContentPack, state: &WorldState) {
+    for item in state.dynamic_items.values() {
+        content.insert_dynamic_item(item.clone());
+    }
+    for actor in state.dynamic_actors.values() {
+        content.insert_dynamic_actor(actor.clone());
+    }
+    for wave in state.dynamic_waves.values() {
+        content.insert_dynamic_wave(wave.clone());
+    }
+    for key in state.inventory.room_item_stock.keys() {
+        if let Some((_room, item_id)) = key.split_once("::") {
+            let _ = content.item(item_id);
+        }
+    }
+    for item_id in state.inventory.player_inventory.keys() {
+        let _ = content.item(item_id);
+    }
+    for actor_inv in state.inventory.actor_inventories.values() {
+        for item_id in actor_inv.keys() {
+            let _ = content.item(item_id);
+        }
+    }
+}
+
+fn is_dynamic_generation_enabled(content: &ContentPack) -> bool {
+    let in_test = cfg!(test)
+        || std::env::var("RUST_TEST_THREADS").is_ok()
+        || std::env::var("CARGO_TARGET_TMPDIR").is_ok()
+        || std::env::current_exe()
+            .map(|p| p.to_string_lossy().contains("/deps/"))
+            .unwrap_or(false);
+    let dynamic_llm_env = std::env::var("CINDER_DYNAMIC_LLM").as_deref() == Ok("1")
+        || std::env::var("CINDER_DYNAMIC_LLM").as_deref() == Ok("true");
+    (content.settings.dynamic_content_generation && !in_test) || dynamic_llm_env
+}
+
+fn configure_dynamic_generator(content: &mut ContentPack, workflow: &WorkflowDefinition) {
+    if !is_dynamic_generation_enabled(content) {
+        return;
+    }
+    let is_default_gen = content
+        .generator
+        .generate_description(&crate::content::generator::DescriptionContext::default())
+        .map(|d| d.contains("identified as"))
+        .unwrap_or(false);
+    if is_default_gen {
+        if let Ok(neuron_gen) =
+            crate::content::generator::NeuronContentGenerator::new(workflow.clone())
+        {
+            let gen_arc = Arc::new(neuron_gen);
+            content.generator = gen_arc.clone();
+            content.prefetch = Arc::new(crate::content::generator::PrefetchBuffer::new(gen_arc));
+        }
     }
 }
 

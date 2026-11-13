@@ -25,6 +25,10 @@ pub struct Inventory {
     pub equipment: BTreeMap<String, String>,
 }
 
+pub fn room_item_key(room_id: &str, item_id: &str) -> String {
+    format!("{room_id}::{item_id}")
+}
+
 impl WorldState {
     pub fn has_item(&self, item_id: &str) -> bool {
         self.inventory
