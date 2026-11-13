@@ -9,6 +9,10 @@
 To allow missions to breathe, the defense cycle is structured around alternating **Combat Incursions** and **Extended Interlude Windows (Mission Cooldowns)**:
 
 ```
+[Game Start: Morning Routine]
+ └── Mission 0: "Morning Station Prep" (Tutorial: Seedling, Gate Welding, Husk Disposal)
+                 │
+                 ▼
 [Wave 1: Initial Perimeter Contact] (Combat / Sentry Defense)
                  │
                  ▼
@@ -40,7 +44,53 @@ To allow missions to breathe, the defense cycle is structured around alternating
 
 ---
 
-## 2. Mission 1: "Operation Golden Courier"
+## 2. Mission 0: "Morning Station Prep" (Tutorial Onboarding)
+
+### Overview
+* **When:** Immediately at game start, before the first alarm sounds or any active enemies appear.
+* **Objective:** Introduce Cinder's core mechanical verbs in a zero-danger, 5-minute loop while establishing the horrific retroactive irony of Soma's daily life.
+
+### Step 1: Tender Beginnings (Watering the Plant)
+* **Location:** `watchtower_top` (beside the cot and cadet desk).
+* **Mechanics Taught:** Room navigation, inspecting features, the `Do` menu.
+* **The Gameplay:**
+  * Soma wakes up to the brass chime of the rooftop megaphone.
+  * The player uses `water seedling` on the `cadet_desk`.
+  * *Prose:* Soma catches fresh powder snow on his mitten, lets it melt in his palm, and gently drips water onto the frail green sprout under the kerosene lamp.
+  * *Narrative Impact:* Establishes Soma's gentle, nurturing nature before any violence occurs.
+
+### Step 2: Station Maintenance (Ordering Pip to Repair the Gate)
+* **Location:** `gatehouse_lower`
+* **Mechanics Taught:** Moving between floors (`go downstairs`), inspecting structures, companion party directives (`order pip repair`).
+* **The Gameplay:**
+  * Soma descends to the lower gatehouse.
+  * The iron portcullis shows overnight frost strain: **Gate Integrity: 80%**.
+  * The player issues the directive: `order pip repair` (or clicks **Order Pip to repair gate** in the Do panel).
+  * Pip unlatches from his stall with his welding torch, bright blue sparks flying as he reinforces the heavy bars until **Gate Integrity: 100%**.
+  * *Narrative Impact:* Introduces the companion order system and gate health with zero combat risk.
+
+### Step 3: Fuel Gathering (The Frozen Husks & The Furnace)
+* **Location:** `gatehouse_lower` $\rightarrow$ `exterior_gate` $\rightarrow$ `exterior_ditch`
+* **Mechanics Taught:** Lever operation (opening/closing the gate), outdoor movement, picking up items (`take`), carrying inventory, and the furnace disposal loop.
+* **Command's Cheerful Framing:**
+  * The rooftop megaphone horn blares:
+    > *"ATTENTION RANGER SOMA! Overnight freeze update! Long-range scanners report two inert bio-sponges collapsed in the ditch! Retrieve them and feed the Happy Hearth Furnace to earn your morning +25 Star Points!"*
+* **The Gameplay Steps:**
+  1. Pull `gate_lever` to raise the heavy portcullis.
+  2. Walk outside: `gatehouse_lower` $\rightarrow$ `exterior_gate` $\rightarrow$ `exterior_ditch`.
+  3. In the ditch, half-buried in the snowdrifts, lie two stiff, silent "husks" (refugees who froze to death in the night).
+  4. The player types: `take husk` (takes both into inventory).
+  5. Walk back inside to `gatehouse_lower`.
+  6. Push `gate_lever` to seal the gate shut.
+  7. Interact with `reclamation_furnace`: select **Feed husk into furnace**.
+  8. *Prose:* The iron hatch clangs open. Soma heaves the stiff, frozen bundles into the roaring coals. Flames flare bright orange, venting cozy warmth into the room, and the rooftop megaphone rings out with nursery chimes:
+     > *"CHORE COMPLETE! +25 STAR POINTS! The Sun thanks you for keeping the clubhouse warm!"*
+* **Thematic Gut Punch:**
+  * Before Soma ever fires a bullet, his very first "tutorial chore" is casually picking up the frozen corpses of people who died of exposure and throwing them into an incinerator for warmth, completely believing he is just "gathering inert fuel sponges."
+
+---
+
+## 3. Mission 1: "Operation Golden Courier"
 
 ### Overview
 * **When:** Triggers during Interlude Window 1 (after the first perimeter wave is cleared and the perimeter falls quiet).
@@ -93,7 +143,7 @@ Soma must pass through the lower gatehouse and travel east along the perimeter r
 
 ---
 
-## 3. Mission 2: "Gate Maintenance at Watchtower 6"
+## 4. Mission 2: "Gate Maintenance at Watchtower 6"
 
 ### Overview
 * **When:** Triggers during Interlude Window 2 (after Wave 2 has been repelled and the perimeter quietens).
@@ -152,7 +202,7 @@ Soma takes Pip and walks west along the elevated wall walkway:
 
 ---
 
-## 4. Mission 3: "The Sunken Greenhouse"
+## 5. Mission 3: "The Sunken Greenhouse"
 
 ### Overview
 * **When:** Triggers during Interlude Window 3 (after Wave 3 has been repelled).
@@ -215,7 +265,7 @@ Soma leaves the wall through the exterior gate and treks into a sheltered ravine
 
 ---
 
-## 5. Technical Engine Requirements for Missions
+## 6. Technical Engine Requirements for Missions
 
 1. **Waves Controller Configuration (`content/soma/waves.json`):**
    * Increase `duration_minutes` or add inter-wave delay states (`delay_minutes`) to create substantial 30–40 minute lulls between wave alarms.
