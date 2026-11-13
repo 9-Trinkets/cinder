@@ -118,8 +118,8 @@ fn soma_pack_loads_and_validates_en() {
     let state = WorldState::new(&pack);
     assert_eq!(
         state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
-        100,
-        "gate integrity should default to 100"
+        80,
+        "gate integrity should default to 80 for morning prep"
     );
     assert_eq!(
         state.effective_actor_stat(&pack, "bot_pip", "hp"),
@@ -329,19 +329,26 @@ fn soma_alien_wave_advances_toward_gate() {
     // Player takes their first turn (e.g. looking around), setting turn_number to 1
     runtime.run_turn("look").expect("initial look");
 
-    // With cadence_ticks: 6, slimes move on multiples of 6.
-    // Ticks 1 to 5: slimes stay in tundra_ridge
-    for _ in 1..=5 {
+    // Before Mission 0 is completed, slimes stay locked in tundra_ridge even across cadence ticks
+    for _ in 1..=6 {
         let _ = runtime.run_tick().expect("tick succeeds");
     }
     let state = runtime.export_state().expect("state");
     assert_eq!(
         state.actor_room_id("slime_stalker", "tundra_ridge"),
-        "tundra_ridge"
+        "tundra_ridge",
+        "slimes remain stationary at ridge during Mission 0"
     );
 
-    // Tick 6: aliens advance from tundra_ridge to tundra_drift
-    let _tick6 = runtime.run_tick().expect("tick 6 succeeds");
+    // Complete Mission 0 to release Wave 1
+    let mut state = runtime.export_state().expect("state");
+    let _ = state.story_vars.set("mission_0_completed", "true");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime unblocked");
+
+    // Tick 12: aliens advance from tundra_ridge to tundra_drift
+    for _ in 7..=12 {
+        let _ = runtime.run_tick().expect("tick 12 succeeds");
+    }
     let state = runtime.export_state().expect("state");
     assert_eq!(
         state.actor_room_id("slime_stalker", "tundra_ridge"),
@@ -356,8 +363,8 @@ fn soma_alien_wave_advances_toward_gate() {
         "tundra_drift"
     );
 
-    // Tick 12: aliens advance from tundra_drift to tundra_expanse
-    for _ in 7..=12 {
+    // Tick 18: aliens advance from tundra_drift to tundra_expanse
+    for _ in 13..=18 {
         let _ = runtime.run_tick().expect("tick in drift succeeds");
     }
     let state = runtime.export_state().expect("state");
@@ -366,8 +373,8 @@ fn soma_alien_wave_advances_toward_gate() {
         "tundra_expanse"
     );
 
-    // Tick 18: aliens advance from tundra_expanse to exterior_mist
-    for _ in 13..=18 {
+    // Tick 24: aliens advance from tundra_expanse to exterior_mist
+    for _ in 19..=24 {
         let _ = runtime.run_tick().expect("tick in expanse succeeds");
     }
     let state = runtime.export_state().expect("state");
@@ -376,8 +383,8 @@ fn soma_alien_wave_advances_toward_gate() {
         "exterior_mist"
     );
 
-    // Tick 24: aliens advance from exterior_mist to exterior_ditch
-    for _ in 19..=24 {
+    // Tick 30: aliens advance from exterior_mist to exterior_ditch
+    for _ in 25..=30 {
         let _ = runtime.run_tick().expect("tick in mist succeeds");
     }
     let state = runtime.export_state().expect("state");
@@ -386,8 +393,8 @@ fn soma_alien_wave_advances_toward_gate() {
         "exterior_ditch"
     );
 
-    // Tick 30: aliens advance from exterior_ditch to exterior_gate
-    for _ in 25..=30 {
+    // Tick 36: aliens advance from exterior_ditch to exterior_gate
+    for _ in 31..=36 {
         let _ = runtime.run_tick().expect("tick in ditch succeeds");
     }
     let state = runtime.export_state().expect("state");
@@ -404,10 +411,10 @@ fn soma_alien_wave_advances_toward_gate() {
         "exterior_gate"
     );
 
-    // Ticks 31-35: aliens remain at exterior_gate because gate is closed
-    let _ = runtime.run_tick().expect("tick 31 succeeds");
-    let _ = runtime.run_tick().expect("tick 32 succeeds");
-    let _ = runtime.run_tick().expect("tick 33 succeeds");
+    // Ticks 37-40: aliens remain at exterior_gate because gate is closed
+    let _ = runtime.run_tick().expect("tick 37 succeeds");
+    let _ = runtime.run_tick().expect("tick 38 succeeds");
+    let _ = runtime.run_tick().expect("tick 39 succeeds");
     let state = runtime.export_state().expect("state");
     assert_eq!(
         state.actor_room_id("slime_stalker", "tundra_ridge"),
@@ -646,6 +653,11 @@ fn soma_aliens_breach_gatehouse_when_gate_open_and_detonate_failsafe() {
     // 1. Initial look so turn > 0
     runtime.run_turn("look").expect("initial look");
 
+    // Complete Mission 0 so wave advances
+    let mut state = runtime.export_state().expect("state");
+    let _ = state.story_vars.set("mission_0_completed", "true");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime starts");
+
     // 2. Advance alien wave to exterior_gate (30 ticks at cadence 6: ridge -> drift -> expanse -> mist -> ditch -> gate)
     for _ in 0..30 {
         runtime.run_tick().expect("advance tick");
@@ -712,6 +724,11 @@ fn soma_alien_breach_when_player_outside_narrates_departure_before_collapse() {
     pack.behavior.defaults.hold = None;
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
 
+    // Complete Mission 0 so wave advances
+    let mut state = runtime.export_state().expect("state");
+    let _ = state.story_vars.set("mission_0_completed", "true");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+
     // 1. Soma goes downstairs, opens gate, goes outside
     runtime.run_turn("go downstairs").expect("downstairs");
     runtime.run_turn("open gate").expect("open gate");
@@ -761,6 +778,12 @@ fn soma_hostiles_batter_closed_gate_and_collapse_it() {
     // Initial look
     runtime.run_turn("look").expect("look");
 
+    // Complete Mission 0 and ensure gate is fully repaired
+    let mut state = runtime.export_state().expect("state");
+    let _ = state.story_vars.set("mission_0_completed", "true");
+    state.set_feature_integrity(&pack, "exterior_gate", "iron_gate", 100);
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime starts");
+
     // Advance 29 ticks to bring slimes to exterior_gate
     for _ in 0..29 {
         runtime.run_tick().expect("advance tick");
@@ -772,13 +795,17 @@ fn soma_hostiles_batter_closed_gate_and_collapse_it() {
     );
 
     // Hostiles arrive and batter the closed gate
-    let tick_batter = runtime.run_tick().expect("tick batter");
-    let tick_text = tick_batter
-        .lines
-        .iter()
-        .map(|l| l.text.as_str())
-        .collect::<Vec<_>>()
-        .join(" ");
+    let mut tick_text = String::new();
+    for _ in 30..=36 {
+        let tick = runtime.run_tick().expect("tick batter");
+        for line in &tick.lines {
+            tick_text.push_str(&line.text);
+            tick_text.push(' ');
+        }
+        if tick_text.contains("batter") {
+            break;
+        }
+    }
     assert!(
         tick_text.contains("bio-threats batter the exterior bars! (Gate Integrity:"),
         "gate battering narrated on tick: {tick_text}"
@@ -1870,6 +1897,7 @@ fn soma_bumble_guarding_outside_protects_gate_from_slimes() {
 
     // 1. Player moves downstairs with Bumble
     runtime.run_turn("go downstairs").expect("downstairs");
+    runtime.run_turn("order pip repair").expect("repair gate");
 
     // 2. Order Bumble to follow, open gate, go outside to exterior_gate
     runtime
@@ -1885,6 +1913,11 @@ fn soma_bumble_guarding_outside_protects_gate_from_slimes() {
 
     // Close the gate from outside using the winch so the gate is closed
     runtime.run_turn("close gate").expect("close gate");
+
+    // Complete Mission 0 so wave advances
+    let mut state = runtime.export_state().expect("state");
+    let _ = state.story_vars.set("mission_0_completed", "true");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime starts");
 
     // 4. Advance ticks until the slimes arrive at exterior_gate and attack (30 ticks to reach gate + attack)
     let mut strike_lines = Vec::new();
@@ -1931,8 +1964,16 @@ fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
-    // 1. Game starts in Wave 1
+    // 1. Before Mission 0 is completed, Wave 1 is delayed
     let state = runtime.export_state().expect("initial state");
+    assert_eq!(state.story_vars.get("soma_wave"), None);
+
+    // Complete Mission 0 -> Wave 1 triggers
+    let mut state = runtime.export_state().expect("state");
+    let _ = state.story_vars.set("mission_0_completed", "true");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime starts");
+    runtime.run_turn("look").expect("look w1");
+    let state = runtime.export_state().expect("state w1");
     let start_time = state.clock.current_time_minutes;
     assert_eq!(state.story_vars.get("soma_wave"), Some("1"));
 
@@ -2293,9 +2334,12 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
     assert!(drop_mine.text().to_lowercase().contains("drop"));
 
     let state = runtime.export_state().expect("state with placed mine");
-    assert_eq!(
-        state.loose_room_items("exterior_ditch"),
-        vec![("solar_spark_mine".to_string(), 1)]
+    assert!(
+        state
+            .loose_room_items("exterior_ditch")
+            .contains(&("solar_spark_mine".to_string(), 1)),
+        "placed mine should be in exterior_ditch: {:?}",
+        state.loose_room_items("exterior_ditch")
     );
 
     // Advance mob (slime_mite_1 at full 5 HP) into exterior_ditch:
@@ -2303,6 +2347,7 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
     state.set_actor_room(SOMA_MITE_1_ID, "exterior_mist");
     // Clock at 5 so the next tick (6) triggers movement cadence (multiple of 6)
     state.clock.current_time_minutes = 5;
+    let _ = state.story_vars.set("mission_0_completed", "true");
 
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
     // Tick 6: mite advances from exterior_mist to exterior_ditch and steps on the mine!
@@ -2342,6 +2387,11 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
 fn soma_dynamic_wave_husks_increment_monotonically_across_waves() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
+
+    // Complete Mission 0 to activate wave controller
+    let mut state = runtime.export_state().expect("state");
+    let _ = state.story_vars.set("mission_0_completed", "true");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
 
     // Take an initial action so turn_number > 0 and actor ticks advance time
     runtime.run_turn("look").expect("look");
@@ -2443,6 +2493,7 @@ fn soma_spawned_uuid_actor_movement_narration_uses_display_name_and_no_double_de
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
     let mut state = WorldState::new(&pack);
     state.current_room_id = "exterior_ditch".to_string();
+    let _ = state.story_vars.set("mission_0_completed", "true");
 
     let outcome = state.spawn_actor(
         &pack,
@@ -2661,5 +2712,156 @@ fn soma_three_clues_trigger_awakening_and_companion_unmasking() {
         inspect_rail
             .text()
             .contains("forty-seven crossed-out lines")
+    );
+}
+
+#[test]
+fn soma_mission_0_morning_station_prep_tutorial_flow() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // Initial state: Top of watchtower
+    let state = runtime.export_state().expect("initial state");
+    assert_eq!(state.current_room_id, "watchtower_top");
+    assert_eq!(
+        state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
+        80,
+        "gate integrity should start at 80% due to overnight frost"
+    );
+    assert_eq!(state.story_vars.get("seedling_watered"), None);
+    assert_eq!(state.story_vars.get("gate_repaired"), None);
+    assert_eq!(state.story_vars.get("mission_0_completed"), None);
+    assert_eq!(state.story_vars.get("soma_wave"), None);
+
+    // Initial look
+    runtime.run_turn("look").expect("look top");
+
+    // Inspect desk and wild onion seedling
+    let inspect_desk = runtime.run_turn("x desk").expect("x desk");
+    assert!(inspect_desk.text().contains("frail wild onion sprout"));
+
+    // Ticks advance, but slimes remain stationary at ridge during Mission 0
+    for _ in 1..=6 {
+        runtime.run_tick().expect("tick during mission 0");
+    }
+    let state = runtime.export_state().expect("state at tick 6");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", "tundra_ridge"),
+        "tundra_ridge"
+    );
+
+    // --- Step 1: Water the Seedling ---
+    let water_out = runtime.run_turn("water seedling").expect("water seedling");
+    assert!(
+        water_out
+            .text()
+            .contains("catch fresh powder snow on your mitten")
+    );
+    let state = runtime.export_state().expect("state after watering");
+    assert_eq!(state.story_vars.get("seedling_watered"), Some("true"));
+
+    // --- Step 2: Station Maintenance (Order Pip to repair gate) ---
+    runtime.run_turn("go downstairs").expect("go downstairs");
+    let inspect_gate = runtime.run_turn("x gate").expect("x gate");
+    assert!(inspect_gate.text().contains("Gate Integrity: 80%"));
+
+    let weld_out = runtime
+        .run_turn("order pip repair")
+        .expect("order pip repair");
+    assert!(weld_out.text().contains("Gate integrity restored by +20"));
+
+    let state = runtime.export_state().expect("state after weld");
+    assert_eq!(
+        state.feature_integrity(&pack, "exterior_gate", "iron_gate"),
+        100,
+        "gate integrity must now be 100%"
+    );
+    assert_eq!(state.story_vars.get("gate_repaired"), Some("true"));
+
+    // --- Step 3: Fuel Gathering (Frozen Husks in Ditch) ---
+    // Open the gate with the lever
+    let open_out = runtime.run_turn("pull lever").expect("pull lever");
+    assert!(open_out.text().contains("iron gate slowly lifts open"));
+
+    // Move outside to exterior_gate, then to exterior_ditch
+    runtime.run_turn("go outside").expect("go outside");
+    runtime.run_turn("go toward the ditch").expect("go ditch");
+
+    // Verify 2 frozen husks in exterior_ditch
+    let state = runtime.export_state().expect("state at ditch");
+    let ditch_items = state.loose_room_items("exterior_ditch");
+    let husk_count = ditch_items
+        .iter()
+        .find(|(id, _)| id == "slime_mite_husk")
+        .map(|(_, c)| *c)
+        .unwrap_or(0);
+    assert_eq!(husk_count, 2, "ditch should have 2 frozen husks");
+
+    // Take both husks
+    runtime.run_turn("take husk").expect("take husk 1");
+    runtime.run_turn("take husk").expect("take husk 2");
+
+    let state = runtime.export_state().expect("state carrying husks");
+    assert_eq!(
+        state.item_count("slime_mite_husk"),
+        2,
+        "player should carry 2 husks"
+    );
+
+    // Return inside to gatehouse_lower
+    runtime.run_turn("go toward the wall").expect("toward wall");
+    runtime.run_turn("go inside").expect("go inside");
+
+    // Close the gate with the lever
+    let close_out = runtime.run_turn("push lever").expect("push lever");
+    assert!(close_out.text().contains("iron gate crashes down"));
+
+    // --- Step 4: Incinerate Husks in Furnace ---
+    // Burn first husk (+25 Star Points)
+    let burn1 = runtime
+        .run_turn("feed husk into furnace")
+        .expect("burn husk 1");
+    assert!(burn1.text().contains("+25 Star Points"));
+    assert!(burn1.text().contains("One more fuel sponge to go"));
+
+    let state = runtime.export_state().expect("state after burn 1");
+    assert_eq!(state.item_count("slime_mite_husk"), 1);
+    assert_eq!(
+        state.story_vars.get("mission_0_first_husk_burned"),
+        Some("true")
+    );
+    assert_eq!(state.story_vars.get("mission_0_completed"), None);
+
+    // Burn second husk (Mission 0 complete! +25 Star Points)
+    let burn2 = runtime
+        .run_turn("feed husk into furnace")
+        .expect("burn husk 2");
+    assert!(burn2.text().contains("CHORE COMPLETE! +25 STAR POINTS"));
+    assert!(burn2.text().contains("initial cluster of bio-anomalies"));
+
+    let state = runtime.export_state().expect("state after burn 2");
+    assert_eq!(state.item_count("slime_mite_husk"), 0);
+    assert_eq!(
+        state.story_vars.get("mission_0_completed"),
+        Some("true"),
+        "Mission 0 must now be marked complete"
+    );
+
+    // --- Step 5: Wave 1 Unblocked & Begins ---
+    assert_eq!(
+        state.story_vars.get("soma_wave"),
+        Some("1"),
+        "Wave 1 must start immediately after Mission 0"
+    );
+
+    // Now slimes advance from tundra_ridge
+    for _ in 1..=6 {
+        runtime.run_tick().expect("advance tick wave 1");
+    }
+    let state = runtime.export_state().expect("state after wave 1 tick 6");
+    assert_eq!(
+        state.actor_room_id("slime_stalker", "tundra_ridge"),
+        "tundra_drift",
+        "stalker should now march toward gate"
     );
 }

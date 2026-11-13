@@ -128,6 +128,9 @@ pub struct RoomFeatureDefinition {
     /// Starting structural integrity / health of this feature.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub integrity: Option<i32>,
+    /// Maximum structural integrity when fully repaired (defaults to 100 or integrity if greater).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_integrity: Option<i32>,
     /// Damage reduction applied to incoming attacks against this feature.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defense: Option<i32>,

@@ -44,6 +44,60 @@
         "inspect_text": "A big brass horn bolted to the roof beam. A smiling yellow sun is painted on the side. It buzzes with quiet static from Solar Command."
       },
       {
+        "id": "cadet_desk",
+        "label": "cadet desk and seedling",
+        "aliases": [
+          "desk",
+          "seedling",
+          "plant",
+          "onion",
+          "cadet desk",
+          "onion seedling",
+          "sprout",
+          "cup"
+        ],
+        "inspect_text": "A small wooden desk bolted next to your cot. On it sits a tin cup holding a frail wild onion sprout, leaning toward the pale warmth of a kerosene lantern.",
+        "descriptions": [
+          {
+            "when": [
+              "seedling_watered=true"
+            ],
+            "inspect_text": "A small wooden desk bolted next to your cot. The frail wild onion sprout in its tin cup glistens with fresh droplets of melted snow."
+          },
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "A crude pine plank desk next to your coarse burlap cot. The wild onion sprout sits in a battered mess tin. Beside it on the wood are faint scratches: 'KENJI & KEIKO SOMA - 1928'."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "water_seedling",
+            "label": "Water onion seedling",
+            "aliases": [
+              "water seedling",
+              "water plant",
+              "water",
+              "water onion",
+              "tend plant",
+              "tend seedling"
+            ],
+            "lines": [
+              "You catch fresh powder snow on your mitten, let it melt in your palm into clear, cold droplets, and gently drip the water onto the frail green sprout. The pale green leaves seem to stand a little taller under the kerosene glow."
+            ],
+            "effects": [
+              {
+                "kind": "set_story_var",
+                "key": "seedling_watered",
+                "value": "true"
+              }
+            ],
+            "repeatable": true
+          }
+        ]
+      },
+      {
         "id": "supply_drop_pod",
         "label": "supply drop pod",
         "aliases": [
@@ -371,10 +425,16 @@
             "label": "Order Pip to weld the gate",
             "aliases": [
               "order pip to weld the gate",
+              "order pip to repair the gate",
+              "order pip to repair",
+              "order pip repair",
+              "order pip weld",
+              "pip repair",
+              "pip weld",
               "weld gate",
               "repair gate",
-              "order pip to repair",
-              "pip repair"
+              "weld",
+              "fix gate"
             ],
             "when": [
               "present:bot_pip"
@@ -387,6 +447,11 @@
                 "kind": "adjust_feature_integrity",
                 "feature": "exterior_gate/iron_gate",
                 "delta": 20
+              },
+              {
+                "kind": "set_story_var",
+                "key": "gate_repaired",
+                "value": "true"
               }
             ],
             "repeatable": true
@@ -588,6 +653,97 @@
               }
             ],
             "repeatable": true
+          },
+          {
+            "id": "burn_morning_mite_husk_1",
+            "label": "Feed Slime Mite Husk into furnace",
+            "aliases": [
+              "burn husk",
+              "burn mite husk",
+              "burn slime mite husk",
+              "burn sprout husk",
+              "feed mite",
+              "feed sprout",
+              "feed husk",
+              "feed husk into furnace",
+              "incinerate mite",
+              "incinerate husk"
+            ],
+            "when": [
+              "item:slime_mite_husk",
+              "!mission_0_first_husk_burned=true"
+            ],
+            "lines": [
+              "You shove one of the stiff, frozen husks into the roaring furnace hopper. Flames flare bright orange as the rubbery biomass incinerates with a loud hiss, venting cozy warmth into the gatehouse.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "+25 Star Points! One more fuel sponge to go for morning prep!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "slime_mite_husk",
+                "count": 1
+              },
+              {
+                "kind": "set_story_var",
+                "key": "mission_0_first_husk_burned",
+                "value": "true"
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 25
+              }
+            ]
+          },
+          {
+            "id": "burn_morning_mite_husk_2",
+            "label": "Feed Slime Mite Husk into furnace",
+            "aliases": [
+              "burn husk",
+              "burn mite husk",
+              "burn slime mite husk",
+              "burn sprout husk",
+              "feed mite",
+              "feed sprout",
+              "feed husk",
+              "feed husk into furnace",
+              "incinerate mite",
+              "incinerate husk"
+            ],
+            "when": [
+              "item:slime_mite_husk",
+              "mission_0_first_husk_burned=true",
+              "!mission_0_completed=true"
+            ],
+            "lines": [
+              "You heave the second frozen husk into the roaring coals. Flames flare bright orange, sending a wave of pleasant heat through the stone archway.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "CHORE COMPLETE! +25 STAR POINTS! The Sun thanks you for keeping the clubhouse warm!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "remove_item",
+                "item_id": "slime_mite_husk",
+                "count": 1
+              },
+              {
+                "kind": "set_story_var",
+                "key": "mission_0_completed",
+                "value": "true"
+              },
+              {
+                "kind": "award_xp",
+                "actor_id": "player",
+                "amount": 25
+              }
+            ]
           },
           {
             "id": "burn_mite_husk",
@@ -831,7 +987,8 @@
         "attackable_when": [
           "feature:gatehouse_lower/gate_lever=closed"
         ],
-        "integrity": 100,
+        "integrity": 80,
+        "max_integrity": 100,
         "defense": 0,
         "inspect_text": "The massive iron gate protecting the watchtower.",
         "descriptions": [
@@ -972,7 +1129,9 @@
           "north",
           "ditch",
           "into ditch",
-          "into the ditch"
+          "into the ditch",
+          "toward ditch",
+          "toward the ditch"
         ]
       }
     ]
@@ -982,6 +1141,9 @@
     "title": "The Ditch",
     "summary": "A wide, frozen ditch cut into the icy ground. Rolls of rusted barbed wire poke out of the snow. The Great Wall is behind you to the south, and open ground lies ahead.",
     "inspect_text": "A deep ditch between the wall and the open fields. The frozen dirt walls are steep and slick with ice. Rusted barbed wire sits half-buried in the snow. If you stand down here, you have no cover from the tower above.",
+    "items": {
+      "slime_mite_husk": 2
+    },
     "features": [
       {
         "id": "rusted_wire",

@@ -1,6 +1,9 @@
 [
   {
     "id": "soma_perimeter_assault",
+    "start_conditions": [
+      "mission_0_completed=true"
+    ],
     "stop_conditions": [
       "soma_awakened=true"
     ],

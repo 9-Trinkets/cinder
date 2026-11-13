@@ -271,12 +271,12 @@ fn movement_target_rule_matches(
 }
 
 #[derive(Debug, Clone)]
-struct ResolvedMovementTarget {
-    room_id: String,
-    behavior: MovementTargetBehavior,
+pub(crate) struct ResolvedMovementTarget {
+    pub(crate) room_id: String,
+    pub(crate) behavior: MovementTargetBehavior,
 }
 
-fn resolved_movement_target(
+pub(crate) fn resolved_movement_target(
     content: &ContentPack,
     state: &WorldState,
     rules: &ActorMovementRulesDefinition,

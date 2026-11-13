@@ -218,6 +218,7 @@ impl CinderRuntime {
                 state.active_objective_stage_ids.push(initial_id.clone());
             }
         }
+        crate::engine::waves::activation::seed_initial_enemy_husks(&mut state, &content);
         Ok(Self {
             state: Arc::new(Mutex::new(state)),
             content: Arc::new(content),

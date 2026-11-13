@@ -76,7 +76,7 @@ impl WorldState {
         } else {
             content
                 .feature(target_room, target_feat)
-                .and_then(|f| f.integrity)
+                .and_then(|f| f.integrity.or(f.max_integrity))
                 .unwrap_or(0)
         }
     }
@@ -91,12 +91,13 @@ impl WorldState {
     ) -> i32 {
         let (target_room, target_feat) =
             Self::resolve_integrity_target(content, room_id, feature_id);
-        let max_integrity = content
-            .feature(target_room, target_feat)
-            .and_then(|f| f.integrity)
+        let feat = content.feature(target_room, target_feat);
+        let max_integrity = feat
+            .and_then(|f| f.max_integrity.or(f.integrity))
             .unwrap_or(100);
+        let initial = feat.and_then(|f| f.integrity).unwrap_or(max_integrity);
         let key = feature_state_key(target_room, target_feat);
-        let current = self.feature_integrity.entry(key).or_insert(max_integrity);
+        let current = self.feature_integrity.entry(key).or_insert(initial);
         *current = (*current + delta).clamp(0, max_integrity);
         *current
     }

@@ -247,7 +247,7 @@ fn register_wave_spawns(
     }
 }
 
-fn seed_initial_enemy_husks(state: &mut WorldState, content: &ContentPack) {
+pub(crate) fn seed_initial_enemy_husks(state: &mut WorldState, content: &ContentPack) {
     if state.story_vars.get("initial_mites_husks_seeded").is_none() {
         let mut mite_ids: Vec<String> = state
             .onstage_actors(content)

@@ -3,7 +3,7 @@
 //! Drives clock-driven waves, periodic squad dispatches, lane progression,
 //! repeatable survival scaling, and objective-based rout conditions.
 
-mod activation;
+pub(crate) mod activation;
 mod controller;
 mod schedule;
 
@@ -19,6 +19,10 @@ mod tests {
     fn test_soma_rout_on_stop_dismisses_spawned_actors() {
         let pack = load_named_pack("soma", Some("en")).expect("soma loads");
         let mut state = WorldState::new(&pack);
+        state
+            .story_vars
+            .set_unchecked("mission_0_completed", "true");
+        let _ = step_wave_controllers(&mut state, &pack);
 
         // Spawn a test actor
         let outcome = state.spawn_actor(
@@ -45,6 +49,10 @@ mod tests {
         let runtime =
             crate::engine::runtime::CinderRuntime::new(pack.clone(), false).expect("runtime");
         let mut state = runtime.export_state().expect("export");
+        state
+            .story_vars
+            .set_unchecked("mission_0_completed", "true");
+        let _ = step_wave_controllers(&mut state, &pack);
         state.spawn_actor(
             &pack,
             SpawnActorConfig {

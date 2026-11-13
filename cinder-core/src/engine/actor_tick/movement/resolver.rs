@@ -187,6 +187,26 @@ impl MovementStrategyResolver for DefaultMovementStrategyResolver {
             };
         }
 
+        let current_room_id = state.actor_current_room_id(content, actor_id);
+        if let Some(target) =
+            crate::engine::actor_turn::movement::resolved_movement_target(content, state, &rules)
+        {
+            match target.behavior {
+                crate::content::types::MovementTargetBehavior::Stay => {
+                    if target.room_id.is_empty() || target.room_id == current_room_id {
+                        return Some(Box::new(StayStrategy));
+                    }
+                }
+                crate::content::types::MovementTargetBehavior::Move => {
+                    let cadence = rules.order.as_ref().map_or(1, |o| o.cadence_ticks);
+                    return Some(Box::new(ToDestinationStrategy::new(
+                        cadence,
+                        target.room_id,
+                    )));
+                }
+            }
+        }
+
         rules
             .order
             .as_ref()
