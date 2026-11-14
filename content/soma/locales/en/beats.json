@@ -16,7 +16,7 @@
       "advance_signals": [
         "interaction_done:cadet_desk:water_seedling",
         {
-          "signal": "command_used",
+          "signal": "story_vars_changed",
           "conditions": [
             {
               "path": "story_vars.values.seedling_watered",
@@ -39,7 +39,7 @@
       "advance_signals": [
         "interaction_done:iron_gate:weld_gate",
         {
-          "signal": "command_used",
+          "signal": "story_vars_changed",
           "conditions": [
             {
               "path": "story_vars.values.gate_repaired",
@@ -59,13 +59,32 @@
       "summary": "Retrieve 2 frozen husks from the ditch and feed the furnace.",
       "beat_note": "Soma retrieves the two frozen refugee bodies from the ditch and feeds them into the reclamation furnace for station heat.",
       "update_message": "Step into the exterior ditch, gather the 2 inert bio-sponges, and feed them into the reclamation furnace downstairs.",
+      "completion_effects": [
+        {
+          "kind": "set_story_var",
+          "key": "mission_0_completed",
+          "value": "true"
+        }
+      ],
       "advance_signals": [
         "interaction_done:reclamation_furnace:burn_morning_mite_husk_2",
+        "interaction_done:reclamation_furnace:burn_mite_husk",
         {
-          "signal": "command_used",
+          "signal": "story_vars_changed",
           "conditions": [
             {
               "path": "story_vars.values.mission_0_completed",
+              "operator": "equal",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "signal": "story_vars_changed",
+          "conditions": [
+            "!item:slime_mite_husk",
+            {
+              "path": "story_vars.values.interaction_used:reclamation_furnace:burn_mite_husk",
               "operator": "equal",
               "value": "true"
             }
@@ -86,7 +105,7 @@
       "update_message": "Sirens blare across the parapet! Take up your Solar Zapper and defend the Great Wall from the advancing swarm.",
       "advance_signals": [
         {
-          "signal": "command_used",
+          "signal": "story_vars_changed",
           "conditions": [
             {
               "path": "story_vars.values.soma_wave_1_completed",

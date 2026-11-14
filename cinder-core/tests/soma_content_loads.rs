@@ -2922,3 +2922,80 @@ fn soma_mission_0_morning_station_prep_tutorial_flow() {
         "stalker should now march toward gate"
     );
 }
+
+#[test]
+fn soma_mission_0_furnace_panel_interaction_and_burn_mite_husk_recovery() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
+
+    // Give player 2 morning husks in gatehouse_lower
+    let mut state = runtime.export_state().expect("state");
+    state.current_room_id = "gatehouse_lower".to_string();
+    state
+        .inventory
+        .player_inventory
+        .insert("slime_mite_husk".to_string(), 2);
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+
+    // 1. First interaction via panel options (exact web UI path)
+    let opts1 = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
+        .expect("panel options");
+    let burn_opt1 = opts1
+        .iter()
+        .find(|o| o.title == "Feed Slime Mite Husk into furnace")
+        .expect("burn option present");
+    assert_eq!(
+        burn_opt1.command, "do reclamation_furnace:burn_morning_mite_husk_1",
+        "first husk burn during Mission 0 must route to burn_morning_mite_husk_1"
+    );
+    let res1 = runtime.run_turn(&burn_opt1.command).expect("burn 1");
+    assert!(res1.text().contains("One more fuel sponge to go"));
+
+    // 2. Second interaction via panel options
+    let opts2 = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
+        .expect("panel options 2");
+    let burn_opt2 = opts2
+        .iter()
+        .find(|o| o.title == "Feed Slime Mite Husk into furnace")
+        .expect("burn option 2 present");
+    assert_eq!(
+        burn_opt2.command, "do reclamation_furnace:burn_morning_mite_husk_2",
+        "second husk burn during Mission 0 must route to burn_morning_mite_husk_2"
+    );
+    let res2 = runtime.run_turn(&burn_opt2.command).expect("burn 2");
+    assert!(res2.text().contains("CHORE COMPLETE! +25 STAR POINTS"));
+
+    let state = runtime.export_state().expect("state after burn 2");
+    assert_eq!(state.story_vars.get("mission_0_completed"), Some("true"));
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    assert!(
+        objs.iter().any(|o| o.stage_id == "m0_defend_wall"),
+        "m0_defend_wall must be active after burning morning husks"
+    );
+
+    // 3. Test recovery scenario: Player previously executed generic burn_mite_husk
+    let mut recovery_state = WorldState::new(&pack);
+    recovery_state.current_room_id = "gatehouse_lower".to_string();
+    recovery_state.story_vars.set_unchecked(
+        "interaction_used:reclamation_furnace:burn_mite_husk",
+        "true",
+    );
+    assert_eq!(recovery_state.item_count("slime_mite_husk"), 0);
+    let recovery_runtime = CinderRuntime::from_state(pack, recovery_state, false).expect("runtime");
+    // Next player turn completes m0_clear_ditch_husks
+    let _ = recovery_runtime.run_turn("look").expect("look turn");
+    let rec_state = recovery_runtime.export_state().expect("state");
+    assert_eq!(
+        rec_state.story_vars.get("mission_0_completed"),
+        Some("true")
+    );
+    let rec_objs = recovery_runtime
+        .current_objective_summaries()
+        .expect("rec objectives");
+    assert!(
+        rec_objs.iter().any(|o| o.stage_id == "m0_defend_wall"),
+        "recovery turn must advance clear_ditch_husks to m0_defend_wall"
+    );
+}

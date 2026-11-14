@@ -774,6 +774,11 @@
                 "count": 1
               },
               {
+                "kind": "set_story_var",
+                "key": "mission_0_completed",
+                "value": "true"
+              },
+              {
                 "kind": "award_xp",
                 "actor_id": "player",
                 "amount": 50

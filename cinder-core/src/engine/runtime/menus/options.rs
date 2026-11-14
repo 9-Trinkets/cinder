@@ -143,6 +143,17 @@ impl CinderRuntime {
                     "burn_mite_husk_2".to_string()
                 } else if item.tags.iter().any(|t| t == "slime_stalker_husk_1") {
                     "burn_stalker_husk_1".to_string()
+                } else if archetype == "mite"
+                    && item_id == "slime_mite_husk"
+                    && state.story_vars.get("mission_0_completed") != Some(&"true".to_string())
+                {
+                    if state.story_vars.get("mission_0_first_husk_burned")
+                        != Some(&"true".to_string())
+                    {
+                        "burn_morning_mite_husk_1".to_string()
+                    } else {
+                        "burn_morning_mite_husk_2".to_string()
+                    }
                 } else {
                     format!("burn_{archetype}_husk:{item_id}")
                 };
