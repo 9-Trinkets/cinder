@@ -78,9 +78,17 @@ export default function GamePage() {
     const panel = action.panel as string | undefined
     if (panel) {
       const options = uiSnapshot?.panel_options?.[panel] ?? []
+      const isInteraction =
+        action.id === 'interact' ||
+        panel === 'interact' ||
+        action.id === 'do' ||
+        panel === 'do' ||
+        action.panel_config?.data_source === 'feature_interactions' ||
+        action.panel_config?.data_source === 'actor_interactions'
       if (
         options.length === 1 &&
         action.panel_config?.layout !== 'list' &&
+        !isInteraction &&
         !options[0].disabled &&
         action.id !== 'give' &&
         action.id !== 'trace' &&
@@ -369,9 +377,19 @@ export default function GamePage() {
               onOverflow={action => {
                 const panel = (action as unknown as Record<string, unknown>).panel as string | undefined
                 if (panel) {
+                  const panelConfig = findPanelConfig(panel) ?? ((action as unknown as Record<string, unknown>).panel_config as api.PanelConfigData | undefined)
                   const options = uiSnapshot?.panel_options?.[panel] ?? []
+                  const isInteraction =
+                    action.id === 'interact' ||
+                    panel === 'interact' ||
+                    action.id === 'do' ||
+                    panel === 'do' ||
+                    panelConfig?.data_source === 'feature_interactions' ||
+                    panelConfig?.data_source === 'actor_interactions'
                   if (
                     options.length === 1 &&
+                    panelConfig?.layout !== 'list' &&
+                    !isInteraction &&
                     !options[0].disabled &&
                     action.id !== 'give' &&
                     action.id !== 'trace' &&

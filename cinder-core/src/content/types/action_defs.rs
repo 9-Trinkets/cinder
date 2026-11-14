@@ -78,6 +78,8 @@ pub struct PanelConfig {
     pub data_source: PanelDataSource,
     #[serde(default)]
     pub on_select: PanelSelectAction,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

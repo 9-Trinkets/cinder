@@ -196,10 +196,22 @@ export interface ActionBarAction {
 export interface PanelConfigData {
   title: string
   prompt: string
-  data_source: 'actors_in_room' | 'exits' | 'features' | 'craftable_items' | 'loose_room_items' | 'inventory_items' | 'follow_actors'
+  data_source:
+    | 'actors_in_room'
+    | 'exits'
+    | 'features'
+    | 'craftable_items'
+    | 'loose_room_items'
+    | 'inventory_items'
+    | 'follow_actors'
+    | 'teleport_anchors'
+    | 'actor_interactions'
+    | 'feature_interactions'
+    | 'ranged_targets'
+    | (string & {})
   on_select: 'execute_command' | 'prefill_input'
   /** 'list': one option per row, in the player's own words. */
-  layout?: 'list'
+  layout?: 'list' | string
 }
 
 export interface PanelOptionData {

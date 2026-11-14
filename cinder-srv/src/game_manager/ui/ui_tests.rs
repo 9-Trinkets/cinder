@@ -381,6 +381,27 @@ fn soma_minimap_tracks_hostiles_and_order_panels_have_no_repair() {
         .expect("off-hand slot equipped");
     assert_eq!(offhand_slot.id.as_deref(), Some("force_shield"));
 
+    // Verify interact action preserves layout: "list" for list-style interaction choices
+    let interact_action = snapshot
+        .action_bar_actions
+        .iter()
+        .find(|a| a.id == "interact")
+        .expect("interact action present");
+    assert_eq!(
+        interact_action
+            .panel_config
+            .as_ref()
+            .and_then(|pc| pc.layout.as_deref()),
+        Some("list"),
+        "interact action must retain layout: list so web UI displays interaction list rather than auto-executing"
+    );
+    let interact_options = snapshot
+        .panel_options
+        .get("interact")
+        .expect("interact panel options present");
+    assert_eq!(interact_options.len(), 1);
+    assert_eq!(interact_options[0].title, "Water onion seedling");
+
     // Move to tundra_ridge where enemies are present
     runtime.run_turn("go downstairs").expect("downstairs");
     runtime.run_turn("open gate").expect("open gate");
