@@ -2733,6 +2733,27 @@ fn soma_mission_0_morning_station_prep_tutorial_flow() {
     assert_eq!(state.story_vars.get("mission_0_completed"), None);
     assert_eq!(state.story_vars.get("soma_wave"), None);
 
+    // Verify initial active objectives from beats.json
+    let initial_objs = runtime
+        .current_objective_summaries()
+        .expect("initial objectives");
+    assert_eq!(
+        initial_objs.len(),
+        3,
+        "expected 3 morning prep tutorial objectives"
+    );
+    let obj_ids: Vec<_> = initial_objs.iter().map(|o| o.stage_id.as_str()).collect();
+    assert!(obj_ids.contains(&"m0_water_seedling"));
+    assert!(obj_ids.contains(&"m0_repair_gate"));
+    assert!(obj_ids.contains(&"m0_clear_ditch_husks"));
+    for obj in &initial_objs {
+        assert_eq!(
+            obj.quest_title.as_deref(),
+            Some("Mission 0: Morning Station Prep")
+        );
+        assert_eq!(obj.quest_kind.as_deref(), Some("main"));
+    }
+
     // Initial look
     runtime.run_turn("look").expect("look top");
 
@@ -2759,6 +2780,21 @@ fn soma_mission_0_morning_station_prep_tutorial_flow() {
     );
     let state = runtime.export_state().expect("state after watering");
     assert_eq!(state.story_vars.get("seedling_watered"), Some("true"));
+    let post_water_objs = runtime
+        .current_objective_summaries()
+        .expect("post-water objectives");
+    assert_eq!(
+        post_water_objs.len(),
+        2,
+        "watering seedling completes m0_water_seedling"
+    );
+    let post_water_ids: Vec<_> = post_water_objs
+        .iter()
+        .map(|o| o.stage_id.as_str())
+        .collect();
+    assert!(!post_water_ids.contains(&"m0_water_seedling"));
+    assert!(post_water_ids.contains(&"m0_repair_gate"));
+    assert!(post_water_ids.contains(&"m0_clear_ditch_husks"));
 
     // --- Step 2: Station Maintenance (Order Pip to repair gate) ---
     runtime.run_turn("go downstairs").expect("go downstairs");
@@ -2777,6 +2813,15 @@ fn soma_mission_0_morning_station_prep_tutorial_flow() {
         "gate integrity must now be 100%"
     );
     assert_eq!(state.story_vars.get("gate_repaired"), Some("true"));
+    let post_weld_objs = runtime
+        .current_objective_summaries()
+        .expect("post-weld objectives");
+    assert_eq!(
+        post_weld_objs.len(),
+        1,
+        "repairing gate completes m0_repair_gate"
+    );
+    assert_eq!(post_weld_objs[0].stage_id, "m0_clear_ditch_husks");
 
     // --- Step 3: Fuel Gathering (Frozen Husks in Ditch) ---
     // Open the gate with the lever
@@ -2846,6 +2891,18 @@ fn soma_mission_0_morning_station_prep_tutorial_flow() {
         Some("true"),
         "Mission 0 must now be marked complete"
     );
+
+    // Verify m0_clear_ditch_husks transitioned to m0_defend_wall
+    let post_m0_objs = runtime
+        .current_objective_summaries()
+        .expect("post-m0 objectives");
+    assert_eq!(post_m0_objs.len(), 1);
+    assert_eq!(post_m0_objs[0].stage_id, "m0_defend_wall");
+    assert_eq!(
+        post_m0_objs[0].quest_title.as_deref(),
+        Some("Perimeter Defense: Wave 1")
+    );
+    assert_eq!(post_m0_objs[0].quest_kind.as_deref(), Some("main"));
 
     // --- Step 5: Wave 1 Unblocked & Begins ---
     assert_eq!(

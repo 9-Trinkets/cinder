@@ -18,6 +18,7 @@
   "sidebar": {
     "sections": [
       { "id": "location" },
+      { "id": "quests" },
       { "id": "map" },
       { "id": "vitals" },
       { "id": "level" },

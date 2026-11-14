@@ -305,6 +305,20 @@ fn soma_minimap_tracks_hostiles_and_order_panels_have_no_repair() {
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
 
     let snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("snapshot builds");
+    assert!(
+        snapshot.sidebar_sections.iter().any(|id| id == "quests"),
+        "quests/missions section must be present in soma sidebar"
+    );
+    assert_eq!(
+        snapshot.ui_text.quests_sidebar_label.as_str(),
+        "Missions",
+        "soma sidebar missions label should be customized to 'Missions'"
+    );
+    assert_eq!(
+        snapshot.objectives.len(),
+        3,
+        "soma should have 3 morning prep tutorial objectives initially"
+    );
     let minimap = snapshot.minimap.expect("minimap exists for soma");
     assert!(
         minimap.entity_tracking,

@@ -1,0 +1,9 @@
+{
+  "language_name": "English",
+  "quests_sidebar_label": "Missions",
+  "quests_menu_title": "Mission Directives",
+  "quests_active_label": "Active Directives",
+  "quests_completed_label": "Completed",
+  "quests_failed_label": "Failed",
+  "quests_empty": "No mission directives assigned."
+}
