@@ -245,6 +245,7 @@ pub(crate) fn craftable_item_panel_options(
                         selected: false,
                         group: None,
                         panel: None,
+                        count: None,
                     }
                 })
                 .collect();
@@ -286,6 +287,7 @@ pub(crate) fn craftable_item_panel_options(
                         selected: false,
                         group: None,
                         panel: None,
+                        count: None,
                     });
                 } else {
                     options.push(PanelOptionData {
@@ -301,6 +303,7 @@ pub(crate) fn craftable_item_panel_options(
                         selected: false,
                         group: None,
                         panel: None,
+                        count: None,
                     });
                 }
             }

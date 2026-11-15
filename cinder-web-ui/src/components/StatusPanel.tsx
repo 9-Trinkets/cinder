@@ -291,8 +291,13 @@ export default function StatusPanel({
                     <div className="text-[10px] uppercase tracking-wider text-muted font-mono mb-1">{t('hud.carrying')}</div>
                     <ul className="space-y-0.5 pl-1">
                       {member.inventory.map((item, i) => (
-                        <li key={i} className="text-text">
-                          • {titleize(item.label)}{item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
+                        <li key={i} className="text-text flex items-center justify-between py-0.5">
+                          <span>• {titleize(item.label)}</span>
+                          {item.count > 1 ? (
+                            <span className="text-text font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface border border-subtle">
+                              ×{item.count}
+                            </span>
+                          ) : null}
                         </li>
                       ))}
                     </ul>
@@ -328,9 +333,13 @@ export default function StatusPanel({
       const list = (items: typeof uiSnapshot.inventory) => (
         <ul className="space-y-0.5">
           {items.map((item, i) => (
-            <li key={i} className="text-text text-xs">
-              • {titleize(item.label.replace(/_/g, ' '))}
-              {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
+            <li key={i} className="text-text text-xs flex items-center justify-between py-0.5">
+              <span>• {titleize(item.label.replace(/_/g, ' '))}</span>
+              {item.count > 1 ? (
+                <span className="text-text font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface border border-subtle">
+                  ×{item.count}
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -387,15 +396,23 @@ export default function StatusPanel({
                   <button
                     type="button"
                     onClick={() => onTakeItem(item.id!)}
-                    className="hover:opacity-80 cursor-pointer text-left"
+                    className="hover:opacity-80 cursor-pointer text-left inline-flex items-center gap-1.5"
                   >
-                    {t('hud.takeItem', { item: titleize(item.label.replace(/_/g, ' ')) })}
-                    {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
+                    <span>{t('hud.takeItem', { item: titleize(item.label.replace(/_/g, ' ')) })}</span>
+                    {item.count > 1 ? (
+                      <span className="text-text font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface border border-subtle">
+                        ×{item.count}
+                      </span>
+                    ) : null}
                   </button>
                 ) : (
-                  <span>
-                    • {titleize(item.label.replace(/_/g, ' '))}
-                    {item.count > 1 ? <span className="text-muted ml-1">×{item.count}</span> : null}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>• {titleize(item.label.replace(/_/g, ' '))}</span>
+                    {item.count > 1 ? (
+                      <span className="text-text font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface border border-subtle">
+                        ×{item.count}
+                      </span>
+                    ) : null}
                   </span>
                 )}
               </li>

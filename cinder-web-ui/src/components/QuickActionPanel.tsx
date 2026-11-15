@@ -47,6 +47,7 @@ function getBaseActionTitle(title: string): string {
 function groupOptionsByTitle(options: api.PanelOptionData[]): Array<{
   baseTitle: string
   options: api.PanelOptionData[]
+  totalCount: number
 }> {
   const groups = new Map<string, api.PanelOptionData[]>()
   const order: string[] = []
@@ -58,10 +59,15 @@ function groupOptionsByTitle(options: api.PanelOptionData[]): Array<{
     }
     groups.get(base)!.push(opt)
   }
-  return order.map(base => ({
-    baseTitle: base,
-    options: groups.get(base)!,
-  }))
+  return order.map(base => {
+    const opts = groups.get(base)!
+    const totalCount = opts.reduce((sum, o) => sum + (o.count || 1), 0)
+    return {
+      baseTitle: base,
+      options: opts,
+      totalCount,
+    }
+  })
 }
 
 const QuickActionPanel = memo(function QuickActionPanel({
@@ -213,7 +219,12 @@ const QuickActionPanel = memo(function QuickActionPanel({
                   >
                     <span className="flex items-center justify-between gap-3">
                       <span>
-                        <span className="block font-medium">{displayTitle}</span>
+                        <span className="block font-medium">
+                          {displayTitle}
+                          {opt.count && opt.count > 1 ? (
+                            <span className="text-muted ml-1.5 font-normal text-xs">×{opt.count}</span>
+                          ) : null}
+                        </span>
                         {opt.subtitle &&
                           opt.subtitle.toLowerCase() !== opt.title.toLowerCase() &&
                           opt.subtitle.toLowerCase() !== selectedSubgroup.title.toLowerCase() &&
@@ -249,7 +260,12 @@ const QuickActionPanel = memo(function QuickActionPanel({
                               disabled={busy}
                               className="block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer text-xs"
                             >
-                              <span className="font-medium">{cleanDisplayTitle(grp.baseTitle)}</span>
+                              <span className="font-medium">
+                                {cleanDisplayTitle(grp.baseTitle)}
+                                {opt.count && opt.count > 1 ? (
+                                  <span className="text-muted ml-1.5 font-normal">×{opt.count}</span>
+                                ) : null}
+                              </span>
                             </button>
                           )
                         }
@@ -270,7 +286,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
                             <span className="flex items-center justify-between gap-2">
                               <span className="font-medium">
                                 {cleanDisplayTitle(grp.baseTitle)}
-                                <span className="text-muted ml-1.5 font-normal">×{grp.options.length}</span>
+                                <span className="text-muted ml-1.5 font-normal">×{grp.totalCount}</span>
                               </span>
                               <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
                             </span>
@@ -362,7 +378,12 @@ const QuickActionPanel = memo(function QuickActionPanel({
                   >
                     <span className="flex items-center justify-between gap-3">
                       <span>
-                        <span className="block font-medium">{titleize(opt.title)}</span>
+                        <span className="block font-medium">
+                          {titleize(opt.title)}
+                          {opt.count && opt.count > 1 ? (
+                            <span className="text-muted ml-1.5 font-normal text-xs">×{opt.count}</span>
+                          ) : null}
+                        </span>
                         {opt.subtitle && <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>}
                       </span>
                       {uiSnapshot.party.length > 1 && (
@@ -400,7 +421,12 @@ const QuickActionPanel = memo(function QuickActionPanel({
                           }`}
                         >
                           <span className="text-muted mr-2">{index + 1}.</span>
-                          <span className="font-medium">{cleanDisplayTitle(grp.baseTitle)}</span>
+                          <span className="font-medium">
+                            {cleanDisplayTitle(grp.baseTitle)}
+                            {opt.count && opt.count > 1 ? (
+                              <span className="text-muted ml-1.5 font-normal text-xs">×{opt.count}</span>
+                            ) : null}
+                          </span>
                           {opt.subtitle && <span className="text-muted ml-2">— {opt.subtitle}</span>}
                           {opt.selected && <span className="text-pine ml-2" aria-label={t('hud.currentOrder')}>✓</span>}
                         </button>
@@ -426,7 +452,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
                             <span className="text-muted mr-2">{index + 1}.</span>
                             <span className="font-medium">
                               {cleanDisplayTitle(grp.baseTitle)}
-                              <span className="text-muted ml-1.5 font-normal text-xs">×{grp.options.length}</span>
+                              <span className="text-muted ml-1.5 font-normal text-xs">×{grp.totalCount}</span>
                             </span>
                           </span>
                           <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
@@ -572,7 +598,12 @@ const QuickActionPanel = memo(function QuickActionPanel({
                                 >
                                   <span className="flex items-center justify-between gap-3">
                                     <span>
-                                      <span className="block font-medium">{titleize(opt.title)}</span>
+                                      <span className="block font-medium">
+                                        {titleize(opt.title)}
+                                        {opt.count && opt.count > 1 ? (
+                                          <span className="text-muted ml-1.5 font-normal text-xs">×{opt.count}</span>
+                                        ) : null}
+                                      </span>
                                       {opt.subtitle && (
                                         <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
                                       )}
@@ -600,7 +631,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
                                 <div className="flex items-center justify-between">
                                   <span className="font-medium">
                                     {titleize(grp.baseTitle)}
-                                    <span className="text-muted ml-1.5 font-normal text-xs">×{grp.options.length}</span>
+                                    <span className="text-muted ml-1.5 font-normal text-xs">×{grp.totalCount}</span>
                                   </span>
                                   <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
                                 </div>
@@ -640,7 +671,12 @@ const QuickActionPanel = memo(function QuickActionPanel({
                       >
                         <span className="flex items-center justify-between gap-3">
                           <span>
-                            <span className="block font-medium">{cleanDisplayTitle(grp.baseTitle)}</span>
+                            <span className="block font-medium">
+                              {cleanDisplayTitle(grp.baseTitle)}
+                              {opt.count && opt.count > 1 ? (
+                                <span className="text-muted ml-1.5 font-normal text-xs">×{opt.count}</span>
+                              ) : null}
+                            </span>
                             {opt.subtitle && opt.subtitle.toLowerCase() !== grp.baseTitle.toLowerCase() && (
                               <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
                             )}
@@ -670,7 +706,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
                         <span>
                           <span className="block font-medium">
                             {cleanDisplayTitle(grp.baseTitle)}
-                            <span className="text-muted ml-1.5 font-normal text-xs">×{grp.options.length}</span>
+                            <span className="text-muted ml-1.5 font-normal text-xs">×{grp.totalCount}</span>
                           </span>
                         </span>
                         <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>

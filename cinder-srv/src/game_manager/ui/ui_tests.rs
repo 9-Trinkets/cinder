@@ -479,3 +479,49 @@ fn soma_frozen_field_minimap_has_fog_of_war() {
     assert_eq!(tundra_map.rooms.len(), 1);
     assert_eq!(tundra_map.rooms[0].id, "tundra_expanse");
 }
+
+#[test]
+fn soma_inventory_multiple_items_snapshot_and_panels() {
+    let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
+    let mut state = runtime.export_state().expect("state");
+    state
+        .inventory
+        .player_inventory
+        .insert("solar_spark_mine".to_string(), 3);
+    state
+        .inventory
+        .player_inventory
+        .insert("bot_repair_kit".to_string(), 2);
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime from state");
+    let snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("snapshot builds");
+    let mine = snapshot
+        .inventory
+        .iter()
+        .find(|i| i.id.as_deref() == Some("solar_spark_mine"))
+        .expect("solar spark mine in inventory");
+    assert_eq!(mine.count, 3);
+
+    let kit = snapshot
+        .inventory
+        .iter()
+        .find(|i| i.id.as_deref() == Some("bot_repair_kit"))
+        .expect("bot repair kit in inventory");
+    assert_eq!(kit.count, 2);
+
+    let drop_options = snapshot
+        .panel_options
+        .get("drop")
+        .expect("drop panel options exist");
+    let drop_mine = drop_options
+        .iter()
+        .find(|o| o.id == "solar_spark_mine")
+        .expect("mine drop option");
+    assert_eq!(drop_mine.count, Some(3));
+
+    let drop_kit = drop_options
+        .iter()
+        .find(|o| o.id == "bot_repair_kit")
+        .expect("kit drop option");
+    assert_eq!(drop_kit.count, Some(2));
+}

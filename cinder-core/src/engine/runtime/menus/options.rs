@@ -326,21 +326,27 @@ impl CinderRuntime {
     }
 
     fn inventory_panel_options(&self, state: &WorldState) -> Vec<PanelOption> {
-        let mut ids: Vec<String> = state
+        let mut items: Vec<(String, u32)> = state
             .inventory
             .player_inventory
             .iter()
             .filter(|(_, count)| **count > 0)
-            .map(|(item_id, _)| item_id.clone())
+            .map(|(item_id, count)| (item_id.clone(), *count))
             .collect();
-        ids.sort();
-        ids.into_iter()
-            .map(|item_id| {
-                let title = self
+        items.sort_by(|a, b| a.0.cmp(&b.0));
+        items
+            .into_iter()
+            .map(|(item_id, count)| {
+                let base_title = self
                     .content
                     .item(&item_id)
                     .map(|item| item.label.clone())
                     .unwrap_or_else(|| item_id.clone());
+                let title = if count > 1 {
+                    format!("{base_title} ×{count}")
+                } else {
+                    base_title
+                };
                 PanelOption {
                     id: item_id.clone(),
                     title,

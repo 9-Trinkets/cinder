@@ -247,12 +247,10 @@ pub(crate) fn apply_stage_effect(
             count,
             message,
         } => {
-            if !state.has_item(item_id) {
-                for _ in 0..*count {
-                    state.add_item(item_id);
-                }
-                push_effect_message(content, message, messages);
+            for _ in 0..*count {
+                state.add_item(item_id);
             }
+            push_effect_message(content, message, messages);
             return Ok(());
         }
         AdvanceEffect::RemoveItem {

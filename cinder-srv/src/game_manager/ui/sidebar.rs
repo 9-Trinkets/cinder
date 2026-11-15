@@ -324,6 +324,7 @@ pub(super) fn build_party_order_panels(
                         selected: is_deployed,
                         group: None,
                         panel: Some(format!("party-order-deploy:{}", member.id)),
+                        count: None,
                     }
                 } else {
                     let selected = member.order == *directive;
@@ -336,6 +337,7 @@ pub(super) fn build_party_order_panels(
                         selected,
                         group: None,
                         panel: None,
+                        count: None,
                     }
                 }
             })
@@ -357,6 +359,7 @@ pub(super) fn build_party_order_panels(
                 selected: false,
                 group: None,
                 panel: None,
+                count: None,
             }]
         } else {
             deploy_targets
@@ -373,6 +376,7 @@ pub(super) fn build_party_order_panels(
                         selected: is_selected,
                         group: None,
                         panel: None,
+                        count: None,
                     }
                 })
                 .collect()

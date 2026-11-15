@@ -223,6 +223,7 @@ export interface PanelOptionData {
   selected?: boolean
   group?: string
   panel?: string
+  count?: number
 }
 
 export interface OverflowAction {

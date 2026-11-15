@@ -520,6 +520,7 @@ fn items_section_orders_take_give_drop() {
         selected: false,
         group: None,
         panel: None,
+        count: None,
     }];
     let drop_opts = build_drop_panel_options(&content, &state);
     let runtime = CinderRuntime::new(content.clone(), false).unwrap();

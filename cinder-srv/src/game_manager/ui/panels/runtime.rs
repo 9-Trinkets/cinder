@@ -108,6 +108,7 @@ pub(crate) fn menu_action(
             selected: multi && menu.selected_ids.contains(&option.id),
             group: None,
             panel: None,
+            count: None,
         })
         .collect();
     if multi {
@@ -121,6 +122,7 @@ pub(crate) fn menu_action(
             selected: false,
             group: None,
             panel: None,
+            count: None,
         });
     }
     let title = if menu.prompt.trim().is_empty() {

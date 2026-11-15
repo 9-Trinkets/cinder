@@ -36,7 +36,7 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct InventoryItem {
     pub label: String,
     pub count: u32,
@@ -211,7 +211,7 @@ pub struct PanelConfigData {
     pub layout: Option<String>,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct PanelOptionData {
     pub id: String,
     pub title: String,
@@ -227,6 +227,8 @@ pub struct PanelOptionData {
     pub group: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub panel: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<u32>,
 }
 
 impl From<PanelOption> for PanelOptionData {
@@ -242,6 +244,7 @@ impl From<PanelOption> for PanelOptionData {
             selected: false,
             group: option.group,
             panel: None,
+            count: None,
         }
     }
 }

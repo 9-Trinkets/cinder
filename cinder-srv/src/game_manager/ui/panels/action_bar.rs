@@ -61,7 +61,7 @@ pub(crate) fn build_action_bar_items(
 
         let mut options = Vec::new();
         // Ground items
-        for (item_id, _) in &loose {
+        for (item_id, count) in &loose {
             let title = title_case(content.item_label(item_id));
             let subtitle = if has_companion_items {
                 Some(msg(content, "ui.on_the_ground", "On the ground"))
@@ -77,10 +77,11 @@ pub(crate) fn build_action_bar_items(
                 selected: false,
                 group: None,
                 panel: None,
+                count: (*count > 1).then_some(*count),
             });
         }
         // Items held by features of the room, such as books on a shelf
-        for (feature_id, item_id, _) in
+        for (feature_id, item_id, count) in
             state.takeable_feature_items(content, &state.current_room_id)
         {
             let feature_label = content
@@ -95,12 +96,14 @@ pub(crate) fn build_action_bar_items(
                 selected: false,
                 group: None,
                 panel: None,
+                count: (count > 1).then_some(count),
             });
         }
         // Companion items
         for member in &present_party {
             for item in &member.inventory {
                 let item_ref = item.id.as_deref().unwrap_or(&item.label);
+                let count = item.count;
                 options.push(PanelOptionData {
                     id: format!("member_inv:{}:{item_ref}", member.id),
                     title: title_case(&item.label),
@@ -115,6 +118,7 @@ pub(crate) fn build_action_bar_items(
                     selected: false,
                     group: None,
                     panel: None,
+                    count: (count > 1).then_some(count),
                 });
             }
             for item in &member.equipped_items {
@@ -133,6 +137,7 @@ pub(crate) fn build_action_bar_items(
                     selected: false,
                     group: None,
                     panel: None,
+                    count: None,
                 });
             }
         }
@@ -157,6 +162,7 @@ pub(crate) fn build_action_bar_items(
                 } else {
                     None
                 };
+                let count = state.item_count(item_id);
                 options.push(PanelOptionData {
                     id: item_id.clone(),
                     title: title_case(content.item_label(item_id)),
@@ -166,6 +172,7 @@ pub(crate) fn build_action_bar_items(
                     selected: false,
                     group: None,
                     panel: None,
+                    count: (count > 1).then_some(count),
                 });
             }
 
@@ -206,15 +213,19 @@ pub(crate) fn build_drop_panel_options(
     }
     droppable_inventory_items(state)
         .into_iter()
-        .map(|item_id| PanelOptionData {
-            id: item_id.clone(),
-            title: title_case(content.item_label(&item_id)),
-            subtitle: None,
-            command: Some(format!("drop {item_id}")),
-            disabled: false,
-            selected: false,
-            group: None,
-            panel: None,
+        .map(|item_id| {
+            let count = state.item_count(&item_id);
+            PanelOptionData {
+                id: item_id.clone(),
+                title: title_case(content.item_label(&item_id)),
+                subtitle: None,
+                command: Some(format!("drop {item_id}")),
+                disabled: false,
+                selected: false,
+                group: None,
+                panel: None,
+                count: (count > 1).then_some(count),
+            }
         })
         .collect()
 }
@@ -278,6 +289,7 @@ pub(crate) fn build_use_panel_options(
                 selected: false,
                 group: None,
                 panel: None,
+                count: (count > 1).then_some(count),
             }
         })
         .collect()
