@@ -13,6 +13,8 @@
     "dynamic_expansion": true,
     "cycle_scale": 0.25,
     "initial_delay_minutes": 0,
+    "wave_cooldown_minutes": 30,
+    "cooldown_message": "soma.wave_cooldown",
     "waves": [
       {
         "id": "soma_wave_1",

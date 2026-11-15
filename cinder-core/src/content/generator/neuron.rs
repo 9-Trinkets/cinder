@@ -479,6 +479,7 @@ pub fn parse_wave_json(
     Ok(WaveDefinition {
         id,
         duration_minutes,
+        cooldown_minutes: None,
         narrative_lines,
         start_message,
         spawns,

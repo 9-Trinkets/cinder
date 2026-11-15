@@ -12,6 +12,8 @@ pub enum WaveControllerStatus {
     Delayed,
     /// Actively running waves and schedules.
     Active,
+    /// Peaceful intermission / cooldown between waves for exploration and missions.
+    Cooldown,
     /// Finished all waves (if non-repeating) or stopped by stop conditions.
     Completed,
 }

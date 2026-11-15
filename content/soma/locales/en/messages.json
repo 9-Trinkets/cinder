@@ -73,6 +73,11 @@
     "speaker": "loudspeaker_klaxon",
     "text": "CODE RED OMNI-BREACH: All-out perimeter assault! Massive vanguard force converging on Watchtower 7!"
   },
+  "soma.wave_cooldown": {
+    "voice": "speaker",
+    "speaker": "loudspeaker_klaxon",
+    "text": "SECTOR CLEAR: The perimeter assault has broken! Motion sensors report an operational lull. All Little Rangers: Stand down, perform station maintenance, and await the next sweep."
+  },
   "soma.clue_bot_intro": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame. A frantic, choked whisper slips from behind the painted burlap hood.",
   "soma.clue_bot_pip_speech": {
     "voice": "speaker",

@@ -1977,31 +1977,56 @@ fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
     let start_time = state.clock.current_time_minutes;
     assert_eq!(state.story_vars.get("soma_wave"), Some("1"));
 
-    // 2. Advance clock by 25 minutes -> Wave 2 triggers
+    // 2. Advance clock by 25 minutes -> Wave 1 completes and enters 30-minute Cooldown
     let mut state = runtime.export_state().expect("state");
     state.clock.current_time_minutes = start_time + 25;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w1 end");
+    let out = runtime.run_turn("look").expect("look w1 end");
+    let state = runtime.export_state().expect("state w1 end");
+    assert_eq!(state.story_vars.get("soma_wave_1_completed"), Some("true"));
+    assert_eq!(state.story_vars.get("soma_wave_phase"), Some("cooldown"));
+    assert!(
+        out.text().contains("SECTOR CLEAR") || out.text().contains("operational lull"),
+        "expected cooldown announcement: {}",
+        out.text()
+    );
+
+    // Advance clock past the 30-minute Cooldown (start_time + 25 + 30 = start_time + 55) -> Wave 2 triggers
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 55;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w2");
     let out = runtime.run_turn("look").expect("look w2");
     let state = runtime.export_state().expect("state w2");
     assert_eq!(state.story_vars.get("soma_wave"), Some("2"));
+    assert_eq!(state.story_vars.get("soma_wave_phase"), Some("active"));
     assert!(!out.text().is_empty(), "expected wave 2 look narration");
     assert!(
         !state.actors.spawned_actors.is_empty(),
         "expected spawned actors in wave 2"
     );
 
-    // 3. Advance clock by another 15 minutes (Wave 2 duration) -> Wave 3 triggers
+    // 3. Advance clock by Wave 2 duration (15m) -> Wave 2 completes, enters Cooldown
     let mut state = runtime.export_state().expect("state");
-    state.clock.current_time_minutes = start_time + 25 + 15;
+    state.clock.current_time_minutes = start_time + 55 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w2 end");
+    runtime.run_turn("look").expect("look w2 end");
+    let state = runtime.export_state().expect("state w2 end");
+    assert_eq!(state.story_vars.get("soma_wave_2_completed"), Some("true"));
+    assert_eq!(state.story_vars.get("soma_wave_phase"), Some("cooldown"));
+
+    // Advance clock past Cooldown (30m) -> Wave 3 triggers at minute 100
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w3");
     let out = runtime.run_turn("look").expect("look w3");
     let state = runtime.export_state().expect("state w3");
     assert_eq!(state.story_vars.get("soma_wave"), Some("3"));
+    assert_eq!(state.story_vars.get("soma_wave_phase"), Some("active"));
     assert!(!out.text().is_empty(), "expected wave 3 look narration");
 
-    // 4. Extended breather: 15 minutes into Wave 3, still in Wave 3
+    // 4. Extended duration: 15 minutes into Wave 3, still in Wave 3
     let mut state = runtime.export_state().expect("state");
-    state.clock.current_time_minutes = start_time + 25 + 15 + 15;
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30 + 15;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime breather");
     runtime.run_turn("look").expect("look breather");
     let state = runtime.export_state().expect("state breather");
@@ -2011,54 +2036,95 @@ fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
         "Wave 3 should have an extended duration"
     );
 
-    // 5. Minute start_time + 25 + 15 + 40 -> Wave 4 triggers (Category 2: Frost Crawlers & Burrowers)
+    // Wave 3 duration is 40m -> completes at minute 140, enters Cooldown
     let mut state = runtime.export_state().expect("state");
-    state.clock.current_time_minutes = start_time + 25 + 15 + 40;
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30 + 40;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w3 end");
+    runtime.run_turn("look").expect("look w3 end");
+
+    // 5. Advance past Cooldown (30m) -> Wave 4 triggers at minute 170
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30 + 40 + 30;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w4");
     let out = runtime.run_turn("look").expect("look w4");
     let state = runtime.export_state().expect("state w4");
     assert_eq!(state.story_vars.get("soma_wave"), Some("4"));
     assert!(!out.text().is_empty(), "expected wave 4 look narration");
 
-    // 6. Minute start_time + 25 + 15 + 40 + 15 -> Wave 5 triggers
+    // Wave 4 duration is 15m -> completes at minute 185, enters Cooldown
     let mut state = runtime.export_state().expect("state");
-    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15;
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30 + 40 + 30 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w4 end");
+    runtime.run_turn("look").expect("look w4 end");
+
+    // 6. Advance past Cooldown (30m) -> Wave 5 triggers at minute 215
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w5");
     let out = runtime.run_turn("look").expect("look w5");
     let state = runtime.export_state().expect("state w5");
     assert_eq!(state.story_vars.get("soma_wave"), Some("5"));
     assert!(!out.text().is_empty(), "expected wave 5 look narration");
 
-    // 7. Minute start_time + 25 + 15 + 40 + 15 + 15 -> Wave 6 triggers (duration 40m)
+    // Wave 5 duration is 15m -> completes at minute 230, enters Cooldown
     let mut state = runtime.export_state().expect("state");
-    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15 + 15;
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w5 end");
+    runtime.run_turn("look").expect("look w5 end");
+
+    // 7. Advance past Cooldown (30m) -> Wave 6 triggers (duration 40m) at minute 260
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30 + 15 + 30;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w6");
     let out = runtime.run_turn("look").expect("look w6");
     let state = runtime.export_state().expect("state w6");
     assert_eq!(state.story_vars.get("soma_wave"), Some("6"));
     assert!(!out.text().is_empty(), "expected wave 6 look narration");
 
-    // 8. Minute start_time + 25 + 15 + 40 + 15 + 15 + 40 -> Wave 7 triggers
+    // Wave 6 duration is 40m -> completes at minute 300, enters Cooldown
     let mut state = runtime.export_state().expect("state");
-    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15 + 15 + 40;
+    state.clock.current_time_minutes = start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30 + 15 + 30 + 40;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w6 end");
+    runtime.run_turn("look").expect("look w6 end");
+
+    // 8. Advance past Cooldown (30m) -> Wave 7 triggers at minute 330
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes =
+        start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30 + 15 + 30 + 40 + 30;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w7");
     let out = runtime.run_turn("look").expect("look w7");
     let state = runtime.export_state().expect("state w7");
     assert_eq!(state.story_vars.get("soma_wave"), Some("7"));
     assert!(!out.text().is_empty(), "expected wave 7 look narration");
 
-    // 9. Minute start_time + 25 + 15 + 40 + 15 + 15 + 40 + 15 -> Wave 8 triggers
+    // Wave 7 duration is 40m -> completes at minute 370, enters Cooldown
     let mut state = runtime.export_state().expect("state");
-    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15 + 15 + 40 + 15;
+    state.clock.current_time_minutes =
+        start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30 + 15 + 30 + 40 + 30 + 40;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w7 end");
+    runtime.run_turn("look").expect("look w7 end");
+
+    // 9. Advance past Cooldown (30m) -> Wave 8 triggers at minute 400
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes =
+        start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30 + 15 + 30 + 40 + 30 + 40 + 30;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w8");
     let out = runtime.run_turn("look").expect("look w8");
     let state = runtime.export_state().expect("state w8");
     assert_eq!(state.story_vars.get("soma_wave"), Some("8"));
     assert!(!out.text().is_empty(), "expected wave 8 look narration");
 
-    // 10. Minute start_time + 25 + 15 + 40 + 15 + 15 + 40 + 15 + 15 -> Wave 9 triggers
+    // Wave 8 duration is 15m -> completes at minute 415, enters Cooldown
     let mut state = runtime.export_state().expect("state");
-    state.clock.current_time_minutes = start_time + 25 + 15 + 40 + 15 + 15 + 40 + 15 + 15;
+    state.clock.current_time_minutes =
+        start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30 + 15 + 30 + 40 + 30 + 40 + 30 + 15;
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w8 end");
+    runtime.run_turn("look").expect("look w8 end");
+
+    // 10. Advance past Cooldown (30m) -> Wave 9 triggers at minute 445
+    let mut state = runtime.export_state().expect("state");
+    state.clock.current_time_minutes =
+        start_time + 55 + 15 + 30 + 40 + 30 + 15 + 30 + 15 + 30 + 40 + 30 + 40 + 30 + 15 + 30;
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime w9");
     let out = runtime.run_turn("look").expect("look w9");
     let state = runtime.export_state().expect("state w9");
@@ -2479,8 +2545,8 @@ fn soma_dynamic_wave_husks_increment_monotonically_across_waves() {
         "mite and stalker husks are distinct UUIDs"
     );
 
-    // Advance clock to minute 26 so Wave 2 starts and spawns new wave actors
-    for _ in 0..26 {
+    // Advance clock past Wave 1 (25m) and Cooldown (30m) to minute 56 so Wave 2 starts
+    for _ in 0..56 {
         runtime.run_tick().expect("advance to wave 2");
     }
 

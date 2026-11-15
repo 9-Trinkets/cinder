@@ -191,6 +191,7 @@ impl DynamicContentGenerator for ProceduralContentGenerator {
         Ok(WaveDefinition {
             id: wave_id,
             duration_minutes: ctx.duration_minutes.max(15),
+            cooldown_minutes: None,
             on_start_effects,
             narrative_lines: vec![],
             start_message,

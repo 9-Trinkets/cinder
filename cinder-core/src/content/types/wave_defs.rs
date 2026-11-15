@@ -38,6 +38,9 @@ pub struct WaveDefinition {
     /// 0 means the wave lasts indefinitely (or until controller stops).
     #[serde(default)]
     pub duration_minutes: u32,
+    /// Optional override for cooldown minutes following this specific wave.
+    #[serde(default)]
+    pub cooldown_minutes: Option<u32>,
     #[serde(default)]
     pub on_start_effects: Vec<AdvanceEffect>,
     #[serde(default)]
@@ -54,6 +57,7 @@ impl PartialEq for WaveDefinition {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
             && self.duration_minutes == other.duration_minutes
+            && self.cooldown_minutes == other.cooldown_minutes
             && self.on_start_effects == other.on_start_effects
             && self.narrative_lines == other.narrative_lines
             && self.start_message == other.start_message
@@ -86,6 +90,12 @@ pub struct WaveControllerDefinition {
     /// Minutes of delay before Wave 1 begins after controller starts.
     #[serde(default)]
     pub initial_delay_minutes: u32,
+    /// Minutes of peace/cooldown between waves before the next wave begins.
+    #[serde(default)]
+    pub wave_cooldown_minutes: u32,
+    /// Optional message emitted when a wave completes and cooldown begins.
+    #[serde(default)]
+    pub cooldown_message: Option<String>,
     /// Ordered list of waves.
     #[serde(default)]
     pub waves: Vec<WaveDefinition>,

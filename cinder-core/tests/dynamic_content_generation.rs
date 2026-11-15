@@ -19,6 +19,7 @@ fn test_dynamic_wave_advancement_and_actor_generation() {
     let authored_wave = WaveDefinition {
         id: "test_wave_1".to_string(),
         duration_minutes: 5,
+        cooldown_minutes: None,
         on_start_effects: Vec::new(),
         narrative_lines: vec!["Authored Wave 1 Begins!".to_string()],
         start_message: None,
@@ -44,6 +45,8 @@ fn test_dynamic_wave_advancement_and_actor_generation() {
         rout_on_stop: false,
         rout_message: None,
         initial_delay_minutes: 0,
+        wave_cooldown_minutes: 0,
+        cooldown_message: None,
         waves: vec![authored_wave],
         repeating: false,
         cycle_scale: Some(0.3),
@@ -120,6 +123,7 @@ fn test_prefetch_buffer_with_custom_generator() {
             Ok(WaveDefinition {
                 id: format!("mock_wave_{}", ctx.wave_number),
                 duration_minutes: 10,
+                cooldown_minutes: None,
                 on_start_effects: Vec::new(),
                 narrative_lines: vec!["Mock wave surging forward!".to_string()],
                 start_message: None,
@@ -164,6 +168,7 @@ fn test_dynamic_actor_spawn_registers_in_content_pack() {
     let dynamic_wave = WaveDefinition {
         id: "wave_with_dynamic_actor".to_string(),
         duration_minutes: 10,
+        cooldown_minutes: None,
         on_start_effects: Vec::new(),
         narrative_lines: vec!["Eerie whispers echo from the depths...".to_string()],
         start_message: None,
@@ -189,6 +194,8 @@ fn test_dynamic_actor_spawn_registers_in_content_pack() {
         rout_on_stop: false,
         rout_message: None,
         initial_delay_minutes: 0,
+        wave_cooldown_minutes: 0,
+        cooldown_message: None,
         waves: vec![dynamic_wave],
         repeating: false,
         cycle_scale: Some(0.2),

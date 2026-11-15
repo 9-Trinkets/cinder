@@ -126,6 +126,13 @@ fn step_active_controllers(
             &controller_def,
             &mut controller_state,
         );
+        advance_cooldown_controller(
+            state,
+            content,
+            lines,
+            &controller_def,
+            &mut controller_state,
+        );
 
         dispatch_active_schedules(
             state,
@@ -249,8 +256,94 @@ fn advance_active_wave(
         return;
     }
 
+    // Stop active schedules from the completed wave
+    for sched in &mut controller_state.active_schedules {
+        sched.stopped = true;
+    }
+
+    let wave_num = controller_state.current_wave_index + 1;
+    let pack_prefix = content.settings.title.to_lowercase();
+    state
+        .story_vars
+        .set_unchecked(&format!("{pack_prefix}_wave_{wave_num}_completed"), "true");
+    state.story_vars.set_unchecked(
+        &format!("{pack_prefix}_wave_completed"),
+        &wave_num.to_string(),
+    );
+
+    let cooldown = current_wave
+        .cooldown_minutes
+        .unwrap_or(controller_def.wave_cooldown_minutes);
+
+    if cooldown > 0 {
+        controller_state.status = WaveControllerStatus::Cooldown;
+        controller_state.current_wave_started_at = state.clock.current_time_minutes;
+        state
+            .story_vars
+            .set_unchecked(&format!("{pack_prefix}_wave_phase"), "cooldown");
+
+        if let Some(ref cooldown_msg) = controller_def.cooldown_message {
+            crate::engine::reducer::handlers::push_message(lines, content, cooldown_msg, &[]);
+        }
+        return;
+    }
+
+    advance_to_next_wave(state, content, lines, controller_def, controller_state);
+}
+
+fn advance_cooldown_controller(
+    state: &mut WorldState,
+    content: &ContentPack,
+    lines: &mut NarrativeLines,
+    controller_def: &WaveControllerDefinition,
+    controller_state: &mut WaveControllerState,
+) {
+    if controller_state.status != WaveControllerStatus::Cooldown {
+        return;
+    }
+
+    let current_wave_opt = controller_def
+        .waves
+        .get(controller_state.current_wave_index)
+        .cloned()
+        .or_else(|| {
+            content
+                .wave(&format!(
+                    "{}_dynamic_{}",
+                    controller_def.id, controller_state.current_wave_index
+                ))
+                .cloned()
+        });
+
+    let cooldown = current_wave_opt
+        .and_then(|w| w.cooldown_minutes)
+        .unwrap_or(controller_def.wave_cooldown_minutes);
+
+    let elapsed = state
+        .clock
+        .current_time_minutes
+        .saturating_sub(controller_state.current_wave_started_at);
+
+    if elapsed >= cooldown {
+        advance_to_next_wave(state, content, lines, controller_def, controller_state);
+    }
+}
+
+fn advance_to_next_wave(
+    state: &mut WorldState,
+    content: &ContentPack,
+    lines: &mut NarrativeLines,
+    controller_def: &WaveControllerDefinition,
+    controller_state: &mut WaveControllerState,
+) {
+    let pack_prefix = content.settings.title.to_lowercase();
+    state
+        .story_vars
+        .set_unchecked(&format!("{pack_prefix}_wave_phase"), "active");
+
     let next_idx = controller_state.current_wave_index + 1;
     if next_idx < controller_def.waves.len() {
+        controller_state.status = WaveControllerStatus::Active;
         controller_state.current_wave_index = next_idx;
         controller_state.current_wave_started_at = state.clock.current_time_minutes;
         activate_wave(
@@ -262,6 +355,7 @@ fn advance_active_wave(
             next_idx,
         );
     } else if controller_def.dynamic_expansion {
+        controller_state.status = WaveControllerStatus::Active;
         controller_state.cycle_count += 1;
         controller_state.current_wave_index = next_idx;
         controller_state.current_wave_started_at = state.clock.current_time_minutes;
@@ -274,6 +368,7 @@ fn advance_active_wave(
             next_idx,
         );
     } else if controller_def.repeating {
+        controller_state.status = WaveControllerStatus::Active;
         controller_state.cycle_count += 1;
         controller_state.current_wave_index = 0;
         controller_state.current_wave_started_at = state.clock.current_time_minutes;
