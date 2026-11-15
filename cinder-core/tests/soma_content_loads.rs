@@ -2747,10 +2747,7 @@ fn soma_mission_0_morning_station_prep_tutorial_flow() {
     assert!(obj_ids.contains(&"m0_repair_gate"));
     assert!(obj_ids.contains(&"m0_clear_ditch_husks"));
     for obj in &initial_objs {
-        assert_eq!(
-            obj.quest_title.as_deref(),
-            Some("Mission 0: Morning Station Prep")
-        );
+        assert_eq!(obj.quest_title.as_deref(), Some("Morning Station Prep"));
         assert_eq!(obj.quest_kind.as_deref(), Some("main"));
     }
 

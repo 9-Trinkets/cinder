@@ -8,11 +8,11 @@
     {
       "id": "m0_water_seedling",
       "quest_id": "mission_0",
-      "quest_title": "Mission 0: Morning Station Prep",
+      "quest_title": "Morning Station Prep",
       "quest_kind": "main",
       "summary": "Water the wild onion seedling at your cadet desk.",
       "beat_note": "Soma begins his morning routine by watering the sprout on his desk at watchtower_top.",
-      "update_message": "Water the seedling in the tin cup on the cadet desk at the top of Watchtower 7.",
+      "update_message": "Water the wild onion seedling at your cadet desk.",
       "advance_signals": [
         "interaction_done:cadet_desk:water_seedling",
         {
@@ -31,11 +31,11 @@
     {
       "id": "m0_repair_gate",
       "quest_id": "mission_0",
-      "quest_title": "Mission 0: Morning Station Prep",
+      "quest_title": "Morning Station Prep",
       "quest_kind": "main",
       "summary": "Order Pip to weld overnight frost cracks on the iron gate.",
       "beat_note": "Soma inspects the security gate downstairs and directs Pip to restore it to 100% integrity.",
-      "update_message": "Head downstairs and order Helper-Bot Pip to repair and weld the iron security gate.",
+      "update_message": "Order Pip to weld overnight frost cracks on the iron gate.",
       "advance_signals": [
         "interaction_done:iron_gate:weld_gate",
         {
@@ -54,11 +54,11 @@
     {
       "id": "m0_clear_ditch_husks",
       "quest_id": "mission_0",
-      "quest_title": "Mission 0: Morning Station Prep",
+      "quest_title": "Morning Station Prep",
       "quest_kind": "main",
       "summary": "Retrieve 2 frozen husks from the ditch and feed the furnace.",
       "beat_note": "Soma retrieves the two frozen refugee bodies from the ditch and feeds them into the reclamation furnace for station heat.",
-      "update_message": "Step into the exterior ditch, gather the 2 inert bio-sponges, and feed them into the reclamation furnace downstairs.",
+      "update_message": "Retrieve 2 frozen husks from the ditch and feed the furnace.",
       "completion_effects": [
         {
           "kind": "set_story_var",
