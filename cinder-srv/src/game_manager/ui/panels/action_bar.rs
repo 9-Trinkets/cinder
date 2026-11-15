@@ -264,6 +264,24 @@ pub(crate) fn build_use_panel_options(
                     ),
                     None,
                 )
+            } else if item_id == "solar_spark_mine"
+                || item.is_some_and(|i| i.tags.iter().any(|t| t == "mine" || t == "trap"))
+            {
+                command = format!("arm {item_id}");
+                (
+                    msg_fmt(
+                        content,
+                        "ui.arm_item",
+                        &format!("Arm {}", title_case(label)),
+                        &[("item", &title_case(label))],
+                    ),
+                    Some(msg(content, "ui.deploy_trap", "Deploy perimeter trap")),
+                )
+            } else if item_id == "bot_repair_kit" {
+                (
+                    title_case(label),
+                    Some(msg(content, "ui.repair_kit_sub", "Restore 25 HP")),
+                )
             } else {
                 (title_case(label), None)
             };

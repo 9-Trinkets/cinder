@@ -292,6 +292,45 @@ pub(crate) fn handle_player_used_item(
         return;
     }
 
+    if item_id == "solar_spark_mine" {
+        lines.narration(
+            "You kneel in the hard-packed snow and twist the brass arming ring. With a soft click and a rising hum, the Solar Spark Mine sinks into the frost, its pressure plate primed."
+                .to_string(),
+        );
+        let current_room_id = state.current_room_id.clone();
+        state.add_item_to_storage(
+            "solar_spark_mine",
+            crate::content::types::ItemStorageTarget::CurrentRoom,
+            &current_room_id,
+        );
+
+        let health_stat = &content.settings.combat.health_stat_id;
+        let hostiles_present = state.actors(content).any(|actor| {
+            if state.actor_is_defeated(&actor.id, health_stat) {
+                return false;
+            }
+            if state.actor_is_offstage(content, &actor.id) {
+                return false;
+            }
+            if state.actor_room_id(&actor.id, &actor.room_id) != current_room_id {
+                return false;
+            }
+            actor.tags.iter().any(|t| t == "enemy" || t == "alien")
+                || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
+        });
+
+        if hostiles_present {
+            super::super::movement::trigger_room_mines(
+                state,
+                content,
+                None,
+                &current_room_id,
+                lines,
+            );
+        }
+        return;
+    }
+
     let specific_key = format!("item.{item_id}.used");
     let specific_line = if content.message(&specific_key).is_some() {
         content.render_message(&specific_key, &[("item", item.label.as_str())])

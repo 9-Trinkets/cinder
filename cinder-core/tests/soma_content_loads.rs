@@ -2323,15 +2323,17 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
     assert_eq!(state.actor_stat("bot_bumble", "hp"), 25);
     assert_eq!(state.item_count("bot_repair_kit"), 1);
 
-    // 5. Test Landmine deployment & detonation:
-    // Go out to exterior_ditch and drop a mine
+    // 5. Test Landmine deployment via `arm mine` & room-wide AoE blast:
+    // Go out to exterior_ditch and arm a mine
     runtime.run_turn("open gate").expect("open gate");
     runtime.run_turn("go outside").expect("outside");
     runtime.run_turn("go into the ditch").expect("ditch");
-    let drop_mine = runtime
-        .run_turn("drop solar_spark_mine")
-        .expect("drop mine");
-    assert!(drop_mine.text().to_lowercase().contains("drop"));
+    let arm_mine = runtime.run_turn("arm mine").expect("arm mine");
+    assert!(
+        arm_mine.text().contains("twist the brass arming ring"),
+        "arming mine should narrate arming: {}",
+        arm_mine.text()
+    );
 
     let state = runtime.export_state().expect("state with placed mine");
     assert!(
@@ -2341,16 +2343,19 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
         "placed mine should be in exterior_ditch: {:?}",
         state.loose_room_items("exterior_ditch")
     );
+    assert_eq!(state.item_count("solar_spark_mine"), 2);
 
-    // Advance mob (slime_mite_1 at full 5 HP) into exterior_ditch:
+    // Position two mobs: mite 1 in exterior_mist (will advance into ditch)
+    // and mite 2 already in exterior_ditch.
     let mut state = runtime.export_state().expect("state");
     state.set_actor_room(SOMA_MITE_1_ID, "exterior_mist");
+    state.set_actor_room(SOMA_MITE_2_ID, "exterior_ditch");
     // Clock at 5 so the next tick (6) triggers movement cadence (multiple of 6)
     state.clock.current_time_minutes = 5;
     let _ = state.story_vars.set("mission_0_completed", "true");
 
     let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
-    // Tick 6: mite advances from exterior_mist to exterior_ditch and steps on the mine!
+    // Tick 6: mite 1 advances from exterior_mist to exterior_ditch and triggers the mine!
     let tick = runtime.run_tick().expect("tick into mine");
     let tick_text = tick
         .lines
@@ -2362,6 +2367,10 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
         tick_text.contains("Solar Spark Mine discharges") || tick_text.contains("CRACK!"),
         "mine detonation must be narrated: {tick_text}"
     );
+    assert!(
+        tick_text.contains("engulfs all 2 hostiles"),
+        "AoE blast must engulf all hostiles in room: {tick_text}"
+    );
 
     let state = runtime.export_state().expect("state after mine");
     // Mine was consumed
@@ -2372,15 +2381,43 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
             .any(|(id, _)| id == "solar_spark_mine"),
         "mine is consumed upon detonation"
     );
-    // Mite had 5 HP and took 30 damage -> defeated, dropping husk!
+    // Both mites had 5 HP and took 30 AoE damage -> both defeated!
+    assert_eq!(state.actor_stat(SOMA_MITE_1_ID, "hp"), 0);
+    assert_eq!(state.actor_stat(SOMA_MITE_2_ID, "hp"), 0);
+    assert!(state.actor_is_defeated(SOMA_MITE_1_ID, "hp"));
+    assert!(state.actor_is_defeated(SOMA_MITE_2_ID, "hp"));
+
+    // 6. Test planting a mine directly in a room that already has a hostile
+    let mut state = runtime.export_state().expect("state");
+    // Revive mite 1 with 10 HP in exterior_ditch
+    state
+        .combat
+        .actor_stats
+        .entry(SOMA_MITE_1_ID.to_string())
+        .or_default()
+        .insert("hp".to_string(), 10);
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let plant_mine = runtime
+        .run_turn("plant mine")
+        .expect("plant mine with hostile");
     assert!(
-        state
-            .loose_room_items("exterior_ditch")
-            .iter()
-            .any(|(id, _)| id.starts_with("husk-")),
-        "creature defeated by mine drops husk: {:?}",
-        state.loose_room_items("exterior_ditch")
+        plant_mine.text().contains("twist the brass arming ring"),
+        "planting mine must narrate arming: {}",
+        plant_mine.text()
     );
+    assert!(
+        plant_mine
+            .text()
+            .contains("Solar Spark Mine detects alien bio-signatures")
+            || plant_mine.text().contains("Solar Spark Mine discharges"),
+        "mine must immediately detonate when planted in room with hostile: {}",
+        plant_mine.text()
+    );
+    let state = runtime
+        .export_state()
+        .expect("state after immediate detonation");
+    assert!(state.actor_is_defeated(SOMA_MITE_1_ID, "hp"));
+    assert_eq!(state.item_count("solar_spark_mine"), 1);
 }
 
 #[test]

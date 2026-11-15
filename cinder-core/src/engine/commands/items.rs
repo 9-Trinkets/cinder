@@ -88,11 +88,12 @@ pub(super) fn parse_item_command(trimmed: &str) -> Option<PlayerCommand> {
         return Some(PlayerCommand::Drop { target });
     }
 
-    // 6. Use / Consume: `use <item>`, `eat <item>`, `drink <item>`, `consume <item>`, etc.
+    // 6. Use / Consume / Arm / Plant: `use <item>`, `plant <item>`, `arm <item>`, etc.
     if let Some(mut target) = phrase_target(
         trimmed,
         &[
             "use ", "eat ", "drink ", "consume ", "swallow ", "quaff ", "apply ", "read ",
+            "plant ", "arm ", "set ", "lay ", "deploy ",
         ],
     ) {
         if let Some((item_part, _)) = target.split_once(" on ") {
@@ -238,6 +239,26 @@ mod tests {
         assert!(matches!(
             parse_item_command("unlock gate with gate key"),
             Some(PlayerCommand::Use { target }) if target == "gate key"
+        ));
+        assert!(matches!(
+            parse_item_command("arm mine"),
+            Some(PlayerCommand::Use { target }) if target == "mine"
+        ));
+        assert!(matches!(
+            parse_item_command("plant solar_spark_mine"),
+            Some(PlayerCommand::Use { target }) if target == "solar_spark_mine"
+        ));
+        assert!(matches!(
+            parse_item_command("set mine"),
+            Some(PlayerCommand::Use { target }) if target == "mine"
+        ));
+        assert!(matches!(
+            parse_item_command("lay spark mine"),
+            Some(PlayerCommand::Use { target }) if target == "spark mine"
+        ));
+        assert!(matches!(
+            parse_item_command("deploy solar spark mine"),
+            Some(PlayerCommand::Use { target }) if target == "solar spark mine"
         ));
     }
 

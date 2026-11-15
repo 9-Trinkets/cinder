@@ -524,4 +524,26 @@ fn soma_inventory_multiple_items_snapshot_and_panels() {
         .find(|o| o.id == "bot_repair_kit")
         .expect("kit drop option");
     assert_eq!(drop_kit.count, Some(2));
+
+    let use_options = snapshot
+        .panel_options
+        .get("use")
+        .expect("use panel options exist");
+    let use_mine = use_options
+        .iter()
+        .find(|o| o.id == "solar_spark_mine")
+        .expect("mine use option");
+    assert_eq!(use_mine.title, "Arm Solar Spark Mine ×3");
+    assert_eq!(use_mine.command.as_deref(), Some("arm solar_spark_mine"));
+    assert_eq!(use_mine.subtitle.as_deref(), Some("Deploy perimeter trap"));
+    assert_eq!(use_mine.count, Some(3));
+
+    let use_kit = use_options
+        .iter()
+        .find(|o| o.id == "bot_repair_kit")
+        .expect("kit use option");
+    assert_eq!(use_kit.title, "Bot Maintenance Kit ×2");
+    assert_eq!(use_kit.command.as_deref(), Some("use bot_repair_kit"));
+    assert_eq!(use_kit.subtitle.as_deref(), Some("Restore 25 HP"));
+    assert_eq!(use_kit.count, Some(2));
 }

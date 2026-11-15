@@ -159,25 +159,27 @@ pub(super) fn apply_actor_move_transition(
     trigger_room_mines(
         state,
         content,
-        movement.actor_id,
+        Some(movement.actor_id),
         movement.to_room_id,
         lines,
     );
 }
 
-fn trigger_room_mines(
+pub(crate) fn trigger_room_mines(
     state: &mut WorldState,
     content: &ContentPack,
-    actor_id: &str,
+    triggering_actor_id: Option<&str>,
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
-    let is_hostile = state
-        .actor(content, actor_id)
-        .map(|a| a.tags.iter().any(|t| t == "enemy" || t == "alien"))
-        .unwrap_or(false);
-    if !is_hostile {
-        return;
+    if let Some(actor_id) = triggering_actor_id {
+        let is_hostile = state
+            .actor(content, actor_id)
+            .map(|a| a.tags.iter().any(|t| t == "enemy" || t == "alien"))
+            .unwrap_or(false);
+        if !is_hostile {
+            return;
+        }
     }
     let has_mine = state
         .loose_room_items(room_id)
@@ -193,16 +195,22 @@ fn trigger_room_mines(
         room_id,
     );
 
-    let actor_name = super::combat::actor_display_name(state, content, actor_id);
     let room_title = content
         .room(room_id)
         .map(|r| r.title.as_str())
         .unwrap_or(room_id);
 
     if room_id == state.current_room_id {
-        lines.narration(format!(
-            "A blinding golden solar flash erupts beneath {actor_name} with a high-pitched sparkle-boom! The Solar Spark Mine discharges a searing shockwave across the snow!"
-        ));
+        if let Some(actor_id) = triggering_actor_id {
+            let actor_name = super::combat::actor_display_name(state, content, actor_id);
+            lines.narration(format!(
+                "A blinding golden solar flash erupts beneath {actor_name} with a high-pitched sparkle-boom! The Solar Spark Mine discharges a searing shockwave across the snow!"
+            ));
+        } else {
+            lines.narration(format!(
+                "The Solar Spark Mine detects alien bio-signatures and immediately detonates with a high-pitched sparkle-boom! A searing solar shockwave sweeps across {room_title}!"
+            ));
+        }
     } else if state.current_room_id == "watchtower_top" {
         lines.narration(format!(
             "From the watchtower parapet, you see a dazzling flash and hear the sharp crack of a Solar Spark Mine detonating down in {room_title}!"
@@ -214,10 +222,40 @@ fn trigger_room_mines(
     }
 
     let health_stat = &content.settings.combat.health_stat_id;
-    let _ = state.adjust_actor_stat(content, actor_id, health_stat, -30);
-    let remaining_hp = state.actor_stat(actor_id, health_stat);
-    if remaining_hp <= 0 {
-        super::combat::defeat_actor(state, content, actor_id, room_id, lines);
+    let hostiles_in_room: Vec<String> = state
+        .actors(content)
+        .filter(|actor| {
+            if state.actor_is_defeated(&actor.id, health_stat) {
+                return false;
+            }
+            if state.actor_is_offstage(content, &actor.id) {
+                return false;
+            }
+            if state.actor_room_id(&actor.id, &actor.room_id) != room_id {
+                return false;
+            }
+            actor.tags.iter().any(|t| t == "enemy" || t == "alien")
+                || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
+        })
+        .map(|actor| actor.id.clone())
+        .collect();
+
+    if hostiles_in_room.len() > 1
+        && (room_id == state.current_room_id || state.current_room_id == "watchtower_top")
+    {
+        lines.narration(format!(
+            "The searing solar shockwave engulfs all {} hostiles in {}!",
+            hostiles_in_room.len(),
+            room_title
+        ));
+    }
+
+    for target_id in &hostiles_in_room {
+        let _ = state.adjust_actor_stat(content, target_id, health_stat, -30);
+        let remaining_hp = state.actor_stat(target_id, health_stat);
+        if remaining_hp <= 0 {
+            super::combat::defeat_actor(state, content, target_id, room_id, lines);
+        }
     }
 }
 
