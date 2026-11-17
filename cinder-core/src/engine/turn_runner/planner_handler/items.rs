@@ -32,6 +32,24 @@ pub(crate) fn plan_take_command(
         return false;
     }
 
+    let is_all = trimmed.eq_ignore_ascii_case("all")
+        || trimmed.eq_ignore_ascii_case("everything")
+        || trimmed.eq_ignore_ascii_case("all items");
+    let is_all_husks =
+        trimmed.eq_ignore_ascii_case("all husks") || trimmed.eq_ignore_ascii_case("husks");
+    let is_all_prefix = trimmed.to_ascii_lowercase().starts_with("all ");
+
+    if is_all || is_all_husks || is_all_prefix {
+        let filter_text = if is_all {
+            None
+        } else if is_all_husks {
+            Some("husk")
+        } else {
+            Some(trimmed[4..].trim())
+        };
+        return plan_take_all_command(content, &loose, &held, filter_text, planned);
+    }
+
     let candidates = matching_items(content, trimmed);
     let mut in_room = candidates
         .iter()
@@ -153,6 +171,97 @@ pub(crate) fn plan_take_command(
         item_id: actual_item_id,
         feature_id,
     });
+    true
+}
+
+fn plan_take_all_command(
+    content: &ContentPack,
+    loose: &[(String, u32)],
+    held: &[(String, String, u32)],
+    filter_text: Option<&str>,
+    planned: &mut PlannedTurn,
+) -> bool {
+    let mut to_take: Vec<(String, Option<String>, u32)> = Vec::new();
+
+    // 1. Loose items
+    for (id, count) in loose {
+        if *count == 0 {
+            continue;
+        }
+        let Some(item) = content.item(id) else {
+            continue;
+        };
+        if !item.is_takeable() {
+            continue;
+        }
+        if let Some(filter) = filter_text {
+            let matches = if filter.eq_ignore_ascii_case("husk") {
+                item.id.to_ascii_lowercase().contains("husk")
+                    || item.label.to_ascii_lowercase().contains("husk")
+                    || item
+                        .tags
+                        .iter()
+                        .any(|t| t.to_ascii_lowercase().contains("husk") || t == "burnable")
+            } else {
+                item.id.eq_ignore_ascii_case(filter)
+                    || item.label.eq_ignore_ascii_case(filter)
+                    || item.aliases.iter().any(|a| a.eq_ignore_ascii_case(filter))
+                    || item.tags.iter().any(|t| t.eq_ignore_ascii_case(filter))
+            };
+            if !matches {
+                continue;
+            }
+        }
+        to_take.push((id.clone(), None, *count));
+    }
+
+    // 2. Held items
+    for (fid, id, count) in held {
+        if *count == 0 {
+            continue;
+        }
+        let Some(item) = content.item(id) else {
+            continue;
+        };
+        if !item.is_takeable() {
+            continue;
+        }
+        if let Some(filter) = filter_text {
+            let matches = if filter.eq_ignore_ascii_case("husk") {
+                item.id.to_ascii_lowercase().contains("husk")
+                    || item.label.to_ascii_lowercase().contains("husk")
+                    || item
+                        .tags
+                        .iter()
+                        .any(|t| t.to_ascii_lowercase().contains("husk") || t == "burnable")
+            } else {
+                item.id.eq_ignore_ascii_case(filter)
+                    || item.label.eq_ignore_ascii_case(filter)
+                    || item.aliases.iter().any(|a| a.eq_ignore_ascii_case(filter))
+                    || item.tags.iter().any(|t| t.eq_ignore_ascii_case(filter))
+            };
+            if !matches {
+                continue;
+            }
+        }
+        to_take.push((id.clone(), Some(fid.clone()), *count));
+    }
+
+    if to_take.is_empty() {
+        let key = if filter_text.is_some() {
+            "item.take_not_here"
+        } else {
+            "item.take_nothing"
+        };
+        planned.events.push(WorldEvent::ActionRejected {
+            message: content.render_message(key, &[]).unwrap_or_default(),
+        });
+        return false;
+    }
+
+    planned
+        .events
+        .push(WorldEvent::PlayerTookAllItems { items: to_take });
     true
 }
 

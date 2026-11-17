@@ -229,6 +229,80 @@ pub(crate) fn handle_player_took_item(
     }
 }
 
+pub(crate) fn handle_player_took_all_items(
+    ctx: &mut ReduceCtx<'_>,
+    items: &[(String, Option<String>, u32)],
+) {
+    let state = &mut *ctx.state;
+    let content = ctx.content;
+    let lines = &mut *ctx.lines;
+    let room_id = state.current_room_id.clone();
+
+    let mut collected: Vec<(String, u32)> = Vec::new();
+
+    for (item_id, feature_id, count) in items {
+        let mut actually_taken = 0;
+        for _ in 0..*count {
+            let taken = match feature_id {
+                Some(f_id) => state.remove_feature_item(&room_id, f_id, item_id),
+                None => state.remove_item_from_storage(
+                    item_id,
+                    ItemStorageTarget::CurrentRoom,
+                    &room_id,
+                ),
+            };
+            if taken {
+                state.add_item(item_id);
+                actually_taken += 1;
+                lines.extend_lines(advance_objective_for_signal(
+                    state,
+                    content,
+                    &format!("item_acquired:{item_id}"),
+                ));
+                lines.extend_lines(advance_objective_for_signal(
+                    state,
+                    content,
+                    "item_acquired",
+                ));
+                if item_id == "family_diary"
+                    || content
+                        .item(item_id)
+                        .is_some_and(|item| item.tags.iter().any(|t| t == "diary"))
+                {
+                    state.story_vars.set_unchecked("clue_diary_found", "true");
+                    lines.extend_lines(advance_objective_for_signal(
+                        state,
+                        content,
+                        "clue_discovered:clue_diary_found",
+                    ));
+                }
+            }
+        }
+        if actually_taken > 0 {
+            collected.push((item_id.clone(), actually_taken));
+        }
+    }
+
+    if !collected.is_empty() {
+        let mut parts = Vec::new();
+        for (item_id, c) in &collected {
+            let label = content.item_label(item_id);
+            if *c > 1 {
+                parts.push(format!("{c}x {label}"));
+            } else {
+                parts.push(label.to_string());
+            }
+        }
+        let total: u32 = collected.iter().map(|(_, c)| *c).sum();
+        let summary = parts.join(", ");
+        if total == 1 {
+            push_message(lines, content, "item.taken", &[("label", &summary)]);
+        } else {
+            lines.narration(format!("You collect {total} items: {summary}."));
+        }
+    }
+}
+
 /// Moves an inventory item into the current room in response to the generic
 /// `drop <item>` command.
 pub(crate) fn handle_player_dropped_item(ctx: &mut ReduceCtx<'_>, item_id: &str) {

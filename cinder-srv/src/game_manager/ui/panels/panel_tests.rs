@@ -165,7 +165,9 @@ fn take_panel_resolves_husk_uuid_without_displaying_raw_uuid() {
     state.add_item_to_storage(uuid_husk_3, ItemStorageTarget::CurrentRoom, &room_id);
 
     let (_, take) = build_action_bar_and_take(&content, &state);
-    let titles: Vec<&str> = take.iter().map(|opt| opt.title.as_str()).collect();
+    assert_eq!(take[0].title, "Take All Husks (3 husks)");
+    assert_eq!(take[0].command.as_deref(), Some("take all"));
+    let titles: Vec<&str> = take[1..].iter().map(|opt| opt.title.as_str()).collect();
     assert_eq!(titles.len(), 3);
     for title in &titles {
         assert_eq!(*title, "Slime Mite Husk");

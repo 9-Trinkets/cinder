@@ -60,6 +60,63 @@ pub(crate) fn build_action_bar_items(
             .any(|m| !m.inventory.is_empty() || !m.equipped_items.is_empty());
 
         let mut options = Vec::new();
+
+        let total_loose_count: u32 = loose.iter().map(|(_, c)| *c).sum();
+        let total_husk_count: u32 = loose
+            .iter()
+            .filter(|(id, _)| {
+                id.contains("husk")
+                    || content.item(id).is_some_and(|item| {
+                        item.tags
+                            .iter()
+                            .any(|t| t.contains("husk") || t == "burnable")
+                            || item.label.to_ascii_lowercase().contains("husk")
+                    })
+            })
+            .map(|(_, c)| *c)
+            .sum();
+
+        if total_loose_count > 1 {
+            let label = if total_husk_count == total_loose_count {
+                format!("Take All Husks ({total_loose_count} husks)")
+            } else {
+                format!("Take All ({total_loose_count} items)")
+            };
+            options.push(PanelOptionData {
+                id: "take_all".to_string(),
+                title: label,
+                subtitle: if has_companion_items {
+                    Some(msg(content, "ui.on_the_ground", "On the ground"))
+                } else {
+                    None
+                },
+                command: Some("take all".to_string()),
+                disabled: false,
+                selected: false,
+                group: None,
+                panel: None,
+                count: None,
+            });
+
+            if total_husk_count > 0 && total_husk_count < total_loose_count {
+                options.push(PanelOptionData {
+                    id: "take_all_husks".to_string(),
+                    title: format!("Take All Husks ({total_husk_count} husks)"),
+                    subtitle: if has_companion_items {
+                        Some(msg(content, "ui.on_the_ground", "On the ground"))
+                    } else {
+                        None
+                    },
+                    command: Some("take all husks".to_string()),
+                    disabled: false,
+                    selected: false,
+                    group: None,
+                    panel: None,
+                    count: None,
+                });
+            }
+        }
+
         // Ground items
         for (item_id, count) in &loose {
             let title = title_case(content.item_label(item_id));

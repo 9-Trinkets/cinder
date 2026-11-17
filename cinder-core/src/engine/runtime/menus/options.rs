@@ -107,6 +107,19 @@ impl CinderRuntime {
 
             carried_husks.sort_by(|a, b| a.0.cmp(&b.0));
 
+            if carried_husks.len() > 1 {
+                options.push(PanelOption {
+                    id: "reclamation_furnace:burn_all_husks".to_string(),
+                    title: format!(
+                        "Feed all husks into furnace ({} husks)",
+                        carried_husks.len()
+                    ),
+                    command: format!("{verb} reclamation_furnace:burn_all_husks"),
+                    menu_text: String::new(),
+                    group: None,
+                });
+            }
+
             for (item_id, item) in carried_husks {
                 let archetype = if item
                     .tags

@@ -3099,3 +3099,63 @@ fn soma_mission_0_furnace_panel_interaction_and_burn_mite_husk_recovery() {
         "recovery turn must advance clear_ditch_husks to m0_defend_wall"
     );
 }
+
+#[test]
+fn soma_batch_take_all_and_feed_all_husks_to_furnace() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "exterior_ditch".to_string();
+    // Note: exterior_ditch initially contains 2 slime_mite_husk. We add 1 stalker husk.
+    state.add_item_to_storage(
+        "slime_stalker_husk",
+        cinder_core::content::types::ItemStorageTarget::CurrentRoom,
+        "exterior_ditch",
+    );
+
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+
+    // 1. Take all husks in one turn
+    let take_result = runtime.run_turn("take all husks").expect("take all husks");
+    assert!(take_result.text().contains("You collect 3 items"));
+    assert!(take_result.text().contains("2x Slime Mite Husk"));
+    assert!(take_result.text().contains("Slime Stalker Husk"));
+    assert!(take_result.text().contains("2x"));
+
+    let state = runtime.export_state().expect("state after take");
+    assert_eq!(state.item_count("slime_mite_husk"), 2);
+    assert_eq!(state.item_count("slime_stalker_husk"), 1);
+    assert_eq!(state.loose_room_items("exterior_ditch").len(), 0);
+
+    // 2. Move to gatehouse_lower to burn all
+    let mut state = runtime.export_state().expect("state");
+    state.current_room_id = "gatehouse_lower".to_string();
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime in gatehouse");
+
+    let furnace_opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
+        .expect("furnace options");
+    let burn_all_opt = furnace_opts
+        .iter()
+        .find(|opt| opt.id == "reclamation_furnace:burn_all_husks")
+        .expect("burn all husks option must be offered");
+    assert_eq!(burn_all_opt.title, "Feed all husks into furnace (3 husks)");
+
+    let burn_result = runtime
+        .run_turn("do reclamation_furnace:burn_all_husks")
+        .expect("burn all turn");
+    assert!(
+        burn_result
+            .text()
+            .contains("You heave all 3 frozen husks into the roaring furnace hopper")
+    );
+    assert!(burn_result.text().contains("+150 Star Points!"));
+
+    let final_state = runtime.export_state().expect("final state");
+    assert_eq!(final_state.item_count("slime_mite_husk"), 0);
+    assert_eq!(final_state.item_count("slime_stalker_husk"), 0);
+    assert_eq!(
+        final_state.story_vars.get("mission_0_completed"),
+        Some("true")
+    );
+}

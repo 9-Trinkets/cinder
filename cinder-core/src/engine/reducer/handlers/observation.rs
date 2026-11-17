@@ -207,6 +207,12 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     let Some(found) = find_interaction(content, owner, base_interaction_id) else {
         return;
     };
+
+    if base_interaction_id == "burn_all_husks" {
+        burn_all_furnace_husks(ctx, owner, base_interaction_id);
+        return;
+    }
+
     let interaction = found.interaction;
     for msg in &interaction.lines {
         match msg {
@@ -290,4 +296,136 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
             found.owner_id()
         ),
     ));
+}
+
+fn burn_all_furnace_husks(ctx: &mut ReduceCtx<'_>, owner: &str, base_interaction_id: &str) {
+    let state = &mut *ctx.state;
+    let content = ctx.content;
+    let lines = &mut *ctx.lines;
+
+    let mut husks_to_burn: Vec<(String, u32)> = Vec::new();
+    let mut total_xp: u32 = 0;
+    let mut has_morning_husk = false;
+
+    for (item_id, count) in &state.inventory.player_inventory {
+        if *count == 0 {
+            continue;
+        }
+        if let Some(item) = content.item(item_id) {
+            let is_husk = item.tags.iter().any(|t| {
+                t == "husk"
+                    || t == "slime_mite_husk"
+                    || t == "slime_stalker_husk"
+                    || t == "burnable"
+            }) || item.id.starts_with("husk")
+                || item.id.contains("husk")
+                || item.label.to_ascii_lowercase().contains("husk");
+
+            if is_husk {
+                let xp_per_unit = if item
+                    .tags
+                    .iter()
+                    .any(|t| t == "slime_stalker_husk" || t == "slime_stalker")
+                    || item.id.contains("stalker")
+                {
+                    100
+                } else if item.tags.iter().any(|t| t == "frost_crawler_husk")
+                    || item.id.contains("crawler")
+                {
+                    100
+                } else if item.tags.iter().any(|t| t == "chitin_burrower_husk")
+                    || item.id.contains("burrower")
+                {
+                    150
+                } else if item.tags.iter().any(|t| t == "spore_hulk_husk")
+                    || item.id.contains("hulk")
+                {
+                    200
+                } else if item.tags.iter().any(|t| t == "thorn_strider_husk")
+                    || item.id.contains("strider")
+                {
+                    150
+                } else if item_id == "slime_mite_husk"
+                    && state.story_vars.get("mission_0_completed") != Some(&"true".to_string())
+                {
+                    has_morning_husk = true;
+                    25
+                } else {
+                    50
+                };
+
+                husks_to_burn.push((item_id.clone(), *count));
+                total_xp += xp_per_unit * *count;
+            }
+        }
+    }
+
+    let total_count: u32 = husks_to_burn.iter().map(|(_, c)| *c).sum();
+    if total_count == 0 {
+        lines.narration("You do not have any husks to feed into the furnace.");
+        return;
+    }
+
+    for (item_id, count) in &husks_to_burn {
+        for _ in 0..*count {
+            state.remove_item(item_id);
+        }
+    }
+
+    if has_morning_husk {
+        state
+            .story_vars
+            .set_unchecked("mission_0_first_husk_burned", "true");
+        state
+            .story_vars
+            .set_unchecked("mission_0_completed", "true");
+        lines.extend_lines(advance_objective_for_signal(
+            state,
+            content,
+            "interaction_done:reclamation_furnace:burn_morning_mite_husk_1",
+        ));
+        lines.extend_lines(advance_objective_for_signal(
+            state,
+            content,
+            "interaction_done:reclamation_furnace:burn_morning_mite_husk_2",
+        ));
+    }
+
+    state.story_vars.set_unchecked(
+        "interaction_used:reclamation_furnace:burn_mite_husk",
+        "true",
+    );
+    state
+        .story_vars
+        .set_unchecked(&interaction_used_var(owner, base_interaction_id), "true");
+    lines.extend_lines(advance_objective_for_signal(
+        state,
+        content,
+        "interaction_done:reclamation_furnace:burn_mite_husk",
+    ));
+    lines.extend_lines(advance_objective_for_signal(
+        state,
+        content,
+        "interaction_done:reclamation_furnace:burn_all_husks",
+    ));
+
+    let player_id = content.settings.combat.player_actor_id.clone();
+    crate::engine::reducer::combat::apply_actor_xp_award(
+        state, content, &player_id, total_xp, &player_id, lines,
+    );
+
+    lines.narration(format!(
+        "You heave all {total_count} frozen husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, sending a surge of pleasant warmth through the gatehouse vents."
+    ));
+    let speaker_name = content
+        .actor("loudspeaker_klaxon")
+        .map(|a| a.name.as_str())
+        .unwrap_or("Loudspeaker Klaxon");
+    lines.speech(
+        speaker_name,
+        None,
+        format!(
+            "+{total_xp} Star Points! The Solar Dawn thanks you for keeping the wall clean and operational."
+        ),
+    );
 }

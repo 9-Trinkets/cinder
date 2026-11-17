@@ -139,6 +139,10 @@ pub enum WorldEvent {
         #[serde(default)]
         feature_id: Option<String>,
     },
+    /// A player took multiple items (or all items) from the current room in a single turn.
+    PlayerTookAllItems {
+        items: Vec<(String, Option<String>, u32)>,
+    },
     /// A player moved an inventory item into the current room via the generic
     /// `drop <item>` command.
     PlayerDroppedItem {

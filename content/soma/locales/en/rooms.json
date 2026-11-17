@@ -511,6 +511,31 @@
         ],
         "interactions": [
           {
+            "id": "burn_all_husks",
+            "label": "Feed all husks into furnace",
+            "aliases": [
+              "burn all husks",
+              "burn all",
+              "feed all husks",
+              "feed all husks into furnace",
+              "feed all",
+              "feed husks",
+              "burn husks",
+              "incinerate all husks",
+              "incinerate all"
+            ],
+            "lines": [
+              "You shove all carried husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, venting a huge wave of heat into the gatehouse.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "MASS PURGE COMMENDATION! Star Points credited to your Little Ranger account!"
+              }
+            ],
+            "effects": [],
+            "repeatable": true
+          },
+          {
             "id": "burn_stalker_husk_1",
             "label": "Feed Slime Stalker Husk into furnace",
             "aliases": [

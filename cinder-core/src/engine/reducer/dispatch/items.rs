@@ -2,7 +2,8 @@ use super::super::context::ReduceCtx;
 use super::super::equipment;
 use super::super::handlers::{
     handle_item_acquired, handle_item_consumed, handle_item_transferred,
-    handle_player_dropped_item, handle_player_took_item, handle_player_used_item,
+    handle_player_dropped_item, handle_player_took_all_items, handle_player_took_item,
+    handle_player_used_item,
 };
 use crate::content::types::ItemStorageTarget;
 use crate::engine::events::WorldEvent;
@@ -15,6 +16,10 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             feature_id,
         } => {
             handle_player_took_item(ctx, item_id, feature_id.as_deref());
+            true
+        }
+        WorldEvent::PlayerTookAllItems { items } => {
+            handle_player_took_all_items(ctx, items);
             true
         }
         WorldEvent::PlayerDroppedItem { item_id } => {
