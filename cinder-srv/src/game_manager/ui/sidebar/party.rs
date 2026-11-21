@@ -1,0 +1,297 @@
+use cinder_core::content::types::ContentPack;
+use cinder_core::engine::runtime::CinderRuntime;
+use cinder_core::engine::state::{ActorStance, WorldState};
+
+use super::super::panels::item_group_heading;
+use super::super::{InventoryItem, PanelOptionData, PartyMember, PartySkill};
+use super::items::{build_equipped_items_from_map, group_inventory_items_by_label};
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(crate) fn build_party_members(
+    runtime: &CinderRuntime,
+    state: &WorldState,
+    content: &ContentPack,
+) -> Vec<PartyMember> {
+    let follower_ids = living_follower_ids(state, content);
+    let mut label_totals = BTreeMap::<String, usize>::new();
+    for actor_id in &follower_ids {
+        let label = runtime
+            .actor_display_name(actor_id)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| actor_id.clone());
+        *label_totals.entry(label).or_default() += 1;
+    }
+    let mut label_indexes = BTreeMap::<String, usize>::new();
+    let health_stat = &content.settings.combat.health_stat_id;
+    let mut members = follower_ids
+        .into_iter()
+        .map(|actor_id| {
+            let base_label = runtime
+                .actor_display_name(&actor_id)
+                .ok()
+                .flatten()
+                .unwrap_or_else(|| actor_id.clone());
+            let index = label_indexes.entry(base_label.clone()).or_default();
+            *index += 1;
+            let label = if label_totals.get(&base_label).copied().unwrap_or(0) > 1 {
+                format!("{base_label} {index}")
+            } else {
+                base_label
+            };
+            let hp = state.actor_stat(&actor_id, health_stat).max(0) as u32;
+            let hp_max = state
+                .actor_stat_maximum(content, &actor_id, health_stat)
+                .max(1) as u32;
+            let order = state.party_order(content, &actor_id).unwrap_or_default();
+            let equipped_items =
+                build_equipped_items_from_map(state.actor_equipment(&actor_id), content);
+            let mut inventory = state
+                .actor_inventory(&actor_id)
+                .into_iter()
+                .map(|(id, count)| {
+                    let label = content.item_label(&id).to_string();
+                    InventoryItem {
+                        label,
+                        count,
+                        group: item_group_heading(content, &id),
+                        id: Some(id),
+                        usable: false,
+                        items: Vec::new(),
+                    }
+                })
+                .collect::<Vec<_>>();
+            inventory.sort_by(|a, b| a.label.cmp(&b.label));
+            let inventory = group_inventory_items_by_label(inventory);
+            let in_room = state.actor_is_in_room(content, &actor_id, &state.current_room_id);
+            let mut skills_set = state
+                .combat
+                .actor_skills
+                .get(&actor_id)
+                .cloned()
+                .unwrap_or_default();
+            if cinder_core::engine::reducer::combat::offscreen_comms::actor_can_use_comms(
+                state, &actor_id,
+            ) {
+                skills_set.insert("comms".to_string());
+            }
+            let skills = skills_set
+                .into_iter()
+                .filter_map(|skill_id| {
+                    content.skill(&skill_id).map(|skill| PartySkill {
+                        id: skill.id.clone(),
+                        label: skill.label.clone(),
+                        kind: skill.kind,
+                        level: Some(state.actor_skill_level(&actor_id, &skill.id)),
+                    })
+                })
+                .collect();
+            PartyMember {
+                id: actor_id.clone(),
+                label,
+                level: state.actor_level(&actor_id),
+                hp,
+                hp_max,
+                order,
+                order_panel: format!("party-order:{actor_id}"),
+                inventory,
+                equipped_items,
+                skills,
+                in_room,
+            }
+        })
+        .collect::<Vec<_>>();
+    members.sort_by(|a, b| a.label.cmp(&b.label).then_with(|| a.id.cmp(&b.id)));
+    members
+}
+
+struct DeployTargetInfo {
+    id: String,
+    title: String,
+    subtitle: Option<String>,
+}
+
+fn build_deploy_targets_for_player(
+    content: &ContentPack,
+    state: &WorldState,
+) -> Vec<DeployTargetInfo> {
+    let floor_rooms = content.reachable_room_ids(&state.current_room_id);
+    let mut targets = Vec::new();
+    let mut seen = BTreeSet::new();
+
+    // 1. First, check player_recent_room_ids in order
+    for room_id in &state.player_recent_room_ids {
+        if !floor_rooms.contains(room_id) {
+            continue;
+        }
+        if seen.insert(room_id.clone()) {
+            let title = content
+                .room(room_id)
+                .map(|r| r.title.clone())
+                .unwrap_or_else(|| room_id.clone());
+            let is_current = *room_id == state.current_room_id;
+            let subtitle = if is_current {
+                Some(super::super::msg(
+                    content,
+                    "ui.current_room",
+                    "Current room",
+                ))
+            } else {
+                None
+            };
+            targets.push(DeployTargetInfo {
+                id: room_id.clone(),
+                title,
+                subtitle,
+            });
+        }
+    }
+
+    // 2. Ensure current room is present if not already added
+    if seen.insert(state.current_room_id.clone()) {
+        let title = content
+            .room(&state.current_room_id)
+            .map(|r| r.title.clone())
+            .unwrap_or_else(|| state.current_room_id.clone());
+        targets.push(DeployTargetInfo {
+            id: state.current_room_id.clone(),
+            title,
+            subtitle: Some(super::super::msg(
+                content,
+                "ui.current_room",
+                "Current room",
+            )),
+        });
+    }
+
+    targets.truncate(4);
+    targets
+}
+
+pub(crate) fn build_party_order_panels(
+    content: &ContentPack,
+    state: &WorldState,
+    members: &[PartyMember],
+) -> BTreeMap<String, Vec<PanelOptionData>> {
+    let directives = content
+        .settings
+        .player_party()
+        .map(|party| party.directives())
+        .unwrap_or_default();
+    let deploy_targets = build_deploy_targets_for_player(content, state);
+    let mut panels = BTreeMap::new();
+
+    for member in members {
+        let options = directives
+            .iter()
+            // Only conjured allies can be sent away.
+            .filter(|directive| *directive != "dismiss" || state.is_spawned_actor(&member.id))
+            .map(|directive| {
+                let title = content
+                    .render_message(&format!("party.directive.{directive}.title"), &[])
+                    .unwrap_or_else(|| {
+                        let mut chars = directive.chars();
+                        match chars.next() {
+                            Some(first) => {
+                                first.to_uppercase().collect::<String>() + chars.as_str()
+                            }
+                            None => directive.clone(),
+                        }
+                    });
+                let subtitle =
+                    content.render_message(&format!("party.directive.{directive}.subtitle"), &[]);
+
+                if directive == "deploy" {
+                    let is_deployed = member.order == "deploy"
+                        || member.order.starts_with("deploy ")
+                        || member.order.starts_with("deploy:");
+                    PanelOptionData {
+                        id: "deploy".to_string(),
+                        title,
+                        subtitle,
+                        command: None,
+                        disabled: false,
+                        selected: is_deployed,
+                        group: None,
+                        panel: Some(format!("party-order-deploy:{}", member.id)),
+                        count: None,
+                    }
+                } else {
+                    let selected = member.order == *directive;
+                    PanelOptionData {
+                        id: directive.clone(),
+                        title,
+                        subtitle,
+                        command: Some(format!("order {} {}", member.id, directive)),
+                        disabled: selected,
+                        selected,
+                        group: None,
+                        panel: None,
+                        count: None,
+                    }
+                }
+            })
+            .collect();
+        panels.insert(member.order_panel.clone(), options);
+
+        let deploy_panel_id = format!("party-order-deploy:{}", member.id);
+        let deploy_options: Vec<PanelOptionData> = if deploy_targets.is_empty() {
+            vec![PanelOptionData {
+                id: "none".to_string(),
+                title: super::super::msg(
+                    content,
+                    "ui.no_destinations",
+                    "No destinations available",
+                ),
+                subtitle: Some(super::super::msg(
+                    content,
+                    "ui.explore_for_deploy",
+                    "Explore the floor to unlock deployment positions",
+                )),
+                command: None,
+                disabled: true,
+                selected: false,
+                group: None,
+                panel: None,
+                count: None,
+            }]
+        } else {
+            deploy_targets
+                .iter()
+                .map(|target| {
+                    let is_selected = member.order == format!("deploy {}", target.id)
+                        || member.order == format!("deploy:{}", target.id);
+                    PanelOptionData {
+                        id: target.id.clone(),
+                        title: target.title.clone(),
+                        subtitle: target.subtitle.clone(),
+                        command: Some(format!("order {} deploy {}", member.id, target.id)),
+                        disabled: is_selected,
+                        selected: is_selected,
+                        group: None,
+                        panel: None,
+                        count: None,
+                    }
+                })
+                .collect()
+        };
+        panels.insert(deploy_panel_id, deploy_options);
+    }
+
+    panels
+}
+
+pub(crate) fn living_follower_ids(state: &WorldState, content: &ContentPack) -> Vec<String> {
+    state
+        .relations
+        .relationships
+        .iter()
+        .filter(|(actor_id, relationship)| {
+            (relationship.follows_player || relationship.stance == ActorStance::Allied)
+                && actor_id.as_str() != content.settings.combat.player_actor_id
+                && !state.actor_is_offstage(content, actor_id)
+                && !state.actor_is_defeated(actor_id, &content.settings.combat.health_stat_id)
+        })
+        .map(|(actor_id, _)| actor_id.clone())
+        .collect()
+}
