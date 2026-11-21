@@ -72,6 +72,8 @@ pub(crate) fn activate_wave(
         state.dynamic_actors.insert(actor.id.clone(), actor.clone());
     }
 
+    let player_level = state.actor_level("player");
+
     prefetch_next_wave(
         content,
         controller_state,
@@ -79,6 +81,7 @@ pub(crate) fn activate_wave(
         wave_idx,
         default_room,
         target_room,
+        player_level,
     );
 
     // Record stage started minutes for compatibility with clock queries
@@ -149,6 +152,7 @@ fn resolve_or_generate_wave(
     let ctx = WaveGenerationContext {
         wave_number: wave_idx + 1,
         category_index: controller_state.cycle_count as usize,
+        player_level: state.actor_level("player"),
         difficulty_scale: 1.0
             + controller_def.cycle_scale.unwrap_or(0.25) * (controller_state.cycle_count as f32),
         duration_seconds,
@@ -191,6 +195,7 @@ fn prefetch_next_wave(
     wave_idx: usize,
     default_room: String,
     target_room: String,
+    player_level: u32,
 ) {
     let next_wave_num = wave_idx + 2;
     let next_duration_seconds = match next_wave_num {
@@ -200,6 +205,7 @@ fn prefetch_next_wave(
     let next_ctx = WaveGenerationContext {
         wave_number: next_wave_num,
         category_index: controller_state.cycle_count as usize,
+        player_level,
         difficulty_scale: 1.0
             + controller_def.cycle_scale.unwrap_or(0.25) * (controller_state.cycle_count as f32),
         duration_seconds: next_duration_seconds,

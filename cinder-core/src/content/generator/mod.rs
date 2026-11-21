@@ -40,6 +40,7 @@ pub struct ActorGenerationContext {
 pub struct WaveGenerationContext {
     pub wave_number: usize,
     pub category_index: usize,
+    pub player_level: u32,
     pub difficulty_scale: f32,
     pub duration_seconds: u32,
     pub approach_rooms: Vec<String>,

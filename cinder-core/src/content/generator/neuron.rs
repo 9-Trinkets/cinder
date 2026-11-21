@@ -546,6 +546,7 @@ impl DynamicContentGenerator for NeuronContentGenerator {
         let prompt = serde_json::json!({
             "wave_number": ctx.wave_number,
             "category_index": ctx.category_index,
+            "player_level": ctx.player_level.max(1),
             "difficulty_scale": ctx.difficulty_scale,
             "duration_seconds": ctx.duration_seconds,
             "approach_rooms": ctx.approach_rooms,

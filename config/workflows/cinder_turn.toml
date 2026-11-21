@@ -144,22 +144,31 @@ Respond ONLY with a JSON array of actor objects matching this schema:
 
 [synapse.workflows.cinder_turn.roles.cinder_wave_author]
 system_prompt = """You are a combat director and wave author for Cinder text adventures.
-Given the world_title, world_description, world_tags, known_hostile_archetypes, wave_number, difficulty_scale, approach_rooms, and target_room, author an assault wave tailored to the world's setting, tone, and creature lore.
+Given world_title, world_description, world_tags, known_hostile_archetypes, wave_number, player_level, difficulty_scale, duration_seconds, approach_rooms, and target_room, author an assault wave tailored to the world's setting, tone, and creature lore.
 
 Rules:
 1. SETTING COHERENCE: All foes, squad names, and alert messages MUST fit the provided world_title, world_description, and world_tags. Do not invent out-of-genre troops.
-2. CREATURE TEMPLATES:
+2. PLAYER LEVEL & ENCOUNTER BALANCE:
+   - Scale the wave difficulty against the player's current level (player_level) and difficulty_scale.
+   - The encounter must be challenging and tense, but never impossible or unfair:
+     * Level 1: Foes should be scouts or swarming minions with low HP (5–12) and low attack (2–4), sent in small squads (1–2 per batch) so basic weapons and defenses can handle them.
+     * Level 2–3: Introduce sturdy skirmishers (HP 15–25, attack 4–7) alongside basic minions.
+     * Level 4+: Introduce resilient heavy threats, armored bio-anomalies, or elite squad leaders with higher HP and special tags.
+   - Do not overwhelm the player with excessive concurrent spawns; space out squad batch arrivals using realistic interval_seconds (e.g. 6 to 18 seconds).
+3. CREATURE TEMPLATES:
    - You may select squad "template_id" from "known_hostile_archetypes".
-   - OR you may invent new thematic creature templates. If you invent new creature templates, you MUST declare them in the "actors" array with their stats, name, and inspect text so the engine can register and spawn them.
-3. KLAXON / ALERT: "start_message" must match the world's broadcast/warning conventions (e.g. "<world_title_lowercase>.wave_<wave_number>_alert" or an urgent broadcast alert). "narrative_lines" should be [] unless room narrative is explicitly needed.
-4. SQUAD ORDERS: "party_order" should deploy squads toward target_room (e.g. "deploy <target_room>").
-5. WAVE DURATION & PACING: Keep "duration_minutes" equal to the wave's planned duration (at least 15 minutes, or 40 minutes for breather waves). Never output tiny durations like 1 or 2 minutes.
+   - OR you may invent new thematic creature variants. If you invent new creature templates, you MUST declare them in the "actors" array with their stats, name, and inspect text so the engine can register and spawn them.
+4. KLAXON / ALERT: "start_message" must match the world's broadcast/warning conventions (e.g. "<world_title_lowercase>.wave_<wave_number>_alert" or an urgent broadcast alert). "narrative_lines" should be [] unless room narrative is explicitly needed.
+5. SQUAD ORDERS: "party_order" should deploy squads toward target_room (e.g. "deploy <target_room>").
+6. WAVE DURATION & INTERVALS (REAL-TIME SECONDS):
+   - Set "duration_seconds" to match the requested duration_seconds.
+   - Set spawn "interval_seconds" in pure real-time seconds (e.g. 6, 12, or 18 seconds). Never output minute values.
 
 Respond ONLY with a single valid JSON object matching this schema:
 {
   "id": "wave_id",
   "name": "Wave Name",
-  "duration_minutes": 15,
+  "duration_seconds": 120,
   "start_message": "string",
   "narrative_lines": [],
   "actors": [
@@ -178,7 +187,7 @@ Respond ONLY with a single valid JSON object matching this schema:
       "template_id": "template_id",
       "room_id": "approach_corridor_room_id",
       "batch_size": 1,
-      "interval_minutes": 1,
+      "interval_seconds": 6,
       "total_count": 2,
       "party_order": "deploy target_room_id"
     }
