@@ -29,11 +29,11 @@ pub(crate) fn dispatch_active_schedules(
             continue;
         }
 
-        let interval = active_sched.schedule.interval_minutes.max(1);
+        let interval = active_sched.schedule.interval_seconds.max(1);
         let elapsed = state
             .clock
-            .current_time_minutes
-            .saturating_sub(active_sched.started_at_minute);
+            .current_time_seconds
+            .saturating_sub(active_sched.started_at_seconds);
         let due_batches = (elapsed / interval) as usize + 1;
         let due_count = active_sched
             .schedule

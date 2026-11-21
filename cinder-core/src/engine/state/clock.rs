@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 pub struct Clock {
     pub turn_number: u32,
     pub current_time_minutes: u32,
+    #[serde(default)]
+    pub current_time_seconds: u32,
 }
 
 impl WorldState {

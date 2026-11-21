@@ -37,7 +37,7 @@ pub(crate) fn dispatch_actor_spawns_for_stage(
     {
         return;
     }
-    let interval = schedule.interval_minutes.max(1);
+    let interval = schedule.interval_seconds.max(1);
     let due_batches = elapsed_minutes / interval + 1;
     let due_count = schedule
         .total_count

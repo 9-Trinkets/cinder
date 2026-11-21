@@ -41,7 +41,7 @@ pub struct WaveGenerationContext {
     pub wave_number: usize,
     pub category_index: usize,
     pub difficulty_scale: f32,
-    pub duration_minutes: u32,
+    pub duration_seconds: u32,
     pub approach_rooms: Vec<String>,
     pub target_room: String,
     pub world_title: String,
@@ -131,73 +131,11 @@ impl DynamicContentGenerator for ProceduralContentGenerator {
         Ok(actors)
     }
 
-    fn generate_wave(&self, ctx: &WaveGenerationContext) -> Result<WaveDefinition, String> {
-        let wave_id = format!("dynamic_wave_{}", ctx.wave_number);
-        let room = ctx
-            .approach_rooms
-            .first()
-            .cloned()
-            .unwrap_or_else(|| "entry".to_string());
-
-        let (archetype_primary, archetype_secondary) = if ctx.known_hostile_archetypes.is_empty() {
-            ("hostile_raider".to_string(), "hostile_scout".to_string())
-        } else {
-            let total = ctx.known_hostile_archetypes.len();
-            let tier = (ctx.wave_number.saturating_sub(1)) / 3;
-            let idx1 = (tier * 2) % total;
-            let idx2 = (tier * 2 + 1) % total;
-            (
-                ctx.known_hostile_archetypes[idx1].clone(),
-                ctx.known_hostile_archetypes[idx2].clone(),
-            )
-        };
-
-        let spawns = vec![
-            crate::content::types::ActorSpawnScheduleDefinition {
-                id: Some(format!("{wave_id}_squad_0")),
-                template_id: archetype_primary,
-                room_id: room.clone(),
-                batch_size: 1,
-                interval_minutes: 1,
-                total_count: (ctx.wave_number / 2).max(1),
-                party_order: Some(format!("deploy {}", ctx.target_room)),
-                ..Default::default()
-            },
-            crate::content::types::ActorSpawnScheduleDefinition {
-                id: Some(format!("{wave_id}_squad_1")),
-                template_id: archetype_secondary,
-                room_id: room,
-                batch_size: 2,
-                interval_minutes: 1,
-                total_count: (ctx.wave_number + 1).max(2),
-                party_order: Some(format!("deploy {}", ctx.target_room)),
-                ..Default::default()
-            },
-        ];
-
-        let on_start_effects = vec![crate::content::types::AdvanceEffect::SetStoryVar {
-            key: format!("{}_wave", ctx.world_title.to_lowercase()),
-            value: ctx.wave_number.to_string(),
-        }];
-
-        let start_message = ctx.alert_style.clone().or_else(|| {
-            Some(format!(
-                "{}.wave_{}_alert",
-                ctx.world_title.to_lowercase(),
-                ctx.wave_number
-            ))
-        });
-
-        Ok(WaveDefinition {
-            id: wave_id,
-            duration_minutes: ctx.duration_minutes.max(15),
-            cooldown_minutes: None,
-            on_start_effects,
-            narrative_lines: vec![],
-            start_message,
-            spawns,
-            actors: vec![],
-        })
+    fn generate_wave(&self, _ctx: &WaveGenerationContext) -> Result<WaveDefinition, String> {
+        Err(
+            "Procedural wave generation has been removed; wave generation is dynamic LLM only"
+                .to_string(),
+        )
     }
 
     fn generate_description(&self, ctx: &DescriptionContext) -> Result<String, String> {
@@ -365,13 +303,13 @@ mod tests {
     }
 
     #[test]
-    fn test_procedural_generator_wave() {
+    fn test_procedural_generator_wave_removed() {
         let generator = ProceduralContentGenerator;
         let ctx = WaveGenerationContext {
             wave_number: 4,
-            category_index: 1, // Crawlers
+            category_index: 1,
             difficulty_scale: 1.25,
-            duration_minutes: 20,
+            duration_seconds: 120,
             approach_rooms: vec!["exterior_mist".to_string()],
             target_room: "exterior_gate".to_string(),
             world_title: "Soma".to_string(),
@@ -383,17 +321,7 @@ mod tests {
             ],
             ..Default::default()
         };
-        let wave = generator.generate_wave(&ctx).expect("generate wave");
-        assert_eq!(wave.id, "dynamic_wave_4");
-        assert_eq!(wave.duration_minutes, 20);
-        assert_eq!(wave.spawns.len(), 2);
-        assert_eq!(wave.spawns[0].template_id, "frost_crawler");
-        assert_eq!(wave.spawns[0].room_id, "exterior_mist");
-        assert_eq!(
-            wave.spawns[0].party_order.as_deref(),
-            Some("deploy exterior_gate")
-        );
-        assert_eq!(wave.spawns[1].template_id, "chitin_burrower");
+        assert!(generator.generate_wave(&ctx).is_err());
     }
 
     #[test]

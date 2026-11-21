@@ -23,7 +23,8 @@ pub enum WaveControllerStatus {
 pub struct ActiveScheduleState {
     pub id: String,
     pub schedule: ActorSpawnScheduleDefinition,
-    pub started_at_minute: u32,
+    #[serde(default, alias = "started_at_minute")]
+    pub started_at_seconds: u32,
     pub dispatched_count: usize,
     pub stopped: bool,
 }
@@ -33,11 +34,12 @@ pub struct ActiveScheduleState {
 pub struct WaveControllerState {
     pub id: String,
     pub status: WaveControllerStatus,
-    /// Clock minute when this controller was initiated.
-    pub started_at_minute: u32,
+    /// Seconds when this controller was initiated.
+    #[serde(default, alias = "started_at_minute")]
+    pub started_at_seconds: u32,
     /// Index into `controller_def.waves`.
     pub current_wave_index: usize,
-    /// Clock minute when the current wave began.
+    /// Seconds when the current wave began.
     pub current_wave_started_at: u32,
     /// Number of times the entire wave list has looped (for repeating controllers).
     pub cycle_count: u32,

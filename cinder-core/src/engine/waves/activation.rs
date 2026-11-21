@@ -1,7 +1,5 @@
 use crate::content::dynamic_generator;
-use crate::content::generator::{
-    DynamicContentGenerator, ProceduralContentGenerator, WaveGenerationContext,
-};
+use crate::content::generator::WaveGenerationContext;
 use crate::content::types::{
     ActorDefinition, ContentPack, WaveControllerDefinition, WaveDefinition,
 };
@@ -142,10 +140,10 @@ fn resolve_or_generate_wave(
         return popped;
     }
 
-    let duration_minutes = match wave_idx + 1 {
-        2 | 4 | 5 | 7 | 8 => 15,
-        3 | 6 | 9 => 40,
-        _ => 20,
+    let duration_seconds = match wave_idx + 1 {
+        2 | 4 | 5 | 7 | 8 => 90,
+        3 | 6 | 9 => 240,
+        _ => 120,
     };
 
     let ctx = WaveGenerationContext {
@@ -153,7 +151,7 @@ fn resolve_or_generate_wave(
         category_index: controller_state.cycle_count as usize,
         difficulty_scale: 1.0
             + controller_def.cycle_scale.unwrap_or(0.25) * (controller_state.cycle_count as f32),
-        duration_minutes,
+        duration_seconds,
         approach_rooms: vec![default_room.to_string()],
         target_room: target_room.to_string(),
         world_title: content.settings.title.clone(),
@@ -163,7 +161,23 @@ fn resolve_or_generate_wave(
         alert_style: None,
         metadata: std::collections::HashMap::new(),
     };
-    let mut generated = ProceduralContentGenerator.generate_wave(&ctx).unwrap();
+    let mut generated = content.generator.generate_wave(&ctx).unwrap_or_else(|err| {
+        eprintln!("Wave generation error: {err}");
+        WaveDefinition {
+            id: wave_key.clone(),
+            duration_seconds,
+            cooldown_seconds: None,
+            on_start_effects: vec![],
+            narrative_lines: vec![],
+            start_message: Some(format!(
+                "{}.wave_{}_alert",
+                content.settings.title.to_lowercase(),
+                wave_idx + 1
+            )),
+            spawns: vec![],
+            actors: vec![],
+        }
+    });
     generated.id = wave_key.clone();
     content.insert_dynamic_wave(generated.clone());
     state.dynamic_waves.insert(wave_key, generated.clone());
@@ -179,16 +193,16 @@ fn prefetch_next_wave(
     target_room: String,
 ) {
     let next_wave_num = wave_idx + 2;
-    let next_duration_minutes = match next_wave_num {
-        3 | 6 | 9 => 40,
-        _ => 15,
+    let next_duration_seconds = match next_wave_num {
+        3 | 6 | 9 => 240,
+        _ => 90,
     };
     let next_ctx = WaveGenerationContext {
         wave_number: next_wave_num,
         category_index: controller_state.cycle_count as usize,
         difficulty_scale: 1.0
             + controller_def.cycle_scale.unwrap_or(0.25) * (controller_state.cycle_count as f32),
-        duration_minutes: next_duration_minutes,
+        duration_seconds: next_duration_seconds,
         approach_rooms: vec![default_room],
         target_room,
         world_title: content.settings.title.clone(),
@@ -240,7 +254,7 @@ fn register_wave_spawns(
         controller_state.active_schedules.push(ActiveScheduleState {
             id: schedule_id,
             schedule: spawn_def.clone(),
-            started_at_minute: state.clock.current_time_minutes,
+            started_at_seconds: state.clock.current_time_seconds,
             dispatched_count: 0,
             stopped: false,
         });

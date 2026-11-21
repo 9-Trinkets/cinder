@@ -18,7 +18,8 @@ pub struct ActorSpawnScheduleDefinition {
     pub room_id: String,
     #[serde(default = "default_actor_spawn_batch_size")]
     pub batch_size: usize,
-    pub interval_minutes: u32,
+    #[serde(default, alias = "interval_minutes")]
+    pub interval_seconds: u32,
     pub total_count: usize,
     #[serde(default)]
     pub stop_story_var: String,
@@ -34,13 +35,13 @@ pub struct ActorSpawnScheduleDefinition {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WaveDefinition {
     pub id: String,
-    /// Duration of this wave in game clock minutes before advancing to next wave.
+    /// Duration of this wave in real-time seconds before advancing to next wave.
     /// 0 means the wave lasts indefinitely (or until controller stops).
-    #[serde(default)]
-    pub duration_minutes: u32,
-    /// Optional override for cooldown minutes following this specific wave.
-    #[serde(default)]
-    pub cooldown_minutes: Option<u32>,
+    #[serde(default, alias = "duration_minutes")]
+    pub duration_seconds: u32,
+    /// Optional override for cooldown seconds following this specific wave.
+    #[serde(default, alias = "cooldown_minutes")]
+    pub cooldown_seconds: Option<u32>,
     #[serde(default)]
     pub on_start_effects: Vec<AdvanceEffect>,
     #[serde(default)]
@@ -56,8 +57,8 @@ pub struct WaveDefinition {
 impl PartialEq for WaveDefinition {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
-            && self.duration_minutes == other.duration_minutes
-            && self.cooldown_minutes == other.cooldown_minutes
+            && self.duration_seconds == other.duration_seconds
+            && self.cooldown_seconds == other.cooldown_seconds
             && self.on_start_effects == other.on_start_effects
             && self.narrative_lines == other.narrative_lines
             && self.start_message == other.start_message
@@ -87,12 +88,12 @@ pub struct WaveControllerDefinition {
     pub rout_on_stop: bool,
     #[serde(default)]
     pub rout_message: Option<String>,
-    /// Minutes of delay before Wave 1 begins after controller starts.
-    #[serde(default)]
-    pub initial_delay_minutes: u32,
-    /// Minutes of peace/cooldown between waves before the next wave begins.
-    #[serde(default)]
-    pub wave_cooldown_minutes: u32,
+    /// Seconds of delay before Wave 1 begins after controller starts.
+    #[serde(default, alias = "initial_delay_minutes")]
+    pub initial_delay_seconds: u32,
+    /// Seconds of peace/cooldown between waves before the next wave begins.
+    #[serde(default, alias = "wave_cooldown_minutes")]
+    pub wave_cooldown_seconds: u32,
     /// Optional message emitted when a wave completes and cooldown begins.
     #[serde(default)]
     pub cooldown_message: Option<String>,

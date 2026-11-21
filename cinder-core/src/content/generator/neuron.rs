@@ -129,8 +129,8 @@ struct RawDynamicWave {
     id: Option<String>,
     #[serde(default)]
     name: Option<String>,
-    #[serde(default)]
-    duration_minutes: Option<u32>,
+    #[serde(default, alias = "duration_minutes")]
+    duration_seconds: Option<u32>,
     #[serde(default)]
     narrative_lines: Vec<String>,
     #[serde(default)]
@@ -152,8 +152,8 @@ struct RawDynamicSpawn {
     room_id: Option<String>,
     #[serde(default)]
     batch_size: Option<usize>,
-    #[serde(default)]
-    interval_minutes: Option<u32>,
+    #[serde(default, alias = "interval_minutes")]
+    interval_seconds: Option<u32>,
     #[serde(default)]
     total_count: Option<usize>,
     #[serde(default)]
@@ -367,10 +367,7 @@ pub fn parse_wave_json(
     let id = raw
         .id
         .unwrap_or_else(|| format!("dynamic_wave_{}", ctx.wave_number));
-    let duration_minutes = raw
-        .duration_minutes
-        .map(|d| d.max(ctx.duration_minutes))
-        .unwrap_or(ctx.duration_minutes.max(15));
+    let duration_seconds = raw.duration_seconds.unwrap_or(ctx.duration_seconds.max(60));
     let narrative_lines = raw.narrative_lines;
 
     let default_room = ctx
@@ -438,7 +435,7 @@ pub fn parse_wave_json(
                     template_id,
                     room_id: s.room_id.unwrap_or_else(|| default_room.clone()),
                     batch_size: s.batch_size.unwrap_or(2),
-                    interval_minutes: s.interval_minutes.unwrap_or(1),
+                    interval_seconds: s.interval_seconds.unwrap_or(10),
                     total_count: s.total_count.unwrap_or(2),
                     party_order: s
                         .party_order
@@ -453,7 +450,7 @@ pub fn parse_wave_json(
             template_id: default_archetype,
             room_id: default_room,
             batch_size: 2,
-            interval_minutes: 1,
+            interval_seconds: 10,
             total_count: 2,
             party_order: Some(format!("deploy {}", ctx.target_room)),
             ..Default::default()
@@ -478,8 +475,8 @@ pub fn parse_wave_json(
 
     Ok(WaveDefinition {
         id,
-        duration_minutes,
-        cooldown_minutes: None,
+        duration_seconds,
+        cooldown_seconds: None,
         narrative_lines,
         start_message,
         spawns,
@@ -550,7 +547,7 @@ impl DynamicContentGenerator for NeuronContentGenerator {
             "wave_number": ctx.wave_number,
             "category_index": ctx.category_index,
             "difficulty_scale": ctx.difficulty_scale,
-            "duration_minutes": ctx.duration_minutes,
+            "duration_seconds": ctx.duration_seconds,
             "approach_rooms": ctx.approach_rooms,
             "target_room": ctx.target_room,
             "world_title": ctx.world_title,
@@ -562,17 +559,8 @@ impl DynamicContentGenerator for NeuronContentGenerator {
         .to_string();
 
         match self.execute_role(WAVE_AUTHOR_ROLE, prompt) {
-            Ok(response) => match parse_wave_json(&response, ctx) {
-                Ok(wave) => Ok(wave),
-                Err(err) => {
-                    eprintln!("Wave author parsing failed, falling back to procedural: {err}");
-                    self.fallback.generate_wave(ctx)
-                }
-            },
-            Err(err) => {
-                eprintln!("Wave author role execution failed, falling back to procedural: {err}");
-                self.fallback.generate_wave(ctx)
-            }
+            Ok(response) => parse_wave_json(&response, ctx),
+            Err(err) => Err(format!("Wave author role execution failed: {err}")),
         }
     }
 
@@ -698,7 +686,7 @@ mod tests {
         };
         let wave = parse_wave_json(json, &ctx).expect("parse wave");
         assert_eq!(wave.id, "wave_alpha_breach");
-        assert_eq!(wave.duration_minutes, 20);
+        assert_eq!(wave.duration_seconds, 20);
         assert_eq!(wave.spawns.len(), 1);
         assert_eq!(wave.spawns[0].total_count, 6);
         assert_eq!(

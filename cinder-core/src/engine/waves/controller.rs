@@ -47,8 +47,8 @@ fn start_pending_controllers(
             continue;
         }
 
-        let now = state.clock.current_time_minutes;
-        let is_delayed = controller_def.initial_delay_minutes > 0;
+        let now = state.clock.current_time_seconds;
+        let is_delayed = controller_def.initial_delay_seconds > 0;
         let status = if is_delayed {
             WaveControllerStatus::Delayed
         } else {
@@ -58,7 +58,7 @@ fn start_pending_controllers(
         let mut controller_state = WaveControllerState {
             id: controller_def.id.clone(),
             status,
-            started_at_minute: now,
+            started_at_seconds: now,
             current_wave_index: 0,
             current_wave_started_at: now,
             cycle_count: 0,
@@ -211,11 +211,11 @@ fn advance_delayed_controller(
     }
 
     let delay_until = controller_state
-        .started_at_minute
-        .saturating_add(controller_def.initial_delay_minutes);
-    if state.clock.current_time_minutes >= delay_until {
+        .started_at_seconds
+        .saturating_add(controller_def.initial_delay_seconds);
+    if state.clock.current_time_seconds >= delay_until {
         controller_state.status = WaveControllerStatus::Active;
-        controller_state.current_wave_started_at = state.clock.current_time_minutes;
+        controller_state.current_wave_started_at = state.clock.current_time_seconds;
         activate_wave(state, content, lines, controller_state, controller_def, 0);
     }
 }
@@ -250,9 +250,9 @@ fn advance_active_wave(
 
     let elapsed = state
         .clock
-        .current_time_minutes
+        .current_time_seconds
         .saturating_sub(controller_state.current_wave_started_at);
-    if current_wave.duration_minutes == 0 || elapsed < current_wave.duration_minutes {
+    if current_wave.duration_seconds == 0 || elapsed < current_wave.duration_seconds {
         return;
     }
 
@@ -272,12 +272,12 @@ fn advance_active_wave(
     );
 
     let cooldown = current_wave
-        .cooldown_minutes
-        .unwrap_or(controller_def.wave_cooldown_minutes);
+        .cooldown_seconds
+        .unwrap_or(controller_def.wave_cooldown_seconds);
 
     if cooldown > 0 {
         controller_state.status = WaveControllerStatus::Cooldown;
-        controller_state.current_wave_started_at = state.clock.current_time_minutes;
+        controller_state.current_wave_started_at = state.clock.current_time_seconds;
         state
             .story_vars
             .set_unchecked(&format!("{pack_prefix}_wave_phase"), "cooldown");
@@ -316,12 +316,12 @@ fn advance_cooldown_controller(
         });
 
     let cooldown = current_wave_opt
-        .and_then(|w| w.cooldown_minutes)
-        .unwrap_or(controller_def.wave_cooldown_minutes);
+        .and_then(|w| w.cooldown_seconds)
+        .unwrap_or(controller_def.wave_cooldown_seconds);
 
     let elapsed = state
         .clock
-        .current_time_minutes
+        .current_time_seconds
         .saturating_sub(controller_state.current_wave_started_at);
 
     if elapsed >= cooldown {
@@ -345,7 +345,7 @@ fn advance_to_next_wave(
     if next_idx < controller_def.waves.len() {
         controller_state.status = WaveControllerStatus::Active;
         controller_state.current_wave_index = next_idx;
-        controller_state.current_wave_started_at = state.clock.current_time_minutes;
+        controller_state.current_wave_started_at = state.clock.current_time_seconds;
         activate_wave(
             state,
             content,
@@ -358,7 +358,7 @@ fn advance_to_next_wave(
         controller_state.status = WaveControllerStatus::Active;
         controller_state.cycle_count += 1;
         controller_state.current_wave_index = next_idx;
-        controller_state.current_wave_started_at = state.clock.current_time_minutes;
+        controller_state.current_wave_started_at = state.clock.current_time_seconds;
         activate_wave(
             state,
             content,
@@ -371,7 +371,7 @@ fn advance_to_next_wave(
         controller_state.status = WaveControllerStatus::Active;
         controller_state.cycle_count += 1;
         controller_state.current_wave_index = 0;
-        controller_state.current_wave_started_at = state.clock.current_time_minutes;
+        controller_state.current_wave_started_at = state.clock.current_time_seconds;
         activate_wave(state, content, lines, controller_state, controller_def, 0);
     } else {
         controller_state.status = WaveControllerStatus::Completed;

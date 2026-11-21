@@ -19,6 +19,12 @@ pub(crate) fn handle_turn_started(
         state.decrement_action_cooldowns();
         increment_shared_room_safety(state, content);
         state.clear_stale_pending_replies();
+        let seconds_per_tick = if content.settings.npc_tick_interval_ms > 0 {
+            (content.settings.npc_tick_interval_ms / 1000).max(1) as u32
+        } else {
+            1
+        };
+        state.clock.current_time_seconds += seconds_per_tick;
         let previous_time_minutes = state.clock.current_time_minutes;
         state.clock.current_time_minutes += content.settings.tick_minutes_per_turn;
         advance_actor_stats_on_tick(

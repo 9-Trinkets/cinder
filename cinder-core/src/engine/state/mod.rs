@@ -259,6 +259,7 @@ impl WorldState {
             clock: Clock {
                 turn_number: 0,
                 current_time_minutes: content.opening.start_time_minutes,
+                current_time_seconds: 0,
             },
             phase: GamePhase::Active,
             conversation_event_sequence: 0,

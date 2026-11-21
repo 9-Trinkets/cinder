@@ -12,24 +12,9 @@
     "repeating": true,
     "dynamic_expansion": true,
     "cycle_scale": 0.25,
-    "initial_delay_minutes": 0,
-    "wave_cooldown_minutes": 30,
+    "initial_delay_seconds": 0,
+    "wave_cooldown_seconds": 180,
     "cooldown_message": "soma.wave_cooldown",
-    "waves": [
-      {
-        "id": "soma_wave_1",
-        "duration_minutes": 25,
-        "on_start_effects": [
-          {
-            "kind": "set_story_var",
-            "key": "soma_wave",
-            "value": "1"
-          }
-        ],
-        "start_message": "soma.wave_1_alert",
-        "narrative_lines": [],
-        "spawns": []
-      }
-    ]
+    "waves": []
   }
 ]
