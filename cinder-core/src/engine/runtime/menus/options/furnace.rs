@@ -14,10 +14,7 @@ pub(crate) fn furnace_burn_options(
     if carried_husks.len() > 1 {
         options.push(PanelOption {
             id: "reclamation_furnace:burn_all_husks".to_string(),
-            title: format!(
-                "Feed all husks into furnace ({} husks)",
-                carried_husks.len()
-            ),
+            title: "Feed all husks into furnace".to_string(),
             command: format!("{verb} reclamation_furnace:burn_all_husks"),
             menu_text: String::new(),
             group: None,

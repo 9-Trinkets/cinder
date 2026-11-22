@@ -288,17 +288,17 @@ pub(crate) fn handle_player_took_all_items(
         for (item_id, c) in &collected {
             let label = content.item_label(item_id);
             if *c > 1 {
-                parts.push(format!("{c}x {label}"));
+                parts.push(format!("{label} ×{c}"));
             } else {
                 parts.push(label.to_string());
             }
         }
         let total: u32 = collected.iter().map(|(_, c)| *c).sum();
-        let summary = parts.join(", ");
+        let summary = content.join_list_natural(parts).unwrap_or_default();
         if total == 1 {
             push_message(lines, content, "item.taken", &[("label", &summary)]);
         } else {
-            lines.narration(format!("You collect {total} items: {summary}."));
+            lines.narration(format!("You collect {summary}."));
         }
     }
 }

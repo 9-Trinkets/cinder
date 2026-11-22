@@ -3198,10 +3198,11 @@ fn soma_batch_take_all_and_feed_all_husks_to_furnace() {
 
     // 1. Take all husks in one turn
     let take_result = runtime.run_turn("take all husks").expect("take all husks");
-    assert!(take_result.text().contains("You collect 3 items"));
-    assert!(take_result.text().contains("2x Slime Mite Husk"));
-    assert!(take_result.text().contains("Slime Stalker Husk"));
-    assert!(take_result.text().contains("2x"));
+    assert!(
+        take_result
+            .text()
+            .contains("You collect Slime Mite Husk ×2 and Slime Stalker Husk.")
+    );
 
     let state = runtime.export_state().expect("state after take");
     assert_eq!(state.item_count("slime_mite_husk"), 2);
@@ -3220,7 +3221,7 @@ fn soma_batch_take_all_and_feed_all_husks_to_furnace() {
         .iter()
         .find(|opt| opt.id == "reclamation_furnace:burn_all_husks")
         .expect("burn all husks option must be offered");
-    assert_eq!(burn_all_opt.title, "Feed all husks into furnace (3 husks)");
+    assert_eq!(burn_all_opt.title, "Feed all husks into furnace");
 
     let burn_result = runtime
         .run_turn("do reclamation_furnace:burn_all_husks")
