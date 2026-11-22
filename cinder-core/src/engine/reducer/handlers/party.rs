@@ -1,4 +1,4 @@
-use crate::content::types::{ContentPack, PartyOrderKind};
+use crate::content::types::{ContentPack, ItemDefinition, PartyOrderKind};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::state::WorldState;
@@ -101,151 +101,184 @@ pub(crate) fn handle_player_followed_actor(ctx: &mut ReduceCtx<'_>, actor_id: Op
     }
 }
 
-pub(crate) fn handle_item_transferred(
+fn remove_item_from_giver(
     state: &mut WorldState,
     content: &ContentPack,
+    from_actor_id: &str,
     item_id: &str,
+) -> bool {
+    if content.is_player_actor(from_actor_id) {
+        return state.remove_item(item_id);
+    }
+
+    let is_equipped = state
+        .inventory
+        .actor_equipment
+        .get(from_actor_id)
+        .map(|eq| eq.values().any(|v| v == item_id))
+        .unwrap_or(false);
+
+    if is_equipped {
+        if let Some(equip) = state.inventory.actor_equipment.get_mut(from_actor_id) {
+            let slots_to_remove: Vec<String> = equip
+                .iter()
+                .filter(|(_, id)| *id == item_id)
+                .map(|(slot, _)| slot.clone())
+                .collect();
+            for slot in slots_to_remove {
+                equip.remove(&slot);
+            }
+        }
+        true
+    } else if state.actor_has_item(from_actor_id, item_id) {
+        state.actor_remove_item(from_actor_id, item_id)
+    } else {
+        false
+    }
+}
+
+fn auto_equip_item_to_actor(
+    state: &mut WorldState,
+    content: &ContentPack,
+    to_actor_id: &str,
+    item: &ItemDefinition,
+    lines: &mut NarrativeLines,
+) {
+    let actor_equipment = state
+        .inventory
+        .actor_equipment
+        .entry(to_actor_id.to_string())
+        .or_default();
+    let replaced: std::collections::BTreeSet<String> = item
+        .occupied_slots()
+        .iter()
+        .filter_map(|slot| actor_equipment.get(slot).cloned())
+        .filter(|old_id| old_id != &item.id)
+        .collect();
+    let dangling_slots: Vec<String> = actor_equipment
+        .iter()
+        .filter(|(_, occupant)| replaced.contains(*occupant))
+        .map(|(slot, _)| slot.clone())
+        .collect();
+    for slot in dangling_slots {
+        actor_equipment.remove(&slot);
+    }
+    for slot in item.occupied_slots() {
+        actor_equipment.insert(slot.clone(), item.id.clone());
+    }
+    for old_item_id in replaced {
+        state.actor_add_item(to_actor_id, &old_item_id);
+    }
+
+    let to_name = actor_display_name(state, content, to_actor_id);
+    if !item.equip_hook.is_empty()
+        && let Err(error) = crate::engine::hooks::apply_narrating_world_hook_effects(
+            state,
+            content,
+            &item.equip_hook,
+            serde_json::json!({
+                "actor_id": to_actor_id,
+                "actor_name": to_name,
+                "item_id": item.id,
+                "item_label": item.label,
+            }),
+            lines,
+        )
+    {
+        eprintln!("[cinder] hook warning ({}): {error}", item.equip_hook);
+    }
+}
+
+fn try_apply_consumable_to_npc(
+    state: &mut WorldState,
+    content: &ContentPack,
+    to_actor_id: &str,
+    item: &ItemDefinition,
+    lines: &mut NarrativeLines,
+) -> bool {
+    let is_consumable = !item.use_hook.is_empty()
+        && (item.kind == crate::content::types::ItemKind::Potion
+            || item.consumable.is_some()
+            || item
+                .tags
+                .iter()
+                .any(|t| t == "consumable" || t == "repair" || t == "heal"));
+
+    if !is_consumable {
+        return false;
+    }
+
+    let to_name = actor_display_name(state, content, to_actor_id);
+    if let Err(error) = crate::engine::hooks::apply_narrating_world_hook_effects(
+        state,
+        content,
+        &item.use_hook,
+        serde_json::json!({
+            "actor_id": to_actor_id,
+            "actor_name": to_name,
+            "item_id": item.id,
+            "item_label": item.label,
+        }),
+        lines,
+    ) {
+        eprintln!("[cinder] hook warning ({}): {error}", item.use_hook);
+    }
+    let given_key = format!("item.{}.given", item.id);
+    let given_msg = content
+        .render_message(
+            &given_key,
+            &[("actor_name", &to_name), ("item", &item.label)],
+        )
+        .unwrap_or_else(|| format!("You apply the {} to {to_name}.", item.label));
+    lines.narration(given_msg);
+    true
+}
+
+enum TransferDisposition {
+    AppliedConsumable,
+    AutoEquipped,
+    AddedToInventory,
+}
+
+fn add_item_to_recipient(
+    state: &mut WorldState,
+    content: &ContentPack,
+    to_actor_id: &str,
+    item: &ItemDefinition,
+    lines: &mut NarrativeLines,
+) -> TransferDisposition {
+    if content.is_player_actor(to_actor_id) {
+        state.add_item(&item.id);
+        return TransferDisposition::AddedToInventory;
+    }
+
+    let is_equippable = item.is_equippable()
+        && item
+            .occupied_slots()
+            .iter()
+            .all(|slot| content.settings.equipment_slots.contains(slot));
+
+    if is_equippable {
+        auto_equip_item_to_actor(state, content, to_actor_id, item, lines);
+        TransferDisposition::AutoEquipped
+    } else if try_apply_consumable_to_npc(state, content, to_actor_id, item, lines) {
+        TransferDisposition::AppliedConsumable
+    } else {
+        state.actor_add_item(to_actor_id, &item.id);
+        TransferDisposition::AddedToInventory
+    }
+}
+
+fn narrate_transfer(
+    state: &WorldState,
+    content: &ContentPack,
     from_actor_id: &str,
     to_actor_id: &str,
     initiator_actor_id: Option<&str>,
+    item_label: &str,
+    auto_equipped: bool,
     lines: &mut NarrativeLines,
 ) {
-    let Some(item) = content.item(item_id) else {
-        return;
-    };
-    let item_label = &item.label;
-
-    // 1. Remove from giver
-    if content.is_player_actor(from_actor_id) {
-        if !state.remove_item(item_id) {
-            return;
-        }
-    } else {
-        let is_equipped = state
-            .inventory
-            .actor_equipment
-            .get(from_actor_id)
-            .map(|eq| eq.values().any(|v| v == item_id))
-            .unwrap_or(false);
-
-        if is_equipped {
-            if let Some(equip) = state.inventory.actor_equipment.get_mut(from_actor_id) {
-                let slots_to_remove: Vec<String> = equip
-                    .iter()
-                    .filter(|(_, id)| *id == item_id)
-                    .map(|(slot, _)| slot.clone())
-                    .collect();
-                for slot in slots_to_remove {
-                    equip.remove(&slot);
-                }
-            }
-        } else if state.actor_has_item(from_actor_id, item_id) {
-            if !state.actor_remove_item(from_actor_id, item_id) {
-                return;
-            }
-        } else {
-            return;
-        }
-    }
-
-    // 2. Add to recipient
-    let mut auto_equipped = false;
-    if content.is_player_actor(to_actor_id) {
-        state.add_item(item_id);
-    } else {
-        let is_equippable = item.is_equippable()
-            && item
-                .occupied_slots()
-                .iter()
-                .all(|slot| content.settings.equipment_slots.contains(slot));
-
-        if is_equippable {
-            auto_equipped = true;
-            let actor_equipment = state
-                .inventory
-                .actor_equipment
-                .entry(to_actor_id.to_string())
-                .or_default();
-            let replaced: std::collections::BTreeSet<String> = item
-                .occupied_slots()
-                .iter()
-                .filter_map(|slot| actor_equipment.get(slot).cloned())
-                .filter(|old_id| old_id != item_id)
-                .collect();
-            let dangling_slots: Vec<String> = actor_equipment
-                .iter()
-                .filter(|(_, occupant)| replaced.contains(*occupant))
-                .map(|(slot, _)| slot.clone())
-                .collect();
-            for slot in dangling_slots {
-                actor_equipment.remove(&slot);
-            }
-            for slot in item.occupied_slots() {
-                actor_equipment.insert(slot.clone(), item_id.to_string());
-            }
-            for old_item_id in replaced {
-                state.actor_add_item(to_actor_id, &old_item_id);
-            }
-
-            let to_name = actor_display_name(state, content, to_actor_id);
-            if !item.equip_hook.is_empty()
-                && let Err(error) = crate::engine::hooks::apply_narrating_world_hook_effects(
-                    state,
-                    content,
-                    &item.equip_hook,
-                    serde_json::json!({
-                        "actor_id": to_actor_id,
-                        "actor_name": to_name,
-                        "item_id": item.id,
-                        "item_label": item.label,
-                    }),
-                    lines,
-                )
-            {
-                eprintln!("[cinder] hook warning ({}): {error}", item.equip_hook);
-            }
-        } else if let Some(item_def) = content.items.iter().find(|i| i.id == item_id) {
-            if !item_def.use_hook.is_empty()
-                && (item_def.kind == crate::content::types::ItemKind::Potion
-                    || item_def.consumable.is_some()
-                    || item_def
-                        .tags
-                        .iter()
-                        .any(|t| t == "consumable" || t == "repair" || t == "heal"))
-            {
-                let to_name = actor_display_name(state, content, to_actor_id);
-                if let Err(error) = crate::engine::hooks::apply_narrating_world_hook_effects(
-                    state,
-                    content,
-                    &item_def.use_hook,
-                    serde_json::json!({
-                        "actor_id": to_actor_id,
-                        "actor_name": to_name,
-                        "item_id": item_id,
-                        "item_label": item.label,
-                    }),
-                    lines,
-                ) {
-                    eprintln!("[cinder] hook warning ({}): {error}", item_def.use_hook);
-                }
-                let given_key = format!("item.{item_id}.given");
-                let given_msg = content
-                    .render_message(
-                        &given_key,
-                        &[("actor_name", &to_name), ("item", &item.label)],
-                    )
-                    .unwrap_or_else(|| format!("You apply the {} to {to_name}.", item.label));
-                lines.narration(given_msg);
-                return;
-            } else {
-                state.actor_add_item(to_actor_id, item_id);
-            }
-        } else {
-            state.actor_add_item(to_actor_id, item_id);
-        }
-    }
-
-    // 3. Narration
     if content.is_player_actor(from_actor_id) {
         let to_name = actor_display_name(state, content, to_actor_id);
         let give_msg = content
@@ -308,17 +341,15 @@ pub(crate) fn handle_item_transferred(
             lines.narration(equip_msg);
         }
     }
+}
 
-    if auto_equipped {
-        super::super::transformations::maybe_apply_transformations(
-            state,
-            content,
-            to_actor_id,
-            lines,
-        );
-    }
-
-    // 4. Signals
+fn record_item_transfer_signals(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item_id: &str,
+    to_actor_id: &str,
+    lines: &mut NarrativeLines,
+) {
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,
@@ -336,4 +367,55 @@ pub(crate) fn handle_item_transferred(
             "item_acquired",
         ));
     }
+}
+
+pub(crate) fn handle_item_transferred(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item_id: &str,
+    from_actor_id: &str,
+    to_actor_id: &str,
+    initiator_actor_id: Option<&str>,
+    lines: &mut NarrativeLines,
+) {
+    let Some(item) = content.item(item_id) else {
+        return;
+    };
+
+    // 1. Remove from giver
+    if !remove_item_from_giver(state, content, from_actor_id, item_id) {
+        return;
+    }
+
+    // 2. Add to recipient
+    let disposition = add_item_to_recipient(state, content, to_actor_id, item, lines);
+    if matches!(disposition, TransferDisposition::AppliedConsumable) {
+        return;
+    }
+
+    let auto_equipped = matches!(disposition, TransferDisposition::AutoEquipped);
+
+    // 3. Narration
+    narrate_transfer(
+        state,
+        content,
+        from_actor_id,
+        to_actor_id,
+        initiator_actor_id,
+        &item.label,
+        auto_equipped,
+        lines,
+    );
+
+    if auto_equipped {
+        super::super::transformations::maybe_apply_transformations(
+            state,
+            content,
+            to_actor_id,
+            lines,
+        );
+    }
+
+    // 4. Signals
+    record_item_transfer_signals(state, content, item_id, to_actor_id, lines);
 }
