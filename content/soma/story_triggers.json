@@ -1,0 +1,44 @@
+[
+  {
+    "id": "bot_comfort_scene",
+    "once_var": "clue_bot_found",
+    "actors_in_room": [
+      "bot_pip",
+      "bot_bumble"
+    ],
+    "actors_alive": [
+      "bot_pip"
+    ],
+    "actor_below_health_percent": {
+      "actor_id": "bot_bumble",
+      "max_percent": 50
+    },
+    "no_hostiles_in_room": true,
+    "emit_signals": [
+      "clue_bot_found"
+    ],
+    "messages": [
+      "soma.clue_bot_intro",
+      "soma.clue_bot_pip_speech",
+      "soma.clue_bot_bumble_intro",
+      "soma.clue_bot_bumble_speech",
+      "soma.clue_bot_soma_reaction"
+    ]
+  },
+  {
+    "id": "soma_awakening",
+    "once_var": "soma_awakened",
+    "when": [
+      "clue_husk_found=true",
+      "clue_bot_found=true",
+      "clue_diary_found=true"
+    ],
+    "emit_signals": [
+      "soma_awakened"
+    ],
+    "messages": [
+      "soma.awakening_glitch",
+      "soma.awakening_realization"
+    ]
+  }
+]

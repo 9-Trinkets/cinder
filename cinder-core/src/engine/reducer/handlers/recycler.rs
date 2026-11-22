@@ -1,6 +1,7 @@
 //! Batch recycling and reclamation mechanics for incinerators, scrap heaps, and recyclers.
 
 use crate::content::types::{ContentPack, FeatureRecyclerDefinition, ItemDefinition};
+use crate::engine::conditions::{ConditionContext, all_hold};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::context::ReduceCtx;
@@ -15,16 +16,22 @@ pub(crate) fn handle_batch_recycling(
     let content = ctx.content;
     let lines = &mut *ctx.lines;
 
-    let feature_id = owner.strip_prefix("feature:").unwrap_or(owner);
-    let feature = content.feature(&state.current_room_id, feature_id);
+    let raw_feature = owner.strip_prefix("feature:").unwrap_or(owner);
+    let (target_room, feature_id) = if let Some((r, f)) = raw_feature.split_once('/') {
+        (r, f)
+    } else {
+        (state.current_room_id.as_str(), raw_feature)
+    };
+    let feature = content.feature(target_room, feature_id);
     let recycler = feature.and_then(|f| f.recycler.as_ref());
 
-    let (items_to_recycle, total_xp, has_morning_husk) =
-        collect_carried_recyclables(state, content, recycler);
+    let (items_to_recycle, total_xp) = collect_carried_recyclables(state, content, recycler);
     let total_count: u32 = items_to_recycle.iter().map(|(_, c)| *c).sum();
     if total_count == 0 {
-        let no_items_msg = content
-            .render_message("soma.furnace.no_husks", &[])
+        let no_items_msg = recycler
+            .and_then(|r| r.empty_narration_key.as_deref())
+            .and_then(|k| content.render_message(k, &[]))
+            .or_else(|| content.render_message("recycler.empty", &[]))
             .unwrap_or_else(|| "You do not have any recyclable items.".to_string());
         lines.narration(no_items_msg);
         return;
@@ -36,16 +43,13 @@ pub(crate) fn handle_batch_recycling(
         }
     }
 
-    if has_morning_husk {
-        advance_morning_husk_chore(state, content, lines);
-    }
-
     record_recycler_signals(
         state,
         content,
         owner,
         feature_id,
         base_interaction_id,
+        recycler,
         lines,
     );
 
@@ -61,11 +65,10 @@ fn collect_carried_recyclables(
     state: &WorldState,
     content: &ContentPack,
     recycler: Option<&FeatureRecyclerDefinition>,
-) -> (Vec<(String, u32)>, u32, bool) {
+) -> (Vec<(String, u32)>, u32) {
     let accepted_tags = recycler.map(|r| r.accepted_tags.as_slice()).unwrap_or(&[]);
     let mut items_to_recycle = Vec::new();
     let mut total_xp = 0;
-    let mut has_morning_husk = false;
 
     for (item_id, count) in &state.inventory.player_inventory {
         if *count == 0 {
@@ -78,86 +81,31 @@ fn collect_carried_recyclables(
             continue;
         }
 
-        let xp_per_unit = calculate_recycle_xp(state, item, &mut has_morning_husk);
+        let xp_per_unit = calculate_recycle_xp(state, content, item);
         items_to_recycle.push((item_id.clone(), *count));
         total_xp += xp_per_unit * *count;
     }
 
-    (items_to_recycle, total_xp, has_morning_husk)
+    (items_to_recycle, total_xp)
 }
 
 fn is_recyclable_item(item: &ItemDefinition, accepted_tags: &[String]) -> bool {
     item.recycle_xp.is_some()
-        || item.tags.iter().any(|t| {
-            accepted_tags.iter().any(|at| at == t)
-                || t == "husk"
-                || t == "burnable"
-                || t == "bio_waste"
-        })
-        || item.id.starts_with("husk")
-        || item.id.contains("husk")
-        || item.label.to_ascii_lowercase().contains("husk")
+        || !item.conditional_recycle_xp.is_empty()
+        || item
+            .tags
+            .iter()
+            .any(|t| accepted_tags.iter().any(|at| at == t))
 }
 
-fn calculate_recycle_xp(
-    state: &WorldState,
-    item: &ItemDefinition,
-    has_morning_husk: &mut bool,
-) -> u32 {
-    if item.id == "slime_mite_husk"
-        && state.story_vars.get("mission_0_completed") != Some(&"true".to_string())
-    {
-        *has_morning_husk = true;
-        return 25;
+fn calculate_recycle_xp(state: &WorldState, content: &ContentPack, item: &ItemDefinition) -> u32 {
+    let ctx = ConditionContext::new(content, state, &state.current_room_id);
+    for override_entry in &item.conditional_recycle_xp {
+        if all_hold(&override_entry.when, &ctx) {
+            return override_entry.xp;
+        }
     }
-    item.recycle_xp.unwrap_or_else(|| match_fallback_xp(item))
-}
-
-fn match_fallback_xp(item: &ItemDefinition) -> u32 {
-    if item.tags.iter().any(|t| t == "spore_hulk_husk") || item.id.contains("hulk") {
-        200
-    } else if item
-        .tags
-        .iter()
-        .any(|t| t == "chitin_burrower_husk" || t == "thorn_strider_husk")
-        || item.id.contains("burrower")
-        || item.id.contains("strider")
-    {
-        150
-    } else if item
-        .tags
-        .iter()
-        .any(|t| t == "slime_stalker_husk" || t == "frost_crawler_husk")
-        || item.id.contains("stalker")
-        || item.id.contains("crawler")
-    {
-        100
-    } else {
-        50
-    }
-}
-
-fn advance_morning_husk_chore(
-    state: &mut WorldState,
-    content: &ContentPack,
-    lines: &mut NarrativeLines,
-) {
-    state
-        .story_vars
-        .set_unchecked("mission_0_first_husk_burned", "true");
-    state
-        .story_vars
-        .set_unchecked("mission_0_completed", "true");
-    lines.extend_lines(advance_objective_for_signal(
-        state,
-        content,
-        "interaction_done:reclamation_furnace:burn_morning_mite_husk_1",
-    ));
-    lines.extend_lines(advance_objective_for_signal(
-        state,
-        content,
-        "interaction_done:reclamation_furnace:burn_morning_mite_husk_2",
-    ));
+    item.recycle_xp.unwrap_or(0)
 }
 
 fn record_recycler_signals(
@@ -166,24 +114,27 @@ fn record_recycler_signals(
     owner: &str,
     feature_id: &str,
     base_interaction_id: &str,
+    recycler: Option<&FeatureRecyclerDefinition>,
     lines: &mut NarrativeLines,
 ) {
-    state.story_vars.set_unchecked(
-        &format!("interaction_used:{feature_id}:burn_mite_husk"),
-        "true",
-    );
     let owner_key = format!("interaction_used:{owner}:{base_interaction_id}");
     state.story_vars.set_unchecked(&owner_key, "true");
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,
-        &format!("interaction_done:{feature_id}:burn_mite_husk"),
-    ));
-    lines.extend_lines(advance_objective_for_signal(
-        state,
-        content,
         &format!("interaction_done:{feature_id}:{base_interaction_id}"),
     ));
+
+    if let Some(recycler) = recycler {
+        for signal in &recycler.completion_signals {
+            if let Some(stripped) = signal.strip_prefix("interaction_done:") {
+                state
+                    .story_vars
+                    .set_unchecked(&format!("interaction_used:{stripped}"), "true");
+            }
+            lines.extend_lines(advance_objective_for_signal(state, content, signal));
+        }
+    }
 }
 
 fn narrate_batch_recycling(
@@ -193,29 +144,23 @@ fn narrate_batch_recycling(
     total_count: u32,
     total_xp: u32,
 ) {
-    let narration_key = recycler
+    let narration_msg = recycler
         .and_then(|r| r.batch_narration_key.as_deref())
-        .unwrap_or("soma.furnace.burn_all");
-
-    let burn_msg = content
-        .render_message(narration_key, &[("count", &total_count.to_string())])
+        .and_then(|key| content.render_message(key, &[("count", &total_count.to_string())]))
         .unwrap_or_else(|| format!("You recycle {total_count} items in the facility."));
-    lines.narration(burn_msg);
+    lines.narration(narration_msg);
 
-    let speaker_id = recycler
-        .and_then(|r| r.reward_speaker.as_deref())
-        .unwrap_or("loudspeaker_klaxon");
-    let speaker_name = content
-        .actor(speaker_id)
-        .map(|a| a.name.as_str())
-        .unwrap_or(speaker_id);
-
-    let speech_key = recycler
-        .and_then(|r| r.reward_speech_key.as_deref())
-        .unwrap_or("soma.furnace.klaxon_xp");
-
-    let klaxon_msg = content
-        .render_message(speech_key, &[("xp", &total_xp.to_string())])
-        .unwrap_or_else(|| format!("+{total_xp} Star Points!"));
-    lines.speech(speaker_name, None, klaxon_msg);
+    if let Some(recycler) = recycler {
+        if let Some(speech_key) = &recycler.reward_speech_key {
+            let speaker_id = recycler.reward_speaker.as_deref().unwrap_or("speaker");
+            let speaker_name = content
+                .actor(speaker_id)
+                .map(|a| a.name.as_str())
+                .unwrap_or(speaker_id);
+            let speech_msg = content
+                .render_message(speech_key, &[("xp", &total_xp.to_string())])
+                .unwrap_or_else(|| format!("+{total_xp} XP!"));
+            lines.speech(speaker_name, None, speech_msg);
+        }
+    }
 }

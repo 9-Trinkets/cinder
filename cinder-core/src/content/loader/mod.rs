@@ -14,8 +14,8 @@ use crate::content::types::{
     MapDefinition, MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition,
     OpeningMovieDefinition, PartyDefinition, PresentationDefinition, RoomDefinition,
     SequencesDefinition, SkillsDefinition, SpeechConfigDefinition, SpeechIntentsConfig,
-    StatsDefinition, SupplyDropDefinition, TeleportNetworkDefinition, UiTextDefinition,
-    WavesDefinition,
+    StatsDefinition, StoryTriggerDefinition, SupplyDropDefinition, TeleportNetworkDefinition,
+    UiTextDefinition, WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -187,6 +187,9 @@ pub fn load_pack_from_dir_with_locale(
         .unwrap_or_default();
     let supply_drops = read_optional_json::<Vec<SupplyDropDefinition>>(path, "supply_drops.json")?
         .unwrap_or_default();
+    let story_triggers =
+        read_optional_json::<Vec<StoryTriggerDefinition>>(path, "story_triggers.json")?
+            .unwrap_or_default();
 
     let room_index = build_index(&rooms, |room| &room.id);
     let actor_index = build_index(&actors, |actor| &actor.id);
@@ -237,6 +240,7 @@ pub fn load_pack_from_dir_with_locale(
         skills,
         waves,
         supply_drops,
+        story_triggers,
         room_index,
         actor_index,
         action_index,

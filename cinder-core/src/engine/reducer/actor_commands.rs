@@ -89,8 +89,21 @@ pub(super) fn handle_actor_command_used(
     apply_command_objective_progress_effects(state, command);
     if command.available.cooldown_turns > 0 {
         let mut cooldown = command.available.cooldown_turns;
-        if command.id == "snipe" && state.story_vars.get("soma_rifle_tuned").is_some() {
-            cooldown = cooldown.saturating_sub(1).max(1);
+        if !command.available.cooldown_reduction_when.is_empty() {
+            let ctx = crate::engine::conditions::ConditionContext::new(
+                content,
+                state,
+                command_context.room_id,
+            );
+            if crate::engine::conditions::all_hold(&command.available.cooldown_reduction_when, &ctx)
+            {
+                let reduction = if command.available.cooldown_reduction_turns > 0 {
+                    command.available.cooldown_reduction_turns
+                } else {
+                    1
+                };
+                cooldown = cooldown.saturating_sub(reduction).max(1);
+            }
         }
         state.set_action_cooldown(&command.id, cooldown);
     }

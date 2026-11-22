@@ -48,6 +48,7 @@ pub struct ContentPack {
     pub skills: SkillsDefinition,
     pub waves: WavesDefinition,
     pub supply_drops: Vec<super::SupplyDropDefinition>,
+    pub story_triggers: Vec<super::StoryTriggerDefinition>,
     pub room_index: HashMap<String, usize>,
     pub actor_index: HashMap<String, usize>,
     pub action_index: HashMap<String, usize>,

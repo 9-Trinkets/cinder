@@ -1,4 +1,5 @@
 use crate::content::types::{FeatureRecyclerDefinition, ItemDefinition, RoomFeatureDefinition};
+use crate::engine::conditions::{ConditionContext, all_hold};
 use crate::engine::runtime::{CinderRuntime, PanelOption};
 use crate::engine::state::WorldState;
 
@@ -16,7 +17,7 @@ pub(crate) fn recycler_panel_options(
     let mut options = Vec::new();
     let batch_interaction_id = recycler
         .map(|r| r.batch_interaction_id.as_str())
-        .unwrap_or("burn_all_husks");
+        .unwrap_or("recycle_all");
 
     if carried_items.len() > 1 {
         let batch_title = recycler
@@ -39,7 +40,8 @@ pub(crate) fn recycler_panel_options(
         } else {
             format!("{action_verb} {} into {}", item.label, feature.label)
         };
-        let interaction_id = resolve_recycle_interaction_id(state, feature, item, &item_id);
+        let interaction_id =
+            resolve_recycle_interaction_id(runtime, state, feature, item, &item_id);
 
         options.push(PanelOption {
             id: format!("{}:{interaction_id}", feature.id),
@@ -76,71 +78,35 @@ fn carried_recyclable_items<'a>(
 
 fn is_recyclable(item: &ItemDefinition, accepted_tags: &[String]) -> bool {
     item.recycle_xp.is_some()
-        || item.tags.iter().any(|t| {
-            accepted_tags.iter().any(|at| at == t)
-                || t == "husk"
-                || t == "burnable"
-                || t == "bio_waste"
-        })
-        || item.id.starts_with("husk")
-        || item.id.contains("husk")
-        || item.label.to_ascii_lowercase().contains("husk")
+        || !item.conditional_recycle_xp.is_empty()
+        || item
+            .tags
+            .iter()
+            .any(|t| accepted_tags.iter().any(|at| at == t))
 }
 
 fn resolve_recycle_interaction_id(
+    runtime: &CinderRuntime,
     state: &WorldState,
     feature: &RoomFeatureDefinition,
     item: &ItemDefinition,
     item_id: &str,
 ) -> String {
-    // For Soma quest backwards compatibility:
-    if item.tags.iter().any(|t| t == "slime_mite_husk_1") {
-        "burn_mite_husk_1".to_string()
-    } else if item.tags.iter().any(|t| t == "slime_mite_husk_2") {
-        "burn_mite_husk_2".to_string()
-    } else if item.tags.iter().any(|t| t == "slime_stalker_husk_1") {
-        "burn_stalker_husk_1".to_string()
-    } else if item_id == "slime_mite_husk"
-        && state.story_vars.get("mission_0_completed") != Some(&"true".to_string())
-    {
-        if state.story_vars.get("mission_0_first_husk_burned") != Some(&"true".to_string()) {
-            "burn_morning_mite_husk_1".to_string()
-        } else {
-            "burn_morning_mite_husk_2".to_string()
-        }
-    } else {
-        let archetype = husk_archetype(item);
-        let candidate_interaction = format!("burn_{archetype}_husk");
-        if feature
-            .interactions
-            .iter()
-            .any(|i| i.id == candidate_interaction)
-        {
-            format!("{candidate_interaction}:{item_id}")
-        } else {
-            format!("recycle:{item_id}")
+    let ctx = ConditionContext::new(&runtime.content, state, &state.current_room_id);
+    for interaction in &feature.interactions {
+        let matches_item = interaction.when.iter().any(|c| match c {
+            crate::content::types::Condition::Carries(req) => {
+                req == item_id
+                    || req == &item.id
+                    || item.tags.iter().any(|t| t == req)
+                    || item.aliases.iter().any(|a| a == req)
+            }
+            _ => false,
+        });
+        if matches_item && all_hold(&interaction.when, &ctx) {
+            return interaction.id.clone();
         }
     }
-}
 
-fn husk_archetype(item: &ItemDefinition) -> &'static str {
-    if item
-        .tags
-        .iter()
-        .any(|t| t == "slime_stalker_husk" || t == "slime_stalker")
-        || item.id.contains("stalker")
-    {
-        "stalker"
-    } else if item.tags.iter().any(|t| t == "frost_crawler_husk") || item.id.contains("crawler") {
-        "crawler"
-    } else if item.tags.iter().any(|t| t == "chitin_burrower_husk") || item.id.contains("burrower")
-    {
-        "burrower"
-    } else if item.tags.iter().any(|t| t == "spore_hulk_husk") || item.id.contains("hulk") {
-        "hulk"
-    } else if item.tags.iter().any(|t| t == "thorn_strider_husk") || item.id.contains("strider") {
-        "strider"
-    } else {
-        "mite"
-    }
+    format!("recycle:{item_id}")
 }

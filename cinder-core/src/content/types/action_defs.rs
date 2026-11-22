@@ -40,6 +40,12 @@ pub struct ActionAvailability {
     pub consumes_item: Option<String>,
     #[serde(default)]
     pub consumes_item_storage: ActionItemStorageTarget,
+    /// Optional conditions whose satisfaction reduces cooldown.
+    #[serde(default)]
+    pub cooldown_reduction_when: Vec<Condition>,
+    /// Number of turns by which cooldown is reduced when reduction conditions hold.
+    #[serde(default)]
+    pub cooldown_reduction_turns: u32,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]

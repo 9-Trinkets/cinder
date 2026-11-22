@@ -38,11 +38,11 @@ pub use speech::{SpeechIntentEffect, SpeechIntentLabel, SpeechIntentsConfig};
 
 mod story_defs;
 pub use story_defs::{
-    ActorRelocationDefinition, AdvanceEffect, AdvanceSignal, BeatDefinition, BeatsDefinition,
-    MenuTriggerMode, MovieCardDefinition, MovieStyle, OpeningDefinition, OpeningMenuDefinition,
-    OpeningMenuOptionDefinition, OpeningMovieDefinition, OpeningMovieFrameDefinition,
-    OpeningPromptContext, ProtectionRuleDefinition, SpeechTopicSignal, StageAssignmentDefinition,
-    SurvivorRewardDefinition,
+    ActorHealthThreshold, ActorRelocationDefinition, AdvanceEffect, AdvanceSignal, BeatDefinition,
+    BeatsDefinition, MenuTriggerMode, MovieCardDefinition, MovieStyle, OpeningDefinition,
+    OpeningMenuDefinition, OpeningMenuOptionDefinition, OpeningMovieDefinition,
+    OpeningMovieFrameDefinition, OpeningPromptContext, ProtectionRuleDefinition, SpeechTopicSignal,
+    StageAssignmentDefinition, StoryTriggerDefinition, SurvivorRewardDefinition,
 };
 
 mod wave_defs;
@@ -97,7 +97,8 @@ pub use content_pack::{ConsumableView, ContentPack, RoomConsumableRef};
 
 mod item_defs;
 pub use item_defs::{
-    ConsumableKind, ConsumableSpec, ItemDefinition, ItemHazardDefinition, ItemKind,
+    ConditionalRecycleXp, ConsumableKind, ConsumableSpec, ItemDefinition, ItemHazardDefinition,
+    ItemKind,
 };
 
 mod supply_drop_defs;

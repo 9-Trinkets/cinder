@@ -209,10 +209,15 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     };
 
     let owner_feature = owner.strip_prefix("feature:");
+    let raw_feature = owner_feature.unwrap_or(owner);
+    let (target_room, feature_id) = if let Some((r, f)) = raw_feature.split_once('/') {
+        (r, f)
+    } else {
+        (state.current_room_id.as_str(), raw_feature)
+    };
     let is_batch_recycle = base_interaction_id == "recycle_all"
-        || base_interaction_id == "burn_all_husks"
         || content
-            .feature(&state.current_room_id, owner_feature.unwrap_or(owner))
+            .feature(target_room, feature_id)
             .and_then(|f| f.recycler.as_ref())
             .map(|r| r.batch_interaction_id == base_interaction_id)
             .unwrap_or(false);

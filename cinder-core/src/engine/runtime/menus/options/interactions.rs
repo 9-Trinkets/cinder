@@ -24,11 +24,10 @@ impl CinderRuntime {
                 .collect();
 
         if !actors {
-            let recycler_feature = self.content.room(&state.current_room_id).and_then(|r| {
-                r.features
-                    .iter()
-                    .find(|f| f.recycler.is_some() || f.id == "reclamation_furnace")
-            });
+            let recycler_feature = self
+                .content
+                .room(&state.current_room_id)
+                .and_then(|r| r.features.iter().find(|f| f.recycler.is_some()));
 
             if let Some(feature) = recycler_feature {
                 let burn_prefix = format!("{}:burn_", feature.id);

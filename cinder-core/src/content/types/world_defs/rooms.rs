@@ -172,6 +172,12 @@ pub struct FeatureRecyclerDefinition {
     /// Speaker actor ID for the reward announcement (e.g. "loudspeaker_klaxon").
     #[serde(default)]
     pub reward_speaker: Option<String>,
+    /// Message key when player has no recyclable items.
+    #[serde(default)]
+    pub empty_narration_key: Option<String>,
+    /// Optional objective completion signals emitted upon batch recycling.
+    #[serde(default)]
+    pub completion_signals: Vec<String>,
 }
 
 fn default_recycler_verb() -> String {

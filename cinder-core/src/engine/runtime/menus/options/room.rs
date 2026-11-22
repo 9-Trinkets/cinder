@@ -41,7 +41,7 @@ impl CinderRuntime {
                     return None;
                 }
                 let room_id = state.actor_room_id(&actor.id, &actor.room_id);
-                // Soma can only snipe targets that show up on the current minimap
+                // Player can only snipe targets that show up on the current minimap
                 if let Some(map) = current_map {
                     if !map.rooms.iter().any(|r| r.room_id == room_id) {
                         return None;

@@ -144,6 +144,12 @@
     ],
     "description": "A small, rubbery green slime sprout husk. Half-melted into the frozen goo are a child's crudely carved wooden sparrow toy and a hand-knitted headscarf embroidered with yellow flowers.",
     "recycle_xp": 50,
+    "conditional_recycle_xp": [
+      {
+        "when": ["!mission_0_completed=true"],
+        "xp": 25
+      }
+    ],
     "tags": [
       "corpse",
       "husk",

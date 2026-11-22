@@ -556,3 +556,43 @@ pub struct OpeningMovieFrameDefinition {
     #[serde(default)]
     pub wait_for_click: bool,
 }
+
+/// Declarative specification for automatic story triggers and narrative epiphany scenes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoryTriggerDefinition {
+    pub id: String,
+    /// Story variable to check/set ensuring this trigger fires at most once.
+    #[serde(default)]
+    pub once_var: Option<String>,
+    /// Global conditions required for the trigger to fire.
+    #[serde(default)]
+    pub when: Vec<Condition>,
+    /// Actors required to be present in the player's room.
+    #[serde(default)]
+    pub actors_in_room: Vec<String>,
+    /// Actor health percentage threshold requirement.
+    #[serde(default)]
+    pub actor_below_health_percent: Option<ActorHealthThreshold>,
+    /// Actors required to be alive (> 0 HP).
+    #[serde(default)]
+    pub actors_alive: Vec<String>,
+    /// Requires that no living hostiles are present in the room.
+    #[serde(default)]
+    pub no_hostiles_in_room: bool,
+    /// Story variables set when the trigger fires.
+    #[serde(default)]
+    pub set_story_vars: BTreeMap<String, String>,
+    /// Signals emitted to advance quest objectives.
+    #[serde(default)]
+    pub emit_signals: Vec<String>,
+    /// Message keys played in order when the trigger fires.
+    #[serde(default)]
+    pub messages: Vec<String>,
+}
+
+/// Threshold requiring an actor's health percentage to fall below or equal a maximum.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActorHealthThreshold {
+    pub actor_id: String,
+    pub max_percent: u32,
+}

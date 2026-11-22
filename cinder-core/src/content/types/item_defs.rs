@@ -1,3 +1,4 @@
+use super::Condition;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -146,6 +147,19 @@ pub struct ItemDefinition {
     /// XP awarded when this item is recycled or incinerated in a reclamation facility.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recycle_xp: Option<u32>,
+    /// Conditional overrides for recycle XP based on story progression.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditional_recycle_xp: Vec<ConditionalRecycleXp>,
+}
+
+/// Conditional XP awarded for recycling when specific story conditions hold.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConditionalRecycleXp {
+    /// Conditions required for this override to apply.
+    #[serde(default)]
+    pub when: Vec<Condition>,
+    /// Amount of XP awarded when conditions hold.
+    pub xp: u32,
 }
 
 /// Specification for deployable traps, barriers, or hazards placed in a room.

@@ -11,6 +11,7 @@ mod movement;
 mod observation;
 mod protection;
 pub mod skills;
+mod story_triggers;
 mod summaries;
 mod surround;
 mod tick;
@@ -84,8 +85,7 @@ pub fn apply_events(
     {
         combat::evaluate_offscreen_combat_dispatches(state, content, &mut lines);
     }
-    combat::evaluate_bot_comfort_scene(state, content, &mut lines);
-    combat::evaluate_soma_awakening(state, content, &mut lines);
+    story_triggers::evaluate_story_triggers(state, content, &mut lines);
     // Transformation triggers are evaluated once the whole batch has settled, so
     // a stage keyed on a story variable or stat applies in the same turn the
     // condition became true, whether or not the actor auto-equipped anything.
