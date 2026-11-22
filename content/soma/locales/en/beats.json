@@ -116,6 +116,76 @@
         }
       ],
       "next_stage_ids": []
+    },
+    {
+      "id": "training_wire",
+      "quest_id": "training_wire",
+      "quest_title": "Tactical Training: Cryo-Tangle Wire",
+      "quest_kind": "side",
+      "summary": "Deploy a Cryo-Tangle Wire Spool along the ditch or gate to slow approaching hostiles.",
+      "beat_note": "Soma learns to deploy concertina razor-wire in perimeter approach chokepoints.",
+      "update_message": "New Training: Deploy a Cryo-Tangle Wire Spool ('deploy wire' or 'use barbed_wire_spool') along the perimeter ditch or gate.",
+      "completion_message": "Tactical Training Complete: Cryo-Tangle Wire deployed. Advancing hostiles will be significantly slowed.",
+      "advance_signals": [
+        "item_used:barbed_wire_spool"
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "training_tuning",
+      "quest_id": "training_tuning",
+      "quest_title": "Tactical Training: Rifle Tuning",
+      "quest_kind": "side",
+      "summary": "Use the Bolt Tuning Kit from your inventory to reduce your sniper rifle cooldown to 1 turn.",
+      "beat_note": "Soma tunes the rifle bolt for faster fire cycles.",
+      "update_message": "New Training: Use the Bolt Tuning Kit from your inventory ('use tuning kit') to calibrate your sniper rifle.",
+      "completion_message": "Tactical Training Complete: Rifle tuned! Sniper cooldown reduced to 1 turn.",
+      "advance_signals": [
+        "item_used:rifle_bolt_tuning_kit"
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "training_sun_jar",
+      "quest_id": "training_sun_jar",
+      "quest_title": "Tactical Training: Radiant Sun-Jar",
+      "quest_kind": "side",
+      "summary": "Throw a Radiant Sun-Jar into a perimeter approach to create a persistent fire hazard.",
+      "beat_note": "Soma ignites a persistent fire zone to burn approaching bio-creeps.",
+      "update_message": "New Training: Throw a Radiant Sun-Jar ('throw sun jar' or 'use sun_jar_incendiary') to ignite a fire hazard.",
+      "completion_message": "Tactical Training Complete: Radiant fire ignited! Creeps entering this area will suffer fire damage over time.",
+      "advance_signals": [
+        "item_used:sun_jar_incendiary"
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "training_pip_relay",
+      "quest_id": "training_pip_relay",
+      "quest_title": "Tactical Training: Spotter Optical Relay",
+      "quest_kind": "side",
+      "summary": "Install the Spotter Optical Relay on Pip downstairs to stream targeting telemetry.",
+      "beat_note": "Soma equips Pip with optical rangefinders for enhanced squad telemetry.",
+      "update_message": "New Training: Install the Spotter Optical Relay on Pip ('use pip relay') to establish targeting uplink telemetry.",
+      "completion_message": "Tactical Training Complete: Spotter Optical Relay linked! Pip streams enhanced targeting telemetry (+3 ATK).",
+      "advance_signals": [
+        "item_used:pip_spotter_relay"
+      ],
+      "next_stage_ids": []
+    },
+    {
+      "id": "training_heavy_chamber",
+      "quest_id": "training_heavy_chamber",
+      "quest_title": "Tactical Training: Heavy Chamber",
+      "quest_kind": "side",
+      "summary": "Install the Heavy Chamber Upgrade on your rifle for maximum overcharge firepower.",
+      "beat_note": "Soma installs the heavy titanium chamber onto his rifle.",
+      "update_message": "New Training: Install the Heavy Chamber Upgrade ('use heavy chamber') for maximum overcharge firepower.",
+      "completion_message": "Tactical Training Complete: Heavy Chamber installed! Maximum overcharge firepower unlocked (+5 ATK).",
+      "advance_signals": [
+        "item_used:heavy_chamber_upgrade"
+      ],
+      "next_stage_ids": []
     }
   ]
 }

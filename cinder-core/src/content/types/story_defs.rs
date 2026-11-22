@@ -157,6 +157,10 @@ pub enum AdvanceEffect {
     EmitSignal {
         signal: String,
     },
+    /// Activates an objective stage by id.
+    ActivateStage {
+        stage_id: String,
+    },
     /// Makes an actor walk with the player, or stay where they are.
     SetFollowsPlayer {
         actor_id: String,

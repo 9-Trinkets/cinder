@@ -2444,9 +2444,8 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
     assert!(open_pod.text().contains("Cryo-Tangle Wire") || open_pod.text().contains("Wire"));
 
     let state = runtime.export_state().expect("state after open");
-    assert_eq!(state.item_count("solar_spark_mine"), 3);
+    assert_eq!(state.item_count("solar_spark_mine"), 2);
     assert_eq!(state.item_count("barbed_wire_spool"), 2);
-    assert_eq!(state.item_count("rifle_bolt_tuning_kit"), 1);
     assert_eq!(state.item_count("bot_repair_kit"), 1);
 
     // 4. Test Bot Repair Kit:
@@ -2488,7 +2487,7 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
         "placed mine should be in exterior_ditch: {:?}",
         state.loose_room_items("exterior_ditch")
     );
-    assert_eq!(state.item_count("solar_spark_mine"), 2);
+    assert_eq!(state.item_count("solar_spark_mine"), 1);
 
     // Position two mobs: mite 1 in exterior_mist (will advance into ditch)
     // and mite 2 already in exterior_ditch.
@@ -2562,7 +2561,7 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
         .export_state()
         .expect("state after immediate detonation");
     assert!(state.actor_is_defeated(SOMA_MITE_1_ID, "hp"));
-    assert_eq!(state.item_count("solar_spark_mine"), 1);
+    assert_eq!(state.item_count("solar_spark_mine"), 0);
 }
 
 #[test]
@@ -3246,20 +3245,32 @@ fn soma_batch_take_all_and_feed_all_husks_to_furnace() {
 fn soma_rewards_and_tactical_defenses() {
     let pack = load_named_pack("soma", Some("en")).expect("soma loads");
 
-    // 1. Validate supply drop definitions for Pod 1, 2, 3
-    assert_eq!(pack.supply_drops.len(), 3);
+    // 1. Validate supply drop definitions for Pods 1 through 5
+    assert_eq!(pack.supply_drops.len(), 5);
     assert_eq!(pack.supply_drops[0].id, "drone_drop_rank_2");
     assert_eq!(pack.supply_drops[0].crate_feature_id, "supply_drop_pod");
     assert_eq!(pack.supply_drops[0].min_rank, 2);
     assert_eq!(pack.supply_drops[0].min_wave, Some(1));
-    assert_eq!(pack.supply_drops[1].id, "drone_drop_rank_4");
+
+    assert_eq!(pack.supply_drops[1].id, "drone_drop_rank_3");
     assert_eq!(pack.supply_drops[1].crate_feature_id, "supply_drop_pod_2");
-    assert_eq!(pack.supply_drops[1].min_rank, 4);
+    assert_eq!(pack.supply_drops[1].min_rank, 3);
     assert_eq!(pack.supply_drops[1].min_wave, Some(2));
-    assert_eq!(pack.supply_drops[2].id, "drone_drop_rank_6");
+
+    assert_eq!(pack.supply_drops[2].id, "drone_drop_rank_4");
     assert_eq!(pack.supply_drops[2].crate_feature_id, "supply_drop_pod_3");
-    assert_eq!(pack.supply_drops[2].min_rank, 6);
+    assert_eq!(pack.supply_drops[2].min_rank, 4);
     assert_eq!(pack.supply_drops[2].min_wave, Some(3));
+
+    assert_eq!(pack.supply_drops[3].id, "drone_drop_rank_5");
+    assert_eq!(pack.supply_drops[3].crate_feature_id, "supply_drop_pod_4");
+    assert_eq!(pack.supply_drops[3].min_rank, 5);
+    assert_eq!(pack.supply_drops[3].min_wave, Some(4));
+
+    assert_eq!(pack.supply_drops[4].id, "drone_drop_rank_6");
+    assert_eq!(pack.supply_drops[4].crate_feature_id, "supply_drop_pod_5");
+    assert_eq!(pack.supply_drops[4].min_rank, 6);
+    assert_eq!(pack.supply_drops[4].min_wave, Some(5));
 
     // 2. Barbed Wire Deployment and Snare Hazard
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
@@ -3459,5 +3470,208 @@ fn soma_rewards_and_tactical_defenses() {
         second_snipe.text().contains("snipes"),
         "tuned rifle allows rapid follow-up snipe: {}",
         second_snipe.text()
+    );
+}
+
+#[test]
+fn soma_tactical_training_missions_progression() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
+
+    // Start on watchtower_top
+    let mut state = runtime.export_state().expect("state");
+    state.current_room_id = "watchtower_top".to_string();
+
+    // Verify initial objectives do NOT have any tactical training missions yet
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    assert!(
+        !objs.iter().any(|o| o.stage_id.starts_with("training_")),
+        "no training missions active initially"
+    );
+
+    // --- Wave 1 Reward: Pod 1 -> Wire Spool -> training_wire ---
+    state.set_feature_state(&pack, "watchtower_top", "supply_drop_pod", "dropped");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let open_pod_1 = runtime.run_turn("open pod").expect("open pod 1");
+    assert!(open_pod_1.text().contains("Cryo-Tangle Wire Spools"));
+
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    let wire_obj = objs
+        .iter()
+        .find(|o| o.stage_id == "training_wire")
+        .expect("training_wire mission active");
+    assert_eq!(
+        wire_obj.quest_title.as_deref(),
+        Some("Tactical Training: Cryo-Tangle Wire")
+    );
+    assert!(
+        wire_obj
+            .summary
+            .contains("Deploy a Cryo-Tangle Wire Spool along the ditch or gate")
+    );
+
+    // Deploy wire to complete training_wire
+    let deploy_wire = runtime.run_turn("deploy wire").expect("deploy wire");
+    assert!(
+        deploy_wire.text().contains("Tactical Training Complete"),
+        "wire mission completion displayed: {}",
+        deploy_wire.text()
+    );
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    assert!(
+        !objs.iter().any(|o| o.stage_id == "training_wire"),
+        "training_wire is completed and cleared from active objectives"
+    );
+
+    // --- Wave 2 Reward: Pod 2 -> Bolt Tuning Kit -> training_tuning ---
+    let mut state = runtime.export_state().expect("state");
+    state.set_feature_state(&pack, "watchtower_top", "supply_drop_pod_2", "dropped");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let open_pod_2 = runtime.run_turn("open field pod 2").expect("open pod 2");
+    assert!(open_pod_2.text().contains("Bolt Tuning Kit"));
+
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    let tuning_obj = objs
+        .iter()
+        .find(|o| o.stage_id == "training_tuning")
+        .expect("training_tuning mission active");
+    assert_eq!(
+        tuning_obj.quest_title.as_deref(),
+        Some("Tactical Training: Rifle Tuning")
+    );
+    assert!(
+        tuning_obj
+            .summary
+            .contains("Use the Bolt Tuning Kit from your inventory")
+    );
+
+    // Use tuning kit to complete training_tuning
+    let use_tuning = runtime
+        .run_turn("use rifle_bolt_tuning_kit")
+        .expect("use tuning");
+    assert!(
+        use_tuning.text().contains("Tactical Training Complete"),
+        "tuning mission completion displayed: {}",
+        use_tuning.text()
+    );
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    assert!(
+        !objs.iter().any(|o| o.stage_id == "training_tuning"),
+        "training_tuning is completed and cleared from active objectives"
+    );
+
+    // --- Wave 3 Reward: Pod 3 -> Radiant Sun-Jar -> training_sun_jar ---
+    let mut state = runtime.export_state().expect("state");
+    state.set_feature_state(&pack, "watchtower_top", "supply_drop_pod_3", "dropped");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let open_pod_3 = runtime
+        .run_turn("open incendiary pod 3")
+        .expect("open pod 3");
+    assert!(open_pod_3.text().contains("Radiant Sun-Jars"));
+
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    let sun_obj = objs
+        .iter()
+        .find(|o| o.stage_id == "training_sun_jar")
+        .expect("training_sun_jar mission active");
+    assert_eq!(
+        sun_obj.quest_title.as_deref(),
+        Some("Tactical Training: Radiant Sun-Jar")
+    );
+    assert!(
+        sun_obj
+            .summary
+            .contains("Throw a Radiant Sun-Jar into a perimeter approach")
+    );
+
+    // Throw sun jar to complete training_sun_jar
+    let throw_jar = runtime.run_turn("throw sun jar").expect("throw jar");
+    assert!(
+        throw_jar.text().contains("Tactical Training Complete"),
+        "sun jar mission completion displayed: {}",
+        throw_jar.text()
+    );
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    assert!(
+        !objs.iter().any(|o| o.stage_id == "training_sun_jar"),
+        "training_sun_jar is completed and cleared from active objectives"
+    );
+
+    // --- Wave 4 Reward: Pod 4 -> Pip Spotter Relay -> training_pip_relay ---
+    let mut state = runtime.export_state().expect("state");
+    state.set_feature_state(&pack, "watchtower_top", "supply_drop_pod_4", "dropped");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let open_pod_4 = runtime
+        .run_turn("open specialist pod 4")
+        .expect("open pod 4");
+    assert!(open_pod_4.text().contains("Spotter Optical Relay"));
+
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    let pip_obj = objs
+        .iter()
+        .find(|o| o.stage_id == "training_pip_relay")
+        .expect("training_pip_relay mission active");
+    assert_eq!(
+        pip_obj.quest_title.as_deref(),
+        Some("Tactical Training: Spotter Optical Relay")
+    );
+    assert!(
+        pip_obj
+            .summary
+            .contains("Install the Spotter Optical Relay on Pip downstairs")
+    );
+
+    // Use pip relay to complete training_pip_relay
+    let use_relay = runtime
+        .run_turn("use pip_spotter_relay")
+        .expect("use relay");
+    assert!(
+        use_relay.text().contains("Tactical Training Complete"),
+        "pip relay mission completion displayed: {}",
+        use_relay.text()
+    );
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    assert!(
+        !objs.iter().any(|o| o.stage_id == "training_pip_relay"),
+        "training_pip_relay is completed and cleared from active objectives"
+    );
+
+    // --- Wave 5 Reward: Pod 5 -> Heavy Chamber Upgrade -> training_heavy_chamber ---
+    let mut state = runtime.export_state().expect("state");
+    state.set_feature_state(&pack, "watchtower_top", "supply_drop_pod_5", "dropped");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let open_pod_5 = runtime
+        .run_turn("open heavy armory pod 5")
+        .expect("open pod 5");
+    assert!(open_pod_5.text().contains("Heavy Chamber Upgrade"));
+
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    let heavy_obj = objs
+        .iter()
+        .find(|o| o.stage_id == "training_heavy_chamber")
+        .expect("training_heavy_chamber mission active");
+    assert_eq!(
+        heavy_obj.quest_title.as_deref(),
+        Some("Tactical Training: Heavy Chamber")
+    );
+    assert!(
+        heavy_obj
+            .summary
+            .contains("Install the Heavy Chamber Upgrade on your rifle")
+    );
+
+    // Use heavy chamber to complete training_heavy_chamber
+    let use_chamber = runtime
+        .run_turn("use heavy_chamber_upgrade")
+        .expect("use heavy chamber");
+    assert!(
+        use_chamber.text().contains("Tactical Training Complete"),
+        "heavy chamber mission completion displayed: {}",
+        use_chamber.text()
+    );
+    let objs = runtime.current_objective_summaries().expect("objectives");
+    assert!(
+        !objs.iter().any(|o| o.stage_id == "training_heavy_chamber"),
+        "training_heavy_chamber is completed and cleared from active objectives"
     );
 }

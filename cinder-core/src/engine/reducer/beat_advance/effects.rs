@@ -46,6 +46,10 @@ pub(crate) fn apply_stage_effect(
             messages.extend(super::advance_objective_for_signal(state, content, signal));
             Ok(())
         }
+        AdvanceEffect::ActivateStage { stage_id } => {
+            apply_activate_stage_effect(state, content, stage_id, messages);
+            Ok(())
+        }
         AdvanceEffect::QueueSequence {
             sequence_id,
             immediate,
@@ -205,6 +209,36 @@ fn apply_remove_item_effect(
     if removed {
         push_effect_message(content, message, messages);
     }
+}
+
+fn apply_activate_stage_effect(
+    state: &mut WorldState,
+    content: &ContentPack,
+    stage_id: &str,
+    messages: &mut Vec<NarrativeLine>,
+) {
+    if state
+        .active_objective_stage_ids
+        .iter()
+        .any(|id| id == stage_id)
+        || state.completed_stage_ids.contains(stage_id)
+    {
+        return;
+    }
+    let Some(stage) = content.beats.stages.iter().find(|s| s.id == stage_id) else {
+        eprintln!("[cinder] activate_stage error: stage '{stage_id}' not found");
+        return;
+    };
+    state.active_objective_stage_ids.push(stage_id.to_string());
+    state
+        .stage_started_minutes
+        .insert(stage_id.to_string(), state.clock.current_time_minutes);
+
+    if !stage.update_message.is_empty() {
+        let msg = super::super::observation::render_story_text(&stage.update_message, state);
+        messages.push(NarrativeLine::from_authored_text(msg));
+    }
+    apply_stage_effects(state, content, &stage.on_advance_effects, messages);
 }
 
 fn apply_consume_item_effect(

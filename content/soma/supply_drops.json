@@ -7,12 +7,37 @@
     "crate_feature_id": "supply_drop_pod",
     "announcement": {
       "speaker": "loudspeaker_klaxon",
-      "text": "BZZT! Sector calm verified! A Solar Supply Drone has parachuted Requisition Pod 1 onto the watchtower roof ledge! Claim your tactical ordnance before the next alert."
+      "text": "BZZT! Sector calm verified! A Solar Supply Drone has parachuted Requisition Pod 1 onto the watchtower roof ledge! Claim your tactical Cryo-Tangle Wire Spools before the next alert."
     },
     "items": [
       {
         "item_id": "solar_spark_mine",
-        "count": 3
+        "count": 2
+      },
+      {
+        "item_id": "barbed_wire_spool",
+        "count": 2
+      },
+      {
+        "item_id": "bot_repair_kit",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "drone_drop_rank_3",
+    "min_rank": 3,
+    "min_wave": 2,
+    "room_id": "watchtower_top",
+    "crate_feature_id": "supply_drop_pod_2",
+    "announcement": {
+      "speaker": "loudspeaker_klaxon",
+      "text": "BZZT! Commendation verified! Supply Drone has delivered Field Pod 2 onto the watchtower roof ledge! Contains a precision Bolt Tuning Kit to calibrate your rifle."
+    },
+    "items": [
+      {
+        "item_id": "solar_spark_mine",
+        "count": 2
       },
       {
         "item_id": "barbed_wire_spool",
@@ -31,29 +56,58 @@
   {
     "id": "drone_drop_rank_4",
     "min_rank": 4,
-    "min_wave": 2,
+    "min_wave": 3,
     "room_id": "watchtower_top",
-    "crate_feature_id": "supply_drop_pod_2",
+    "crate_feature_id": "supply_drop_pod_3",
     "announcement": {
       "speaker": "loudspeaker_klaxon",
-      "text": "BZZT! Commendation verified! High-altitude cargo drone has dropped Advanced Supply Pod 2 on the watchtower roof ledge! Fortify perimeter positions immediately."
+      "text": "BZZT! Perimeter defense commended! High-altitude cargo drone has dropped Requisition Pod 3 onto the roof ledge! Radiant Sun-Jars authorized for fire denial."
     },
     "items": [
       {
         "item_id": "solar_spark_mine",
-        "count": 4
-      },
-      {
-        "item_id": "barbed_wire_spool",
         "count": 3
       },
       {
-        "item_id": "pip_spotter_relay",
-        "count": 1
+        "item_id": "barbed_wire_spool",
+        "count": 2
       },
       {
         "item_id": "sun_jar_incendiary",
         "count": 2
+      },
+      {
+        "item_id": "bot_repair_kit",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "drone_drop_rank_5",
+    "min_rank": 5,
+    "min_wave": 4,
+    "room_id": "watchtower_top",
+    "crate_feature_id": "supply_drop_pod_4",
+    "announcement": {
+      "speaker": "loudspeaker_klaxon",
+      "text": "BZZT! Superior tactical performance logged! Drone delivers Specialist Pod 4 onto the roof ledge! Upgrade Pip with the Spotter Optical Relay."
+    },
+    "items": [
+      {
+        "item_id": "solar_spark_mine",
+        "count": 3
+      },
+      {
+        "item_id": "barbed_wire_spool",
+        "count": 2
+      },
+      {
+        "item_id": "sun_jar_incendiary",
+        "count": 2
+      },
+      {
+        "item_id": "pip_spotter_relay",
+        "count": 1
       },
       {
         "item_id": "bot_repair_kit",
@@ -64,33 +118,33 @@
   {
     "id": "drone_drop_rank_6",
     "min_rank": 6,
-    "min_wave": 3,
+    "min_wave": 5,
     "room_id": "watchtower_top",
-    "crate_feature_id": "supply_drop_pod_3",
+    "crate_feature_id": "supply_drop_pod_5",
     "announcement": {
       "speaker": "loudspeaker_klaxon",
-      "text": "BZZT! Maximum commendation acknowledged! Heavy orbital requisition pod parachuted onto the watchtower roof ledge! Armory tier upgrades available."
+      "text": "BZZT! Maximum commendation acknowledged! Orbital heavy requisition pod dropped on the roof ledge! Armory tier Heavy Chamber Upgrade available."
     },
     "items": [
       {
         "item_id": "solar_spark_mine",
-        "count": 5
-      },
-      {
-        "item_id": "barbed_wire_spool",
         "count": 4
       },
       {
-        "item_id": "heavy_chamber_upgrade",
-        "count": 1
+        "item_id": "barbed_wire_spool",
+        "count": 3
       },
       {
         "item_id": "sun_jar_incendiary",
         "count": 2
       },
       {
+        "item_id": "heavy_chamber_upgrade",
+        "count": 1
+      },
+      {
         "item_id": "bot_repair_kit",
-        "count": 3
+        "count": 2
       }
     ]
   }

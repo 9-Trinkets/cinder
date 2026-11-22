@@ -217,6 +217,7 @@ fn completion_effect_events(sequence: &ScriptedSequence) -> Vec<WorldEvent> {
             | AdvanceEffect::ConsumeItem { .. }
             | AdvanceEffect::RunHook { .. }
             | AdvanceEffect::EmitSignal { .. }
+            | AdvanceEffect::ActivateStage { .. }
             | AdvanceEffect::ResolveSurvivorRewards { .. } => {
                 vec![WorldEvent::StageEffectApplied {
                     effect: effect.clone(),

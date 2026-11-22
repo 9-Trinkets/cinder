@@ -148,18 +148,101 @@
             ],
             "lines": [
               "You pop the magnetic safety latch on the requisition pod. With a sharp hiss of pressurized gas, the lid springs open!",
-              "Inside the padded compartments, you retrieve 3 Solar Spark Mines, 2 Barbed Wire Spools, 1 Bolt Tuning Kit, and 1 Bot Maintenance Kit.",
+              "Inside the padded compartments, you retrieve 2 Solar Spark Mines, 2 Cryo-Tangle Wire Spools, and 1 Bot Maintenance Kit.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
-                "text": "Requisition claim acknowledged. Use your new tools wisely, Little Ranger!"
+                "text": "Requisition claim acknowledged. String the wire snares across perimeter approach chokepoints!"
               }
             ],
             "effects": [
               {
                 "kind": "grant_item",
                 "item_id": "solar_spark_mine",
-                "count": 3
+                "count": 2
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "barbed_wire_spool",
+                "count": 2
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "bot_repair_kit",
+                "count": 1
+              },
+              {
+                "kind": "set_feature_state",
+                "feature": "supply_drop_pod",
+                "state": "opened"
+              },
+              {
+                "kind": "activate_stage",
+                "stage_id": "training_wire"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "supply_drop_pod_2",
+        "label": "field pod 2",
+        "aliases": [
+          "pod 2",
+          "field pod",
+          "second pod",
+          "second drop pod",
+          "field pod 2"
+        ],
+        "states": [
+          "absent",
+          "dropped",
+          "opened"
+        ],
+        "state": "absent",
+        "inspect_text": "A heavy reinforced airdrop canister stamped in green tactical stencil.",
+        "descriptions": [
+          {
+            "when": [
+              "feature:supply_drop_pod_2=dropped"
+            ],
+            "inspect_text": "A field supply canister dropped by drone, painted with a silver gear emblem: 'SOLAR REQUISITION - FIELD POD 2'. (Heavy steel container with ballistic seal locks. Cyrillic stencil: ТОЧНАЯ МЕХАНИКА - 47-й ПОЛК. Smells of machine oil and cold steel.)"
+          },
+          {
+            "when": [
+              "feature:supply_drop_pod_2=opened"
+            ],
+            "inspect_text": "The field pod sits open and hollow against the roof ledge."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "open_supply_pod_2",
+            "label": "Open field pod 2",
+            "aliases": [
+              "open field pod 2",
+              "open pod 2",
+              "open field pod",
+              "open second pod",
+              "claim field supplies"
+            ],
+            "when": [
+              "feature:supply_drop_pod_2=dropped"
+            ],
+            "lines": [
+              "You twist the dual latches on Field Pod 2. The pressurized seals hiss as the steel lid opens.",
+              "Inside the padded racks, you retrieve 2 Solar Spark Mines, 2 Cryo-Tangle Wire Spools, 1 Bolt Tuning Kit, and 1 Bot Maintenance Kit.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "Field Pod 2 emptied. Calibrate your sniper rifle receiver with the tuning kit!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "grant_item",
+                "item_id": "solar_spark_mine",
+                "count": 2
               },
               {
                 "kind": "grant_item",
@@ -178,21 +261,25 @@
               },
               {
                 "kind": "set_feature_state",
-                "feature": "supply_drop_pod",
+                "feature": "supply_drop_pod_2",
                 "state": "opened"
+              },
+              {
+                "kind": "activate_stage",
+                "stage_id": "training_tuning"
               }
             ]
           }
         ]
       },
       {
-        "id": "supply_drop_pod_2",
-        "label": "advanced supply pod",
+        "id": "supply_drop_pod_3",
+        "label": "incendiary pod 3",
         "aliases": [
-          "pod 2",
-          "advanced pod",
-          "second pod",
-          "second drop pod"
+          "pod 3",
+          "incendiary pod",
+          "third pod",
+          "incendiary pod 3"
         ],
         "states": [
           "absent",
@@ -200,59 +287,53 @@
           "opened"
         ],
         "state": "absent",
-        "inspect_text": "A heavy reinforced airdrop canister stamped in red warning stencil.",
+        "inspect_text": "A reinforced hazard-orange airdrop canister stamped with flame warning sigils.",
         "descriptions": [
           {
             "when": [
-              "feature:supply_drop_pod_2=dropped"
+              "feature:supply_drop_pod_3=dropped"
             ],
-            "inspect_text": "A high-altitude cargo canister dropped by drone, painted with twin golden stars: 'SENIOR RANGER ARMORY POD'. (Heavy steel container with ballistic seal locks. Cyrillic stencil: ВООРУЖЕНИЕ: МИНЫ ВТОРОЙ ЛИНИИ. Heavy fragmentation ordnance.)"
+            "inspect_text": "A bright hazard-orange supply pod dropped by drone, painted with a rising sun and flame stencils: 'SOLAR REQUISITION - INCENDIARY POD 3'. (Contains sealed glass jars of incendiary mixture.)"
           },
           {
             "when": [
-              "feature:supply_drop_pod_2=opened"
+              "feature:supply_drop_pod_3=opened"
             ],
-            "inspect_text": "The armory pod sits open and hollow against the roof ledge."
+            "inspect_text": "The incendiary pod sits open and hollow against the roof ledge."
           }
         ],
         "interactions": [
           {
-            "id": "open_supply_pod_2",
-            "label": "Open advanced supply pod",
+            "id": "open_supply_pod_3",
+            "label": "Open incendiary pod 3",
             "aliases": [
-              "open advanced supply pod",
-              "open pod 2",
-              "open advanced pod",
-              "open second pod",
-              "claim advanced supplies"
+              "open incendiary pod 3",
+              "open pod 3",
+              "open third pod",
+              "claim incendiary supplies"
             ],
             "when": [
-              "feature:supply_drop_pod_2=dropped"
+              "feature:supply_drop_pod_3=dropped"
             ],
             "lines": [
-              "You twist the heavy dual latches on the armory pod. The pressurized seals hiss as the steel lid opens.",
-              "Inside the heavy armored racks, you retrieve 4 Solar Spark Mines, 3 Barbed Wire Spools, 1 Pip Spotter Relay, 2 Radiant Sun-Jars, and 2 Bot Maintenance Kits.",
+              "You release the locking clamps on Pod 3. The thermal seals hiss as the armored lid hinges open.",
+              "Inside the insulated slots, you retrieve 3 Solar Spark Mines, 2 Cryo-Tangle Wire Spools, 2 Radiant Sun-Jars, and 1 Bot Maintenance Kit.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
-                "text": "Senior Ranger armament equipped. May the Sun guide your aim!"
+                "text": "Pod 3 requisition confirmed. Deploy Radiant Sun-Jars to scorch approaching swarms!"
               }
             ],
             "effects": [
               {
                 "kind": "grant_item",
                 "item_id": "solar_spark_mine",
-                "count": 4
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "barbed_wire_spool",
                 "count": 3
               },
               {
                 "kind": "grant_item",
-                "item_id": "pip_spotter_relay",
-                "count": 1
+                "item_id": "barbed_wire_spool",
+                "count": 2
               },
               {
                 "kind": "grant_item",
@@ -262,26 +343,121 @@
               {
                 "kind": "grant_item",
                 "item_id": "bot_repair_kit",
-                "count": 2
+                "count": 1
               },
               {
                 "kind": "set_feature_state",
-                "feature": "supply_drop_pod_2",
+                "feature": "supply_drop_pod_3",
                 "state": "opened"
+              },
+              {
+                "kind": "activate_stage",
+                "stage_id": "training_sun_jar"
               }
             ]
           }
         ]
       },
       {
-        "id": "supply_drop_pod_3",
-        "label": "heavy armory pod",
+        "id": "supply_drop_pod_4",
+        "label": "specialist pod 4",
         "aliases": [
-          "pod 3",
+          "pod 4",
+          "specialist pod",
+          "fourth pod",
+          "specialist pod 4"
+        ],
+        "states": [
+          "absent",
+          "dropped",
+          "opened"
+        ],
+        "state": "absent",
+        "inspect_text": "A sleek telemetry canister fitted with shock-absorbent mounting rings.",
+        "descriptions": [
+          {
+            "when": [
+              "feature:supply_drop_pod_4=dropped"
+            ],
+            "inspect_text": "A precision telemetry pod stamped with optical lens markings: 'SPECIALIST REQUISITION - POD 4'. (Contains high-magnification targeting relays and optics.)"
+          },
+          {
+            "when": [
+              "feature:supply_drop_pod_4=opened"
+            ],
+            "inspect_text": "The specialist pod lies open and hollow against the roof ledge."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "open_supply_pod_4",
+            "label": "Open specialist pod 4",
+            "aliases": [
+              "open specialist pod 4",
+              "open pod 4",
+              "open fourth pod",
+              "claim specialist supplies"
+            ],
+            "when": [
+              "feature:supply_drop_pod_4=dropped"
+            ],
+            "lines": [
+              "You disengage the electronic lock on Specialist Pod 4. The lid slides back smoothly.",
+              "Inside the custom fittings, you retrieve 3 Solar Spark Mines, 2 Cryo-Tangle Wire Spools, 2 Radiant Sun-Jars, 1 Spotter Optical Relay, and 2 Bot Maintenance Kits.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "Specialist Pod 4 claimed. Install the Spotter Optical Relay on Pip downstairs!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "grant_item",
+                "item_id": "solar_spark_mine",
+                "count": 3
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "barbed_wire_spool",
+                "count": 2
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "sun_jar_incendiary",
+                "count": 2
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "pip_spotter_relay",
+                "count": 1
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "bot_repair_kit",
+                "count": 2
+              },
+              {
+                "kind": "set_feature_state",
+                "feature": "supply_drop_pod_4",
+                "state": "opened"
+              },
+              {
+                "kind": "activate_stage",
+                "stage_id": "training_pip_relay"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "supply_drop_pod_5",
+        "label": "heavy armory pod 5",
+        "aliases": [
+          "pod 5",
           "heavy pod",
-          "third pod",
-          "armory pod",
-          "heavy armory pod"
+          "fifth pod",
+          "heavy armory pod",
+          "heavy pod 5"
         ],
         "states": [
           "absent",
@@ -293,55 +469,50 @@
         "descriptions": [
           {
             "when": [
-              "feature:supply_drop_pod_3=dropped"
+              "feature:supply_drop_pod_5=dropped"
             ],
-            "inspect_text": "A massive orbital supply pod stamped with three golden suns: 'COMMAND REQUISITION - HEAVY DEFENSE POD'."
+            "inspect_text": "A massive orbital supply pod stamped with three golden suns: 'COMMAND REQUISITION - HEAVY ARMORY POD 5'."
           },
           {
             "when": [
-              "feature:supply_drop_pod_3=opened"
+              "feature:supply_drop_pod_5=opened"
             ],
             "inspect_text": "The heavy armory pod sits open and hollow against the roof ledge."
           }
         ],
         "interactions": [
           {
-            "id": "open_supply_pod_3",
-            "label": "Open heavy armory pod",
+            "id": "open_supply_pod_5",
+            "label": "Open heavy armory pod 5",
             "aliases": [
-              "open heavy armory pod",
-              "open pod 3",
-              "open third pod",
-              "open armory pod",
-              "claim heavy supplies"
+              "open heavy armory pod 5",
+              "open pod 5",
+              "open fifth pod",
+              "claim heavy supplies",
+              "open heavy pod"
             ],
             "when": [
-              "feature:supply_drop_pod_3=dropped"
+              "feature:supply_drop_pod_5=dropped"
             ],
             "lines": [
-              "You vent the hydraulic seals on the command pod. The heavy armor plates slide back with a shuddering groan.",
-              "Inside the reinforced racks, you retrieve 5 Solar Spark Mines, 4 Barbed Wire Spools, 1 Heavy Chamber Upgrade, 2 Radiant Sun-Jars, and 3 Bot Maintenance Kits.",
+              "You vent the hydraulic seals on the command pod. The heavy armor plates slide open with a deep rumble.",
+              "Inside the reinforced racks, you retrieve 4 Solar Spark Mines, 3 Cryo-Tangle Wire Spools, 2 Radiant Sun-Jars, 1 Heavy Chamber Upgrade, and 2 Bot Maintenance Kits.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
-                "text": "Command authorization verified. Maximum defensive capacity unlocked!"
+                "text": "Command authorization verified. Maximum overcharge firepower unlocked!"
               }
             ],
             "effects": [
               {
                 "kind": "grant_item",
                 "item_id": "solar_spark_mine",
-                "count": 5
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "barbed_wire_spool",
                 "count": 4
               },
               {
                 "kind": "grant_item",
-                "item_id": "heavy_chamber_upgrade",
-                "count": 1
+                "item_id": "barbed_wire_spool",
+                "count": 3
               },
               {
                 "kind": "grant_item",
@@ -350,13 +521,22 @@
               },
               {
                 "kind": "grant_item",
+                "item_id": "heavy_chamber_upgrade",
+                "count": 1
+              },
+              {
+                "kind": "grant_item",
                 "item_id": "bot_repair_kit",
-                "count": 3
+                "count": 2
               },
               {
                 "kind": "set_feature_state",
-                "feature": "supply_drop_pod_3",
+                "feature": "supply_drop_pod_5",
                 "state": "opened"
+              },
+              {
+                "kind": "activate_stage",
+                "stage_id": "training_heavy_chamber"
               }
             ]
           }

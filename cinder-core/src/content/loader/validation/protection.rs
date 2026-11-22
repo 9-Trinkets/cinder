@@ -193,6 +193,7 @@ fn validate_stage_effects(
             | AdvanceEffect::AwardXp { .. }
             | AdvanceEffect::RunHook { .. }
             | AdvanceEffect::EmitSignal { .. }
+            | AdvanceEffect::ActivateStage { .. }
             | AdvanceEffect::SetStoryVar { .. }
             | AdvanceEffect::SetFollowsPlayer { .. }
             | AdvanceEffect::SetPartyOrder { .. }

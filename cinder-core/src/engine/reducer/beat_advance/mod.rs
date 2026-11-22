@@ -98,10 +98,13 @@ fn advance_single_active_stage(
     state
         .completed_stage_ids
         .insert(current_stage_id.to_string());
-    if let Some(key) = current_stage.completion_message.as_deref()
-        && let Some(line) = rendered_message_line(content, key, &[])
-    {
-        messages.push(line);
+    if let Some(key) = current_stage.completion_message.as_deref() {
+        if let Some(line) = rendered_message_line(content, key, &[]) {
+            messages.push(line);
+        } else if !key.is_empty() {
+            let text = super::observation::render_story_text(key, state);
+            messages.push(NarrativeLine::from_authored_text(text));
+        }
     }
     apply_stage_effects(state, content, &current_stage.completion_effects, messages);
 
