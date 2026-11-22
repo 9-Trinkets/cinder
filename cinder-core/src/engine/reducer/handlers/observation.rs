@@ -208,8 +208,17 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
         return;
     };
 
-    if base_interaction_id == "burn_all_husks" {
-        super::furnace::burn_all_furnace_husks(ctx, owner, base_interaction_id);
+    let owner_feature = owner.strip_prefix("feature:");
+    let is_batch_recycle = base_interaction_id == "recycle_all"
+        || base_interaction_id == "burn_all_husks"
+        || content
+            .feature(&state.current_room_id, owner_feature.unwrap_or(owner))
+            .and_then(|f| f.recycler.as_ref())
+            .map(|r| r.batch_interaction_id == base_interaction_id)
+            .unwrap_or(false);
+
+    if is_batch_recycle {
+        super::recycler::handle_batch_recycling(ctx, owner, base_interaction_id);
         return;
     }
 
@@ -256,7 +265,6 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
         .story_vars
         .set_unchecked(&interaction_used_var(owner, base_interaction_id), "true");
     // An effect that names no feature acts on the one that owns the interaction.
-    let owner_feature = owner.strip_prefix("feature:");
     let effects: Vec<_> = interaction
         .effects
         .iter()

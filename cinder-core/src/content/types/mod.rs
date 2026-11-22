@@ -64,11 +64,11 @@ pub use world_defs::{
     BeatObjectiveDefinition, BeatObjectiveGuidanceDefinition, BeatObjectiveProgressDefinition,
     BeatObjectiveProgressKeyDefinition, BeatObjectivesDefinition, BehaviorActorDefinition,
     BehaviorDefinition, DropChanceSpec, DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec,
-    ErrorTextDefinition, FeatureDescription, MovementConfigDefinition, MovementDefaultsDefinition,
-    MovementOrderDefinition, MovementTargetBehavior, PresentationDefinition,
-    PresentationTextDefinition, RoomDefinition, RoomDescriptionOverride, RoomExitDefinition,
-    RoomFeatureDefinition, SpeechConfigDefinition, StatDefinition, StatsDefinition,
-    TeleportAnchorDefinition, TeleportNetworkDefinition, TransformationRename,
+    ErrorTextDefinition, FeatureDescription, FeatureRecyclerDefinition, MovementConfigDefinition,
+    MovementDefaultsDefinition, MovementOrderDefinition, MovementTargetBehavior,
+    PresentationDefinition, PresentationTextDefinition, RoomDefinition, RoomDescriptionOverride,
+    RoomExitDefinition, RoomFeatureDefinition, SpeechConfigDefinition, StatDefinition,
+    StatsDefinition, TeleportAnchorDefinition, TeleportNetworkDefinition, TransformationRename,
     TransformationTrigger,
 };
 

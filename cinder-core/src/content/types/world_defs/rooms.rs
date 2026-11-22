@@ -140,6 +140,46 @@ pub struct RoomFeatureDefinition {
     /// Effects executed when this feature's integrity drops to 0.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_destroyed: Vec<super::super::AdvanceEffect>,
+    /// Optional recycler configuration if this feature accepts items for recycling/incineration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recycler: Option<FeatureRecyclerDefinition>,
+}
+
+/// Declarative specification for features that recycle, scrap, or incinerate items.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FeatureRecyclerDefinition {
+    /// Action verb for menu options (e.g. "Feed", "Recycle", "Scrap", "Offer").
+    #[serde(default = "default_recycler_verb")]
+    pub verb: String,
+    /// Custom title for the batch recycling option (e.g. "Feed all husks into furnace").
+    #[serde(default)]
+    pub batch_label: Option<String>,
+    /// Optional template for individual item options (e.g. "Feed {item} into furnace").
+    #[serde(default)]
+    pub item_label_template: Option<String>,
+    /// Tags of items accepted by this recycler (e.g. `["husk", "bio_waste", "scrap"]`).
+    #[serde(default)]
+    pub accepted_tags: Vec<String>,
+    /// Interaction ID for batch recycling (defaults to "recycle_all").
+    #[serde(default = "default_batch_interaction_id")]
+    pub batch_interaction_id: String,
+    /// Message key for the batch narration.
+    #[serde(default)]
+    pub batch_narration_key: Option<String>,
+    /// Message key for the speaker/system reward announcement.
+    #[serde(default)]
+    pub reward_speech_key: Option<String>,
+    /// Speaker actor ID for the reward announcement (e.g. "loudspeaker_klaxon").
+    #[serde(default)]
+    pub reward_speaker: Option<String>,
+}
+
+fn default_recycler_verb() -> String {
+    "Recycle".to_string()
+}
+
+fn default_batch_interaction_id() -> String {
+    "recycle_all".to_string()
 }
 
 impl RoomFeatureDefinition {

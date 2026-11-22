@@ -1,12 +1,12 @@
-//! Batch incineration and biomass reclamation mechanics for furnaces and recyclers.
+//! Batch recycling and reclamation mechanics for incinerators, scrap heaps, and recyclers.
 
-use crate::content::types::{ContentPack, ItemDefinition};
+use crate::content::types::{ContentPack, FeatureRecyclerDefinition, ItemDefinition};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::context::ReduceCtx;
 use crate::engine::state::WorldState;
 
-pub(crate) fn burn_all_furnace_husks(
+pub(crate) fn handle_batch_recycling(
     ctx: &mut ReduceCtx<'_>,
     owner: &str,
     base_interaction_id: &str,
@@ -15,17 +15,22 @@ pub(crate) fn burn_all_furnace_husks(
     let content = ctx.content;
     let lines = &mut *ctx.lines;
 
-    let (husks_to_burn, total_xp, has_morning_husk) = collect_carried_husks_to_burn(state, content);
-    let total_count: u32 = husks_to_burn.iter().map(|(_, c)| *c).sum();
+    let feature_id = owner.strip_prefix("feature:").unwrap_or(owner);
+    let feature = content.feature(&state.current_room_id, feature_id);
+    let recycler = feature.and_then(|f| f.recycler.as_ref());
+
+    let (items_to_recycle, total_xp, has_morning_husk) =
+        collect_carried_recyclables(state, content, recycler);
+    let total_count: u32 = items_to_recycle.iter().map(|(_, c)| *c).sum();
     if total_count == 0 {
-        let no_husks = content
+        let no_items_msg = content
             .render_message("soma.furnace.no_husks", &[])
-            .unwrap_or_else(|| "You do not have any husks to feed into the furnace.".to_string());
-        lines.narration(no_husks);
+            .unwrap_or_else(|| "You do not have any recyclable items.".to_string());
+        lines.narration(no_items_msg);
         return;
     }
 
-    for (item_id, count) in &husks_to_burn {
+    for (item_id, count) in &items_to_recycle {
         for _ in 0..*count {
             state.remove_item(item_id);
         }
@@ -35,21 +40,30 @@ pub(crate) fn burn_all_furnace_husks(
         advance_morning_husk_chore(state, content, lines);
     }
 
-    record_furnace_signals(state, content, owner, base_interaction_id, lines);
+    record_recycler_signals(
+        state,
+        content,
+        owner,
+        feature_id,
+        base_interaction_id,
+        lines,
+    );
 
     let player_id = content.settings.combat.player_actor_id.clone();
     crate::engine::reducer::combat::apply_actor_xp_award(
         state, content, &player_id, total_xp, &player_id, lines,
     );
 
-    narrate_furnace_burn_all(content, lines, total_count, total_xp);
+    narrate_batch_recycling(content, recycler, lines, total_count, total_xp);
 }
 
-fn collect_carried_husks_to_burn(
+fn collect_carried_recyclables(
     state: &WorldState,
     content: &ContentPack,
+    recycler: Option<&FeatureRecyclerDefinition>,
 ) -> (Vec<(String, u32)>, u32, bool) {
-    let mut husks_to_burn = Vec::new();
+    let accepted_tags = recycler.map(|r| r.accepted_tags.as_slice()).unwrap_or(&[]);
+    let mut items_to_recycle = Vec::new();
     let mut total_xp = 0;
     let mut has_morning_husk = false;
 
@@ -60,24 +74,23 @@ fn collect_carried_husks_to_burn(
         let Some(item) = content.item(item_id) else {
             continue;
         };
-        if !is_burnable_husk(item) {
+        if !is_recyclable_item(item, accepted_tags) {
             continue;
         }
 
-        let xp_per_unit = calculate_item_recycle_xp(state, item, &mut has_morning_husk);
-        husks_to_burn.push((item_id.clone(), *count));
+        let xp_per_unit = calculate_recycle_xp(state, item, &mut has_morning_husk);
+        items_to_recycle.push((item_id.clone(), *count));
         total_xp += xp_per_unit * *count;
     }
 
-    (husks_to_burn, total_xp, has_morning_husk)
+    (items_to_recycle, total_xp, has_morning_husk)
 }
 
-fn is_burnable_husk(item: &ItemDefinition) -> bool {
+fn is_recyclable_item(item: &ItemDefinition, accepted_tags: &[String]) -> bool {
     item.recycle_xp.is_some()
         || item.tags.iter().any(|t| {
-            t == "husk"
-                || t == "slime_mite_husk"
-                || t == "slime_stalker_husk"
+            accepted_tags.iter().any(|at| at == t)
+                || t == "husk"
                 || t == "burnable"
                 || t == "bio_waste"
         })
@@ -86,7 +99,7 @@ fn is_burnable_husk(item: &ItemDefinition) -> bool {
         || item.label.to_ascii_lowercase().contains("husk")
 }
 
-fn calculate_item_recycle_xp(
+fn calculate_recycle_xp(
     state: &WorldState,
     item: &ItemDefinition,
     has_morning_husk: &mut bool,
@@ -97,10 +110,10 @@ fn calculate_item_recycle_xp(
         *has_morning_husk = true;
         return 25;
     }
-    item.recycle_xp.unwrap_or_else(|| match_archetype_xp(item))
+    item.recycle_xp.unwrap_or_else(|| match_fallback_xp(item))
 }
 
-fn match_archetype_xp(item: &ItemDefinition) -> u32 {
+fn match_fallback_xp(item: &ItemDefinition) -> u32 {
     if item.tags.iter().any(|t| t == "spore_hulk_husk") || item.id.contains("hulk") {
         200
     } else if item
@@ -147,15 +160,16 @@ fn advance_morning_husk_chore(
     ));
 }
 
-fn record_furnace_signals(
+fn record_recycler_signals(
     state: &mut WorldState,
     content: &ContentPack,
     owner: &str,
+    feature_id: &str,
     base_interaction_id: &str,
     lines: &mut NarrativeLines,
 ) {
     state.story_vars.set_unchecked(
-        "interaction_used:reclamation_furnace:burn_mite_husk",
+        &format!("interaction_used:{feature_id}:burn_mite_husk"),
         "true",
     );
     let owner_key = format!("interaction_used:{owner}:{base_interaction_id}");
@@ -163,43 +177,45 @@ fn record_furnace_signals(
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,
-        "interaction_done:reclamation_furnace:burn_mite_husk",
+        &format!("interaction_done:{feature_id}:burn_mite_husk"),
     ));
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,
-        "interaction_done:reclamation_furnace:burn_all_husks",
+        &format!("interaction_done:{feature_id}:{base_interaction_id}"),
     ));
 }
 
-fn narrate_furnace_burn_all(
+fn narrate_batch_recycling(
     content: &ContentPack,
+    recycler: Option<&FeatureRecyclerDefinition>,
     lines: &mut NarrativeLines,
     total_count: u32,
     total_xp: u32,
 ) {
+    let narration_key = recycler
+        .and_then(|r| r.batch_narration_key.as_deref())
+        .unwrap_or("soma.furnace.burn_all");
+
     let burn_msg = content
-        .render_message(
-            "soma.furnace.burn_all",
-            &[("count", &total_count.to_string())],
-        )
-        .unwrap_or_else(|| {
-            format!(
-                "You heave all {total_count} frozen husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, sending a surge of pleasant warmth through the gatehouse vents."
-            )
-        });
+        .render_message(narration_key, &[("count", &total_count.to_string())])
+        .unwrap_or_else(|| format!("You recycle {total_count} items in the facility."));
     lines.narration(burn_msg);
 
+    let speaker_id = recycler
+        .and_then(|r| r.reward_speaker.as_deref())
+        .unwrap_or("loudspeaker_klaxon");
     let speaker_name = content
-        .actor("loudspeaker_klaxon")
+        .actor(speaker_id)
         .map(|a| a.name.as_str())
-        .unwrap_or("Loudspeaker Klaxon");
+        .unwrap_or(speaker_id);
+
+    let speech_key = recycler
+        .and_then(|r| r.reward_speech_key.as_deref())
+        .unwrap_or("soma.furnace.klaxon_xp");
+
     let klaxon_msg = content
-        .render_message("soma.furnace.klaxon_xp", &[("xp", &total_xp.to_string())])
-        .unwrap_or_else(|| {
-            format!(
-                "+{total_xp} Star Points! The Solar Dawn thanks you for keeping the wall clean and operational."
-            )
-        });
+        .render_message(speech_key, &[("xp", &total_xp.to_string())])
+        .unwrap_or_else(|| format!("+{total_xp} Star Points!"));
     lines.speech(speaker_name, None, klaxon_msg);
 }

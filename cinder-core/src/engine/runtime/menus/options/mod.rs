@@ -1,6 +1,6 @@
-mod furnace;
 mod interactions;
 mod items;
+mod recycler;
 mod room;
 
 #[cfg(test)]

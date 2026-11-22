@@ -794,6 +794,22 @@
           "stove",
           "oven"
         ],
+        "recycler": {
+          "verb": "Feed",
+          "batch_label": "Feed all husks into furnace",
+          "item_label_template": "Feed {item} into furnace",
+          "accepted_tags": [
+            "husk",
+            "slime_mite_husk",
+            "slime_stalker_husk",
+            "burnable",
+            "bio_waste"
+          ],
+          "batch_interaction_id": "burn_all_husks",
+          "batch_narration_key": "soma.furnace.burn_all",
+          "reward_speech_key": "soma.furnace.klaxon_xp",
+          "reward_speaker": "loudspeaker_klaxon"
+        },
         "inspect_text": "A massive cast-iron furnace built into the wall, stenciled with a smiling sun: 'FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!' White-hot coals roar behind its iron hatch, venting cozy heat into the lower tower. A wide hopper on top feeds bio-waste directly into the fire.",
         "descriptions": [
           {

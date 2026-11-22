@@ -18,13 +18,13 @@ mod combat;
 mod combat_reactions;
 mod directives;
 mod feedback;
-mod furnace;
 mod items;
 mod lifecycle;
 mod menus;
 mod movement;
 mod observation;
 mod party;
+mod recycler;
 mod speech;
 
 pub(super) use combat::{handle_hostile_heal, handle_hostile_strike, handle_pair_stat_adjusted};

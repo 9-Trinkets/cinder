@@ -32,8 +32,8 @@ pub use movement::{
 };
 pub use presentation::{ErrorTextDefinition, PresentationDefinition, PresentationTextDefinition};
 pub use rooms::{
-    FeatureDescription, RoomDefinition, RoomDescriptionOverride, RoomExitDefinition,
-    RoomFeatureDefinition,
+    FeatureDescription, FeatureRecyclerDefinition, RoomDefinition, RoomDescriptionOverride,
+    RoomExitDefinition, RoomFeatureDefinition,
 };
 pub use speech::SpeechConfigDefinition;
 pub use stats::{StatDefinition, StatsDefinition};
