@@ -88,7 +88,11 @@ pub(super) fn handle_actor_command_used(
     apply_new_command_effects(state, content, command, command_context, &mut lines, outbox);
     apply_command_objective_progress_effects(state, command);
     if command.available.cooldown_turns > 0 {
-        state.set_action_cooldown(&command.id, command.available.cooldown_turns);
+        let mut cooldown = command.available.cooldown_turns;
+        if command.id == "snipe" && state.story_vars.get("soma_rifle_tuned").is_some() {
+            cooldown = cooldown.saturating_sub(1).max(1);
+        }
+        state.set_action_cooldown(&command.id, cooldown);
     }
     if let Some(item_id) = created_item_id {
         let storage = item_creation_storage(command);

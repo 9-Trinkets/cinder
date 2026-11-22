@@ -24,6 +24,8 @@ pub struct SupplyDropDefinition {
     #[serde(default)]
     pub min_rank: u32,
     #[serde(default)]
+    pub min_wave: Option<usize>,
+    #[serde(default)]
     pub room_id: String,
     #[serde(default)]
     pub crate_feature_id: String,

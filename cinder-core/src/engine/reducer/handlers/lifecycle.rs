@@ -47,6 +47,83 @@ pub(crate) fn handle_turn_started(
                 lines.narration("Your invisibility wears off. You fade back into view.");
             }
         }
+        // Tick and apply persistent fire patches (from sun-jars)
+        let fire_patch_entries: Vec<(String, u32)> = state
+            .story_vars
+            .values()
+            .iter()
+            .filter_map(|(k, v)| {
+                if k.starts_with("fire_patch_") {
+                    v.parse::<u32>().ok().map(|d| (k.clone(), d))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        for (fire_key, duration) in fire_patch_entries {
+            let room_id = fire_key.trim_start_matches("fire_patch_");
+            let room_title = content
+                .room(room_id)
+                .map(|r| r.title.as_str())
+                .unwrap_or(room_id);
+
+            // Apply burn damage to hostiles currently in the burning room
+            let health_stat = &content.settings.combat.health_stat_id;
+            let hostiles: Vec<String> = state
+                .actors(content)
+                .filter(|actor| {
+                    if state.actor_is_defeated(&actor.id, health_stat) {
+                        return false;
+                    }
+                    if state.actor_is_offstage(content, &actor.id) {
+                        return false;
+                    }
+                    if state.actor_room_id(&actor.id, &actor.room_id) != room_id {
+                        return false;
+                    }
+                    actor.tags.iter().any(|t| t == "enemy" || t == "alien")
+                        || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
+                })
+                .map(|a| a.id.clone())
+                .collect();
+
+            if !hostiles.is_empty() {
+                if room_id == state.current_room_id {
+                    lines.narration(format!(
+                        "Radiant flames blaze fiercely in {room_title}, burning {} hostile creature(s)!",
+                        hostiles.len()
+                    ));
+                } else if state.current_room_id == "watchtower_top" {
+                    lines.narration(format!(
+                        "From the watchtower roof ledge, you watch the fire patch in {room_title} roast {} hostile creature(s)!",
+                        hostiles.len()
+                    ));
+                }
+                for target_id in hostiles {
+                    let _ = state.adjust_actor_stat(content, &target_id, health_stat, -8);
+                    let remaining_hp = state.actor_stat(&target_id, health_stat);
+                    if remaining_hp <= 0 {
+                        super::super::combat::defeat_actor(
+                            state, content, &target_id, room_id, lines,
+                        );
+                    }
+                }
+            }
+
+            if duration <= 1 {
+                state.story_vars.remove(&fire_key);
+                if room_id == state.current_room_id {
+                    lines.narration("The roaring amber flames of the sun-jar die down into smoldering embers and white smoke.");
+                } else if state.current_room_id == "watchtower_top" {
+                    lines.narration(format!("From the watchtower roof ledge, you see the fire patch in {room_title} sputter and fade into smoke."));
+                }
+            } else {
+                state
+                    .story_vars
+                    .set_unchecked(&fire_key, &(duration - 1).to_string());
+            }
+        }
     }
     // Strike policy is external (tick workflows, rules or LLM); the reducer
     // only resolves declared HostileStrike events.

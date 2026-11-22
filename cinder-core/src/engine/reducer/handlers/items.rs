@@ -405,6 +405,126 @@ pub(crate) fn handle_player_used_item(
         return;
     }
 
+    if item_id == "barbed_wire_spool" {
+        lines.narration(
+            "You haul the heavy coils of barbed wire and hammer iron anchor stakes deep into the frozen dirt, stringing a jagged perimeter snare across the passage."
+                .to_string(),
+        );
+        let current_room_id = state.current_room_id.clone();
+        state.add_item_to_storage(
+            "barbed_wire_spool",
+            crate::content::types::ItemStorageTarget::CurrentRoom,
+            &current_room_id,
+        );
+
+        let health_stat = &content.settings.combat.health_stat_id;
+        let hostiles_present = state.actors(content).any(|actor| {
+            if state.actor_is_defeated(&actor.id, health_stat) {
+                return false;
+            }
+            if state.actor_is_offstage(content, &actor.id) {
+                return false;
+            }
+            if state.actor_room_id(&actor.id, &actor.room_id) != current_room_id {
+                return false;
+            }
+            actor.tags.iter().any(|t| t == "enemy" || t == "alien")
+                || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
+        });
+
+        if hostiles_present {
+            super::super::movement::trigger_room_wire_snare(
+                state,
+                content,
+                None,
+                &current_room_id,
+                lines,
+            );
+        }
+        return;
+    }
+
+    if item_id == "sun_jar_incendiary" {
+        let current_room_id = state.current_room_id.clone();
+        lines.narration(
+            "You ignite the rag fuse and shatter the Radiant Sun-Jar! Searing dawn-fire and kerosene ignite across the snow, illuminating the fog in bright amber flames!"
+                .to_string(),
+        );
+        let fire_var = format!("fire_patch_{}", current_room_id);
+        state.story_vars.set_unchecked(&fire_var, "4");
+
+        let health_stat = &content.settings.combat.health_stat_id;
+        let hostiles_in_room: Vec<String> = state
+            .actors(content)
+            .filter(|actor| {
+                if state.actor_is_defeated(&actor.id, health_stat) {
+                    return false;
+                }
+                if state.actor_is_offstage(content, &actor.id) {
+                    return false;
+                }
+                if state.actor_room_id(&actor.id, &actor.room_id) != current_room_id {
+                    return false;
+                }
+                actor.tags.iter().any(|t| t == "enemy" || t == "alien")
+                    || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
+            })
+            .map(|a| a.id.clone())
+            .collect();
+
+        for target_id in &hostiles_in_room {
+            let _ = state.adjust_actor_stat(content, target_id, health_stat, -15);
+            let remaining_hp = state.actor_stat(target_id, health_stat);
+            if remaining_hp <= 0 {
+                super::super::combat::defeat_actor(
+                    state,
+                    content,
+                    target_id,
+                    &current_room_id,
+                    lines,
+                );
+            }
+        }
+        return;
+    }
+
+    if item_id == "rifle_bolt_tuning_kit" {
+        state.story_vars.set_unchecked("soma_rifle_tuned", "true");
+        let attack_stat = &content.settings.combat.attack_stat_id;
+        let _ = state.adjust_actor_stat(content, &player_id, attack_stat, 3);
+        lines.narration(
+            "Using the fine files and tension springs from the tuning kit, you polish the bolt assembly and true the receiver. The bolt cycles with glassy smoothness (+3 ATK, Snipe cooldown reduced to 1 turn)!"
+                .to_string(),
+        );
+        return;
+    }
+
+    if item_id == "pip_spotter_relay" {
+        state
+            .story_vars
+            .set_unchecked("pip_spotter_installed", "true");
+        let attack_stat = &content.settings.combat.attack_stat_id;
+        let _ = state.adjust_actor_stat(content, &player_id, attack_stat, 3);
+        lines.narration(
+            "You mount the precision optical relay onto Pip's sensory collar and align the prismatic split-image rangefinder. Target telemetry streams directly into your visor (+3 ATK)!"
+                .to_string(),
+        );
+        return;
+    }
+
+    if item_id == "heavy_chamber_upgrade" {
+        state
+            .story_vars
+            .set_unchecked("soma_heavy_chamber_installed", "true");
+        let attack_stat = &content.settings.combat.attack_stat_id;
+        let _ = state.adjust_actor_stat(content, &player_id, attack_stat, 5);
+        lines.narration(
+            "You seat the reinforced titanium breach block into your rifle receiver, locking the high-pressure gas seal. The weapon hums with devastating kinetic potential (+5 ATK)!"
+                .to_string(),
+        );
+        return;
+    }
+
     let specific_key = format!("item.{item_id}.used");
     let specific_line = if content.message(&specific_key).is_some() {
         content.render_message(&specific_key, &[("item", item.label.as_str())])

@@ -125,8 +125,8 @@
             "on_select": "execute_command"
           },
           "group": "combat",
-          "sort_order": 5,
-          "shortcut": 5
+          "sort_order": 6,
+          "shortcut": 6
         },
         "player_command": {
           "target_mode": "ranged_actor_reference",

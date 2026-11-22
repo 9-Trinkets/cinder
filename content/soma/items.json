@@ -214,5 +214,113 @@
       "journal",
       "reading"
     ]
+  },
+  {
+    "id": "barbed_wire_spool",
+    "label": "Cryo-Tangle Wire Spool",
+    "aliases": [
+      "wire",
+      "barbed wire",
+      "wire spool",
+      "spool",
+      "snare",
+      "solar ribbon snare",
+      "ribbon"
+    ],
+    "description": "A heavy spool of high-tensile concertina wire stamped with bright yellow hazard markings: 'CRYO-TANGLE SAFETY RIBBON'. Deploy along perimeter approaches ('deploy wire' or 'string wire'). Slows and tears through advancing hostiles! (Coils of rusted razor-wire fitted with iron anchor stakes. Stenciled in chipped white paint: ПРОВОЛОКА КОЛЮЧАЯ.)",
+    "kind": "consumable",
+    "use_hook": "deploy_barbed_wire",
+    "tags": [
+      "wire",
+      "obstacle",
+      "defense",
+      "consumable",
+      "tactical"
+    ]
+  },
+  {
+    "id": "sun_jar_incendiary",
+    "label": "Radiant Sun-Jar",
+    "aliases": [
+      "sun jar",
+      "jar",
+      "fire jar",
+      "sun-jar",
+      "incendiary",
+      "fire",
+      "fuel jar"
+    ],
+    "description": "A thick glass jar filled with luminous golden liquid and labeled 'CONCENTRATED DAWN-GLOW'. Throw or shatter it to ignite a persistent blaze that burns away bio-anomalies! (A reclaimed glass preservative jar filled with dirty kerosene, sulfur flakes, and a cotton rag fuse.)",
+    "kind": "consumable",
+    "use_hook": "throw_sun_jar",
+    "tags": [
+      "incendiary",
+      "fire",
+      "consumable",
+      "tactical"
+    ]
+  },
+  {
+    "id": "rifle_bolt_tuning_kit",
+    "label": "Bolt Tuning Kit",
+    "aliases": [
+      "tuning kit",
+      "bolt kit",
+      "kit",
+      "solar focus",
+      "prismatic focus",
+      "tuning"
+    ],
+    "description": "A velvet-lined tin containing polished optical prisms and a hardened spring labeled 'SOLAR FOCUS CAPACITOR UPGRADE'. Use it to tune your Solar Zapper for faster fire cycles! (A hand-machined match bolt, polished extractor claw, and high-tension recoil spring for the station's Mosin-Nagant rifle.)",
+    "kind": "consumable",
+    "use_hook": "tune_rifle_bolt",
+    "tags": [
+      "tuning_kit",
+      "upgrade",
+      "consumable",
+      "tactical"
+    ]
+  },
+  {
+    "id": "pip_spotter_relay",
+    "label": "Spotter Optical Relay",
+    "aliases": [
+      "spotter relay",
+      "relay",
+      "optical relay",
+      "spotter chip",
+      "pip relay",
+      "chip"
+    ],
+    "description": "A miniature brass turret fitted with high-magnification lenses: 'JUNIOR SPOTTER OPTICS'. Install it on Pip to boost targeting accuracy across the frozen expanse! (A salvaged artillery coincidence rangefinder and targeting relay wired into Pip's sensor harness.)",
+    "kind": "consumable",
+    "use_hook": "install_pip_spotter_relay",
+    "tags": [
+      "spotter",
+      "relay",
+      "pip_upgrade",
+      "consumable",
+      "tactical"
+    ]
+  },
+  {
+    "id": "heavy_chamber_upgrade",
+    "label": "Heavy Chamber Upgrade",
+    "aliases": [
+      "heavy chamber",
+      "chamber upgrade",
+      "solar focus ii",
+      "chamber",
+      "upgrade"
+    ],
+    "description": "A reinforced titanium breach block: 'SOLAR FOCUS TIER II - OVERCHARGE CHAMBER'. Mounts onto the Solar Zapper for devastating high-energy shots! (A heavy reinforced steel chamber and match barrel sleeve stamped with military proof marks.)",
+    "kind": "consumable",
+    "use_hook": "install_heavy_chamber",
+    "tags": [
+      "chamber_upgrade",
+      "upgrade",
+      "consumable",
+      "tactical"
+    ]
   }
 ]

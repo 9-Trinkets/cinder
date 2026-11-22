@@ -88,8 +88,8 @@ fn soma_pack_loads_and_validates_en() {
     );
     assert_eq!(
         pack.items.len(),
-        11,
-        "soma: expected 11 items (zapper, shield, stalker husk, mite husk, crawler, burrower, hulk, strider, solar_spark_mine, bot_repair_kit, family_diary)"
+        16,
+        "soma: expected 16 items (zapper, shield, stalker husk, mite husk, crawler, burrower, hulk, strider, solar_spark_mine, bot_repair_kit, family_diary + 5 defensive items)"
     );
     assert!(pack.item("solar_zapper").is_some());
     assert!(pack.item("force_shield").is_some());
@@ -98,6 +98,11 @@ fn soma_pack_loads_and_validates_en() {
     assert!(pack.item("family_diary").is_some());
     assert!(pack.item("slime_stalker_husk").is_some());
     assert!(pack.item("slime_mite_husk").is_some());
+    assert!(pack.item("barbed_wire_spool").is_some());
+    assert!(pack.item("sun_jar_incendiary").is_some());
+    assert!(pack.item("rifle_bolt_tuning_kit").is_some());
+    assert!(pack.item("pip_spotter_relay").is_some());
+    assert!(pack.item("heavy_chamber_upgrade").is_some());
     assert_eq!(pack.skills.skills.len(), 8, "soma: expected 8 skills");
     assert!(pack.skill("strike").is_some());
     assert!(pack.skill("snipe").is_some());
@@ -1040,7 +1045,7 @@ fn soma_snipe_distant_hostiles() {
         stalker_opt.title
     );
 
-    // 3. Soma snipes the stalker from the watchtower parapet.
+    // 3. Soma snipes the stalker from the watchtower roof ledge.
     // Bots following upstairs must NOT add bonus attacks to distant targets!
     let snipe_outcome = runtime.run_turn("snipe stalker").expect("snipe succeeds");
     let text = snipe_outcome.text();
@@ -2403,7 +2408,7 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
         .collect::<Vec<_>>()
         .join(" ");
     assert!(
-        text.contains("Solar Supply Drone has parachuted a promotion requisition pod"),
+        text.contains("parachuted Requisition Pod 1"),
         "announcement should be made: {text}"
     );
 
@@ -2436,11 +2441,13 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
     // Open the pod
     let open_pod = runtime.run_turn("open supply drop pod").expect("open pod");
     assert!(open_pod.text().contains("Solar Spark Mines"));
-    assert!(open_pod.text().contains("Bot Maintenance Kits"));
+    assert!(open_pod.text().contains("Cryo-Tangle Wire") || open_pod.text().contains("Wire"));
 
     let state = runtime.export_state().expect("state after open");
     assert_eq!(state.item_count("solar_spark_mine"), 3);
-    assert_eq!(state.item_count("bot_repair_kit"), 2);
+    assert_eq!(state.item_count("barbed_wire_spool"), 2);
+    assert_eq!(state.item_count("rifle_bolt_tuning_kit"), 1);
+    assert_eq!(state.item_count("bot_repair_kit"), 1);
 
     // 4. Test Bot Repair Kit:
     // Damage Bumble, then give kit to Bumble
@@ -2459,7 +2466,7 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
 
     let state = runtime.export_state().expect("state after heal");
     assert_eq!(state.actor_stat("bot_bumble", "hp"), 25);
-    assert_eq!(state.item_count("bot_repair_kit"), 1);
+    assert_eq!(state.item_count("bot_repair_kit"), 0);
 
     // 5. Test Landmine deployment via `arm mine` & room-wide AoE blast:
     // Go out to exterior_ditch and arm a mine
@@ -3231,5 +3238,225 @@ fn soma_batch_take_all_and_feed_all_husks_to_furnace() {
     assert_eq!(
         final_state.story_vars.get("mission_0_completed"),
         Some("true")
+    );
+}
+
+#[test]
+fn soma_rewards_and_tactical_defenses() {
+    let pack = load_named_pack("soma", Some("en")).expect("soma loads");
+
+    // 1. Validate supply drop definitions for Pod 1, 2, 3
+    assert_eq!(pack.supply_drops.len(), 3);
+    assert_eq!(pack.supply_drops[0].id, "drone_drop_rank_2");
+    assert_eq!(pack.supply_drops[0].crate_feature_id, "supply_drop_pod");
+    assert_eq!(pack.supply_drops[0].min_rank, 2);
+    assert_eq!(pack.supply_drops[0].min_wave, Some(1));
+    assert_eq!(pack.supply_drops[1].id, "drone_drop_rank_4");
+    assert_eq!(pack.supply_drops[1].crate_feature_id, "supply_drop_pod_2");
+    assert_eq!(pack.supply_drops[1].min_rank, 4);
+    assert_eq!(pack.supply_drops[1].min_wave, Some(2));
+    assert_eq!(pack.supply_drops[2].id, "drone_drop_rank_6");
+    assert_eq!(pack.supply_drops[2].crate_feature_id, "supply_drop_pod_3");
+    assert_eq!(pack.supply_drops[2].min_rank, 6);
+    assert_eq!(pack.supply_drops[2].min_wave, Some(3));
+
+    // 2. Barbed Wire Deployment and Snare Hazard
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
+    let mut state = runtime.export_state().expect("export state");
+    state.current_room_id = "exterior_ditch".to_string();
+    state.add_item("barbed_wire_spool");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime in ditch");
+
+    let string_wire = runtime.run_turn("string wire").expect("string wire");
+    assert!(
+        string_wire
+            .text()
+            .contains("stringing a jagged perimeter snare"),
+        "deploying wire narrates placement: {}",
+        string_wire.text()
+    );
+
+    let mut state = runtime.export_state().expect("state");
+    assert_eq!(state.item_count("barbed_wire_spool"), 0);
+    assert!(
+        state
+            .loose_room_items("exterior_ditch")
+            .iter()
+            .any(|(id, count)| id == "barbed_wire_spool" && *count > 0)
+    );
+
+    // Hostile enters ditch and gets lacerated by barbed wire
+    state
+        .actors
+        .actor_room_overrides
+        .insert("spore_hulk".to_string(), "exterior_gate".to_string());
+    let initial_hp = state.actor_stat("spore_hulk", "hp");
+
+    let output = cinder_core::engine::reducer::apply_events(
+        &mut state,
+        &pack,
+        &[cinder_core::engine::events::TimestampedWorldEvent::now(
+            cinder_core::engine::events::WorldEvent::ActorMoved {
+                actor_id: "spore_hulk".to_string(),
+                from_room_id: "exterior_gate".to_string(),
+                to_room_id: "exterior_ditch".to_string(),
+            },
+        )],
+    );
+
+    assert_eq!(
+        state.actor_stat("spore_hulk", "hp"),
+        initial_hp - 10,
+        "barbed wire deals 10 damage to entering hostile"
+    );
+    let snare_narration = output
+        .lines
+        .0
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        snare_narration.contains("collides violently with the razor-sharp barbed wire"),
+        "wire laceration text: {snare_narration}"
+    );
+
+    // 3. Sun-Jar Throw and Persistent Fire Patch
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let mut state = runtime.export_state().expect("state");
+    state.add_item("sun_jar_incendiary");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+
+    let throw_jar = runtime.run_turn("throw sun jar").expect("throw sun jar");
+    assert!(
+        throw_jar.text().contains("shatter the Radiant Sun-Jar"),
+        "throwing sun-jar narrates fire ignition: {}",
+        throw_jar.text()
+    );
+    let mut state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.story_vars.get("fire_patch_exterior_ditch"),
+        Some("4"),
+        "fire patch duration starts at 4"
+    );
+
+    // Hostile entering burning ditch with wire suffers BOTH wire laceration (10) and fire burn (8)
+    state
+        .actors
+        .actor_room_overrides
+        .insert("spore_hulk".to_string(), "exterior_gate".to_string());
+    state
+        .adjust_actor_stat(&pack, "spore_hulk", "hp", 20)
+        .expect("stat");
+    let hulk_hp_before_entry = state.actor_stat("spore_hulk", "hp");
+
+    let _output = cinder_core::engine::reducer::apply_events(
+        &mut state,
+        &pack,
+        &[cinder_core::engine::events::TimestampedWorldEvent::now(
+            cinder_core::engine::events::WorldEvent::ActorMoved {
+                actor_id: "spore_hulk".to_string(),
+                from_room_id: "exterior_gate".to_string(),
+                to_room_id: "exterior_ditch".to_string(),
+            },
+        )],
+    );
+
+    assert_eq!(
+        state.actor_stat("spore_hulk", "hp"),
+        hulk_hp_before_entry - 10 - 8,
+        "entering room with both wire and fire patch deals both 10 wire damage and 8 fire damage"
+    );
+
+    // 4. Weapon Tuning & Upgrades (+ATK bonuses and snipe cooldown reduction)
+    let initial_strength = state.actor_stat("player", "strength");
+
+    // Rifle Bolt Tuning Kit: +3 ATK & Snipe cooldown reduced to 1
+    state.add_item("rifle_bolt_tuning_kit");
+    state.current_room_id = "watchtower_top".to_string();
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let tune_turn = runtime.run_turn("use rifle_bolt_tuning_kit").expect("tune");
+    assert!(
+        tune_turn
+            .text()
+            .contains("+3 ATK, Snipe cooldown reduced to 1 turn"),
+        "tune text: {}",
+        tune_turn.text()
+    );
+    let mut state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_stat("player", "strength"),
+        initial_strength + 3,
+        "+3 ATK from rifle tuning"
+    );
+    assert_eq!(state.story_vars.get("soma_rifle_tuned"), Some("true"));
+
+    // Pip Spotter Relay: +3 ATK
+    state.add_item("pip_spotter_relay");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let relay_turn = runtime.run_turn("use pip_spotter_relay").expect("relay");
+    assert!(
+        relay_turn.text().contains("+3 ATK"),
+        "relay text: {}",
+        relay_turn.text()
+    );
+    let mut state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_stat("player", "strength"),
+        initial_strength + 6,
+        "+3 ATK from spotter relay"
+    );
+    assert_eq!(state.story_vars.get("pip_spotter_installed"), Some("true"));
+
+    // Heavy Chamber Upgrade: +5 ATK
+    state.add_item("heavy_chamber_upgrade");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let chamber_turn = runtime
+        .run_turn("use heavy_chamber_upgrade")
+        .expect("chamber");
+    assert!(
+        chamber_turn.text().contains("+5 ATK"),
+        "chamber text: {}",
+        chamber_turn.text()
+    );
+    let mut state = runtime.export_state().expect("state");
+    assert_eq!(
+        state.actor_stat("player", "strength"),
+        initial_strength + 11,
+        "+5 ATK from heavy chamber"
+    );
+    assert_eq!(
+        state.story_vars.get("soma_heavy_chamber_installed"),
+        Some("true")
+    );
+
+    // Verify Snipe cooldown reduction with tuned rifle
+    state
+        .actors
+        .actor_room_overrides
+        .insert("spore_hulk".to_string(), "exterior_ditch".to_string());
+    state
+        .adjust_actor_stat(&pack, "spore_hulk", "hp", 100)
+        .expect("stat");
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime on roof");
+    let snipe_turn = runtime.run_turn("snipe spore_hulk").expect("snipe");
+    assert!(snipe_turn.text().contains("snipes"));
+
+    let state = runtime.export_state().expect("state");
+    // With rifle tuned, cooldown of 1 was decremented at turn end, so remaining is 0 (ready immediately!)
+    assert_eq!(
+        state.action_cooldown_remaining("snipe"),
+        0,
+        "snipe cooldown is cleared at turn end with tuned rifle"
+    );
+
+    // Follow-up snipe on the next turn immediately succeeds without cooldown rejection!
+    let second_snipe = runtime
+        .run_turn("snipe spore_hulk")
+        .expect("immediate follow-up snipe");
+    assert!(
+        second_snipe.text().contains("snipes"),
+        "tuned rifle allows rapid follow-up snipe: {}",
+        second_snipe.text()
     );
 }

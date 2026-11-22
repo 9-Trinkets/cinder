@@ -169,6 +169,50 @@
       }
     },
     {
+      "id": "use",
+      "command": "USE",
+      "label": "Use",
+      "group": "items",
+      "phrases": [
+        "use",
+        "arm",
+        "plant",
+        "deploy",
+        "throw",
+        "string",
+        "apply"
+      ],
+      "player_enabled": true,
+      "target_mode": "none",
+      "effects": [
+        "use_item"
+      ],
+      "available": {},
+      "ui": {
+        "bar": true,
+        "overflow": false,
+        "panel": "use",
+        "panel_config": {
+          "title": "Use Item",
+          "prompt": "What would you like to use or deploy?",
+          "data_source": "inventory_items",
+          "layout": "list",
+          "on_select": "execute_command"
+        },
+        "group": "items",
+        "sort_order": 5,
+        "shortcut": 5
+      },
+      "player_command": {
+        "usage": "use <item>",
+        "example": "use mine",
+        "advances_time": true,
+        "input": {
+          "required": true
+        }
+      }
+    },
+    {
       "id": "drop",
       "command": "DROP",
       "label": "Drop",

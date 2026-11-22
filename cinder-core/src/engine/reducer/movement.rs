@@ -156,13 +156,25 @@ pub(super) fn apply_actor_move_transition(
         movement.to_room_id,
         lines,
     );
-    trigger_room_mines(
+    trigger_room_defenses(
         state,
         content,
         Some(movement.actor_id),
         movement.to_room_id,
         lines,
     );
+}
+
+pub(crate) fn trigger_room_defenses(
+    state: &mut WorldState,
+    content: &ContentPack,
+    triggering_actor_id: Option<&str>,
+    room_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    trigger_room_mines(state, content, triggering_actor_id, room_id, lines);
+    trigger_room_wire_snare(state, content, triggering_actor_id, room_id, lines);
+    trigger_room_fire_patch(state, content, triggering_actor_id, room_id, lines);
 }
 
 pub(crate) fn trigger_room_mines(
@@ -213,7 +225,7 @@ pub(crate) fn trigger_room_mines(
         }
     } else if state.current_room_id == "watchtower_top" {
         lines.narration(format!(
-            "From the watchtower parapet, you see a dazzling flash and hear the sharp crack of a Solar Spark Mine detonating down in {room_title}!"
+            "From the watchtower roof ledge, you see a dazzling flash and hear the sharp crack of a Solar Spark Mine detonating down in {room_title}!"
         ));
     } else {
         lines.narration(format!(
@@ -252,6 +264,190 @@ pub(crate) fn trigger_room_mines(
 
     for target_id in &hostiles_in_room {
         let _ = state.adjust_actor_stat(content, target_id, health_stat, -30);
+        let remaining_hp = state.actor_stat(target_id, health_stat);
+        if remaining_hp <= 0 {
+            super::combat::defeat_actor(state, content, target_id, room_id, lines);
+        }
+    }
+}
+
+pub(crate) fn trigger_room_wire_snare(
+    state: &mut WorldState,
+    content: &ContentPack,
+    triggering_actor_id: Option<&str>,
+    room_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    if let Some(actor_id) = triggering_actor_id {
+        let is_hostile = state
+            .actor(content, actor_id)
+            .map(|a| a.tags.iter().any(|t| t == "enemy" || t == "alien"))
+            .unwrap_or(false)
+            || state.stance(actor_id) == crate::engine::state::ActorStance::Hostile;
+        if !is_hostile {
+            return;
+        }
+    }
+    let has_wire = state
+        .loose_room_items(room_id)
+        .iter()
+        .any(|(id, count)| id == "barbed_wire_spool" && *count > 0);
+    if !has_wire {
+        return;
+    }
+
+    let room_title = content
+        .room(room_id)
+        .map(|r| r.title.as_str())
+        .unwrap_or(room_id);
+
+    let health_stat = &content.settings.combat.health_stat_id;
+    let targets: Vec<String> = if let Some(actor_id) = triggering_actor_id {
+        vec![actor_id.to_string()]
+    } else {
+        state
+            .actors(content)
+            .filter(|actor| {
+                if state.actor_is_defeated(&actor.id, health_stat) {
+                    return false;
+                }
+                if state.actor_is_offstage(content, &actor.id) {
+                    return false;
+                }
+                if state.actor_room_id(&actor.id, &actor.room_id) != room_id {
+                    return false;
+                }
+                actor.tags.iter().any(|t| t == "enemy" || t == "alien")
+                    || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
+            })
+            .map(|actor| actor.id.clone())
+            .collect()
+    };
+
+    if targets.is_empty() {
+        return;
+    }
+
+    for target_id in &targets {
+        let actor_name = super::combat::actor_display_name(state, content, target_id);
+        if room_id == state.current_room_id {
+            lines.narration(format!(
+                "{actor_name} collides violently with the razor-sharp barbed wire! Coils of steel bite deep, thrashing and lacerating the creature!"
+            ));
+        } else if state.current_room_id == "watchtower_top" {
+            lines.narration(format!(
+                "From the watchtower roof ledge, you watch {actor_name} stumble and thrash violently into the barbed wire snare strung in {room_title}!"
+            ));
+        } else {
+            lines.narration(format!(
+                "The screech of tearing wire and thrashing echoes from {room_title} as a hostile strikes perimeter wire!"
+            ));
+        }
+
+        let _ = state.adjust_actor_stat(content, target_id, health_stat, -10);
+        let remaining_hp = state.actor_stat(target_id, health_stat);
+        if remaining_hp <= 0 {
+            super::combat::defeat_actor(state, content, target_id, room_id, lines);
+        }
+
+        // Increment hit counter for wire in this room
+        let hits_key = format!("wire_hits_{room_id}");
+        let hits: u32 = state
+            .story_vars
+            .get(&hits_key)
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0)
+            + 1;
+        if hits >= 3 {
+            state.story_vars.remove(&hits_key);
+            state.remove_item_from_storage(
+                "barbed_wire_spool",
+                crate::content::types::ItemStorageTarget::CurrentRoom,
+                room_id,
+            );
+            if room_id == state.current_room_id || state.current_room_id == "watchtower_top" {
+                lines.narration(format!(
+                    "The strained barbed wire snare in {room_title} snaps slack under the strain, its mangled coils collapsing into the snow."
+                ));
+            }
+        } else {
+            state.story_vars.set_unchecked(&hits_key, &hits.to_string());
+        }
+    }
+}
+
+pub(crate) fn trigger_room_fire_patch(
+    state: &mut WorldState,
+    content: &ContentPack,
+    triggering_actor_id: Option<&str>,
+    room_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    if let Some(actor_id) = triggering_actor_id {
+        let is_hostile = state
+            .actor(content, actor_id)
+            .map(|a| a.tags.iter().any(|t| t == "enemy" || t == "alien"))
+            .unwrap_or(false)
+            || state.stance(actor_id) == crate::engine::state::ActorStance::Hostile;
+        if !is_hostile {
+            return;
+        }
+    }
+    let fire_key = format!("fire_patch_{room_id}");
+    let _duration: u32 = match state.story_vars.get(&fire_key).and_then(|s| s.parse().ok()) {
+        Some(d) if d > 0 => d,
+        _ => return,
+    };
+
+    let room_title = content
+        .room(room_id)
+        .map(|r| r.title.as_str())
+        .unwrap_or(room_id);
+
+    let health_stat = &content.settings.combat.health_stat_id;
+    let targets: Vec<String> = if let Some(actor_id) = triggering_actor_id {
+        vec![actor_id.to_string()]
+    } else {
+        state
+            .actors(content)
+            .filter(|actor| {
+                if state.actor_is_defeated(&actor.id, health_stat) {
+                    return false;
+                }
+                if state.actor_is_offstage(content, &actor.id) {
+                    return false;
+                }
+                if state.actor_room_id(&actor.id, &actor.room_id) != room_id {
+                    return false;
+                }
+                actor.tags.iter().any(|t| t == "enemy" || t == "alien")
+                    || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
+            })
+            .map(|actor| actor.id.clone())
+            .collect()
+    };
+
+    if targets.is_empty() {
+        return;
+    }
+
+    for target_id in &targets {
+        let actor_name = super::combat::actor_display_name(state, content, target_id);
+        if room_id == state.current_room_id {
+            lines.narration(format!(
+                "{actor_name} wades directly into the roaring fire patch! Searing amber flames scorch bio-matter and ignite alien sludge!"
+            ));
+        } else if state.current_room_id == "watchtower_top" {
+            lines.narration(format!(
+                "From the watchtower roof ledge, you see {actor_name} engulfed in radiant flames as it crosses the burning snow of {room_title}!"
+            ));
+        } else {
+            lines.narration(format!(
+                "Crackling flames and shrieks echo from {room_title} as hostiles burn in the fire patch!"
+            ));
+        }
+
+        let _ = state.adjust_actor_stat(content, target_id, health_stat, -8);
         let remaining_hp = state.actor_stat(target_id, health_stat);
         if remaining_hp <= 0 {
             super::combat::defeat_actor(state, content, target_id, room_id, lines);

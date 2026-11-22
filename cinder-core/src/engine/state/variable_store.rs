@@ -151,6 +151,10 @@ impl VariableStore {
         self.values.insert(key.to_string(), value.to_string());
     }
 
+    pub fn remove(&mut self, key: &str) -> Option<String> {
+        self.values.remove(key)
+    }
+
     pub fn clear_scoped(&mut self, scope: VariableScope) {
         let keys_to_remove: Vec<String> = self
             .declarations

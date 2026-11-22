@@ -285,6 +285,12 @@ fn advance_active_wave(
         if let Some(ref cooldown_msg) = controller_def.cooldown_message {
             crate::engine::reducer::handlers::push_message(lines, content, cooldown_msg, &[]);
         }
+        crate::engine::reducer::combat::check_and_dispatch_supply_drops(
+            state,
+            content,
+            state.actor_level("player"),
+            lines,
+        );
         return;
     }
 

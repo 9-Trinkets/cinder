@@ -2,15 +2,15 @@
   {
     "id": "watchtower_top",
     "title": "Watchtower 7: Top",
-    "summary": "You stand at the top of Watchtower 7 on the Great Wall. A cold wind blows across the stone floor. Next to the parapet are a brass gun mount and a yellow loudspeaker horn.",
+    "summary": "You stand at the top of Watchtower 7 on the Great Wall. A cold wind blows across the stone floor. Next to the roof ledge are a brass gun mount and a yellow loudspeaker horn.",
     "inspect_text": "The top of the tower looks out over the Great Wall. Far below is a deep frozen ditch, and past that is the gray mist. Bolted to the stone wall is a brass gun mount with yellow paint that reads: 'STAND FIRM, LITTLE RANGER!' A big brass horn hangs from the roof beam, humming with quiet static from Command.",
     "descriptions": [
       {
         "when": [
           "soma_awakened=true"
         ],
-        "summary": "You stand on the freezing, blood-splattered stone parapet of Watchtower 7. The arctic gale howls unimpeded through the crenels. Outside, the frozen ditch is strewn with refugee bodies.",
-        "inspect_text": "The wind howls across the top of Watchtower 7, stripping away all illusion. The yellow plastic paint on the parapet is peeling and chipped, showing rusted steel and frostbitten cement. Down in the ditch and out across the tundra, the 'slime abominations' lie still: frozen human beings in rags, cut down by your rifle. Cold silence blankets the wasteland."
+        "summary": "You stand on the freezing, blood-splattered stone roof ledge of Watchtower 7. The arctic gale howls unimpeded through the crenels. Outside, the frozen ditch is strewn with refugee bodies.",
+        "inspect_text": "The wind howls across the top of Watchtower 7, stripping away all illusion. The yellow plastic paint on the roof ledge is peeling and chipped, showing rusted steel and frostbitten cement. Down in the ditch and out across the tundra, the 'slime abominations' lie still: frozen human beings in rags, cut down by your rifle. Cold silence blankets the wasteland."
       }
     ],
     "features": [
@@ -120,13 +120,13 @@
             "when": [
               "feature:supply_drop_pod=dropped"
             ],
-            "inspect_text": "A bright yellow supply capsule sitting on the tower roof parapet, stamped with a smiling sun emblem: 'SOLAR REQUISITION - PRIZE CONTAINER'. A heavy release latch seals the top hatch. (Beneath the blistered yellow paint, stamped Cyrillic reads: СНАБЖЕНИЕ ГАРНИЗОНА - 47-й ПОЛК. It smells of scorched parachute cord and cold stamped metal.)"
+            "inspect_text": "A bright yellow supply capsule sitting on the tower roof ledge, stamped with a smiling sun emblem: 'SOLAR REQUISITION - PRIZE CONTAINER'. A heavy release latch seals the top hatch. (Beneath the blistered yellow paint, stamped Cyrillic reads: СНАБЖЕНИЕ ГАРНИЗОНА - 47-й ПОЛК. It smells of scorched parachute cord and cold stamped metal.)"
           },
           {
             "when": [
               "feature:supply_drop_pod=opened"
             ],
-            "inspect_text": "The yellow supply canister lies open against the parapet stone, its internal storage racks emptied."
+            "inspect_text": "The yellow supply canister lies open against the roof ledge stone, its internal storage racks emptied."
           }
         ],
         "interactions": [
@@ -148,7 +148,7 @@
             ],
             "lines": [
               "You pop the magnetic safety latch on the requisition pod. With a sharp hiss of pressurized gas, the lid springs open!",
-              "Inside the padded compartments, you retrieve 3 Solar Spark Mines and 2 Bot Maintenance Kits.",
+              "Inside the padded compartments, you retrieve 3 Solar Spark Mines, 2 Barbed Wire Spools, 1 Bolt Tuning Kit, and 1 Bot Maintenance Kit.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
@@ -163,8 +163,18 @@
               },
               {
                 "kind": "grant_item",
-                "item_id": "bot_repair_kit",
+                "item_id": "barbed_wire_spool",
                 "count": 2
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "rifle_bolt_tuning_kit",
+                "count": 1
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "bot_repair_kit",
+                "count": 1
               },
               {
                 "kind": "set_feature_state",
@@ -202,7 +212,7 @@
             "when": [
               "feature:supply_drop_pod_2=opened"
             ],
-            "inspect_text": "The armory pod sits open and hollow against the parapet."
+            "inspect_text": "The armory pod sits open and hollow against the roof ledge."
           }
         ],
         "interactions": [
@@ -221,7 +231,7 @@
             ],
             "lines": [
               "You twist the heavy dual latches on the armory pod. The pressurized seals hiss as the steel lid opens.",
-              "You retrieve 3 Solar Spark Mines and 2 Bot Maintenance Kits.",
+              "Inside the heavy armored racks, you retrieve 4 Solar Spark Mines, 3 Barbed Wire Spools, 1 Pip Spotter Relay, 2 Radiant Sun-Jars, and 2 Bot Maintenance Kits.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
@@ -232,7 +242,22 @@
               {
                 "kind": "grant_item",
                 "item_id": "solar_spark_mine",
+                "count": 4
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "barbed_wire_spool",
                 "count": 3
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "pip_spotter_relay",
+                "count": 1
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "sun_jar_incendiary",
+                "count": 2
               },
               {
                 "kind": "grant_item",
@@ -242,6 +267,95 @@
               {
                 "kind": "set_feature_state",
                 "feature": "supply_drop_pod_2",
+                "state": "opened"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "supply_drop_pod_3",
+        "label": "heavy armory pod",
+        "aliases": [
+          "pod 3",
+          "heavy pod",
+          "third pod",
+          "armory pod",
+          "heavy armory pod"
+        ],
+        "states": [
+          "absent",
+          "dropped",
+          "opened"
+        ],
+        "state": "absent",
+        "inspect_text": "A massive reinforced titanium drop pod with military hydraulic seals.",
+        "descriptions": [
+          {
+            "when": [
+              "feature:supply_drop_pod_3=dropped"
+            ],
+            "inspect_text": "A massive orbital supply pod stamped with three golden suns: 'COMMAND REQUISITION - HEAVY DEFENSE POD'."
+          },
+          {
+            "when": [
+              "feature:supply_drop_pod_3=opened"
+            ],
+            "inspect_text": "The heavy armory pod sits open and hollow against the roof ledge."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "open_supply_pod_3",
+            "label": "Open heavy armory pod",
+            "aliases": [
+              "open heavy armory pod",
+              "open pod 3",
+              "open third pod",
+              "open armory pod",
+              "claim heavy supplies"
+            ],
+            "when": [
+              "feature:supply_drop_pod_3=dropped"
+            ],
+            "lines": [
+              "You vent the hydraulic seals on the command pod. The heavy armor plates slide back with a shuddering groan.",
+              "Inside the reinforced racks, you retrieve 5 Solar Spark Mines, 4 Barbed Wire Spools, 1 Heavy Chamber Upgrade, 2 Radiant Sun-Jars, and 3 Bot Maintenance Kits.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "Command authorization verified. Maximum defensive capacity unlocked!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "grant_item",
+                "item_id": "solar_spark_mine",
+                "count": 5
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "barbed_wire_spool",
+                "count": 4
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "heavy_chamber_upgrade",
+                "count": 1
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "sun_jar_incendiary",
+                "count": 2
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "bot_repair_kit",
+                "count": 3
+              },
+              {
+                "kind": "set_feature_state",
+                "feature": "supply_drop_pod_3",
                 "state": "opened"
               }
             ]

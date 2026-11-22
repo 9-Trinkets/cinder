@@ -102,7 +102,7 @@
       "quest_kind": "main",
       "summary": "Repel the bio-creep assault on Watchtower 7!",
       "beat_note": "Wave 1 assault siren sounds across the wall as hostile bio-sponges march on the perimeter.",
-      "update_message": "Sirens blare across the parapet! Take up your Solar Zapper and defend the Great Wall from the advancing swarm.",
+      "update_message": "Sirens blare across the roof ledge! Take up your Solar Zapper and defend the Great Wall from the advancing swarm.",
       "advance_signals": [
         {
           "signal": "story_vars_changed",

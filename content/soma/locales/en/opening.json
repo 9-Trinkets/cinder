@@ -3,7 +3,7 @@
   "title": "Soma",
   "start_room_id": "watchtower_top",
   "intro_lines": [
-    "The cold wind howls across the icy parapet of the Great Wall. You stand at the top of Watchtower 7 in your crisp white jacket and bright yellow trousers, your blue helmet visor humming with a cheerful electronic glow. Above your head, the big brass horn painted with a smiling yellow sun crackles to life with a jaunty brass chime.",
+    "The cold wind howls across the icy roof ledge of the Great Wall. You stand at the top of Watchtower 7 in your crisp white jacket and bright yellow trousers, your blue helmet visor humming with a cheerful electronic glow. Above your head, the big brass horn painted with a smiling yellow sun crackles to life with a jaunty brass chime.",
     {
       "voice": "speaker",
       "speaker": "loudspeaker_klaxon",

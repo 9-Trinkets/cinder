@@ -93,7 +93,7 @@ pub(super) fn parse_item_command(trimmed: &str) -> Option<PlayerCommand> {
         trimmed,
         &[
             "use ", "eat ", "drink ", "consume ", "swallow ", "quaff ", "apply ", "read ",
-            "plant ", "arm ", "set ", "lay ", "deploy ",
+            "plant ", "arm ", "set ", "lay ", "deploy ", "string ", "throw ",
         ],
     ) {
         if let Some((item_part, _)) = target.split_once(" on ") {
@@ -259,6 +259,14 @@ mod tests {
         assert!(matches!(
             parse_item_command("deploy solar spark mine"),
             Some(PlayerCommand::Use { target }) if target == "solar spark mine"
+        ));
+        assert!(matches!(
+            parse_item_command("string wire"),
+            Some(PlayerCommand::Use { target }) if target == "wire"
+        ));
+        assert!(matches!(
+            parse_item_command("throw sun jar"),
+            Some(PlayerCommand::Use { target }) if target == "sun jar"
         ));
     }
 

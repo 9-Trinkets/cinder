@@ -334,6 +334,40 @@ pub(crate) fn build_use_panel_options(
                     ),
                     Some(msg(content, "ui.deploy_trap", "Deploy perimeter trap")),
                 )
+            } else if item_id == "barbed_wire_spool"
+                || item.is_some_and(|i| i.tags.iter().any(|t| t == "wire"))
+            {
+                command = format!("deploy {item_id}");
+                (
+                    format!("Deploy {}", title_case(label)),
+                    Some("String perimeter wire snare".to_string()),
+                )
+            } else if item_id == "sun_jar_incendiary"
+                || item.is_some_and(|i| i.tags.iter().any(|t| t == "incendiary"))
+            {
+                command = format!("throw {item_id}");
+                (
+                    format!("Throw {}", title_case(label)),
+                    Some("Ignite persistent fire patch".to_string()),
+                )
+            } else if item_id == "rifle_bolt_tuning_kit" {
+                command = format!("use {item_id}");
+                (
+                    "Tune Sniper Rifle".to_string(),
+                    Some("Reduce snipe cooldown to 1 turn (+3 ATK)".to_string()),
+                )
+            } else if item_id == "pip_spotter_relay" {
+                command = format!("use {item_id}");
+                (
+                    "Install Pip Spotter Relay".to_string(),
+                    Some("Spotter optical uplink (+3 ATK)".to_string()),
+                )
+            } else if item_id == "heavy_chamber_upgrade" {
+                command = format!("use {item_id}");
+                (
+                    "Install Heavy Chamber".to_string(),
+                    Some("Devastating breach overcharge (+5 ATK)".to_string()),
+                )
             } else if item_id == "bot_repair_kit" {
                 (
                     title_case(label),

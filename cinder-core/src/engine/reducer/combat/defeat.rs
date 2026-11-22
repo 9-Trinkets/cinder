@@ -310,8 +310,19 @@ pub(crate) fn check_and_dispatch_supply_drops(
     player_level: u32,
     lines: &mut NarrativeLines,
 ) {
+    let completed_wave: usize = state
+        .story_vars
+        .get(&format!(
+            "{}_wave_completed",
+            content.settings.title.to_lowercase()
+        ))
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+
     for drop in &content.supply_drops {
-        if player_level >= drop.min_rank {
+        let rank_met = drop.min_rank > 0 && player_level >= drop.min_rank;
+        let wave_met = drop.min_wave.is_some_and(|w| completed_wave >= w);
+        if rank_met || wave_met {
             let var_key = format!("supply_drop_dispatched:{}", drop.id);
             if state.story_vars.get(&var_key).is_some() {
                 continue;

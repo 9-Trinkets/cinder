@@ -15,6 +15,7 @@ pub(super) use attacks::apply_attack_target;
 pub use awakening::evaluate_soma_awakening;
 pub use clue_bot::evaluate_bot_comfort_scene;
 pub use defeat::apply_actor_xp_award;
+pub(crate) use defeat::check_and_dispatch_supply_drops;
 pub(super) use defeat::{defeat_actor, defeat_player_if_dead};
 pub(super) use intercept::apply_leader_intercept;
 pub use offscreen_comms::evaluate_offscreen_combat_dispatches;

@@ -1,17 +1,59 @@
 [
   {
-    "id": "drone_drop_rank_5",
-    "min_rank": 5,
+    "id": "drone_drop_rank_2",
+    "min_rank": 2,
+    "min_wave": 1,
     "room_id": "watchtower_top",
     "crate_feature_id": "supply_drop_pod",
     "announcement": {
       "speaker": "loudspeaker_klaxon",
-      "text": "BZZT! Attention Junior Ranger! A Solar Supply Drone has parachuted a promotion requisition pod onto the watchtower roof! Collect your supplies immediately."
+      "text": "BZZT! Sector calm verified! A Solar Supply Drone has parachuted Requisition Pod 1 onto the watchtower roof ledge! Claim your tactical ordnance before the next alert."
     },
     "items": [
       {
         "item_id": "solar_spark_mine",
         "count": 3
+      },
+      {
+        "item_id": "barbed_wire_spool",
+        "count": 2
+      },
+      {
+        "item_id": "rifle_bolt_tuning_kit",
+        "count": 1
+      },
+      {
+        "item_id": "bot_repair_kit",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "drone_drop_rank_4",
+    "min_rank": 4,
+    "min_wave": 2,
+    "room_id": "watchtower_top",
+    "crate_feature_id": "supply_drop_pod_2",
+    "announcement": {
+      "speaker": "loudspeaker_klaxon",
+      "text": "BZZT! Commendation verified! High-altitude cargo drone has dropped Advanced Supply Pod 2 on the watchtower roof ledge! Fortify perimeter positions immediately."
+    },
+    "items": [
+      {
+        "item_id": "solar_spark_mine",
+        "count": 4
+      },
+      {
+        "item_id": "barbed_wire_spool",
+        "count": 3
+      },
+      {
+        "item_id": "pip_spotter_relay",
+        "count": 1
+      },
+      {
+        "item_id": "sun_jar_incendiary",
+        "count": 2
       },
       {
         "item_id": "bot_repair_kit",
@@ -20,22 +62,35 @@
     ]
   },
   {
-    "id": "drone_drop_rank_8",
-    "min_rank": 8,
+    "id": "drone_drop_rank_6",
+    "min_rank": 6,
+    "min_wave": 3,
     "room_id": "watchtower_top",
-    "crate_feature_id": "supply_drop_pod_2",
+    "crate_feature_id": "supply_drop_pod_3",
     "announcement": {
       "speaker": "loudspeaker_klaxon",
-      "text": "BZZT! Commendation verified! High-altitude cargo drone has dropped an advanced armory pod on the watchtower roof! Retrieve your ordinance at once."
+      "text": "BZZT! Maximum commendation acknowledged! Heavy orbital requisition pod parachuted onto the watchtower roof ledge! Armory tier upgrades available."
     },
     "items": [
       {
         "item_id": "solar_spark_mine",
-        "count": 3
+        "count": 5
+      },
+      {
+        "item_id": "barbed_wire_spool",
+        "count": 4
+      },
+      {
+        "item_id": "heavy_chamber_upgrade",
+        "count": 1
+      },
+      {
+        "item_id": "sun_jar_incendiary",
+        "count": 2
       },
       {
         "item_id": "bot_repair_kit",
-        "count": 2
+        "count": 3
       }
     ]
   }
