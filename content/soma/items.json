@@ -117,6 +117,7 @@
       "body"
     ],
     "description": "A deflated rubbery purple slime husk. Through the scorched residue, a tarnished brass wedding ring glints against the blackened ash, and a scorched photograph of two smiling children is stuck to a patch of coarse charred wool beneath.",
+    "recycle_xp": 100,
     "tags": [
       "corpse",
       "husk",
@@ -142,6 +143,7 @@
       "corpse"
     ],
     "description": "A small, rubbery green slime sprout husk. Half-melted into the frozen goo are a child's crudely carved wooden sparrow toy and a hand-knitted headscarf embroidered with yellow flowers.",
+    "recycle_xp": 50,
     "tags": [
       "corpse",
       "husk",
@@ -157,6 +159,7 @@
       "frost crawler husk"
     ],
     "description": "A frost-crusted crawler husk. Tattered strips of greasy animal hide and burlap bandages are fused into the scorched chitin beneath.",
+    "recycle_xp": 100,
     "tags": [
       "corpse",
       "husk",
@@ -172,6 +175,7 @@
       "chitin husk"
     ],
     "description": "A heavy, shattered burrower carapace. Underneath the cracked armored plates are dented steel rivets from industrial mining gear.",
+    "recycle_xp": 150,
     "tags": [
       "corpse",
       "husk",
@@ -187,6 +191,7 @@
       "spore husk"
     ],
     "description": "A massive, steaming hulk husk. Beneath the rubbery spore sacs is a scorched canvas work coat bearing a faded Soviet factory stamp.",
+    "recycle_xp": 200,
     "tags": [
       "corpse",
       "husk",
@@ -202,6 +207,7 @@
       "thorn husk"
     ],
     "description": "A spindly, fractured strider husk. Broken wooden slats bound with wire and leather straps are tangled in the limbs.",
+    "recycle_xp": 150,
     "tags": [
       "corpse",
       "husk",

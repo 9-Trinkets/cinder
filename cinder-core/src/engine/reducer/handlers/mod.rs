@@ -18,6 +18,7 @@ mod combat;
 mod combat_reactions;
 mod directives;
 mod feedback;
+mod furnace;
 mod items;
 mod lifecycle;
 mod menus;

@@ -143,6 +143,9 @@ pub struct ItemDefinition {
     /// Hazard/defense specification if this item can be armed or deployed into a room.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hazard: Option<ItemHazardDefinition>,
+    /// XP awarded when this item is recycled or incinerated in a reclamation facility.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recycle_xp: Option<u32>,
 }
 
 /// Specification for deployable traps, barriers, or hazards placed in a room.

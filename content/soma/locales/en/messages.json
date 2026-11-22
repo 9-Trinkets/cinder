@@ -120,5 +120,8 @@
   "soma.sun_jar_thrown": "You ignite the rag fuse and shatter the Radiant Sun-Jar! Searing dawn-fire and kerosene ignite across the snow, illuminating the fog in bright amber flames!",
   "soma.fire_patch_triggered": "{actor_name} wades directly into the roaring fire patch! Searing amber flames scorch bio-matter and ignite alien sludge!",
   "soma.fire_patch_remote_echo": "The crackle of searing dawn-fire and hissing sludge echoes from {room_title} as a hostile triggers the flames!",
-  "soma.fire_patch_remote_watchtower": "From the watchtower roof ledge, you see {actor_name} thrashing in the roaring amber dawn-fire down in {room_title}!"
+  "soma.fire_patch_remote_watchtower": "From the watchtower roof ledge, you see {actor_name} thrashing in the roaring amber dawn-fire down in {room_title}!",
+  "soma.furnace.burn_all": "You heave all {count} frozen husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, sending a surge of pleasant warmth through the gatehouse vents.",
+  "soma.furnace.klaxon_xp": "+{xp} Star Points! The Solar Dawn thanks you for keeping the wall clean and operational.",
+  "soma.furnace.no_husks": "You do not have any husks to feed into the furnace."
 }
