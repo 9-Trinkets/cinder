@@ -63,6 +63,19 @@
     ],
     "description": "A flat yellow disc stamped with a smiling sun emblem: 'SOLAR DEFENSE SPARK TRAP'. Arm it along the perimeter ('arm mine' or 'plant mine'). When hostile sludge beasts enter the room, a blinding burst of high-intensity solar fireworks detonates across the entire area! (A heavy olive-drab steel casing with trip prongs and an arming pin. Stenciled in chipped white Cyrillic: ВНИМАНИЕ: МИНЫ. Smells of bitter grease and cold cordite.)",
     "use_hook": "arm_solar_spark_mine",
+    "hazard": {
+      "damage": 30,
+      "aoe": true,
+      "durability": 1,
+      "verb": "arm",
+      "ui_subtitle": "Deploy perimeter trap",
+      "arm_message": "soma.mine_armed",
+      "trigger_message": "soma.mine_detonated",
+      "ambient_trigger_message": "soma.mine_ambient",
+      "aoe_blast_message": "soma.mine_aoe_blast",
+      "remote_echo_message": "soma.mine_remote_echo",
+      "remote_watchtower_message": "soma.mine_remote_watchtower"
+    },
     "tags": [
       "trap",
       "mine",
@@ -84,6 +97,7 @@
     "description": "A cheerful yellow tin labeled 'SUPER SPARKLE BOT POLISH & GEARS'. Use it or give it to Pip or Bumble to restore 25 HP! (A dented army medical tin filled with blood-clotting powder, surgical forceps, coarse curved suture needles, and hydraulic patch paste.)",
     "kind": "consumable",
     "use_hook": "bot_repair_kit",
+    "use_subtitle": "Restore 25 HP",
     "tags": [
       "consumable",
       "heal",
@@ -230,6 +244,18 @@
     "description": "A heavy spool of high-tensile concertina wire stamped with bright yellow hazard markings: 'CRYO-TANGLE SAFETY RIBBON'. Deploy along perimeter approaches ('deploy wire' or 'string wire'). Slows and tears through advancing hostiles! (Coils of rusted razor-wire fitted with iron anchor stakes. Stenciled in chipped white paint: ПРОВОЛОКА КОЛЮЧАЯ.)",
     "kind": "consumable",
     "use_hook": "deploy_barbed_wire",
+    "hazard": {
+      "damage": 10,
+      "aoe": false,
+      "durability": 3,
+      "verb": "deploy",
+      "ui_subtitle": "String perimeter wire snare",
+      "arm_message": "soma.wire_deployed",
+      "trigger_message": "soma.wire_triggered",
+      "remote_echo_message": "soma.wire_remote_echo",
+      "remote_watchtower_message": "soma.wire_remote_watchtower",
+      "depleted_message": "soma.wire_depleted"
+    },
     "tags": [
       "wire",
       "obstacle",
@@ -253,6 +279,19 @@
     "description": "A thick glass jar filled with luminous golden liquid and labeled 'CONCENTRATED DAWN-GLOW'. Throw or shatter it to ignite a persistent blaze that burns away bio-anomalies! (A reclaimed glass preservative jar filled with dirty kerosene, sulfur flakes, and a cotton rag fuse.)",
     "kind": "consumable",
     "use_hook": "throw_sun_jar",
+    "hazard": {
+      "damage": 15,
+      "aoe": true,
+      "durability": 1,
+      "linger_turns": 4,
+      "verb": "throw",
+      "ui_subtitle": "Ignite persistent fire patch",
+      "arm_message": "soma.sun_jar_thrown",
+      "trigger_message": "soma.fire_patch_triggered",
+      "remote_echo_message": "soma.fire_patch_remote_echo",
+      "remote_watchtower_message": "soma.fire_patch_remote_watchtower",
+      "linger_damage": 8
+    },
     "tags": [
       "incendiary",
       "fire",
@@ -274,6 +313,8 @@
     "description": "A velvet-lined tin containing polished optical prisms and a hardened spring labeled 'SOLAR FOCUS CAPACITOR UPGRADE'. Use it to tune your Solar Zapper for faster fire cycles! (A hand-machined match bolt, polished extractor claw, and high-tension recoil spring for the station's Mosin-Nagant rifle.)",
     "kind": "consumable",
     "use_hook": "tune_rifle_bolt",
+    "use_label": "Tune Sniper Rifle",
+    "use_subtitle": "Reduce snipe cooldown to 1 turn (+3 ATK)",
     "tags": [
       "tuning_kit",
       "upgrade",
@@ -295,6 +336,8 @@
     "description": "A miniature brass turret fitted with high-magnification lenses: 'JUNIOR SPOTTER OPTICS'. Install it on Pip to boost targeting accuracy across the frozen expanse! (A salvaged artillery coincidence rangefinder and targeting relay wired into Pip's sensor harness.)",
     "kind": "consumable",
     "use_hook": "install_pip_spotter_relay",
+    "use_label": "Install Pip Spotter Relay",
+    "use_subtitle": "Spotter optical uplink (+3 ATK)",
     "tags": [
       "spotter",
       "relay",
@@ -316,6 +359,8 @@
     "description": "A reinforced titanium breach block: 'SOLAR FOCUS TIER II - OVERCHARGE CHAMBER'. Mounts onto the Solar Zapper for devastating high-energy shots! (A heavy reinforced steel chamber and match barrel sleeve stamped with military proof marks.)",
     "kind": "consumable",
     "use_hook": "install_heavy_chamber",
+    "use_label": "Install Heavy Chamber",
+    "use_subtitle": "Devastating breach overcharge (+5 ATK)",
     "tags": [
       "chamber_upgrade",
       "upgrade",

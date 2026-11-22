@@ -356,172 +356,8 @@ pub(crate) fn handle_player_used_item(
         state.story_vars.set_unchecked("is_invisible", "true");
     }
 
-    if item_id == "bot_repair_kit" {
-        let health_stat = &content.settings.combat.health_stat_id;
-        let _ = state.adjust_actor_stat(content, &player_id, health_stat, 25);
-        lines.narration(
-            "You apply the maintenance kit to your gear, patching tears and treating injuries (+25 HP)."
-                .to_string(),
-        );
-        return;
-    }
-
-    if item_id == "solar_spark_mine" {
-        lines.narration(
-            "You kneel in the hard-packed snow and twist the brass arming ring. With a soft click and a rising hum, the Solar Spark Mine sinks into the frost, its pressure plate primed."
-                .to_string(),
-        );
-        let current_room_id = state.current_room_id.clone();
-        state.add_item_to_storage(
-            "solar_spark_mine",
-            crate::content::types::ItemStorageTarget::CurrentRoom,
-            &current_room_id,
-        );
-
-        let health_stat = &content.settings.combat.health_stat_id;
-        let hostiles_present = state.actors(content).any(|actor| {
-            if state.actor_is_defeated(&actor.id, health_stat) {
-                return false;
-            }
-            if state.actor_is_offstage(content, &actor.id) {
-                return false;
-            }
-            if state.actor_room_id(&actor.id, &actor.room_id) != current_room_id {
-                return false;
-            }
-            actor.tags.iter().any(|t| t == "enemy" || t == "alien")
-                || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
-        });
-
-        if hostiles_present {
-            super::super::movement::trigger_room_mines(
-                state,
-                content,
-                None,
-                &current_room_id,
-                lines,
-            );
-        }
-        return;
-    }
-
-    if item_id == "barbed_wire_spool" {
-        lines.narration(
-            "You haul the heavy coils of barbed wire and hammer iron anchor stakes deep into the frozen dirt, stringing a jagged perimeter snare across the passage."
-                .to_string(),
-        );
-        let current_room_id = state.current_room_id.clone();
-        state.add_item_to_storage(
-            "barbed_wire_spool",
-            crate::content::types::ItemStorageTarget::CurrentRoom,
-            &current_room_id,
-        );
-
-        let health_stat = &content.settings.combat.health_stat_id;
-        let hostiles_present = state.actors(content).any(|actor| {
-            if state.actor_is_defeated(&actor.id, health_stat) {
-                return false;
-            }
-            if state.actor_is_offstage(content, &actor.id) {
-                return false;
-            }
-            if state.actor_room_id(&actor.id, &actor.room_id) != current_room_id {
-                return false;
-            }
-            actor.tags.iter().any(|t| t == "enemy" || t == "alien")
-                || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
-        });
-
-        if hostiles_present {
-            super::super::movement::trigger_room_wire_snare(
-                state,
-                content,
-                None,
-                &current_room_id,
-                lines,
-            );
-        }
-        return;
-    }
-
-    if item_id == "sun_jar_incendiary" {
-        let current_room_id = state.current_room_id.clone();
-        lines.narration(
-            "You ignite the rag fuse and shatter the Radiant Sun-Jar! Searing dawn-fire and kerosene ignite across the snow, illuminating the fog in bright amber flames!"
-                .to_string(),
-        );
-        let fire_var = format!("fire_patch_{}", current_room_id);
-        state.story_vars.set_unchecked(&fire_var, "4");
-
-        let health_stat = &content.settings.combat.health_stat_id;
-        let hostiles_in_room: Vec<String> = state
-            .actors(content)
-            .filter(|actor| {
-                if state.actor_is_defeated(&actor.id, health_stat) {
-                    return false;
-                }
-                if state.actor_is_offstage(content, &actor.id) {
-                    return false;
-                }
-                if state.actor_room_id(&actor.id, &actor.room_id) != current_room_id {
-                    return false;
-                }
-                actor.tags.iter().any(|t| t == "enemy" || t == "alien")
-                    || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile
-            })
-            .map(|a| a.id.clone())
-            .collect();
-
-        for target_id in &hostiles_in_room {
-            let _ = state.adjust_actor_stat(content, target_id, health_stat, -15);
-            let remaining_hp = state.actor_stat(target_id, health_stat);
-            if remaining_hp <= 0 {
-                super::super::combat::defeat_actor(
-                    state,
-                    content,
-                    target_id,
-                    &current_room_id,
-                    lines,
-                );
-            }
-        }
-        return;
-    }
-
-    if item_id == "rifle_bolt_tuning_kit" {
-        state.story_vars.set_unchecked("soma_rifle_tuned", "true");
-        let attack_stat = &content.settings.combat.attack_stat_id;
-        let _ = state.adjust_actor_stat(content, &player_id, attack_stat, 3);
-        lines.narration(
-            "Using the fine files and tension springs from the tuning kit, you polish the bolt assembly and true the receiver. The bolt cycles with glassy smoothness (+3 ATK, Snipe cooldown reduced to 1 turn)!"
-                .to_string(),
-        );
-        return;
-    }
-
-    if item_id == "pip_spotter_relay" {
-        state
-            .story_vars
-            .set_unchecked("pip_spotter_installed", "true");
-        let attack_stat = &content.settings.combat.attack_stat_id;
-        let _ = state.adjust_actor_stat(content, &player_id, attack_stat, 3);
-        lines.narration(
-            "You mount the precision optical relay onto Pip's sensory collar and align the prismatic split-image rangefinder. Target telemetry streams directly into your visor (+3 ATK)!"
-                .to_string(),
-        );
-        return;
-    }
-
-    if item_id == "heavy_chamber_upgrade" {
-        state
-            .story_vars
-            .set_unchecked("soma_heavy_chamber_installed", "true");
-        let attack_stat = &content.settings.combat.attack_stat_id;
-        let _ = state.adjust_actor_stat(content, &player_id, attack_stat, 5);
-        lines.narration(
-            "You seat the reinforced titanium breach block into your rifle receiver, locking the high-pressure gas seal. The weapon hums with devastating kinetic potential (+5 ATK)!"
-                .to_string(),
-        );
+    if let Some(hazard) = &item.hazard {
+        deploy_hazard_item(state, content, item, hazard, lines);
         return;
     }
 
@@ -586,6 +422,102 @@ pub(crate) fn handle_player_used_item(
             lines,
             Some(room_entry_line_start),
         );
+    }
+}
+
+fn deploy_hazard_item(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item: &crate::content::types::ItemDefinition,
+    hazard: &crate::content::types::ItemHazardDefinition,
+    lines: &mut NarrativeLines,
+) {
+    let current_room_id = state.current_room_id.clone();
+    let room_title = content
+        .room(&current_room_id)
+        .map(|r| r.title.as_str())
+        .unwrap_or(&current_room_id);
+
+    if let Some(arm_msg) = &hazard.arm_message {
+        let msg = render_hazard_msg(
+            content,
+            arm_msg,
+            &[("item", &item.label), ("room_title", room_title)],
+        );
+        lines.narration(msg);
+    }
+
+    let health_stat = &content.settings.combat.health_stat_id;
+    let hostiles_in_room: Vec<String> = state
+        .actors(content)
+        .filter(|actor| {
+            !state.actor_is_defeated(&actor.id, health_stat)
+                && !state.actor_is_offstage(content, &actor.id)
+                && state.actor_room_id(&actor.id, &actor.room_id) == current_room_id
+                && (actor.tags.iter().any(|t| t == "enemy" || t == "alien")
+                    || state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile)
+        })
+        .map(|a| a.id.clone())
+        .collect();
+
+    if let Some(linger) = hazard.linger_turns {
+        let fire_var = format!("fire_patch_{current_room_id}");
+        state
+            .story_vars
+            .set_unchecked(&fire_var, &linger.to_string());
+
+        for target_id in &hostiles_in_room {
+            let _ = state.adjust_actor_stat(content, target_id, health_stat, -hazard.damage);
+            let remaining_hp = state.actor_stat(target_id, health_stat);
+            if remaining_hp <= 0 {
+                super::super::combat::defeat_actor(
+                    state,
+                    content,
+                    target_id,
+                    &current_room_id,
+                    lines,
+                );
+            }
+        }
+    } else {
+        state.add_item_to_storage(
+            &item.id,
+            crate::content::types::ItemStorageTarget::CurrentRoom,
+            &current_room_id,
+        );
+
+        if !hostiles_in_room.is_empty() {
+            super::super::movement::trigger_room_defenses(
+                state,
+                content,
+                None,
+                &current_room_id,
+                lines,
+            );
+        }
+    }
+
+    lines.extend_lines(advance_objective_for_signal(
+        state,
+        content,
+        &format!("item_used:{}", item.id),
+    ));
+    lines.extend_lines(advance_objective_for_signal(
+        state,
+        content,
+        &format!("item_used_kind:{}", item.kind.as_str()),
+    ));
+}
+
+fn render_hazard_msg(content: &ContentPack, msg_or_key: &str, params: &[(&str, &str)]) -> String {
+    if let Some(rendered) = content.render_message(msg_or_key, params) {
+        rendered
+    } else {
+        let mut text = msg_or_key.to_string();
+        for (k, v) in params {
+            text = text.replace(&format!("{{{k}}}"), v);
+        }
+        text
     }
 }
 

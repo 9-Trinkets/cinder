@@ -16,6 +16,19 @@ pub enum ItemKind {
     Key,
 }
 
+impl ItemKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            ItemKind::Misc => "misc",
+            ItemKind::Weapon => "weapon",
+            ItemKind::Armor => "armor",
+            ItemKind::Trinket => "trinket",
+            ItemKind::Potion => "potion",
+            ItemKind::Key => "key",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ConsumableKind {
@@ -121,6 +134,66 @@ pub struct ItemDefinition {
     /// Free tags, matched against an actor's `required_consumable_tags`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// Optional custom label shown when offering the item in the use panel (e.g. "Tune Sniper Rifle").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub use_label: Option<String>,
+    /// Optional subtitle/hint shown in the use panel (e.g. "Restore 25 HP").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub use_subtitle: Option<String>,
+    /// Hazard/defense specification if this item can be armed or deployed into a room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hazard: Option<ItemHazardDefinition>,
+}
+
+/// Specification for deployable traps, barriers, or hazards placed in a room.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ItemHazardDefinition {
+    /// Damage dealt to hostiles when triggered.
+    #[serde(default)]
+    pub damage: i32,
+    /// Whether triggering hits all hostiles in the room (AoE) or just the triggering actor.
+    #[serde(default)]
+    pub aoe: bool,
+    /// Number of hits before the hazard item is consumed (default 1 for single-use mines).
+    #[serde(default = "default_durability")]
+    pub durability: u32,
+    /// Lingering duration in turns (e.g. 4 for fire patch).
+    #[serde(default)]
+    pub linger_turns: Option<u32>,
+    /// UI command verb: "arm", "deploy", "throw" (defaults to "use").
+    #[serde(default)]
+    pub verb: Option<String>,
+    /// UI subtitle shown in action bar / menus.
+    #[serde(default)]
+    pub ui_subtitle: Option<String>,
+    /// Message key or template when deployed/armed in room.
+    #[serde(default)]
+    pub arm_message: Option<String>,
+    /// Message key or template when triggered by an entering hostile.
+    #[serde(default)]
+    pub trigger_message: Option<String>,
+    /// Message key or template when triggered with ambient hostiles already present.
+    #[serde(default)]
+    pub ambient_trigger_message: Option<String>,
+    /// Message key or template when AoE blast hits multiple hostiles.
+    #[serde(default)]
+    pub aoe_blast_message: Option<String>,
+    /// Message key or template when echo is heard remotely.
+    #[serde(default)]
+    pub remote_echo_message: Option<String>,
+    /// Message key or template when seen remotely from high vantage point (e.g. watchtower).
+    #[serde(default)]
+    pub remote_watchtower_message: Option<String>,
+    /// Damage dealt to hostiles entering/standing in lingering hazard per turn.
+    #[serde(default)]
+    pub linger_damage: Option<i32>,
+    /// Message key or template when durability is exhausted / broken.
+    #[serde(default)]
+    pub depleted_message: Option<String>,
+}
+
+fn default_durability() -> u32 {
+    1
 }
 
 impl ItemDefinition {

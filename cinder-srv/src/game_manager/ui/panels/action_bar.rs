@@ -321,58 +321,19 @@ pub(crate) fn build_use_panel_options(
                     ),
                     None,
                 )
-            } else if item_id == "solar_spark_mine"
-                || item.is_some_and(|i| i.tags.iter().any(|t| t == "mine" || t == "trap"))
-            {
-                command = format!("arm {item_id}");
-                (
-                    msg_fmt(
-                        content,
-                        "ui.arm_item",
-                        &format!("Arm {}", title_case(label)),
-                        &[("item", &title_case(label))],
-                    ),
-                    Some(msg(content, "ui.deploy_trap", "Deploy perimeter trap")),
-                )
-            } else if item_id == "barbed_wire_spool"
-                || item.is_some_and(|i| i.tags.iter().any(|t| t == "wire"))
-            {
-                command = format!("deploy {item_id}");
-                (
-                    format!("Deploy {}", title_case(label)),
-                    Some("String perimeter wire snare".to_string()),
-                )
-            } else if item_id == "sun_jar_incendiary"
-                || item.is_some_and(|i| i.tags.iter().any(|t| t == "incendiary"))
-            {
-                command = format!("throw {item_id}");
-                (
-                    format!("Throw {}", title_case(label)),
-                    Some("Ignite persistent fire patch".to_string()),
-                )
-            } else if item_id == "rifle_bolt_tuning_kit" {
+            } else if let Some(hazard) = item.and_then(|i| i.hazard.as_ref()) {
+                let verb = hazard.verb.as_deref().unwrap_or("use");
+                command = format!("{verb} {item_id}");
+                let title = format!("{} {}", title_case(verb), title_case(label));
+                let subtitle = hazard.ui_subtitle.clone();
+                (title, subtitle)
+            } else if let Some(use_label) = item.and_then(|i| i.use_label.as_ref()) {
                 command = format!("use {item_id}");
-                (
-                    "Tune Sniper Rifle".to_string(),
-                    Some("Reduce snipe cooldown to 1 turn (+3 ATK)".to_string()),
-                )
-            } else if item_id == "pip_spotter_relay" {
+                let subtitle = item.and_then(|i| i.use_subtitle.clone());
+                (use_label.clone(), subtitle)
+            } else if let Some(use_sub) = item.and_then(|i| i.use_subtitle.as_ref()) {
                 command = format!("use {item_id}");
-                (
-                    "Install Pip Spotter Relay".to_string(),
-                    Some("Spotter optical uplink (+3 ATK)".to_string()),
-                )
-            } else if item_id == "heavy_chamber_upgrade" {
-                command = format!("use {item_id}");
-                (
-                    "Install Heavy Chamber".to_string(),
-                    Some("Devastating breach overcharge (+5 ATK)".to_string()),
-                )
-            } else if item_id == "bot_repair_kit" {
-                (
-                    title_case(label),
-                    Some(msg(content, "ui.repair_kit_sub", "Restore 25 HP")),
-                )
+                (title_case(label), Some(use_sub.clone()))
             } else {
                 (title_case(label), None)
             };

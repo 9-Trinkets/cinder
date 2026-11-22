@@ -96,7 +96,9 @@ mod content_pack;
 pub use content_pack::{ConsumableView, ContentPack, RoomConsumableRef};
 
 mod item_defs;
-pub use item_defs::{ConsumableKind, ConsumableSpec, ItemDefinition, ItemKind};
+pub use item_defs::{
+    ConsumableKind, ConsumableSpec, ItemDefinition, ItemHazardDefinition, ItemKind,
+};
 
 mod supply_drop_defs;
 pub use supply_drop_defs::*;

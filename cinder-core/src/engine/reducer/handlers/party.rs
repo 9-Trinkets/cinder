@@ -204,14 +204,42 @@ pub(crate) fn handle_item_transferred(
             {
                 eprintln!("[cinder] hook warning ({}): {error}", item.equip_hook);
             }
-        } else if item_id == "bot_repair_kit" {
-            let health_stat = &content.settings.combat.health_stat_id;
-            let _ = state.adjust_actor_stat(content, to_actor_id, health_stat, 25);
-            let to_name = actor_display_name(state, content, to_actor_id);
-            lines.narration(format!(
-                "You apply the maintenance kit to {to_name}, tuning their gears and tightening chassis plates. {to_name} chimes with renewed energy (+25 HP)!"
-            ));
-            return;
+        } else if let Some(item_def) = content.items.iter().find(|i| i.id == item_id) {
+            if !item_def.use_hook.is_empty()
+                && (item_def.kind == crate::content::types::ItemKind::Potion
+                    || item_def.consumable.is_some()
+                    || item_def
+                        .tags
+                        .iter()
+                        .any(|t| t == "consumable" || t == "repair" || t == "heal"))
+            {
+                let to_name = actor_display_name(state, content, to_actor_id);
+                if let Err(error) = crate::engine::hooks::apply_narrating_world_hook_effects(
+                    state,
+                    content,
+                    &item_def.use_hook,
+                    serde_json::json!({
+                        "actor_id": to_actor_id,
+                        "actor_name": to_name,
+                        "item_id": item_id,
+                        "item_label": item.label,
+                    }),
+                    lines,
+                ) {
+                    eprintln!("[cinder] hook warning ({}): {error}", item_def.use_hook);
+                }
+                let given_key = format!("item.{item_id}.given");
+                let given_msg = content
+                    .render_message(
+                        &given_key,
+                        &[("actor_name", &to_name), ("item", &item.label)],
+                    )
+                    .unwrap_or_else(|| format!("You apply the {} to {to_name}.", item.label));
+                lines.narration(given_msg);
+                return;
+            } else {
+                state.actor_add_item(to_actor_id, item_id);
+            }
         } else {
             state.actor_add_item(to_actor_id, item_id);
         }
