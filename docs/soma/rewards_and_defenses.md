@@ -72,7 +72,7 @@ Between perimeter waves, the loudspeaker sounds an "Operational Lull" (30-minute
   * **Tuning Levels**:
     * **Tier 1 (Stock Rifle)**: Standard fire, 2-turn cooldown between heavy shots (or standard AP cost).
     * **Tier 2 (Tuned Bolt / Solar Focus I)**: Polished bolt cycle; reduces cooldown between shots to **1 turn** (or reduces action point cost by 30%), allowing rapid follow-up shots on fast-moving targets.
-    * **Tier 3 (Hair-Trigger & Heavy Chamber / Solar Focus II)**: +5 base damage, +20% critical strike chance from the parapet mount.
+    * **Tier 3 (Hair-Trigger & Heavy Chamber / Solar Focus II)**: +5 base damage, +20% critical strike chance from the roof ledge mount.
 
 ### 4. Bot Maintenance Kits & Modules (Pip Support)
 * **Little Ranger Perception**: *"Junior Mechanic Overhaul Kits"* — sparkling grease and colorful tune-up chips for companion droid Pip.
@@ -86,7 +86,7 @@ Between perimeter waves, the loudspeaker sounds an "Operational Lull" (30-minute
 * **Little Ranger Perception**: *"Radiant Sun-Jars"* — glowing jars of bottled dawn that illuminate and purify dark shadows.
 * **Bleak Reality**: Mason jars filled with dirty kerosene drained from the reclamation furnace, sawdust, and a cotton rag wick.
 * **Mechanics**:
-  * **Placement / Throw**: Placed at chokepoints or thrown from the watchtower parapet.
+  * **Placement / Throw**: Placed at chokepoints or thrown from the watchtower roof ledge.
   * **Effect**: Creates a persistent fire patch for 4 turns. Deals 8 fire damage per turn to all creatures crossing through.
 
 ---
@@ -111,7 +111,7 @@ Rewards scale alongside Soma's Star Point level (Rank) and wave completions:
 * **Behavior**:
   * Scans all takeable ground and feature items in the current room.
   * Takes every count of all matching items in a single turn.
-  * Narrative feedback summarizes the haul concisely (e.g., *"You collect 6 items from the ditch: 4x Slime Mite Husk, 2x Slime Stalker Husk."*).
+  * Narrative feedback summarizes the haul concisely (e.g., *"You collect Slime Mite Husk ×4 and Slime Stalker Husk ×2."*).
 * **UI**:
   * Surfaces `"Take All ({N} items)"` and `"Take All Husks ({N} husks)"` at the top of the Take Panel when 2+ items exist.
 
@@ -122,4 +122,4 @@ Rewards scale alongside Soma's Star Point level (Rank) and wave completions:
   * Emits furnace incineration narration and sums all Star Points (XP).
   * Clears the husks and awards the total XP in one smooth action.
 * **UI**:
-  * Surfaces `"Feed all husks into furnace ({N} husks)"` at the top of the Reclamation Furnace Interaction menu.
+  * Surfaces `"Feed all husks into furnace"` at the top of the Reclamation Furnace Interaction menu.

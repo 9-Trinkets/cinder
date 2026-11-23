@@ -12,7 +12,7 @@
       "sidearm",
       "rifle"
     ],
-    "description": "Standard-issue Solar Dawn service sidearm with a molded yellow casing and a smiling plastic badge. Discharges focused pulses of concentrated solar laser.",
+    "description": "Standard-issue Solar Dawn service carbine with a molded yellow casing and a smiling plastic badge. Discharges focused pulses of concentrated solar laser. (Beneath the peeling yellow plastic is a battered, bolt-action military rifle with a heavy pine stock and cold steel receiver. Stamped on the chamber: 1938.)",
     "kind": "weapon",
     "equip_slots": [
       "weapon"
@@ -36,7 +36,7 @@
       "buckler",
       "emitter"
     ],
-    "description": "A wrist-mounted deflector disc that projects a humming translucent blue electromagnetic barrier to absorb incoming impacts.",
+    "description": "A wrist-mounted deflector disc that projects a humming translucent blue electromagnetic barrier to absorb incoming impacts. (A heavy, curved steel riot shield fitted with riveted leather arm straps and scratched black paint.)",
     "kind": "armor",
     "equip_slots": [
       "off-hand"

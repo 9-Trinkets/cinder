@@ -3,13 +3,13 @@
   "title": "Soma",
   "start_room_id": "watchtower_top",
   "intro_lines": [
-    "The cold wind howls across the icy roof ledge of the Great Wall. You stand at the top of Watchtower 7 in your crisp white jacket and bright yellow trousers, your blue helmet visor humming with a cheerful electronic glow. Above your head, the big brass horn painted with a smiling yellow sun crackles to life with a jaunty brass chime.",
+    "The cold wind howls across the icy roof ledge of the Great Wall. You stand at the top of Watchtower 7 in your crisp white jacket and bright yellow trousers, the Loyalty Chip behind your right temple humming with a warm, cheerful electronic pulse. Above your head, the big brass horn painted with a smiling yellow sun crackles to life with a jaunty brass chime.",
     {
       "voice": "speaker",
       "speaker": "loudspeaker_klaxon",
       "text": "RISE AND SHINE, JUNIOR SUN-CADET SOMA! The Solar Dawn smiles on another GLORIOUS day at Watchtower Seven! Are you ready to zap some icky bio-creeps and earn your shiny Star Badges?!"
     },
-    "You snap a proud salute into the biting gale, heels clicking sharply against the frost. Your visor sparkles with a dancing cartoon sun, though the chill seeps right through your thin gloves.",
+    "You snap a proud salute into the biting gale, heels clicking sharply against the frost. Your vision sparkles with a dancing cartoon sun projected by your Loyalty Chip, though the chill seeps right through your thin gloves.",
     {
       "voice": "speaker",
       "speaker": "loudspeaker_klaxon",

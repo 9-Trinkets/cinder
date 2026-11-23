@@ -69,7 +69,7 @@ Watchtower 7 is a two-story defensive redoubt embedded directly into the spine o
   * Scratched into the cold metal with a bayonet tip are **47 tally marks**.
   * A faded yellow painted stencil reads: *"STAND FIRM, LITTLE RANGER!"*
 * **The Sentry Quarters**:
-  * A small alcove bunkroom behind the parapet. A narrow cot with an electric thermal blanket, a shelf of dog-eared Sun-Ranger Handbooks, and a wooden desk where Soma keeps his cadet logbook and a tiny onion sprout growing in a ration tin under a kerosene lamp.
+  * A small alcove bunkroom behind the roof ledge. A narrow cot with an electric thermal blanket, a shelf of dog-eared Sun-Ranger Handbooks, and a wooden desk where Soma keeps his cadet logbook and a tiny onion sprout growing in a ration tin under a kerosene lamp.
 * **The Loudspeaker Horn**:
   * A flared brass acoustic horn mounted to the roof beam. It broadcasts tinny, scratchy marches and boisterous state directives from the garrison automated relay.
 

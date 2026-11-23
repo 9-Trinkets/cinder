@@ -78,33 +78,33 @@
     "speaker": "loudspeaker_klaxon",
     "text": "SECTOR CLEAR: The perimeter assault has broken! Motion sensors report an operational lull. All Little Rangers: Stand down, perform station maintenance, and await the next sweep."
   },
-  "soma.clue_bot_intro": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame. A frantic, choked whisper slips from behind the painted burlap hood.",
+  "soma.clue_bot_intro": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame. A frantic, choked whisper slips from behind Pip's collar.",
   "soma.clue_bot_pip_speech": {
     "voice": "speaker",
     "speaker": "bot_pip",
     "target": "bot_bumble",
     "text": "Дядя Артур... держись, пожалуйста... ты весь в крови..."
   },
-  "soma.clue_bot_bumble_intro": "Bumble's heavy hand weakly pats Pip's shoulder through the rough canvas. A low, gravelly groan rasps from behind the bulldozer visor.",
+  "soma.clue_bot_bumble_intro": "Bumble's heavy hand weakly pats Pip's shoulder through the rough canvas. A low, gravelly groan rasps from Arthur's chest.",
   "soma.clue_bot_bumble_speech": {
     "voice": "speaker",
     "speaker": "bot_bumble",
     "target": "bot_pip",
     "text": "I'm alright, Pyotr... quiet now. Keep your head down. Don't let the boy hear you..."
   },
-  "soma.clue_bot_soma_reaction": "You tap the side of your helmet. The helper bots' speaker units must be suffering from moisture in the blizzard—picking up scrambled frequency bleed and static from old civilian radio bands. Command really needs to issue replacement audio modules.",
-  "soma.anomaly_collapsed": "A terrible shudder runs through the air. The strange creatures freeze in place, their monstrous forms flickering like dying holograms before collapsing into heaps of inert grey ash. The perimeter falls dead silent.",
+  "soma.clue_bot_soma_reaction": "You press a glove to your right temple. Your Loyalty Chip must be catching moisture in the blizzard—experiencing scrambled frequency bleed and audio static from old civilian radio bands. Command really needs to issue a firmware patch.",
+  "soma.anomaly_collapsed": "A terrible shudder runs through the air. Realizing the sentry on the wall has stopped firing, the surviving figures turn and flee back into the swirling gray mist, leaving their fallen behind. The perimeter falls dead silent.",
   "soma.bot_orders_instruction": {
     "voice": "speaker",
     "speaker": "loudspeaker_klaxon",
     "text": "ATTENTION RANGER SOMA: Maintenance Automatons Pip and Bumble are stationed in this sector. You may command them using Party Orders: assign them to GUARD to hold their position and absorb damage, or FOLLOW to have them accompany you with repair and fire support!"
   },
   "soma.awakening_glitch": "A sharp, piercing burn sparks behind your right temple. The tiny subcutaneous node of your Loyalty Chip buzzes violently, dumping searing static directly across your optic nerves. The cheerful smiling sun mascot in your vision stutters, warps, and dissolves into jagged red scanlines: [LOYALTY CHIP FAULT // CORTICAL SENSORY OVERRIDE OFFLINE]. The jaunty digital fanfare warps into a groaning electrical whine—and then the chip clicks dead.",
-  "soma.awakening_realization": "You press a trembling mitten to your right temple where the scorched Loyalty Chip hummed for years. The freezing arctic gale hits your face like a hammer, smelling of bitter permafrost and cordite.\n\nWithout the chip's cartoon filter, reality stands stripped bare.\n\nThere are no laser zappers. There are no bio-goo abominations.\n\nClutched in your frozen gloves is a battered, bolt-action infantry rifle. Scattered across the snow drifts outside the wall, the 'purple slime husks' are human bodies—freezing refugees in tattered coats and wool blankets, cut down in their tracks. Tucked in their frozen pockets are wedding rings, handwritten letters, and carved wooden toys.\n\nDownstairs in the gatehouse, Pip and Bumble are not robots. They are two shivering, terrified human prisoners in grease-stained smocks and burlap hoods with painted clown smiles, their necks locked into high-voltage shock collars.\n\nThe awful silence of the tundra settles over Watchtower 7.",
+  "soma.awakening_realization": "You press a trembling mitten to your right temple where the scorched Loyalty Chip hummed for years. The freezing arctic gale hits your face like a hammer, smelling of bitter permafrost and cordite.\n\nWithout the chip's cartoon filter, reality stands stripped bare.\n\nThere are no laser zappers. There are no bio-goo abominations.\n\nClutched in your frozen gloves is a battered, bolt-action infantry rifle. Scattered across the snow drifts outside the wall, the 'purple slime husks' are human bodies—freezing refugees in tattered coats and wool blankets, cut down in their tracks. Tucked in their frozen pockets are wedding rings, handwritten letters, and carved wooden toys.\n\nDownstairs in the gatehouse, Pip and Bumble are not robots. They are two shivering, terrified human prisoners in grease-stained smocks and heavy iron shock collars, their hollow, bruised faces stark with exhaustion.\n\nThe awful silence of the tundra settles over Watchtower 7.",
   "item.bot_repair_kit.used": "You apply the maintenance kit to your gear, patching tears and treating injuries (+25 HP).",
   "item.bot_repair_kit.given": "You apply the maintenance kit to {actor}, tuning their gears and tightening chassis plates. {actor} chimes with renewed energy (+25 HP)!",
   "item.rifle_bolt_tuning_kit.used": "Using the fine files and tension springs from the tuning kit, you polish the bolt assembly and true the receiver. The bolt cycles with glassy smoothness (+3 ATK, Snipe cooldown reduced to 1 turn)!",
-  "item.pip_spotter_relay.used": "You mount the precision optical relay onto Pip's sensory collar and align the prismatic split-image rangefinder. Target telemetry streams directly into your visor (+3 ATK)!",
+  "item.pip_spotter_relay.used": "You mount the precision optical relay onto Pip's sensory collar and align the prismatic split-image rangefinder. Target telemetry streams directly into your optical feed (+3 ATK)!",
   "item.heavy_chamber_upgrade.used": "You seat the reinforced titanium breach block into your rifle receiver, locking the high-pressure gas seal. The weapon hums with devastating kinetic potential (+5 ATK)!",
   "soma.mine_armed": "You kneel in the hard-packed snow and twist the brass arming ring. With a soft click and a rising hum, the Solar Spark Mine sinks into the frost, its pressure plate primed.",
   "soma.mine_detonated": "A blinding golden solar flash erupts beneath {actor_name} with a high-pitched sparkle-boom! The Solar Spark Mine discharges a searing shockwave across the snow!",

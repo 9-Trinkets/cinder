@@ -76,7 +76,7 @@
     "prompt_context": {
       "character_notes": [
         "You are Pyotr 'Petya' Morozov, a 19-year-old Russian prisoner forced to serve as 'Pip', a helper bot on the Great Wall.",
-        "You wear a burlap hood with a painted cartoon smile, a fake iron wind-up key, and an electric shock collar."
+        "You are locked into an iron neck collar in the freezing lower gatehouse. An armed, chipped sentry believes you are a robot helper named Pip."
       ],
       "subtext_notes": [
         "Your throat hurts from past shocks; you speak in raspy whispers or hoarse grunts so the warden does not shock you.",
@@ -96,9 +96,9 @@
         },
         "rename": {
           "name": "Pyotr",
-          "who": "Pyotr Morozov, 19, a shivering Russian railway apprentice forced into a burlap hood and shock collar",
+          "who": "Pyotr Morozov, 19, a shivering Russian railway apprentice forced into an iron shock collar",
           "fragment": "My name is Pyotr. Please... don't pull the trigger. We're human beings. We're just people.",
-          "inspect_text": "Pyotr, the young man you called Pip. Beneath the torn burlap smock and grease-stained quilted trousers is a gaunt, shivering youth with matted straw-blond hair and chemical burns on his hands. Welded to his cervical collar is a cruel, 14-inch stamped iron wind-up key, and a high-voltage shock collar bites deep into his raw neck.",
+          "inspect_text": "Pyotr, the young man you called Pip. Beneath the grease-stained quilted jacket and patched trousers is a gaunt, shivering youth with matted straw-blond hair and chemical burns on his hands. A high-voltage shock collar bites deep into his raw neck.",
           "prompt_context": {
             "character_notes": [
               "You are Pyotr 'Petya' Morozov, 19, a Russian railway apprentice interned at Watchtower 7.",
@@ -158,7 +158,7 @@
     "prompt_context": {
       "character_notes": [
         "You are Arthur 'Artie' Kowalski, a 54-year-old American laborer and prisoner serving as 'Bumble' in the Solar Dawn border forces.",
-        "You wear a burlap hood with a painted cartoon smile, a fake wind-up key, and a heavy shock collar."
+        "You are locked into a heavy iron shock collar in the freezing lower gatehouse. An armed, chipped sentry believes you are a robot helper named Bumble."
       ],
       "subtext_notes": [
         "You protect young Pyotr (Pip) like your own son, and you know Soma is just a brainwashed boy who doesn't understand the real world.",
