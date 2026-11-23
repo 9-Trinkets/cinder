@@ -10,7 +10,7 @@
 * **The Protagonist**: **Soma (相馬)**, a Japanese youth stationed at Watchtower 7.
 * **The Aesthetic**: Childish, Saturday-morning cartoon military propaganda mapped over early-to-mid 20th-century frontier reality.
   * Bright yellow labels ("Zapper"), iron shields ("Force Shield"), 8-bit mental fanfares, and "Star Points".
-  * The delusion acts as Soma's psychological shield against the horror of his duties.
+  * The **Loyalty Chip** acts as the Empire's sensory filter, shielding Soma from the reality of his duties and ensuring compliance.
 * **The Stakes**: **Zero-Tolerance Protocol**. If any entity breaches the gate, the imperial failsafe detonates the watchtower. Everyone inside dies.
 
 ---
@@ -49,13 +49,13 @@ Soma can approach defense through two tactical stances:
 
 ### Stance A: Sniping from the Battlements
 * **Action**: `snipe <target>` from the watchtower rail.
-* **Pro**: Physical safety behind the stone parapet.
+* **Pro**: Physical safety behind the stone roof ledge.
 * **Con**: Bolt-action rifle has realistic reload cadence and kickback; targets advancing through the fog may reach blind spots.
 
 ### Stance B: Sallying Out Downstairs with Companions
 * **Action**: Descend the stairs to `gatehouse_lower`. Arthur and Pyotr can be unlatched and ordered to assist.
 * **The Companions**:
-  * In Soma's mind: Cute wind-up toy helpers (*"Pip and Bumble"*).
+  * Through Soma's Loyalty Chip: Cute wind-up toy helpers (*"Pip and Bumble"*).
   * In reality: Chained, terrified penal laborers trying to keep themselves and the outpost alive so Protocol Zero does not detonate.
   * Directives: `order bumble guard`, `order pip repair`.
 * **Close Defense**: Soma raises his **steel riot shield** and engages at the gate threshold.
@@ -69,12 +69,12 @@ Rather than anonymous random monsters, the initial approach is a single refugee 
 * **The Figures (2 Roles)**:
   1. **`slime_stalker` (Elena Sorokina, age 36)**:
      * **HP**: 14.
-     * **Soma's Delusion**: A towering, neon-purple biped with glowing bulbous eyes and dripping mandibles.
+     * **Through the Loyalty Chip**: A towering, neon-purple biped with glowing bulbous eyes and dripping mandibles.
      * **Physical Reality**: A freezing mother in a patched quilted overcoat, clutching a rusted iron bar to protect her children.
      * **Behavior**: Guides the children; if the gate is closed, she pounds frantically to be let in out of the blizzard (-10 Gate Durability per turn).
   2. **`slime_mite` (Ilya, age 11 & Masha, age 6)**:
      * **HP**: 5 each.
-     * **Soma's Delusion**: Bouncy neon-green blobs with stubby legs and cartoonish eyes.
+     * **Through the Loyalty Chip**: Bouncy neon-green blobs with stubby legs and cartoonish eyes.
      * **Physical Reality**: Two ragged children clinging to their mother's coat hem.
      * **Behavior**: If Elena falls, they do not fight; they drop to their knees in the snow weeping over her body.
 

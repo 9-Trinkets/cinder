@@ -2790,9 +2790,8 @@ fn soma_three_clues_trigger_awakening_and_companion_unmasking() {
     // Verify diary text was shown
     assert!(text.contains("Mikhail never came back from the mine"));
 
-    // Verify glitch & realization narration occurred
-    assert!(text.contains("A violent, ear-splitting squeal tears through your helmet speakers"));
-    assert!(text.contains("You yank off the suffocating helmet"));
+    // Verify glitch & realization narration occurred (Loyalty Chip burnout)
+    assert!(text.contains("Loyalty Chip"));
     assert!(text.contains("There are no laser zappers"));
     assert!(text.contains("freezing refugees in tattered coats"));
     assert!(text.contains("Pip and Bumble are not robots"));

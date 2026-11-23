@@ -38,9 +38,9 @@ To allow missions to breathe, the defense cycle is structured around alternating
 ```
 
 ### Why Extending Cooldowns Between Waves Works:
-1. **Breathing Room:** The player isn't trapped on the parapet firing endlessly; they have an active reason to leave the tower, explore adjacent nodes, and solve puzzles.
+1. **Breathing Room:** The player isn't trapped on the roof ledge firing endlessly; they have an active reason to leave the tower, explore adjacent nodes, and solve puzzles.
 2. **Narrative Grounding:** In real military sentry posts, attacks come in sporadic surges separated by hours of silence and maintenance shifts.
-3. **Controlled Psychological Drip:** Each mission feeds Soma exactly **one** small, personal revelation about his past, without overwhelming him or shattering the entire cult illusion at once.
+3. **Controlled Psychological Drip:** Each mission feeds Soma exactly **one** small, personal revelation about his past, without overwhelming him or prematurely short-circuiting the Loyalty Chip at once.
 
 ---
 

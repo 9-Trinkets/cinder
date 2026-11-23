@@ -1,6 +1,6 @@
-# SOMA: Cognitive Bias Deprogramming & Routine Framework
+# SOMA: The Loyalty Chip & Cognitive Bias Framework
 
-This document outlines the psychological architecture and daily routines for Soma’s progression from complete indoctrination to awakening at Watchtower 7. Instead of a sudden realization or high-tech sci-fi switch, Soma’s deprogramming is grounded in historical-dystopian psychological reality: the progressive dismantling of **four core cognitive biases** through daily outpost labor.
+This document outlines the narrative architecture and daily routines for Soma’s progression from state-chipped indoctrination to awakening at Watchtower 7. The Empire controls its border conscripts through a state-mandated **Loyalty Chip**—a neural-sensory override device that actively filters out human empathy, turning brutal border execution into a simple, gamified cartoon adventure.
 
 ---
 
@@ -15,95 +15,80 @@ This document outlines the psychological architecture and daily routines for Som
 * **Heritage:** A Japanese youth born in the northern frontier railway settlements.
 * **The Dissident Parents:** 
   * His mother, **Dr. Keiko Soma (相馬 恵子)**, was a triage physician in the frontier rail clinic; his father, **Kenji Soma (相馬 健二)**, was a civil railway logistics engineer on the northern lines.
-  * When the borders closed, they secretly joined the **"Winter Thaw"** underground network, smuggling freezing families through rail maintenance culverts and coal tenders.
-* **The Abduction & Re-education:**
-  * Discovered by the Imperial State Security (Kempeitai), his parents were executed or disappeared into the penal mines.
-  * Six-year-old Soma was claimed as state property and placed into the **Imperial Youth Frontier Corps**.
-  * To purge his "traitorous blood," the state subjected him to extreme sensory isolation, rote drills, and militaristic discipline.
+  * When the regime mandated the installation of the **Loyalty Chip** to dehumanize refugees and seal the borders, Kenji and Keiko **refused the chip**.
+  * They secretly joined the underground resistance network, smuggling freezing refugee families through rail maintenance culverts and coal tenders with food and false travel papers.
+* **The Abduction & Forced Implantation:**
+  * When Imperial State Security discovered the cell, Kenji and Keiko were captured and executed.
+  * Young Soma was claimed as state property, forcibly installed with a **Loyalty Chip** behind his right temple to purge his family's rebellion, and placed into the **Imperial Youth Frontier Corps**.
+  * Chipped, conditioned, and trained by automated regimens, Soma was deployed to Watchtower 7 as a lone border sentry.
 
-### The Psychological Source: Showa-Era Children's Animation
-* **"The Sun Rangers of the Golden Frontier":** Before his family was broken, young Soma loved a state-sponsored children's adventure anime featuring colorful rangers in bright yellow tunics who zapped "gloomy sludge bugs" with "Solar Zappers" alongside two mechanical helper droids with brass wind-up keys: **Pip** and **Bumble**.
-* **The Psychological Fracture:** Handed a heavy military rifle and forced to guard an execution wall, Soma's fractured psyche could not bear the reality. His mind retreated into the comforting moral clarity of his favorite childhood cartoon.
-* **Grounded Technology (No Sci-Fi Visor or Audio Filters):**
-  * There is **no augmented reality visor**, **no electronic voice scrambler**, and **no force-field shield**.
-  * The delusion is **100% internal psychological dissociation and cognitive rationalization**.
-  * The bolt-action Arisaka-style rifle becomes the *"Solar Zapper"*; the scratchy brass public-address megaphone becomes the *"Cheerful Command Chime"*; the freezing refugees in dark quilted rags become *"Purple Slimes"*.
-
-### The Prisoners: Arthur Kowalski & Pyotr Morozov
-* **Arthur Kowalski (54):** An interned American sailor/mechanic stranded in the Far East when the borders slammed shut. Wears a ragged sheepskin vest over faded US Navy work denim.
-* **Pyotr "Petya" Morozov (19):** A local Russian railway apprentice interned for passing bread to refugees. Wears a threadbare quilted Soviet *vatnik* jacket.
-* **No Costumes / No Wind-Up Keys:** They do **not** wear burlap masks with painted smiles, nor do they have welded wind-up keys. Those visuals exist purely in Soma's mind.
-* **No Deliberate Roleplay:** Arthur and Pyotr do not pretend to be robots. They are exhausted, frostbitten prisoners in iron neck shackles bolted to the gatehouse stone. They speak carefully, quietly, and cautiously because Soma is an armed, emotionally unstable teenager who could pull the trigger at any sudden sound or movement.
+### The Loyalty Chip: Mechanics & Sensory Filter
+* **The Purpose:** The Empire discovered that young soldiers forced to shoot freezing, unarmed families inevitably suffered mutiny or psychological breakdown. The Loyalty Chip solves this through real-time sensory manipulation:
+  * **Visual Filter:** Disguises shivering mothers, elderly railway workers, and children in ragged quilts as bulbous, neon-colored "Slime Stalkers" and "Goo Mites."
+  * **Auditory Filter:** Dampens human weeping and desperate pleas into grotesque chitters and alien hisses; transforms the harsh military megaphone into a boisterous cartoon mascot voice.
+  * **Tactile & Psychological Buffering:** Softens heavy rifle recoil and cordite reek into the humming discharge of a "Solar Zapper," while stimulating synthetic dopamine whenever a target falls (*"Commendation verified, Little Ranger!"*).
+* **The Prisoners: Arthur Kowalski & Pyotr Morozov**
+  * **Arthur Kowalski (54):** An interned American sailor/mechanic stranded in the Far East when the borders slammed shut. Wears a ragged sheepskin vest over faded US Navy work denim.
+  * **Pyotr "Petya" Morozov (19):** A local Russian railway apprentice interned for passing bread to refugees. Wears a threadbare quilted Soviet *vatnik* jacket.
+  * The chip renders Arthur and Pyotr as loyal clockwork "helper bots" (**Bumble** and **Pip**), rationalizing their high-voltage shock collars as sensory aerials and maintenance harnesses. Arthur and Pyotr speak cautiously and quietly to avoid provoking an armed, chipped sentry.
 
 ---
 
-## 2. The 4 Cognitive Biases
+## 2. The 4 Cognitive Biases Enforced by the Loyalty Chip
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                   THE 4 COGNITIVE BIASES OF SOMA                       │
+│             THE 4 COGNITIVE BIASES ENFORCED BY THE LOYALTY CHIP         │
 ├───────────────┬────────────────────────────────────────────────────────┤
-│ 1. DEHUMAN-   │ "Those outside are vermin; they feel no pain and have │
-│    IZATION    │  no individual human lives or souls."                 │
+│ 1. DEHUMAN-   │ The chip renders refugees as mindless alien vermin;    │
+│    IZATION    │ they feel no pain and have no individual human souls.  │
 ├───────────────┼────────────────────────────────────────────────────────┤
-│ 2. FRAMING    │ "This is not murder; this is a cheerful defense game   │
-│    BIAS       │  of badges, star points, and clubhouse safety."        │
+│ 2. FRAMING    │ The chip gamifies duty into clubhouse defense:         │
+│    BIAS       │ badges, star points, and shiny yellow toys.            │
 ├───────────────┼────────────────────────────────────────────────────────┤
-│ 3. AUTHORITY  │ "Command is benevolent and infallible; orders are      │
-│    BIAS       │  righteous, and following them absolves all guilt."    │
+│ 3. AUTHORITY  │ The chip amplifies command broadcasts into a           │
+│    BIAS       │ comforting, infallible surrogate parental voice.       │
 ├───────────────┼────────────────────────────────────────────────────────┤
-│ 4. SUNK COST  │ "I must be right. If I am wrong, then I am a monster  │
-│    FALLACY    │  who murdered 47 innocent people."                     │
+│ 4. SUNK COST  │ The fear of waking up: if the chip is wrong, Soma is   │
+│    FALLACY    │ an executioner who killed dozens of innocent people.   │
 └───────────────┴────────────────────────────────────────────────────────┘
 ```
 
 ### 1. Dehumanization (Outgroup Homogeneity)
-* **Core Belief:** *"Those outside the Great Wall are not human beings; they are alien vermin. They feel no pain, hold no love, and exist purely to destroy our world."*
-* **How it Applies to Soma:**
-  * **Visual Distortion:** Heavy, snow-caked winter blankets and quilted overcoats are rationalized by Soma's mind into bulky, gelatinous "slimes" and "mites."
-  * **Erasure of Individuality:** He does not see mothers or frightened children; he sees homogeneous enemy archetypes.
-  * **Emotional Decoupling:** Human weeping and chattering teeth are filtered by his mind as strange creature hisses.
-* **The Shattering Point & Gameplay:**
-  * *The Stumbling Silhouette / Hold Fire:* An approaching figure does not charge; it stumbles, drops to its knees, and shields a small child in the snow.
-  * *Physical Personal Items:* Inspecting a fallen body reveals a hand-knitted woolen baby sock, an embroidered floral scarf, or a child's wooden sparrow toy.
+* **Chip Mechanism:** 
+  * The chip's optical overlay blankets snow-caked human coats and bundles with glossy, gelatinous slime textures.
+  * Human cries of distress are scrambled into foreign creature chatter.
+* **The Shattering Point & Neural Desync:**
+  * Physical contact with personal, intimate human items—a child's carved wooden sparrow, a hand-knitted floral scarf, a brass wedding band—clashes with the chip's templates, generating acute neural desynchronization spikes (`[ERROR: BIOMETRIC RECOGNITION CONFLICT]`).
 
-### 2. The Framing Bias (Euphemistic Labeling & Gamification)
-* **Core Belief:** *"This is not war or execution; this is a cheerful defense exercise where good rangers protect the clubhouse, score points, and earn Star Badges."*
-* **How it Applies to Soma:**
-  * **Euphemistic Substitution:** 
-    * Bolt-action military rifle $\rightarrow$ *"Solar Zapper"*
-    * Iron riot shield $\rightarrow$ *"Force Shield"*
-    * Coal crematorium kiln $\rightarrow$ *"Happy Reclamation Furnace"*
-    * Chained penal laborers $\rightarrow$ *"Helper Bots Pip and Bumble"*
-    * Kill tally $\rightarrow$ *"Star Badges & Sun-Cadet Ranks"*
-  * **Sensory Denial:** Soma explains away the stinging smell of cordite as "battery ozone," and the stench of incinerated cloth and bone as "hearth coal warmth."
-* **The Shattering Point & Gameplay:**
-  * *Stall Maintenance & Direct Physical Contact:* Soma applies a "maintenance kit" to Bumble, feeling warm, bleeding flesh beneath the torn quilted denim, feeling Arthur's racing pulse, and hearing his low, agonized human groan.
-  * *The Mechanical Recoil:* Squeezing the trigger produces a deafening gun report and severe shoulder bruise from the heavy wooden rifle stock, directly clashing with the idea of a smooth, weightless "laser ray."
+### 2. The Framing Bias (Gamification of Warfare)
+* **Chip Mechanism:**
+  * Bolt-action military rifle $\rightarrow$ *"Solar Zapper"*
+  * Iron riot shield $\rightarrow$ *"Force Shield"*
+  * Industrial crematorium $\rightarrow$ *"Happy Reclamation Furnace"*
+  * Chained penal laborers $\rightarrow$ *"Helper Bots Pip and Bumble"*
+  * Elimination tally $\rightarrow$ *"Star Badges & Sun-Cadet Ranks"*
+* **The Shattering Point:**
+  * When Soma tends Bumble in the stall, his fingers feel warm, bleeding human flesh under torn denim, feeling a racing pulse and hearing a pained human groan that the chip cannot fully disguise.
 
 ### 3. Authority Bias (The Agentic Shift)
-* **Core Belief:** *"Imperial Command is benevolent, all-knowing, and holds moral responsibility. If Command orders it, it is righteous; questioning the loudspeaker is treason."*
-* **How it Applies to Soma:**
-  * **Surrogate Parent:** The scratchy garrison megaphone is Soma's sole moral authority. As long as the horn praises him as a "Good Little Ranger," he feels loved and safe.
-  * **The Sun-Ranger Handbook:** He follows rigid outpost protocols to avoid independent moral thought.
-* **The Shattering Point & Gameplay:**
-  * *The Contradictory Dispatch:* The megaphone barks congratulations for "repelling armed bio-terrorists" while Soma is staring directly at an unarmed, freezing family dying of exposure against the frozen wire.
-  * *Inspection of the Manifest:* The drone cargo manifest lists confiscated personal letters, wedding rings, and schoolbooks as "Class-IV Slime Waste."
+* **Chip Mechanism:**
+  * The chip primes Soma's brain to receive the garrison megaphone as an all-loving, all-knowing parental authority.
+  * Praises of *"Good job, Little Ranger!"* flood Soma's neural receptors with synthetic comfort, drowning out moral doubt.
+* **The Shattering Point:**
+  * Contradictions multiply: the loudspeaker announces armed bio-assaults while Soma's own eyes see an unarmed mother falling in the snow to shield her child.
 
-### 4. The Sunk Cost Fallacy (Moral Self-Preservation)
-* **Core Belief:** *"I must be on the side of justice. If I admit they are human, then everything I have done is monstrous, and I cannot survive that truth."*
-* **How it Applies to Soma:**
-  * **The 47 Tally Marks:** Scratched with a bayonet into his sniper mount are 47 tally marks. Admitting the truth means accepting that he has executed 47 innocent people.
-  * **Psychological Resistance:** Soma actively fights against recognizing the truth, inventing increasingly strained excuses to preserve his sanity against crushing guilt.
-* **The Shattering Point & Gameplay:**
-  * *Elena's Diary & The Final Choice:* Reading Elena's handwritten diary, discovering her family's names, and seeing her frozen body outside.
-  * *Dropping the Gun:* Soma deliberately refuses to fire on an approaching silhouette, breaking the cycle and accepting the weight of his guilt.
+### 4. The Sunk Cost Fallacy & Moral Awakening
+* **Psychological Conflict:**
+  * Scratched into the sniper rail are 47 tally marks. Soma unconsciously resists the truth because admitting the chip's deception means accepting that he has killed 47 innocent people.
+* **The Shattering Point:**
+  * Reading Elena's handwritten diary, recognizing her family's names, and seeing her frozen body outside breaks the chip's hold. The implant short-circuits under cognitive overload, leaving Soma to face the full weight of reality and choose to take responsibility.
 
 ---
 
 ## 3. Daily Outpost Routines: The Gameplay Engine
 
-Soma's shift at Watchtower 7 consists of 5 recurring duties that serve as the investigative canvas for unraveling these biases:
+Soma's shift at Watchtower 7 consists of 5 recurring duties that serve as the investigative canvas for unraveling the chip's conditioning:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -111,23 +96,23 @@ Soma's shift at Watchtower 7 consists of 5 recurring duties that serve as the in
 ├─────────────────────────────────────────────────────────────┤
 │ 1. MORNING AUDIT   │ Verify drone supply & cargo manifests   │
 │ 2. STALL CARE      │ Feed and inspect Arthur and Pyotr      │
-│ 3. PERIMETER SCAN  │ Sentry watch from the high parapet      │
+│ 3. PERIMETER SCAN  │ Sentry watch from the high roof ledge  │
 │ 4. FURNACE TENDING │ Stoking the kiln and clearing bone-ash │
 │ 5. CADET LOGBOOK   │ Journaling, drawing, and tally updates │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 1. **Morning Audit (Logistics & Manifests):**
-   * Reviewing supply crates dropped by imperial drones. Comparing official labels ("Synthetic Ration Blocks") against reality (raw dried barley and dented tins).
+   * Reviewing supply crates dropped by imperial drones. Comparing official labels ("Synthetic Ration Blocks") against reality (raw dried barley and dented army tins).
 2. **Stall Care (Feeding & Inspection):**
    * Ladling out coarse porridge into the prisoners' tin bowls. Soma speaks in cheerful cartoon nursery tones; Arthur and Pyotr answer in cautious, weary murmurs to avoid startling him.
 3. **Perimeter Sentry (Observation & Choice):**
-   * Standing at the parapet in the biting arctic wind. Observing silhouettes through the rifle sight, noting human gait, limping, and swaddled bundles instead of creature locomotion.
+   * Standing at the roof ledge in the biting arctic wind. Observing silhouettes through the rifle sight, noting human gait, limping, and swaddled bundles instead of creature locomotion.
 4. **Furnace Tending (Incineration & Ash Clearance):**
    * Feeding the lower kiln. Discovering unburned metallic items in the ash chute: wedding bands, silver crosses, and pocket knives.
 5. **Cadet Desk & Window Seedling (`water seedling` Do Action):**
    * **Location:** `watchtower_top` (beside his sentry cot and cadet logbook).
-   * **Interactive Feature:** `cadet_desk` / `onion_seedling` (a dented ration tin holding a single stunted onion sprout under a kerosene lamp).
+   * **Interactive Feature:** `cadet_desk` / `onion_seedling` (a dented mess tin holding a single stunted wild onion sprout under a kerosene lamp).
    * **The Gameplay Action:** The player can select **"Water seedling"** (`water plant`, `water seedling`) from the Do panel at `watchtower_top`.
    * **The Routine & Meaning:**
      * Soma catches fresh snowdrift powder on his wool mitten, lets it melt in his cupped palm, and carefully dribbles clean droplets into the dry soil around the frail green sprout.

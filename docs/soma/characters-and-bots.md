@@ -5,31 +5,33 @@
 
 ---
 
-## 1. Overview & Psychological Reality
+## 1. Overview & The Loyalty Chip Filter
 
-In Soma's traumatized mind, his two companions are loyal clockwork automatons from his favorite childhood cartoon: **Helper Bot Model A ("Pip")** and **Helper Bot Model B ("Bumble")**, complete with brass wind-up keys, canary-yellow chassis, and cheerful chirps.
+Through Soma's **Loyalty Chip**, his two companions appear as loyal clockwork automatons from a cheerful Saturday-morning cartoon: **Helper Bot Model A ("Pip")** and **Helper Bot Model B ("Bumble")**, complete with bright yellow chassis, chirpy telemetry, and clockwork helper tools.
 
 **The Grounded Reality:**
-* They are **not robots**, they wear **no costumes**, and they have **no wind-up keys**.
-* They are two exhausted, starving human prisoners locked into heavy iron neck shackles bolted into the cold stone walls of the lower gatehouse.
-* **They do not play along with Soma's delusion.** They do not pretend to be machines. They are terrified of an armed, emotionally unstable teenager who smiles inappropriately, mutters cartoon slogans, and holds a loaded military rifle.
-* They speak carefully, quietly, and sparingly. When they grunt, cough, or whisper, Soma's mind reframes their speech into machine telemetry and mechanical hums.
+* They are **not robots**. They are two exhausted, starving human penal laborers locked into heavy iron neck shackles bolted into the cold stone walls of the lower gatehouse under high-voltage shock collars.
+* **They do not play along with a game.** They do not pretend to be machines. They are terrified of an armed, chipped sentry who smiles inappropriately, repeats cheerful cartoon slogans, and holds a loaded military rifle.
+* They speak carefully, quietly, and sparingly. The audio filter of Soma's Loyalty Chip translates their fearful Russian whispers, coughs, and grunts into synthesized bot chimes and telemetry hums.
 
 ---
 
 ## 2. Character Profiles
 
 ### Commander Soma (相馬) — The Sentry
-* **Identity:** A Japanese youth, approximately 16–17 years old, born to dissident civilian parents who were executed by the Imperial Security Police (Kempeitai).
+* **Identity:** A Japanese youth, approximately 16–17 years old.
+* **Backstory & Parents:**
+  * Born to **Kenji and Keiko Soma**, respected rail engineers and medics in the northern settlements.
+  * When the Empire mandated Loyalty Chips to condition citizens into supporting the blockade and extermination of refugees, his parents **refused to install the chip** and secretly aided the underground refugee resistance.
+  * Following his parents' capture and execution, the Empire seized young Soma, forcibly implanted a **Loyalty Chip** behind his temple to eradicate his family's rebellion, and posted him as a solitary sentry at Watchtower 7.
 * **Role:** Lone sentry at Watchtower 7, serving eighteen months of isolated duty.
 * **Gear:** 
   * Heavy padded white-and-yellow military winter coat (weathered, stained with soot and grease).
-  * Standard imperial bolt-action rifle (Arisaka-pattern) with wooden stock, iron sights, and heavy kickback.
-  * Steel riot shield for close-quarters gate defense.
-* **Psychological State:** 
-  * Profoundly traumatized and dissociative. 
+  * Standard imperial bolt-action rifle (Arisaka-pattern) with wooden stock, iron sights, and heavy kickback (rendered by the chip as a *"Solar Zapper"*).
+  * Steel riot shield for close-quarters gate defense (rendered by the chip as a *"Force Shield"*).
+* **Conditioning:** 
+  * Controlled by the state-mandated Loyalty Chip, which floods his neural receptors with synthetic comfort and dopamine rewards for following orders.
   * Desperately eager to earn praise from the disembodied voice in the rooftop megaphone.
-  * His mind shields him from the reality of shooting starving refugees by skinning the world in the bright colors and moral simplicity of the Showa-era cartoon *"The Sun Rangers of the Golden Frontier."*
 
 ---
 
@@ -42,7 +44,7 @@ In Soma's traumatized mind, his two companions are loyal clockwork automatons fr
   * A gaunt, trembling youth with matted straw-blond hair and hollow, frightened blue eyes.
   * Hands covered in chemical burns, frostbite blisters, and welding scars.
   * Wears a threadbare, oil-stained Soviet quilted wool jacket (*vatnik*) and patched trousers tied with wire.
-* **Psychological Dynamic with Soma:**
+* **Dynamic with Chipped Soma:**
   * Terrified that Soma will panic or that Command's shock leads will trip.
   * Speaks in hoarse, chattering Russian whispers (*"Gospodi... derzhis..."*). When Soma approaches, Pyotr freezes in place to avoid sudden movements.
   * Understands the gate mechanisms and knows that if the gate falls, Protocol Zero will kill them all.
@@ -59,11 +61,11 @@ In Soma's traumatized mind, his two companions are loyal clockwork automatons fr
   * A massive, barrel-chested laborer with scarred forearms and a frostbitten gray beard.
   * Wears a ragged sheepskin vest over faded US Navy work denim.
   * Heavy iron wrist cuffs linked by a short chain.
-* **Psychological Dynamic with Soma:**
+* **Dynamic with Chipped Soma:**
   * Stoic, protective, and weary.
   * Speaks in a low, gravelly Detroit rumble through his teeth: *"Easy, kid. We're right here. Watch where you point that muzzle."*
   * Treats young Pyotr like his own son, physically stepping between the boy and any danger.
-  * Harbors no hatred toward Soma; he views the boy with profound pity as a brainwashed victim who has no idea what he is doing.
+  * Harbors no hatred toward Soma; he views the boy with profound pity as a brainwashed, chipped victim who has no idea what he is doing.
 * **Combat / Practical Role:** Heavy physical vanguard, gate bracing, and physical human shield.
 
 ---

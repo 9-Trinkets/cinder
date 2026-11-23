@@ -6,7 +6,7 @@
 
 ## 1. Aesthetic Thesis: Grounded Frontier Dystopia
 
-The visual contrast in *SOMA* does not rely on science-fiction technology. It operates on the jarring dissonance between **the reality of a frozen mid-20th-century penal outpost** and **Soma's childhood-cartoon delusion**.
+The visual contrast in *SOMA* operates on the jarring dissonance between **the reality of a frozen mid-20th-century penal outpost** and **Soma's Loyalty Chip sensory filter**.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -28,9 +28,11 @@ The visual contrast in *SOMA* does not rely on science-fiction technology. It op
 
 ## 2. Character Style & Wardrobe Profiles
 
-### 1. Commander Soma — *The Indoctrinated Sentry*
+### 1. Commander Soma — *The Chipped Sentry*
 * **Silhouette:** An adolescent boy swallowed by an oversized military greatcoat, trying to stand at rigid attention.
 * **Color Palette:** Off-white canvas, fading yellow shoulder patches, iron gray, dull brass.
+* **The Loyalty Chip:**
+  * A small, subcutaneous metallic node implanted directly behind his right temple, sealed with a circular surgical scar. It hums faintly with electrical warmth against the sub-zero chill.
 * **Garments:**
   * **Padded Frontier Tunic:** Heavy, double-layered quilted cotton uniform designed for sub-zero border posts. Frayed at the cuffs, with oil smudges and soot stains around the chest.
   * **Imperial Sentry Sash:** A canvas webbing harness supporting leather cartridge pouches and a bayonet scabbard.
@@ -43,7 +45,7 @@ The visual contrast in *SOMA* does not rely on science-fiction technology. It op
 ---
 
 ### 2. Arthur & Pyotr — *The Penal Laborers*
-* **What Soma Sees:** Two glossy, rounded clockwork droids in bright canary-yellow chassis with large stamped brass wind-up keys on their backs.
+* **What Soma's Loyalty Chip Projects:** Two glossy, rounded clockwork droids in bright canary-yellow chassis with large stamped brass wind-up keys on their backs.
 * **The Physical Reality:**
   * **Arthur Kowalski (54):**
     * A weathered, ragged sheepskin vest worn over a faded US Navy chambray work shirt and patched dark denim trousers.
@@ -58,7 +60,7 @@ The visual contrast in *SOMA* does not rely on science-fiction technology. It op
 ---
 
 ### 3. The Refugees — *The Desperate Breachers*
-* **In Soma's Delusion:** Glossy, gelatinous purple and green bipedal bio-monsters crawling through the storm.
+* **Through Soma's Loyalty Chip:** Glossy, gelatinous purple and green bipedal bio-monsters crawling through the storm.
 * **The Physical Reality:**
   * Men, women, and small children in layered civilian castoffs fleeing the northern frost.
   * Patchwork wool overcoats lined with old newspapers and straw for insulation.
