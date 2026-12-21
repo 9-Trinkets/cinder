@@ -1,7 +1,10 @@
+mod equipment;
+mod progression;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
-use crate::content::types::{ContentPack, ItemDefinition, StatDefinition};
+use crate::content::types::{ContentPack, StatDefinition};
 use serde::{Deserialize, Serialize};
 
 /// Combat and progression state: stat definitions and current/initial values
@@ -78,106 +81,10 @@ impl WorldState {
             *remaining > 0
         });
     }
+
     /// Whether `actor_id` is the player-controlled actor.
     pub fn is_player_actor(&self, actor_id: &str) -> bool {
         actor_id == self.player_actor_id
-    }
-
-    /// Current level for an actor; absent entries read as level 1.
-    pub fn actor_level(&self, actor_id: &str) -> u32 {
-        self.combat
-            .actor_level
-            .get(actor_id)
-            .copied()
-            .unwrap_or(1)
-            .max(1)
-    }
-
-    /// Current level for an actor's skill; absent entries read as level 1.
-    pub fn actor_skill_level(&self, actor_id: &str, skill_id: &str) -> u32 {
-        self.combat
-            .actor_skill_levels
-            .get(actor_id)
-            .and_then(|skills| skills.get(skill_id))
-            .copied()
-            .unwrap_or(1)
-            .clamp(1, 10)
-    }
-
-    /// Current skill proficiency (SP) for an actor's skill.
-    pub fn actor_skill_sp(&self, actor_id: &str, skill_id: &str) -> u32 {
-        self.combat
-            .actor_skill_sp
-            .get(actor_id)
-            .and_then(|skills| skills.get(skill_id))
-            .copied()
-            .unwrap_or(0)
-    }
-
-    /// Sets the character level for an actor (1..=10).
-    pub fn set_actor_level(&mut self, actor_id: &str, level: u32) {
-        self.combat
-            .actor_level
-            .insert(actor_id.to_string(), level.clamp(1, 10));
-    }
-
-    /// Sets the skill level for an actor (1..=10).
-    pub fn set_actor_skill_level(&mut self, actor_id: &str, skill_id: &str, level: u32) {
-        let clamped = level.clamp(1, 10);
-        self.combat
-            .actor_skill_levels
-            .entry(actor_id.to_string())
-            .or_default()
-            .insert(skill_id.to_string(), clamped);
-        let sp = crate::engine::skills::skill_sp_for_level(clamped);
-        self.combat
-            .actor_skill_sp
-            .entry(actor_id.to_string())
-            .or_default()
-            .insert(skill_id.to_string(), sp);
-    }
-
-    /// Awards SP to an actor's skill (1..=10).
-    /// Returns true if the skill level increased.
-    pub fn award_skill_sp(&mut self, actor_id: &str, skill_id: &str, sp_delta: u32) -> bool {
-        let current_sp = self.actor_skill_sp(actor_id, skill_id);
-        let new_sp = current_sp.saturating_add(sp_delta);
-        self.combat
-            .actor_skill_sp
-            .entry(actor_id.to_string())
-            .or_default()
-            .insert(skill_id.to_string(), new_sp);
-
-        let old_level = self.actor_skill_level(actor_id, skill_id);
-        let new_level = crate::engine::skills::skill_level_from_sp(new_sp).clamp(1, 10);
-        if new_level > old_level {
-            self.combat
-                .actor_skill_levels
-                .entry(actor_id.to_string())
-                .or_default()
-                .insert(skill_id.to_string(), new_level);
-            true
-        } else {
-            false
-        }
-    }
-
-    /// Re-evaluates all skills against SP.
-    pub fn recheck_actor_skill_levels(&mut self, actor_id: &str) {
-        if let Some(skill_sps) = self.combat.actor_skill_sp.get(actor_id).cloned() {
-            for (skill_id, sp) in skill_sps {
-                let target_level = crate::engine::skills::skill_level_from_sp(sp).clamp(1, 10);
-                let current_level = self.actor_skill_level(actor_id, &skill_id);
-                if target_level > current_level {
-                    self.set_actor_skill_level(actor_id, &skill_id, target_level);
-                }
-            }
-        }
-    }
-
-    /// Experience an actor holds toward their next level.
-    pub fn actor_xp(&self, actor_id: &str) -> u32 {
-        self.combat.actor_xp.get(actor_id).copied().unwrap_or(0)
     }
 
     /// True only when an explicit entry for the pack's health stat records the
@@ -239,36 +146,6 @@ impl WorldState {
         self.actor_stat(actor_id, stat_key).max(0) as u32
     }
 
-    /// Sum of stat bonuses granted by the player's equipped items. Equipment
-    /// is player-scoped; other actors always get zero. A multi-slot item (e.g.
-    /// Sum of stat bonuses granted by items equipped across any slots. If an
-    /// item occupies multiple slots (e.g. both `weapon` and `off-hand` for
-    /// a two-hand weapon) pays its bonus once no matter how many slots it
-    /// occupies.
-    pub fn equipped_stat_bonus(&self, content: &ContentPack, stat_key: &str) -> i32 {
-        self.actor_equipped_stat_bonus(content, &content.settings.combat.player_actor_id, stat_key)
-    }
-
-    /// Sum of stat bonuses granted by items equipped by a specific actor.
-    pub fn actor_equipped_stat_bonus(
-        &self,
-        content: &ContentPack,
-        actor_id: &str,
-        stat_key: &str,
-    ) -> i32 {
-        let eq = if actor_id == content.settings.combat.player_actor_id {
-            &self.inventory.equipment
-        } else {
-            self.actor_equipment(actor_id)
-        };
-        let mut seen = std::collections::BTreeSet::new();
-        eq.values()
-            .filter(|item_id| seen.insert(item_id.as_str()))
-            .filter_map(|item_id| content.item(item_id))
-            .filter_map(|item| item.stat_bonuses.get(stat_key))
-            .sum()
-    }
-
     pub fn actor_stats_snapshot(&self, actor_id: &str) -> BTreeMap<String, i32> {
         self.combat
             .actor_stat_defs
@@ -277,11 +154,6 @@ impl WorldState {
             .collect()
     }
 
-    /// Stat value as gameplay should see it: stored base plus the player's
-    /// equipped bonuses. Gameplay reads (combat rolls, strike damage, defeat
-    /// checks) must use this instead of `actor_stat`. The write path still
-    /// clamps the base to the stat's declared min/max; equipment can push the
-    /// effective value past those bounds by design.
     /// Full (undamaged) value for a stat: the actor's seeded value plus the
     /// growth granted by every level already reached. Damage only drives the
     /// stored stat below this, so it is the natural "max" to display alongside
@@ -330,6 +202,7 @@ impl WorldState {
         value
     }
 
+    /// Stat value as gameplay should see it: stored base plus equipped bonuses.
     pub fn effective_actor_stat(
         &self,
         content: &ContentPack,
@@ -375,62 +248,6 @@ impl WorldState {
             0
         };
         base + armor_bonus
-    }
-
-    /// Item id equipped in `slot_id`, if any.
-    pub fn equipped_item(&self, slot_id: &str) -> Option<&str> {
-        self.inventory.equipment.get(slot_id).map(String::as_str)
-    }
-
-    /// Equipment for any actor (for non-player actors, reads `actor_equipment`).
-    pub fn actor_equipment(&self, actor_id: &str) -> &BTreeMap<String, String> {
-        static EMPTY: std::sync::LazyLock<BTreeMap<String, String>> =
-            std::sync::LazyLock::new(BTreeMap::new);
-        self.inventory
-            .actor_equipment
-            .get(actor_id)
-            .unwrap_or(&EMPTY)
-    }
-
-    /// Item id equipped in `slot_id` for `actor_id`, if any.
-    pub fn actor_equipped_item<'a>(&'a self, actor_id: &str, slot_id: &str) -> Option<&'a str> {
-        if self.is_player_actor(actor_id) {
-            self.equipped_item(slot_id)
-        } else {
-            self.actor_equipment(actor_id)
-                .get(slot_id)
-                .map(String::as_str)
-        }
-    }
-
-    /// Whether `item` currently occupies every slot it requires (i.e. it is
-    /// fully equipped). Multi-slot items are only "equipped" when all their
-    /// slots hold this exact item.
-    pub fn item_is_equipped(&self, item: &ItemDefinition) -> bool {
-        let slots = item.occupied_slots();
-        !slots.is_empty()
-            && slots.iter().all(|slot| {
-                self.inventory.equipment.get(slot).map(String::as_str) == Some(item.id.as_str())
-            })
-    }
-
-    /// Whether `item` is equipped by `actor_id`.
-    pub fn actor_item_is_equipped(
-        &self,
-        content: &ContentPack,
-        actor_id: &str,
-        item: &ItemDefinition,
-    ) -> bool {
-        if actor_id == content.settings.combat.player_actor_id {
-            self.item_is_equipped(item)
-        } else {
-            let slots = item.occupied_slots();
-            let eq = self.actor_equipment(actor_id);
-            !slots.is_empty()
-                && slots
-                    .iter()
-                    .all(|slot| eq.get(slot).map(String::as_str) == Some(item.id.as_str()))
-        }
     }
 
     pub fn pair_stats_snapshot(
@@ -536,30 +353,5 @@ impl WorldState {
             .or_default()
             .insert(stat_key.to_string(), clamped);
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn skill_level_is_not_capped_by_character_level() {
-        let content = crate::engine::test_fixtures::minimal_test_pack();
-        let mut state = WorldState::new(&content);
-        state.set_actor_level("player", 1);
-        assert_eq!(state.actor_level("player"), 1);
-
-        // Can set skill level above character level
-        state.set_actor_skill_level("player", "strike", 5);
-        assert_eq!(state.actor_skill_level("player", "strike"), 5);
-
-        // SP progression advances skill level regardless of character level
-        state.set_actor_skill_level("player", "heal", 1);
-        assert_eq!(state.actor_skill_level("player", "heal"), 1);
-        // 25 SP reaches level 3
-        state.award_skill_sp("player", "heal", 25);
-        assert_eq!(state.actor_skill_level("player", "heal"), 3);
-        assert_eq!(state.actor_level("player"), 1);
     }
 }
