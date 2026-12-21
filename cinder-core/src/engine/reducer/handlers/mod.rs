@@ -18,6 +18,7 @@ mod combat;
 mod combat_reactions;
 mod directives;
 mod feedback;
+mod item_usage;
 mod items;
 mod lifecycle;
 mod menus;
@@ -35,7 +36,7 @@ pub(super) use feedback::{
 pub(crate) use feedback::{
     handler_attributed_line, push_message, push_rendered_message, rendered_message_line,
 };
-pub(crate) use items::handle_player_used_item;
+pub(crate) use item_usage::handle_player_used_item;
 pub(super) use items::{
     handle_item_acquired, handle_item_consumed, handle_item_observed, handle_player_dropped_item,
     handle_player_took_all_items, handle_player_took_item,
