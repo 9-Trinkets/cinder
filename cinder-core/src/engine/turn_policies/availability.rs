@@ -299,42 +299,10 @@ fn action_has_available_target(
     };
     match panel_config.data_source {
         PanelDataSource::ActorsInRoom => {
-            let is_attack = action.has_effect(CommandEffect::AttackTarget);
-            state.actors(content).any(|actor| {
-                if content.is_player_actor(&actor.id)
-                    || !state.actor_is_in_room(content, &actor.id, room_id)
-                    || state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
-                {
-                    return false;
-                }
-                if is_attack {
-                    let relationship = state.relationship(&actor.id);
-                    // Attack never targets party members (allies or followers).
-                    relationship.stance != ActorStance::Allied && !relationship.follows_player
-                } else {
-                    true
-                }
-            })
+            has_available_room_actor_target(content, state, action, room_id)
         }
         PanelDataSource::CraftableItems => {
-            action.item_creation.as_ref().is_some_and(|item_creation| {
-                item_creation.craftable_items.iter().any(|item_id| {
-                    let unlocked = crate::engine::item_creation::craftable_unlocked(
-                        content,
-                        state,
-                        item_creation,
-                        item_id,
-                        room_id,
-                    );
-                    let already_traced = content.item(item_id).is_some_and(|item| item.trace_mark)
-                        && state.has_item_in_storage(
-                            item_id,
-                            crate::content::types::ItemStorageTarget::CurrentRoom,
-                            room_id,
-                        );
-                    unlocked && !already_traced
-                })
-            })
+            has_available_craftable_target(content, state, action, room_id)
         }
         PanelDataSource::Exits | PanelDataSource::Features | PanelDataSource::FollowActors => true,
         PanelDataSource::ActorInteractions => {
@@ -360,24 +328,76 @@ fn action_has_available_target(
             .player_inventory
             .iter()
             .any(|(_, count)| *count > 0),
-        PanelDataSource::RangedTargets => {
-            let current_map = content.map_for_room(room_id);
-            state.actors(content).any(|actor| {
-                if content.is_player_actor(&actor.id)
-                    || state.stance(&actor.id) != crate::engine::state::ActorStance::Hostile
-                    || state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
-                    || state.actor_is_offstage(content, &actor.id)
-                {
-                    return false;
-                }
-                if let Some(map) = current_map {
-                    let target_room_id = state.actor_room_id(&actor.id, &actor.room_id);
-                    if !map.rooms.iter().any(|r| r.room_id == target_room_id) {
-                        return false;
-                    }
-                }
-                true
-            })
-        }
+        PanelDataSource::RangedTargets => has_available_ranged_target(content, state, room_id),
     }
+}
+
+fn has_available_room_actor_target(
+    content: &ContentPack,
+    state: &WorldState,
+    action: &ActionDefinition,
+    room_id: &str,
+) -> bool {
+    let is_attack = action.has_effect(CommandEffect::AttackTarget);
+    state.actors(content).any(|actor| {
+        if content.is_player_actor(&actor.id)
+            || !state.actor_is_in_room(content, &actor.id, room_id)
+            || state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+        {
+            return false;
+        }
+        if is_attack {
+            let relationship = state.relationship(&actor.id);
+            // Attack never targets party members (allies or followers).
+            relationship.stance != ActorStance::Allied && !relationship.follows_player
+        } else {
+            true
+        }
+    })
+}
+
+fn has_available_craftable_target(
+    content: &ContentPack,
+    state: &WorldState,
+    action: &ActionDefinition,
+    room_id: &str,
+) -> bool {
+    action.item_creation.as_ref().is_some_and(|item_creation| {
+        item_creation.craftable_items.iter().any(|item_id| {
+            let unlocked = crate::engine::item_creation::craftable_unlocked(
+                content,
+                state,
+                item_creation,
+                item_id,
+                room_id,
+            );
+            let already_traced = content.item(item_id).is_some_and(|item| item.trace_mark)
+                && state.has_item_in_storage(
+                    item_id,
+                    crate::content::types::ItemStorageTarget::CurrentRoom,
+                    room_id,
+                );
+            unlocked && !already_traced
+        })
+    })
+}
+
+fn has_available_ranged_target(content: &ContentPack, state: &WorldState, room_id: &str) -> bool {
+    let current_map = content.map_for_room(room_id);
+    state.actors(content).any(|actor| {
+        if content.is_player_actor(&actor.id)
+            || state.stance(&actor.id) != ActorStance::Hostile
+            || state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+            || state.actor_is_offstage(content, &actor.id)
+        {
+            return false;
+        }
+        if let Some(map) = current_map {
+            let target_room_id = state.actor_room_id(&actor.id, &actor.room_id);
+            if !map.rooms.iter().any(|r| r.room_id == target_room_id) {
+                return false;
+            }
+        }
+        true
+    })
 }

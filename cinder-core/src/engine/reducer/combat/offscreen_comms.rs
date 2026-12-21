@@ -91,9 +91,24 @@ pub fn evaluate_offscreen_combat_dispatches(
 ) {
     let health_stat = &content.settings.combat.health_stat_id;
     let current_room_id = state.current_room_id.clone();
+    let rooms_to_check =
+        collect_offscreen_candidate_rooms(state, content, health_stat, &current_room_id);
 
-    // Identify candidate rooms: rooms containing allied party members or with tracked offscreen combat
-    let mut rooms_to_check: BTreeSet<String> = state
+    // If the player moved into an offscreen combat room, clear its tracked offscreen state
+    state.offscreen_combat_states.remove(&current_room_id);
+
+    for room_id in rooms_to_check {
+        evaluate_room_offscreen_comms(state, content, &room_id, health_stat, lines);
+    }
+}
+
+fn collect_offscreen_candidate_rooms(
+    state: &WorldState,
+    content: &ContentPack,
+    health_stat: &str,
+    current_room_id: &str,
+) -> BTreeSet<String> {
+    let mut rooms: BTreeSet<String> = state
         .relations
         .relationships
         .keys()
@@ -101,244 +116,230 @@ pub fn evaluate_offscreen_combat_dispatches(
             state.is_party_member(content, actor_id) && state.actor_stat(actor_id, health_stat) > 0
         })
         .map(|actor_id| state.actor_current_room_id(content, actor_id).to_string())
-        .filter(|room_id| room_id != &current_room_id)
+        .filter(|room_id| room_id != current_room_id)
         .collect();
 
-    rooms_to_check.extend(
+    rooms.extend(
         state
             .offscreen_combat_states
             .keys()
-            .filter(|&room_id| room_id != &current_room_id)
+            .filter(|room_id| room_id.as_str() != current_room_id)
             .cloned(),
     );
+    rooms
+}
 
-    // If the player moved into an offscreen combat room, clear its tracked offscreen state
-    state.offscreen_combat_states.remove(&current_room_id);
+struct CommsDispatchContext {
+    reporter_id: String,
+    reporter_name: String,
+    room_id: String,
+    room_name: String,
+    ally_names: Vec<String>,
+}
 
-    for room_id in rooms_to_check {
-        let living_party_ids: Vec<String> = state
-            .relations
-            .relationships
-            .keys()
-            .filter(|id| {
-                state.is_party_member(content, id)
-                    && state.actor_stat(id, health_stat) > 0
-                    && state.actor_current_room_id(content, id) == room_id
-            })
-            .cloned()
-            .collect();
+fn evaluate_room_offscreen_comms(
+    state: &mut WorldState,
+    content: &ContentPack,
+    room_id: &str,
+    health_stat: &str,
+    lines: &mut NarrativeLines,
+) {
+    let living_party_ids = living_party_members_in_room(state, content, room_id, health_stat);
+    if living_party_ids.is_empty() {
+        state.offscreen_combat_states.remove(room_id);
+        return;
+    }
 
-        // Hostile actors alive in this room
-        let living_hostiles: Vec<String> = content
-            .actors
-            .iter()
-            .chain(state.actors.spawned_actors.values())
-            .map(|a| a.id.clone())
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .filter(|id| {
-                state.stance(id) == ActorStance::Hostile
-                    && state.actor_stat(id, health_stat) > 0
-                    && !state.actor_is_offstage(content, id)
-                    && state.actor_current_room_id(content, id) == room_id
-            })
-            .collect();
+    let living_hostiles = living_hostiles_in_room(state, content, room_id, health_stat);
+    let mut comms_candidates: Vec<&str> = living_party_ids
+        .iter()
+        .filter(|id| actor_can_use_comms(state, id))
+        .map(String::as_str)
+        .collect();
+    comms_candidates.sort();
 
-        // If no party members remain alive in this room, no one can report or fight
-        if living_party_ids.is_empty() {
-            state.offscreen_combat_states.remove(&room_id);
-            continue;
+    if comms_candidates.is_empty() {
+        if living_hostiles.is_empty() {
+            state.offscreen_combat_states.remove(room_id);
         }
+        return;
+    }
 
-        // Check if any living party member has the comms ability
-        let mut comms_candidates: Vec<&str> = living_party_ids
-            .iter()
-            .filter(|id| actor_can_use_comms(state, id))
-            .map(|s| s.as_str())
-            .collect();
-        comms_candidates.sort();
-
-        if comms_candidates.is_empty() {
-            if living_hostiles.is_empty() {
-                state.offscreen_combat_states.remove(&room_id);
-            }
-            continue;
-        }
-
-        let reporter_id =
-            select_reporter(state, &comms_candidates, content).expect("reporter candidate");
-        let reporter_name = actor_display_name(state, content, reporter_id);
-        let room_name = content
-            .room(&room_id)
+    let reporter_id = select_reporter(state, &comms_candidates, content)
+        .expect("reporter candidate")
+        .to_string();
+    let dispatch_ctx = CommsDispatchContext {
+        reporter_name: actor_display_name(state, content, &reporter_id),
+        reporter_id,
+        room_name: content
+            .room(room_id)
             .map(|r| r.title.clone())
-            .unwrap_or_else(|| room_id.clone());
-        let ally_names: Vec<String> = living_party_ids
+            .unwrap_or_else(|| room_id.to_string()),
+        room_id: room_id.to_string(),
+        ally_names: living_party_ids
             .iter()
             .map(|id| actor_display_name(state, content, id))
-            .collect();
+            .collect(),
+    };
 
-        // Check if combat was active and now cleared
-        if living_hostiles.is_empty() {
-            if let Some(combat_state) = state.offscreen_combat_states.get(&room_id)
-                && (combat_state.contact_dispatched || combat_state.engaged_at_turn > 0)
-            {
-                let fallback = format_milestone_fallback(
-                    content,
-                    reporter_id,
-                    CommsMilestone::AreaCleared,
-                    &room_name,
-                    None,
-                    0,
-                );
-                lines.comms_dispatch(
-                    format!("{reporter_name}: {fallback}"),
-                    PendingCommsUpgrade {
-                        reporter_id: reporter_id.to_string(),
-                        reporter_name,
-                        room_id: room_id.clone(),
-                        room_name,
-                        milestone: CommsMilestone::AreaCleared,
-                        fallback_text: fallback,
-                        enemies_remaining: 0,
-                        ally_names,
-                    },
-                );
-            }
-            state.offscreen_combat_states.remove(&room_id);
-            continue;
-        }
-
-        // Milestone B check: Low Health (< 30% or <= 6 HP)
-        let any_critical = living_party_ids.iter().any(|id| {
-            let hp = state.actor_stat(id, health_stat);
-            let initial_hp = content
-                .actor(id)
-                .map(|a| a.initial_stats.get(health_stat).copied().unwrap_or(20))
-                .unwrap_or(20);
-            hp <= (initial_hp * 30 / 100).max(6)
-        });
-
-        // Active combat: living_hostiles is non-empty
-        let combat_state = state
-            .offscreen_combat_states
-            .entry(room_id.clone())
-            .or_default();
-        if combat_state.engaged_at_turn == 0 {
-            combat_state.engaged_at_turn = state.clock.turn_number;
-        }
-
-        // Milestone A: Ally Down
-        if !combat_state.newly_fallen_allies.is_empty() {
-            let fallen_name = combat_state.newly_fallen_allies.remove(0);
-            let fallback = format_milestone_fallback(
-                content,
-                reporter_id,
-                CommsMilestone::AllyDown,
-                &room_name,
-                Some(&fallen_name),
-                living_hostiles.len(),
-            );
-            combat_state.last_dispatch_turn = state.clock.turn_number;
-            combat_state.contact_dispatched = true;
-            lines.comms_dispatch(
-                format!("{reporter_name}: {fallback}"),
-                PendingCommsUpgrade {
-                    reporter_id: reporter_id.to_string(),
-                    reporter_name,
-                    room_id: room_id.clone(),
-                    room_name,
-                    milestone: CommsMilestone::AllyDown,
-                    fallback_text: fallback,
-                    enemies_remaining: living_hostiles.len(),
-                    ally_names,
-                },
-            );
-            continue;
-        }
-
-        if any_critical && !combat_state.low_health_dispatched {
-            combat_state.low_health_dispatched = true;
-            combat_state.contact_dispatched = true;
-            combat_state.last_dispatch_turn = state.clock.turn_number;
-            let fallback = format_milestone_fallback(
-                content,
-                reporter_id,
-                CommsMilestone::LowHealth,
-                &room_name,
-                None,
-                living_hostiles.len(),
-            );
-            lines.comms_dispatch(
-                format!("{reporter_name}: {fallback}"),
-                PendingCommsUpgrade {
-                    reporter_id: reporter_id.to_string(),
-                    reporter_name,
-                    room_id: room_id.clone(),
-                    room_name,
-                    milestone: CommsMilestone::LowHealth,
-                    fallback_text: fallback,
-                    enemies_remaining: living_hostiles.len(),
-                    ally_names,
-                },
-            );
-            continue;
-        }
-
-        // Milestone C: Contact
-        if !combat_state.contact_dispatched {
-            combat_state.contact_dispatched = true;
-            combat_state.last_dispatch_turn = state.clock.turn_number;
-            let fallback = format_milestone_fallback(
-                content,
-                reporter_id,
-                CommsMilestone::Contact,
-                &room_name,
-                None,
-                living_hostiles.len(),
-            );
-            lines.comms_dispatch(
-                format!("{reporter_name}: {fallback}"),
-                PendingCommsUpgrade {
-                    reporter_id: reporter_id.to_string(),
-                    reporter_name,
-                    room_id: room_id.clone(),
-                    room_name,
-                    milestone: CommsMilestone::Contact,
-                    fallback_text: fallback,
-                    enemies_remaining: living_hostiles.len(),
-                    ally_names,
-                },
-            );
-            continue;
-        }
-
-        // Milestone D: Periodic Status (every 3 turns)
-        if combat_state.contact_dispatched
-            && state.clock.turn_number >= combat_state.last_dispatch_turn.saturating_add(3)
+    if living_hostiles.is_empty() {
+        if let Some(combat_state) = state.offscreen_combat_states.get(room_id)
+            && (combat_state.contact_dispatched || combat_state.engaged_at_turn > 0)
         {
-            combat_state.last_dispatch_turn = state.clock.turn_number;
-            let fallback = format_milestone_fallback(
+            emit_comms_dispatch(
                 content,
-                reporter_id,
-                CommsMilestone::PeriodicStatus,
-                &room_name,
+                dispatch_ctx,
+                CommsMilestone::AreaCleared,
                 None,
-                living_hostiles.len(),
+                0,
+                lines,
             );
-            lines.comms_dispatch(
-                format!("{reporter_name}: {fallback}"),
-                PendingCommsUpgrade {
-                    reporter_id: reporter_id.to_string(),
-                    reporter_name,
-                    room_id: room_id.clone(),
-                    room_name,
-                    milestone: CommsMilestone::PeriodicStatus,
-                    fallback_text: fallback,
-                    enemies_remaining: living_hostiles.len(),
-                    ally_names,
-                },
-            );
-            continue;
         }
+        state.offscreen_combat_states.remove(room_id);
+        return;
     }
+
+    let any_critical = has_critical_party_member(state, content, &living_party_ids, health_stat);
+    let turn_number = state.clock.turn_number;
+    let combat_state = state
+        .offscreen_combat_states
+        .entry(room_id.to_string())
+        .or_default();
+    if combat_state.engaged_at_turn == 0 {
+        combat_state.engaged_at_turn = turn_number;
+    }
+
+    if let Some((milestone, fallen_name)) =
+        select_active_combat_milestone(combat_state, any_critical, turn_number)
+    {
+        emit_comms_dispatch(
+            content,
+            dispatch_ctx,
+            milestone,
+            fallen_name.as_deref(),
+            living_hostiles.len(),
+            lines,
+        );
+    }
+}
+
+fn living_party_members_in_room(
+    state: &WorldState,
+    content: &ContentPack,
+    room_id: &str,
+    health_stat: &str,
+) -> Vec<String> {
+    state
+        .relations
+        .relationships
+        .keys()
+        .filter(|id| {
+            state.is_party_member(content, id)
+                && state.actor_stat(id, health_stat) > 0
+                && state.actor_current_room_id(content, id) == room_id
+        })
+        .cloned()
+        .collect()
+}
+
+fn living_hostiles_in_room(
+    state: &WorldState,
+    content: &ContentPack,
+    room_id: &str,
+    health_stat: &str,
+) -> Vec<String> {
+    content
+        .actors
+        .iter()
+        .chain(state.actors.spawned_actors.values())
+        .map(|a| a.id.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter(|id| {
+            state.stance(id) == ActorStance::Hostile
+                && state.actor_stat(id, health_stat) > 0
+                && !state.actor_is_offstage(content, id)
+                && state.actor_current_room_id(content, id) == room_id
+        })
+        .collect()
+}
+
+fn has_critical_party_member(
+    state: &WorldState,
+    content: &ContentPack,
+    living_party_ids: &[String],
+    health_stat: &str,
+) -> bool {
+    living_party_ids.iter().any(|id| {
+        let hp = state.actor_stat(id, health_stat);
+        let initial_hp = content
+            .actor(id)
+            .and_then(|a| a.initial_stats.get(health_stat).copied())
+            .unwrap_or(20);
+        hp <= (initial_hp * 30 / 100).max(6)
+    })
+}
+
+fn select_active_combat_milestone(
+    combat_state: &mut crate::engine::state::OffscreenCombatState,
+    any_critical: bool,
+    turn_number: u32,
+) -> Option<(CommsMilestone, Option<String>)> {
+    // Milestone A: Ally Down
+    if !combat_state.newly_fallen_allies.is_empty() {
+        let fallen_name = combat_state.newly_fallen_allies.remove(0);
+        combat_state.last_dispatch_turn = turn_number;
+        combat_state.contact_dispatched = true;
+        return Some((CommsMilestone::AllyDown, Some(fallen_name)));
+    }
+    // Milestone B: Low Health (< 30% or <= 6 HP)
+    if any_critical && !combat_state.low_health_dispatched {
+        combat_state.low_health_dispatched = true;
+        combat_state.contact_dispatched = true;
+        combat_state.last_dispatch_turn = turn_number;
+        return Some((CommsMilestone::LowHealth, None));
+    }
+    // Milestone C: Contact
+    if !combat_state.contact_dispatched {
+        combat_state.contact_dispatched = true;
+        combat_state.last_dispatch_turn = turn_number;
+        return Some((CommsMilestone::Contact, None));
+    }
+    // Milestone D: Periodic Status (every 3 turns)
+    if turn_number >= combat_state.last_dispatch_turn.saturating_add(3) {
+        combat_state.last_dispatch_turn = turn_number;
+        return Some((CommsMilestone::PeriodicStatus, None));
+    }
+    None
+}
+
+fn emit_comms_dispatch(
+    content: &ContentPack,
+    ctx: CommsDispatchContext,
+    milestone: CommsMilestone,
+    fallen_name: Option<&str>,
+    enemies_remaining: usize,
+    lines: &mut NarrativeLines,
+) {
+    let fallback = format_milestone_fallback(
+        content,
+        &ctx.reporter_id,
+        milestone,
+        &ctx.room_name,
+        fallen_name,
+        enemies_remaining,
+    );
+    lines.comms_dispatch(
+        format!("{}: {fallback}", ctx.reporter_name),
+        PendingCommsUpgrade {
+            reporter_id: ctx.reporter_id,
+            reporter_name: ctx.reporter_name,
+            room_id: ctx.room_id,
+            room_name: ctx.room_name,
+            milestone,
+            fallback_text: fallback,
+            enemies_remaining,
+            ally_names: ctx.ally_names,
+        },
+    );
 }
