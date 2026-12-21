@@ -41,19 +41,7 @@ pub(in crate::engine::reducer) fn handle_periodic_actor_effect_applied(
     ) {
         return;
     }
-    let PeriodicActorEffect::Damage { amount } = &definition.effect;
-    let player_id = &content.settings.combat.player_actor_id;
-    let actual_amount = if state.actor_has_skill(player_id, "drain")
-        && definition.trigger.room_item == "drain-sigil"
-    {
-        let drain_lvl = state.actor_skill_level(player_id, "drain");
-        content
-            .skill("drain")
-            .and_then(|s| s.param_value("damage", drain_lvl))
-            .unwrap_or_else(|| crate::engine::skills::drain_damage(drain_lvl) as i64) as i32
-    } else {
-        *amount
-    };
+    let actual_amount = resolve_periodic_damage_amount(state, content, definition);
     if actual_amount <= 0 {
         return;
     }
@@ -62,75 +50,58 @@ pub(in crate::engine::reducer) fn handle_periodic_actor_effect_applied(
         eprintln!("[cinder] periodic effect stat error ({effect_id}, {actor_id}): {error}");
         return;
     }
+    let player_id = &content.settings.combat.player_actor_id;
     if state.actor_has_skill(player_id, "drain") && definition.trigger.room_item == "drain-sigil" {
         crate::engine::reducer::award_actor_skill_sp(state, content, player_id, "drain", 2, lines);
     }
     let remaining = state.actor_stat(actor_id, health_stat_id);
     let actor_name = actor_display_name(state, content, actor_id);
-
     let is_current_room = room_id == state.current_room_id;
     let is_adjacent = !is_current_room
         && content
             .adjacent_room_ids(&state.current_room_id)
             .iter()
             .any(|r| r == &room_id);
-    let is_boss = is_boss_actor(content, actor_id);
     let room_title = content
         .room(&room_id)
         .map(|r| r.title.as_str())
         .unwrap_or(&room_id);
-    let exit_direction = if is_adjacent {
-        resolve_exit_direction(content, &state.current_room_id, &room_id)
-    } else {
-        None
-    };
+    let exit_direction = is_adjacent
+        .then(|| resolve_exit_direction(content, &state.current_room_id, &room_id))
+        .flatten();
 
-    if is_current_room {
-        if let Some(line) = content.render_message(
-            &definition.message,
-            &[
-                ("actor", actor_name.as_str()),
-                ("damage", actual_amount.to_string().as_str()),
-                ("remaining", remaining.to_string().as_str()),
-                ("effect_id", effect_id),
-                ("room", room_title),
-            ],
-        ) {
-            lines.narration(line);
-        }
-    } else if remaining > 0 {
-        maybe_emit_ambient_cue(
+    narrate_periodic_effect_hit(
+        state,
+        content,
+        definition,
+        PeriodicHitContext {
+            actor_id,
+            actor_name: &actor_name,
+            effect_id,
+            damage: actual_amount,
+            remaining,
+            room_id: &room_id,
+            room_title,
+            exit_direction,
+            is_current_room,
+            is_adjacent,
+        },
+        lines,
+    );
+
+    if remaining <= 0 {
+        handle_periodic_actor_defeat(
             state,
             content,
             definition,
-            &actor_name,
+            actor_id,
             &room_id,
             room_title,
             exit_direction,
+            is_current_room,
             is_adjacent,
-            is_boss,
             lines,
         );
-    }
-
-    if remaining <= 0 {
-        if actor_id == content.settings.combat.player_actor_id {
-            defeat_player_if_dead(state, content, lines);
-        } else {
-            defeat_actor(state, content, actor_id, &room_id, lines);
-        }
-        if !is_current_room {
-            maybe_emit_offscreen_kill_cue(
-                state,
-                content,
-                definition,
-                &room_id,
-                room_title,
-                exit_direction,
-                is_adjacent,
-                lines,
-            );
-        }
     }
 
     handle_trigger_depletion(
@@ -144,6 +115,107 @@ pub(in crate::engine::reducer) fn handle_periodic_actor_effect_applied(
         is_adjacent,
         lines,
     );
+}
+
+struct PeriodicHitContext<'a> {
+    actor_id: &'a str,
+    actor_name: &'a str,
+    effect_id: &'a str,
+    damage: i32,
+    remaining: i32,
+    room_id: &'a str,
+    room_title: &'a str,
+    exit_direction: Option<&'a str>,
+    is_current_room: bool,
+    is_adjacent: bool,
+}
+
+fn resolve_periodic_damage_amount(
+    state: &WorldState,
+    content: &ContentPack,
+    definition: &PeriodicActorEffectDefinition,
+) -> i32 {
+    let PeriodicActorEffect::Damage { amount } = &definition.effect;
+    let player_id = &content.settings.combat.player_actor_id;
+    if state.actor_has_skill(player_id, "drain") && definition.trigger.room_item == "drain-sigil" {
+        let drain_lvl = state.actor_skill_level(player_id, "drain");
+        content
+            .skill("drain")
+            .and_then(|s| s.param_value("damage", drain_lvl))
+            .unwrap_or_else(|| crate::engine::skills::drain_damage(drain_lvl) as i64) as i32
+    } else {
+        *amount
+    }
+}
+
+fn narrate_periodic_effect_hit(
+    state: &mut WorldState,
+    content: &ContentPack,
+    definition: &PeriodicActorEffectDefinition,
+    hit: PeriodicHitContext<'_>,
+    lines: &mut NarrativeLines,
+) {
+    if hit.is_current_room {
+        let damage = hit.damage.to_string();
+        let remaining = hit.remaining.to_string();
+        if let Some(line) = content.render_message(
+            &definition.message,
+            &[
+                ("actor", hit.actor_name),
+                ("damage", damage.as_str()),
+                ("remaining", remaining.as_str()),
+                ("effect_id", hit.effect_id),
+                ("room", hit.room_title),
+            ],
+        ) {
+            lines.narration(line);
+        }
+    } else if hit.remaining > 0 {
+        maybe_emit_ambient_cue(
+            state,
+            content,
+            definition,
+            hit.actor_name,
+            hit.room_id,
+            hit.room_title,
+            hit.exit_direction,
+            hit.is_adjacent,
+            is_boss_actor(content, hit.actor_id),
+            lines,
+        );
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_periodic_actor_defeat(
+    state: &mut WorldState,
+    content: &ContentPack,
+    definition: &PeriodicActorEffectDefinition,
+    actor_id: &str,
+    room_id: &str,
+    room_title: &str,
+    exit_direction: Option<&str>,
+    is_current_room: bool,
+    is_adjacent: bool,
+    lines: &mut NarrativeLines,
+) {
+    if actor_id == content.settings.combat.player_actor_id {
+        defeat_player_if_dead(state, content, lines);
+    } else {
+        defeat_actor(state, content, actor_id, room_id, lines);
+    }
+    if !is_current_room {
+        maybe_emit_offscreen_kill_cue(
+            state,
+            content,
+            definition,
+            room_id,
+            room_title,
+            exit_direction,
+            is_adjacent,
+            lines,
+        );
+    }
 }
 
 fn is_boss_actor(content: &ContentPack, actor_id: &str) -> bool {

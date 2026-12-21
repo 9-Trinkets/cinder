@@ -206,66 +206,58 @@ impl NarrativeLine {
 /// - `Speaker（對 Target）：Text`
 /// - Single-name dialogue: `Astrid: Text`
 pub fn parse_authored_speech(text: &str) -> Option<(String, Option<String>, String)> {
-    let trimmed = text.trim();
-    let (prefix, body) = if let Some((p, b)) = trimmed.split_once(": ") {
-        (p.trim(), b.trim())
-    } else if let Some((p, b)) = trimmed.split_once("：") {
-        (p.trim(), b.trim())
-    } else {
-        return None;
-    };
-
+    let (prefix, body) = split_speech_prefix_body(text.trim())?;
     if prefix.is_empty() || prefix.len() > 64 || prefix.contains('\n') || body.is_empty() {
         return None;
     }
 
-    // 1. Ascii parentheses: `Speaker (to Target)`
-    if let Some((speaker, rest)) = prefix.split_once('(') {
-        if let Some(target_part) = rest.strip_suffix(')') {
-            let target = target_part
-                .trim()
-                .strip_prefix("to ")
-                .unwrap_or(target_part.trim())
-                .trim();
-            let speaker = speaker.trim();
-            if !speaker.is_empty() && !target.is_empty() {
-                return Some((
-                    speaker.to_string(),
-                    Some(target.to_string()),
-                    body.to_string(),
-                ));
-            }
-        }
-    }
-
-    // 2. Full-width parentheses: `Speaker（對 Target）`
-    if let Some((speaker, rest)) = prefix.split_once('（') {
-        if let Some(target_part) = rest.strip_suffix('）') {
-            let target = target_part
-                .trim()
-                .strip_prefix("對")
-                .unwrap_or(target_part.trim())
-                .trim();
-            let speaker = speaker.trim();
-            if !speaker.is_empty() && !target.is_empty() {
-                return Some((
-                    speaker.to_string(),
-                    Some(target.to_string()),
-                    body.to_string(),
-                ));
-            }
-        }
-    }
-
-    // 3. Single capitalized name word (e.g. `Astrid: ...`, `Einar: ...`):
-    if !prefix.contains(' ')
-        && prefix.chars().all(|c| c.is_alphabetic())
-        && prefix.chars().next().is_some_and(|c| c.is_uppercase())
+    // 1. ASCII or full-width parentheses: `Speaker (to Target)` / `Speaker（對 Target）`
+    if let Some((speaker, target)) = parse_parenthesized_target(prefix, '(', ')', "to ")
+        .or_else(|| parse_parenthesized_target(prefix, '（', '）', "對"))
     {
+        return Some((
+            speaker.to_string(),
+            Some(target.to_string()),
+            body.to_string(),
+        ));
+    }
+
+    // 2. Single capitalized name word (e.g. `Astrid: ...`, `Einar: ...`):
+    if is_single_capitalized_name(prefix) {
         return Some((prefix.to_string(), None, body.to_string()));
     }
 
     None
+}
+
+fn split_speech_prefix_body(trimmed: &str) -> Option<(&str, &str)> {
+    let (prefix, body) = trimmed
+        .split_once(": ")
+        .or_else(|| trimmed.split_once("："))?;
+    Some((prefix.trim(), body.trim()))
+}
+
+fn parse_parenthesized_target<'a>(
+    prefix: &'a str,
+    open: char,
+    close: char,
+    target_prefix: &str,
+) -> Option<(&'a str, &'a str)> {
+    let (speaker, rest) = prefix.split_once(open)?;
+    let target_part = rest.strip_suffix(close)?;
+    let trimmed_target = target_part.trim();
+    let target = trimmed_target
+        .strip_prefix(target_prefix)
+        .unwrap_or(trimmed_target)
+        .trim();
+    let speaker = speaker.trim();
+    (!speaker.is_empty() && !target.is_empty()).then_some((speaker, target))
+}
+
+fn is_single_capitalized_name(prefix: &str) -> bool {
+    !prefix.contains(' ')
+        && prefix.chars().all(char::is_alphabetic)
+        && prefix.chars().next().is_some_and(char::is_uppercase)
 }
 
 impl From<String> for NarrativeLine {

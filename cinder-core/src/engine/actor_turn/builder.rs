@@ -1,8 +1,10 @@
-use crate::content::types::{ActorDefinition, ActorMovementRulesDefinition, ContentPack};
+use crate::content::types::{
+    ActionDefinition, ActorDefinition, ActorMovementRulesDefinition, ContentPack,
+};
 use crate::engine::actor_tick::decide_movement;
 use crate::engine::dialogue::{
     ActorTurnActionRequest, ActorTurnAffordanceTarget, ActorTurnCommandInvocation,
-    ActorTurnSpeakCandidate, build_actor_turn_affordance_option,
+    ActorTurnConsumeCandidate, ActorTurnSpeakCandidate, build_actor_turn_affordance_option,
 };
 use crate::engine::dialogue_grounding::{
     current_objective_beat_notes, latest_other_person_message, recent_exchange_memory,
@@ -20,9 +22,9 @@ use super::affordances::{
     require_actor_affordance_for_consumable_kind,
 };
 use super::context::{
-    SpeakCandidateContext, actors_in_room_except, available_consume_candidates,
-    inspect_actor_candidates, inspect_feature_candidates,
-    preferred_hunger_recovery_consume_item_id, recovery_context_label,
+    ActorTurnInspectActorCandidate, ActorTurnInspectFeatureCandidate, SpeakCandidateContext,
+    actors_in_room_except, available_consume_candidates, inspect_actor_candidates,
+    inspect_feature_candidates, preferred_hunger_recovery_consume_item_id, recovery_context_label,
     reply_pending_from_candidate,
 };
 use super::dialogue::{actor_turn_setting_notes, recent_actor_turn_memory};
@@ -172,189 +174,18 @@ pub fn build_actor_turn(
             }
         })
         .collect::<Vec<_>>();
-    let mut affordance_candidates = Vec::new();
-    if let Some((room_id, room_title)) = move_option.as_ref()
-        && let Some(action) = content.action("move")
-    {
-        let npc = action.npc.as_ref();
-        affordance_candidates.push(ActorAffordanceCandidate::new(
-            action,
-            build_actor_turn_affordance_option(
-                &content.system_text,
-                &action.id,
-                &action.group,
-                npc.map_or("", |n| n.prompt_verb.as_str()),
-                None,
-                action,
-                ActorTurnAffordanceTarget::Move {
-                    room_id,
-                    room_title,
-                    actor_name: move_target
-                        .as_ref()
-                        .and_then(|target| target.actor_name.as_deref()),
-                },
-            ),
-        ));
-    }
-    if let Some(action) = content.action("speak") {
-        let npc = action.npc.as_ref();
-        affordance_candidates.extend(speak_candidates.iter().map(|candidate| {
-            ActorAffordanceCandidate::new(
-                action,
-                build_actor_turn_affordance_option(
-                    &content.system_text,
-                    &action.id,
-                    &action.group,
-                    npc.map_or("", |n| n.prompt_verb.as_str()),
-                    npc.and_then(|n| {
-                        if n.prompt_reply_verb.is_empty() {
-                            None
-                        } else {
-                            Some(n.prompt_reply_verb.as_str())
-                        }
-                    }),
-                    action,
-                    ActorTurnAffordanceTarget::Speak {
-                        actor_id: &candidate.actor_id,
-                        actor_name: &candidate.actor_name,
-                        reply_now: candidate.reply_now,
-                    },
-                ),
-            )
-        }));
-        if speak_candidates.len() >= content.speech.room_min_audience {
-            affordance_candidates.push(ActorAffordanceCandidate::new(
-                action,
-                build_actor_turn_affordance_option(
-                    &content.system_text,
-                    &action.id,
-                    &action.group,
-                    npc.map_or("", |n| n.prompt_verb.as_str()),
-                    None,
-                    action,
-                    ActorTurnAffordanceTarget::SpeakRoom {
-                        audience_label: "everyone here",
-                    },
-                ),
-            ));
-        }
-    }
-    if let Some(action) = content.action("hug") {
-        let npc = action.npc.as_ref();
-        affordance_candidates.extend(speak_candidates.iter().map(|candidate| {
-            ActorAffordanceCandidate::new(
-                action,
-                build_actor_turn_affordance_option(
-                    &content.system_text,
-                    &action.id,
-                    &action.group,
-                    npc.map_or("", |n| n.prompt_verb.as_str()),
-                    None,
-                    action,
-                    ActorTurnAffordanceTarget::Hug {
-                        actor_id: &candidate.actor_id,
-                        actor_name: &candidate.actor_name,
-                    },
-                ),
-            )
-        }));
-    }
-    if let Some(context_label) = rest_context.as_deref()
-        && let Ok(action) = require_actor_affordance_for_command_id(content.as_ref(), "rest")
-    {
-        let npc = action.npc.as_ref();
-        affordance_candidates.push(ActorAffordanceCandidate::new(
-            action,
-            build_actor_turn_affordance_option(
-                &content.system_text,
-                &action.id,
-                &action.group,
-                npc.map_or("", |n| n.prompt_verb.as_str()),
-                None,
-                action,
-                ActorTurnAffordanceTarget::Rest { context_label },
-            ),
-        ));
-    }
-    for candidate in &consume_candidates {
-        if let Ok(action) =
-            require_actor_affordance_for_consumable_kind(content.as_ref(), candidate.kind)
-        {
-            let npc = action.npc.as_ref();
-            affordance_candidates.push(ActorAffordanceCandidate::new(
-                action,
-                build_actor_turn_affordance_option(
-                    &content.system_text,
-                    &action.id,
-                    &action.group,
-                    npc.map_or("", |n| n.prompt_verb.as_str()),
-                    None,
-                    action,
-                    ActorTurnAffordanceTarget::Consume {
-                        item_id: &candidate.item_id,
-                        item_label: &candidate.item_label,
-                        feature_label: &candidate.feature_label,
-                        kind: candidate.kind,
-                    },
-                ),
-            ));
-        }
-    }
-    if let Some(action) = content.action("inspect_feature") {
-        let npc = action.npc.as_ref();
-        affordance_candidates.extend(inspect_feature_cands.iter().map(|candidate| {
-            ActorAffordanceCandidate::new(
-                action,
-                build_actor_turn_affordance_option(
-                    &content.system_text,
-                    &action.id,
-                    &action.group,
-                    npc.map_or("", |n| n.prompt_verb.as_str()),
-                    None,
-                    action,
-                    ActorTurnAffordanceTarget::InspectFeature {
-                        feature_id: &candidate.feature_id,
-                        feature_label: &candidate.label,
-                    },
-                ),
-            )
-        }));
-    }
-    if let Some(action) = content.action("inspect_actor") {
-        let npc = action.npc.as_ref();
-        affordance_candidates.extend(inspect_actor_cands.iter().map(|candidate| {
-            ActorAffordanceCandidate::new(
-                action,
-                build_actor_turn_affordance_option(
-                    &content.system_text,
-                    &action.id,
-                    &action.group,
-                    npc.map_or("", |n| n.prompt_verb.as_str()),
-                    None,
-                    action,
-                    ActorTurnAffordanceTarget::InspectActor {
-                        actor_id: &candidate.actor_id,
-                        actor_name: &candidate.actor_name,
-                    },
-                ),
-            )
-        }));
-    }
-    if let Ok(action) = require_actor_affordance_for_command_id(content.as_ref(), "act") {
-        let npc = action.npc.as_ref();
-        affordance_candidates.push(ActorAffordanceCandidate::new(
-            action,
-            build_actor_turn_affordance_option(
-                &content.system_text,
-                &action.id,
-                &action.group,
-                npc.map_or("", |n| n.prompt_verb.as_str()),
-                None,
-                action,
-                ActorTurnAffordanceTarget::Act,
-            ),
-        ));
-    }
+    let mut affordance_candidates = collect_standard_affordance_candidates(
+        content.as_ref(),
+        &speak_candidates,
+        move_option.as_ref(),
+        move_target
+            .as_ref()
+            .and_then(|target| target.actor_name.as_deref()),
+        rest_context.as_deref(),
+        &consume_candidates,
+        &inspect_feature_cands,
+        &inspect_actor_cands,
+    );
     super::npc_actions::extend_with_scripted_npc_actions(
         content.as_ref(),
         actor,
@@ -470,4 +301,179 @@ pub fn build_actor_turn(
         request,
         realization_context,
     })
+}
+
+fn push_affordance_candidate(
+    content: &ContentPack,
+    action: &ActionDefinition,
+    prompt_reply_verb: Option<&str>,
+    target: ActorTurnAffordanceTarget<'_>,
+    out: &mut Vec<ActorAffordanceCandidate>,
+) {
+    let prompt_verb = action.npc.as_ref().map_or("", |n| n.prompt_verb.as_str());
+    out.push(ActorAffordanceCandidate::new(
+        action,
+        build_actor_turn_affordance_option(
+            &content.system_text,
+            &action.id,
+            &action.group,
+            prompt_verb,
+            prompt_reply_verb,
+            action,
+            target,
+        ),
+    ));
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_standard_affordance_candidates(
+    content: &ContentPack,
+    speak_candidates: &[ActorTurnSpeakCandidate],
+    move_option: Option<&(String, String)>,
+    move_target_actor_name: Option<&str>,
+    rest_context: Option<&str>,
+    consume_candidates: &[ActorTurnConsumeCandidate],
+    inspect_feature_cands: &[ActorTurnInspectFeatureCandidate],
+    inspect_actor_cands: &[ActorTurnInspectActorCandidate],
+) -> Vec<ActorAffordanceCandidate> {
+    let mut out = Vec::new();
+    if let Some((room_id, room_title)) = move_option
+        && let Some(action) = content.action("move")
+    {
+        push_affordance_candidate(
+            content,
+            action,
+            None,
+            ActorTurnAffordanceTarget::Move {
+                room_id,
+                room_title,
+                actor_name: move_target_actor_name,
+            },
+            &mut out,
+        );
+    }
+    collect_social_affordances(content, speak_candidates, &mut out);
+    if let Some(context_label) = rest_context
+        && let Ok(action) = require_actor_affordance_for_command_id(content, "rest")
+    {
+        push_affordance_candidate(
+            content,
+            action,
+            None,
+            ActorTurnAffordanceTarget::Rest { context_label },
+            &mut out,
+        );
+    }
+    for candidate in consume_candidates {
+        if let Ok(action) = require_actor_affordance_for_consumable_kind(content, candidate.kind) {
+            push_affordance_candidate(
+                content,
+                action,
+                None,
+                ActorTurnAffordanceTarget::Consume {
+                    item_id: &candidate.item_id,
+                    item_label: &candidate.item_label,
+                    feature_label: &candidate.feature_label,
+                    kind: candidate.kind,
+                },
+                &mut out,
+            );
+        }
+    }
+    collect_inspect_and_act_affordances(
+        content,
+        inspect_feature_cands,
+        inspect_actor_cands,
+        &mut out,
+    );
+    out
+}
+
+fn collect_social_affordances(
+    content: &ContentPack,
+    speak_candidates: &[ActorTurnSpeakCandidate],
+    out: &mut Vec<ActorAffordanceCandidate>,
+) {
+    if let Some(action) = content.action("speak") {
+        let reply_verb = action.npc.as_ref().and_then(|n| {
+            (!n.prompt_reply_verb.is_empty()).then_some(n.prompt_reply_verb.as_str())
+        });
+        for candidate in speak_candidates {
+            push_affordance_candidate(
+                content,
+                action,
+                reply_verb,
+                ActorTurnAffordanceTarget::Speak {
+                    actor_id: &candidate.actor_id,
+                    actor_name: &candidate.actor_name,
+                    reply_now: candidate.reply_now,
+                },
+                out,
+            );
+        }
+        if speak_candidates.len() >= content.speech.room_min_audience {
+            push_affordance_candidate(
+                content,
+                action,
+                None,
+                ActorTurnAffordanceTarget::SpeakRoom {
+                    audience_label: "everyone here",
+                },
+                out,
+            );
+        }
+    }
+    if let Some(action) = content.action("hug") {
+        for candidate in speak_candidates {
+            push_affordance_candidate(
+                content,
+                action,
+                None,
+                ActorTurnAffordanceTarget::Hug {
+                    actor_id: &candidate.actor_id,
+                    actor_name: &candidate.actor_name,
+                },
+                out,
+            );
+        }
+    }
+}
+
+fn collect_inspect_and_act_affordances(
+    content: &ContentPack,
+    inspect_feature_cands: &[ActorTurnInspectFeatureCandidate],
+    inspect_actor_cands: &[ActorTurnInspectActorCandidate],
+    out: &mut Vec<ActorAffordanceCandidate>,
+) {
+    if let Some(action) = content.action("inspect_feature") {
+        for candidate in inspect_feature_cands {
+            push_affordance_candidate(
+                content,
+                action,
+                None,
+                ActorTurnAffordanceTarget::InspectFeature {
+                    feature_id: &candidate.feature_id,
+                    feature_label: &candidate.label,
+                },
+                out,
+            );
+        }
+    }
+    if let Some(action) = content.action("inspect_actor") {
+        for candidate in inspect_actor_cands {
+            push_affordance_candidate(
+                content,
+                action,
+                None,
+                ActorTurnAffordanceTarget::InspectActor {
+                    actor_id: &candidate.actor_id,
+                    actor_name: &candidate.actor_name,
+                },
+                out,
+            );
+        }
+    }
+    if let Ok(action) = require_actor_affordance_for_command_id(content, "act") {
+        push_affordance_candidate(content, action, None, ActorTurnAffordanceTarget::Act, out);
+    }
 }

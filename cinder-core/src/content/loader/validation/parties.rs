@@ -9,51 +9,58 @@ pub(super) struct PartyDirectivesValidator;
 impl ContentValidator for PartyDirectivesValidator {
     fn validate(&self, pack: &ContentPack, diagnostics: &mut Diagnostics) {
         for party in &pack.settings.parties {
-            for directive in &party.directives {
-                if parse_order(directive).is_none() {
-                    diagnostics.push(format!(
-                        "party '{}' declares unknown directive '{directive}'",
-                        party.id
-                    ));
-                }
-            }
-            for (actor_id, order) in &party.initial_orders {
-                if parse_order(order).is_none() {
-                    diagnostics.push(format!(
-                        "party '{}' declares unknown initial order '{order}' for actor '{actor_id}'",
-                        party.id
-                    ));
-                }
-            }
-            for rule in &party.combat_rules {
-                for condition in &rule.conditions {
-                    if let PartyDecisionCondition::OrderIs { orders } = condition {
-                        for order in orders {
-                            if parse_order(order).is_none() {
-                                diagnostics.push(format!(
-                                    "party '{}' combat rule '{}' references unknown order '{order}'",
-                                    party.id, rule.id
-                                ));
-                            }
-                        }
-                    }
-                }
-            }
+            validate_party(party, diagnostics);
         }
         for skill in &pack.skills.skills {
             for reaction in &skill.reactions {
-                for condition in &reaction.conditions {
-                    if let PartyDecisionCondition::OrderIs { orders } = condition {
-                        for order in orders {
-                            if parse_order(order).is_none() {
-                                diagnostics.push(format!(
-                                    "skill '{}' reaction '{}' references unknown order '{order}'",
-                                    skill.id, reaction.id
-                                ));
-                            }
-                        }
-                    }
-                }
+                validate_order_conditions(
+                    &reaction.conditions,
+                    &format!("skill '{}' reaction '{}'", skill.id, reaction.id),
+                    diagnostics,
+                );
+            }
+        }
+    }
+}
+
+fn validate_party(party: &crate::content::types::PartyDefinition, diagnostics: &mut Diagnostics) {
+    for directive in &party.directives {
+        if parse_order(directive).is_none() {
+            diagnostics.push(format!(
+                "party '{}' declares unknown directive '{directive}'",
+                party.id
+            ));
+        }
+    }
+    for (actor_id, order) in &party.initial_orders {
+        if parse_order(order).is_none() {
+            diagnostics.push(format!(
+                "party '{}' declares unknown initial order '{order}' for actor '{actor_id}'",
+                party.id
+            ));
+        }
+    }
+    for rule in &party.combat_rules {
+        validate_order_conditions(
+            &rule.conditions,
+            &format!("party '{}' combat rule '{}'", party.id, rule.id),
+            diagnostics,
+        );
+    }
+}
+
+fn validate_order_conditions(
+    conditions: &[PartyDecisionCondition],
+    context: &str,
+    diagnostics: &mut Diagnostics,
+) {
+    for condition in conditions {
+        let PartyDecisionCondition::OrderIs { orders } = condition else {
+            continue;
+        };
+        for order in orders {
+            if parse_order(order).is_none() {
+                diagnostics.push(format!("{context} references unknown order '{order}'"));
             }
         }
     }
