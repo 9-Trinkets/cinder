@@ -24,71 +24,19 @@ pub(super) fn apply_actor_move_transition(
     movement: ActorMoveTransitionContext<'_>,
     lines: &mut NarrativeLines,
 ) {
-    if let Some(pending) =
-        pending_reply_broken_by_move(state, movement.actor_id, movement.from_room_id)
-    {
-        apply_world_hook_effects(
-            state,
-            content,
-            hook_ids::BROKEN_REPLY,
-            json!({
-                "event_kind": "broken_reply",
-                "participant_a_id": pending.speaker_id,
-                "participant_b_id": pending.listener_id,
-            }),
-        )
-        .unwrap_or_else(|error| eprintln!("[cinder] hook warning (broken_reply): {error}"));
-        state.clear_pending_reply(&pending.speaker_id, &pending.listener_id);
-    }
+    clear_broken_pending_reply(state, content, movement.actor_id, movement.from_room_id);
     let is_followed_actor = state.relations.followed_actor_id.as_deref() == Some(movement.actor_id);
     let is_player = movement.actor_id == content.settings.combat.player_actor_id;
-    let actor_name = movement
-        .actor_name
-        .or_else(|| state.actor_display_name(content, movement.actor_id))
-        .unwrap_or_else(|| {
-            if uuid::Uuid::parse_str(movement.actor_id).is_ok() {
-                "An unknown creature"
-            } else {
-                movement.actor_id
-            }
-        });
-    if let Some(command_text) = movement.command_text {
-        if state.current_room_id == movement.from_room_id || is_followed_actor {
-            lines.narration(command_text.to_string());
-        } else if !is_followed_actor
-            && state.current_room_id == movement.to_room_id
-            && let Some(origin) = content.room(movement.from_room_id)
-        {
-            lines.narration(content.render_template(
-                &content.presentation.presentation_text.actor_arrived,
-                &[
-                    ("actor_name", actor_name),
-                    ("room_title", origin.title.as_str()),
-                ],
-            ));
-        }
-    } else if !is_followed_actor && state.current_room_id == movement.from_room_id {
-        if let Some(destination) = content.room(movement.to_room_id) {
-            lines.narration(content.render_template(
-                &content.presentation.presentation_text.actor_departed,
-                &[
-                    ("actor_name", actor_name),
-                    ("room_title", destination.title.as_str()),
-                ],
-            ));
-        }
-    } else if !is_followed_actor
-        && state.current_room_id == movement.to_room_id
-        && let Some(origin) = content.room(movement.from_room_id)
-    {
-        lines.narration(content.render_template(
-            &content.presentation.presentation_text.actor_arrived,
-            &[
-                ("actor_name", actor_name),
-                ("room_title", origin.title.as_str()),
-            ],
-        ));
-    }
+    let actor_name = resolve_moving_actor_name(state, content, &movement);
+    narrate_actor_move_transition(
+        state,
+        content,
+        &movement,
+        actor_name,
+        is_followed_actor,
+        lines,
+    );
+
     state.mark_actor_room_visited(movement.actor_id, movement.to_room_id);
     state.actors.actor_room_overrides.insert(
         movement.actor_id.to_string(),
@@ -163,6 +111,89 @@ pub(super) fn apply_actor_move_transition(
         movement.to_room_id,
         lines,
     );
+}
+
+fn clear_broken_pending_reply(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    from_room_id: &str,
+) {
+    let Some(pending) = pending_reply_broken_by_move(state, actor_id, from_room_id) else {
+        return;
+    };
+    apply_world_hook_effects(
+        state,
+        content,
+        hook_ids::BROKEN_REPLY,
+        json!({
+            "event_kind": "broken_reply",
+            "participant_a_id": pending.speaker_id,
+            "participant_b_id": pending.listener_id,
+        }),
+    )
+    .unwrap_or_else(|error| eprintln!("[cinder] hook warning (broken_reply): {error}"));
+    state.clear_pending_reply(&pending.speaker_id, &pending.listener_id);
+}
+
+fn resolve_moving_actor_name<'a>(
+    state: &'a WorldState,
+    content: &'a ContentPack,
+    movement: &ActorMoveTransitionContext<'a>,
+) -> &'a str {
+    movement
+        .actor_name
+        .or_else(|| state.actor_display_name(content, movement.actor_id))
+        .unwrap_or_else(|| {
+            if uuid::Uuid::parse_str(movement.actor_id).is_ok() {
+                "An unknown creature"
+            } else {
+                movement.actor_id
+            }
+        })
+}
+
+fn narrate_actor_move_transition(
+    state: &WorldState,
+    content: &ContentPack,
+    movement: &ActorMoveTransitionContext<'_>,
+    actor_name: &str,
+    is_followed_actor: bool,
+    lines: &mut NarrativeLines,
+) {
+    let in_origin = state.current_room_id == movement.from_room_id;
+    let in_destination = state.current_room_id == movement.to_room_id;
+
+    if let Some(command_text) = movement.command_text {
+        if in_origin || is_followed_actor {
+            lines.narration(command_text.to_string());
+            return;
+        }
+    } else if !is_followed_actor && in_origin {
+        if let Some(destination) = content.room(movement.to_room_id) {
+            lines.narration(content.render_template(
+                &content.presentation.presentation_text.actor_departed,
+                &[
+                    ("actor_name", actor_name),
+                    ("room_title", destination.title.as_str()),
+                ],
+            ));
+        }
+        return;
+    }
+
+    if !is_followed_actor
+        && in_destination
+        && let Some(origin) = content.room(movement.from_room_id)
+    {
+        lines.narration(content.render_template(
+            &content.presentation.presentation_text.actor_arrived,
+            &[
+                ("actor_name", actor_name),
+                ("room_title", origin.title.as_str()),
+            ],
+        ));
+    }
 }
 
 pub(crate) fn trigger_room_defenses(

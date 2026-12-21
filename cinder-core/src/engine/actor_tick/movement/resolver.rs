@@ -123,88 +123,14 @@ impl MovementStrategyResolver for DefaultMovementStrategyResolver {
         let authored = rules.order.as_ref();
 
         if let Some(order) = state.party_order(content, actor_id) {
-            return match parse_order(&order) {
-                Some(OrderKind::Hold) => Some(Box::new(StayStrategy)),
-                Some(OrderKind::Patrol) => authored
-                    .and_then(strategy_from_order)
-                    .or_else(|| Some(Box::new(RandomAdjacentStrategy::new(1)))),
-                Some(OrderKind::Follow) => {
-                    // Player-party followers are driven by the follow-player
-                    // system. For AI parties, "follow" tracks the party leader.
-                    let leader = state
-                        .party_of_actor(actor_id)
-                        .filter(|party| !party.is_player_controlled())
-                        .and_then(|party| party.leader.clone());
-                    let Some(leader) = leader.filter(|leader| leader != actor_id) else {
-                        return None;
-                    };
-                    let leader_room = state.actor_current_room_id(content, &leader);
-                    if leader_room.is_empty() {
-                        return None;
-                    }
-                    Some(Box::new(ToDestinationStrategy::new(
-                        1,
-                        leader_room.to_string(),
-                    )))
-                }
-                Some(OrderKind::Hunt) => {
-                    let cadence = authored.map_or(1, |order| order.cadence_ticks);
-                    Some(Box::new(TowardPlayerStrategy::new(cadence)))
-                }
-                Some(OrderKind::Deploy(target)) => {
-                    let target = if target.is_empty() {
-                        authored
-                            .map(|order| order.target_room_id.clone())
-                            .unwrap_or_default()
-                    } else {
-                        target
-                    };
-                    Some(Box::new(DeployStrategy::new(1, target)))
-                }
-                Some(OrderKind::Goto(target)) => {
-                    let cadence = authored.map_or(1, |order| order.cadence_ticks);
-                    let target = if target.is_empty() {
-                        authored
-                            .map(|order| order.target_room_id.clone())
-                            .unwrap_or_default()
-                    } else {
-                        target
-                    };
-                    Some(Box::new(ToDestinationStrategy::new(cadence, target)))
-                }
-                Some(OrderKind::Exit(label)) => {
-                    let cadence = authored.map_or(1, |order| order.cadence_ticks);
-                    let label = if label.is_empty() {
-                        authored
-                            .map(|order| order.exit_label.clone())
-                            .unwrap_or_default()
-                    } else {
-                        label
-                    };
-                    Some(Box::new(ExitLabelStrategy::new(cadence, label)))
-                }
-                _ => None,
-            };
+            return resolve_party_order_strategy(content, state, actor_id, &order, authored);
         }
 
         let current_room_id = state.actor_current_room_id(content, actor_id);
-        if let Some(target) =
-            crate::engine::actor_turn::movement::resolved_movement_target(content, state, &rules)
+        if let Some(strategy) =
+            resolve_target_rule_strategy(content, state, &rules, current_room_id)
         {
-            match target.behavior {
-                crate::content::types::MovementTargetBehavior::Stay => {
-                    if target.room_id.is_empty() || target.room_id == current_room_id {
-                        return Some(Box::new(StayStrategy));
-                    }
-                }
-                crate::content::types::MovementTargetBehavior::Move => {
-                    let cadence = rules.order.as_ref().map_or(1, |o| o.cadence_ticks);
-                    return Some(Box::new(ToDestinationStrategy::new(
-                        cadence,
-                        target.room_id,
-                    )));
-                }
-            }
+            return Some(strategy);
         }
 
         rules
@@ -212,5 +138,88 @@ impl MovementStrategyResolver for DefaultMovementStrategyResolver {
             .as_ref()
             .or(content.movement.defaults.order.as_ref())
             .and_then(strategy_from_order)
+    }
+}
+
+fn resolve_party_order_strategy(
+    content: &ContentPack,
+    state: &WorldState,
+    actor_id: &str,
+    order: &str,
+    authored: Option<&crate::content::types::MovementOrderDefinition>,
+) -> Option<Box<dyn MovementStrategy>> {
+    let cadence = authored.map_or(1, |order| order.cadence_ticks);
+    match parse_order(order)? {
+        OrderKind::Hold => Some(Box::new(StayStrategy)),
+        OrderKind::Patrol => authored
+            .and_then(strategy_from_order)
+            .or_else(|| Some(Box::new(RandomAdjacentStrategy::new(1)))),
+        OrderKind::Follow => resolve_ai_follow_leader_strategy(content, state, actor_id),
+        OrderKind::Hunt => Some(Box::new(TowardPlayerStrategy::new(cadence))),
+        OrderKind::Deploy(target) => {
+            let target = non_empty_or(target, authored.map(|o| o.target_room_id.as_str()));
+            Some(Box::new(DeployStrategy::new(1, target)))
+        }
+        OrderKind::Goto(target) => {
+            let target = non_empty_or(target, authored.map(|o| o.target_room_id.as_str()));
+            Some(Box::new(ToDestinationStrategy::new(cadence, target)))
+        }
+        OrderKind::Exit(label) => {
+            let label = non_empty_or(label, authored.map(|o| o.exit_label.as_str()));
+            Some(Box::new(ExitLabelStrategy::new(cadence, label)))
+        }
+        _ => None,
+    }
+}
+
+fn non_empty_or(value: String, fallback: Option<&str>) -> String {
+    if value.is_empty() {
+        fallback.unwrap_or_default().to_string()
+    } else {
+        value
+    }
+}
+
+fn resolve_ai_follow_leader_strategy(
+    content: &ContentPack,
+    state: &WorldState,
+    actor_id: &str,
+) -> Option<Box<dyn MovementStrategy>> {
+    // Player-party followers are driven by the follow-player
+    // system. For AI parties, "follow" tracks the party leader.
+    let leader = state
+        .party_of_actor(actor_id)
+        .filter(|party| !party.is_player_controlled())
+        .and_then(|party| party.leader.clone())
+        .filter(|leader| leader != actor_id)?;
+    let leader_room = state.actor_current_room_id(content, &leader);
+    if leader_room.is_empty() {
+        return None;
+    }
+    Some(Box::new(ToDestinationStrategy::new(
+        1,
+        leader_room.to_string(),
+    )))
+}
+
+fn resolve_target_rule_strategy(
+    content: &ContentPack,
+    state: &WorldState,
+    rules: &crate::content::types::ActorMovementRulesDefinition,
+    current_room_id: &str,
+) -> Option<Box<dyn MovementStrategy>> {
+    let target =
+        crate::engine::actor_turn::movement::resolved_movement_target(content, state, rules)?;
+    match target.behavior {
+        crate::content::types::MovementTargetBehavior::Stay => (target.room_id.is_empty()
+            || target.room_id == current_room_id)
+            .then(|| Box::new(StayStrategy) as Box<dyn MovementStrategy>),
+        crate::content::types::MovementTargetBehavior::Move => {
+            let cadence = rules.order.as_ref().map_or(1, |o| o.cadence_ticks);
+            Some(Box::new(ToDestinationStrategy::new(
+                cadence,
+                target.room_id,
+            )))
+        }
     }
 }

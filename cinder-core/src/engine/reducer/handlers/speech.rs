@@ -39,28 +39,84 @@ fn handle_targeted_message(
     recipient_id: &str,
     recipient_name: &str,
 ) {
+    if !recipient_is_co_present_if_local(state, content, message, recipient_id) {
+        return;
+    }
+
     let actor_id = message.speaker_id.as_str();
     let actor_name = message.speaker_name.as_str();
-    // Local channels require shared-room presence; direct channels always
-    // deliver regardless of space.
-    if message.delivery.kind == ChannelKind::Local
-        && let Some(room_id) = message.delivery.room_id.as_deref()
-    {
-        let co_present = content
-            .actor(recipient_id)
-            .map(|_| state.actor_is_in_room(content, recipient_id, room_id))
-            // An unresolvable recipient is not gated (never over-restrict).
-            .unwrap_or(true);
-        if !co_present {
-            return;
-        }
-    }
     mark_actor_objective_progress_for_speech_event(
         content,
         state,
         actor_id,
         ObjectiveSpeechEvent::ToActor,
     );
+    record_targeted_speech_memory(state, message, recipient_id, recipient_name);
+    apply_world_hook_effects(
+        state,
+        content,
+        hook_ids::SPEECH,
+        json!({
+            "event_kind": "speech",
+            "actor_id": actor_id,
+            "participant_a_id": actor_id,
+            "participant_b_id": recipient_id,
+        }),
+    )
+    .unwrap_or_else(|error| eprintln!("[cinder] hook warning (speech): {error}"));
+    if state
+        .pending_reply(actor_id, recipient_id)
+        .is_some_and(|pending| {
+            pending.speaker_id == recipient_id && pending.listener_id == actor_id
+        })
+    {
+        state.clear_pending_reply(actor_id, recipient_id);
+    }
+    state.set_pending_reply(
+        actor_id,
+        recipient_id,
+        message.delivery.room_id.as_deref().unwrap_or(""),
+        state.clock.turn_number,
+    );
+    if message_hearable(state, message) {
+        if message.delivery.kind == ChannelKind::Direct {
+            lines.channel_with_speaker(actor_name, Some(recipient_name.to_string()), &message.text);
+        } else {
+            lines.speech(actor_name, Some(recipient_name.to_string()), &message.text);
+        }
+    }
+    emit_targeted_speech_signals(state, content, message, recipient_id, lines);
+}
+
+fn recipient_is_co_present_if_local(
+    state: &WorldState,
+    content: &ContentPack,
+    message: &ChannelMessage,
+    recipient_id: &str,
+) -> bool {
+    // Local channels require shared-room presence; direct channels always
+    // deliver regardless of space.
+    if message.delivery.kind != ChannelKind::Local {
+        return true;
+    }
+    let Some(room_id) = message.delivery.room_id.as_deref() else {
+        return true;
+    };
+    content
+        .actor(recipient_id)
+        .map(|_| state.actor_is_in_room(content, recipient_id, room_id))
+        // An unresolvable recipient is not gated (never over-restrict).
+        .unwrap_or(true)
+}
+
+fn record_targeted_speech_memory(
+    state: &mut WorldState,
+    message: &ChannelMessage,
+    recipient_id: &str,
+    recipient_name: &str,
+) {
+    let actor_id = message.speaker_id.as_str();
+    let actor_name = message.speaker_name.as_str();
     let history = state.conversation_history(actor_id, recipient_id);
     let needs_other_person_line = message.in_reply_to.as_deref().is_some_and(|reply_to| {
         history
@@ -95,40 +151,16 @@ fn handle_targeted_message(
             text: message.text.clone(),
         },
     );
-    apply_world_hook_effects(
-        state,
-        content,
-        hook_ids::SPEECH,
-        json!({
-            "event_kind": "speech",
-            "actor_id": actor_id,
-            "participant_a_id": actor_id,
-            "participant_b_id": recipient_id,
-        }),
-    )
-    .unwrap_or_else(|error| eprintln!("[cinder] hook warning (speech): {error}"));
-    if state
-        .pending_reply(actor_id, recipient_id)
-        .is_some_and(|pending| {
-            pending.speaker_id == recipient_id && pending.listener_id == actor_id
-        })
-    {
-        state.clear_pending_reply(actor_id, recipient_id);
-    }
-    state.set_pending_reply(
-        actor_id,
-        recipient_id,
-        message.delivery.room_id.as_deref().unwrap_or(""),
-        state.clock.turn_number,
-    );
-    if message_hearable(state, message) {
-        if message.delivery.kind == ChannelKind::Direct {
-            lines.channel_with_speaker(actor_name, Some(recipient_name.to_string()), &message.text);
-        } else {
-            lines.speech(actor_name, Some(recipient_name.to_string()), &message.text);
-        }
-    }
+}
 
+fn emit_targeted_speech_signals(
+    state: &mut WorldState,
+    content: &ContentPack,
+    message: &ChannelMessage,
+    recipient_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    let actor_id = message.speaker_id.as_str();
     if content.is_player_actor(recipient_id) {
         lines.extend_lines(advance_objective_for_signal(
             state,
@@ -169,25 +201,32 @@ fn handle_targeted_message(
         &format!("actor_spoken:{actor_id}:{recipient_id}"),
     ));
 
-    let involves_player =
-        content.is_player_actor(recipient_id) || content.is_player_actor(actor_id);
-    if involves_player {
-        let text_lower = message.text.to_lowercase();
-        let reply_lower = message.in_reply_to.as_deref().unwrap_or("").to_lowercase();
+    if content.is_player_actor(recipient_id) || content.is_player_actor(actor_id) {
+        emit_topic_signals(state, content, message, lines);
+    }
+}
 
-        for topic in &content.beats.topic_signals {
-            let mentioned = topic
-                .keywords
+fn emit_topic_signals(
+    state: &mut WorldState,
+    content: &ContentPack,
+    message: &ChannelMessage,
+    lines: &mut NarrativeLines,
+) {
+    let text_lower = message.text.to_lowercase();
+    let reply_lower = message.in_reply_to.as_deref().unwrap_or("").to_lowercase();
+
+    for topic in &content.beats.topic_signals {
+        let mentioned = topic
+            .keywords
+            .iter()
+            .any(|keyword| text_lower.contains(keyword.as_str()))
+            || topic
+                .reply_keywords
                 .iter()
-                .any(|keyword| text_lower.contains(keyword.as_str()))
-                || topic
-                    .reply_keywords
-                    .iter()
-                    .any(|keyword| reply_lower.contains(keyword.as_str()));
-            if mentioned {
-                for signal in &topic.signals {
-                    lines.extend_lines(advance_objective_for_signal(state, content, signal));
-                }
+                .any(|keyword| reply_lower.contains(keyword.as_str()));
+        if mentioned {
+            for signal in &topic.signals {
+                lines.extend_lines(advance_objective_for_signal(state, content, signal));
             }
         }
     }

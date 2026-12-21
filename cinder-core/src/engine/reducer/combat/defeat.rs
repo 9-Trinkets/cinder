@@ -130,118 +130,25 @@ fn award_defeat_xp(
     let mut leveled: Vec<(String, u32)> = Vec::new();
     let mut unlocked_skills: Vec<(String, String)> = Vec::new();
     for (target, award) in targets.into_iter().zip(awards) {
-        if award == 0 {
-            continue;
-        }
-        let mut accrued = state
-            .combat
-            .actor_xp
-            .get(&target)
-            .copied()
-            .unwrap_or(0)
-            .saturating_add(award);
-        let mut level = state
-            .combat
-            .actor_level
-            .get(&target)
-            .copied()
-            .unwrap_or(1)
-            .max(1);
-        let mut gained = 0;
-        while let Some(definition) = content.level_definition(&target, level) {
-            if accrued < definition.exp_required {
-                break;
-            }
-            accrued -= definition.exp_required;
-            level += 1;
-            gained += 1;
-            // Apply growth while the new level (and thus the new natural max
-            // for health) is already recorded, so the health clamp cannot eat
-            // the level's own +hp growth.
-            *state.combat.actor_level.entry(target.clone()).or_insert(1) = level;
-            for (stat, delta) in &definition.stat_changes {
-                if let Err(error) = state.adjust_actor_stat(content, &target, stat, *delta) {
-                    eprintln!("[cinder] level stat error ({target}/{stat}): {error}");
-                }
-            }
-            grant_level_unlocks(state, &target, definition, &mut unlocked_skills);
-        }
-        state.combat.actor_xp.insert(target.clone(), accrued);
-        *state.combat.actor_level.entry(target.clone()).or_insert(1) = level;
-        if gained > 0 {
-            state.recheck_actor_skill_levels(&target);
-            leveled.push((target, level));
+        if let Some(new_level) =
+            accrue_actor_xp_and_levels(state, content, &target, award, &mut unlocked_skills)
+        {
+            leveled.push((target, new_level));
         }
     }
-    let mut follower_levels = BTreeMap::<u32, Vec<String>>::new();
-    for (actor_id, new_level) in leveled {
-        let name = content
-            .actor(&actor_id)
-            .map(|actor| display_actor_name(state, actor))
-            .unwrap_or_else(|| actor_id.clone());
-        if actor_id == *player_actor_id {
-            let level = new_level.to_string();
-            push_message(
-                lines,
-                content,
-                "combat.level_up",
-                &[("actor_name", name.as_str()), ("level", level.as_str())],
-            );
-        } else {
-            follower_levels.entry(new_level).or_default().push(name);
-        }
-    }
-    for (new_level, actor_names) in follower_levels {
-        let count = actor_names.len();
-        let key = if count >= 4 && content.messages.contains_key("combat.party_level_up_large") {
-            Some("combat.party_level_up_large")
-        } else if count > 1 && content.messages.contains_key("combat.party_level_up_group") {
-            Some("combat.party_level_up_group")
-        } else {
-            None
-        };
-        if let Some(key) = key {
-            let actors = summarize_actor_names(content, &actor_names).unwrap_or_default();
-            let count = count.to_string();
-            let level = new_level.to_string();
-            push_message(
-                lines,
-                content,
-                key,
-                &[
-                    ("actors", actors.as_str()),
-                    ("count", count.as_str()),
-                    ("level", level.as_str()),
-                ],
-            );
-        } else {
-            for actor_name in actor_names {
-                let level = new_level.to_string();
-                push_message(
-                    lines,
-                    content,
-                    "combat.level_up",
-                    &[
-                        ("actor_name", actor_name.as_str()),
-                        ("level", level.as_str()),
-                    ],
-                );
-            }
-        }
-    }
+    narrate_defeat_level_ups(state, content, player_actor_id, leveled, lines);
     narrate_unlocked_skills(state, content, player_actor_id, unlocked_skills, lines);
 }
 
-pub fn apply_actor_xp_award(
+fn accrue_actor_xp_and_levels(
     state: &mut WorldState,
     content: &ContentPack,
     target: &str,
     award: u32,
-    player_actor_id: &str,
-    lines: &mut NarrativeLines,
-) {
+    unlocked_skills: &mut Vec<(String, String)>,
+) -> Option<u32> {
     if award == 0 {
-        return;
+        return None;
     }
     let mut accrued = state
         .combat
@@ -258,7 +165,6 @@ pub fn apply_actor_xp_award(
         .unwrap_or(1)
         .max(1);
     let mut gained = 0;
-    let mut unlocked_skills: Vec<(String, String)> = Vec::new();
     while let Some(definition) = content.level_definition(target, level) {
         if accrued < definition.exp_required {
             break;
@@ -266,6 +172,9 @@ pub fn apply_actor_xp_award(
         accrued -= definition.exp_required;
         level += 1;
         gained += 1;
+        // Apply growth while the new level (and thus the new natural max
+        // for health) is already recorded, so the health clamp cannot eat
+        // the level's own +hp growth.
         *state
             .combat
             .actor_level
@@ -276,7 +185,7 @@ pub fn apply_actor_xp_award(
                 eprintln!("[cinder] level stat error ({target}/{stat}): {error}");
             }
         }
-        grant_level_unlocks(state, target, definition, &mut unlocked_skills);
+        grant_level_unlocks(state, target, definition, unlocked_skills);
     }
     state.combat.actor_xp.insert(target.to_string(), accrued);
     *state
@@ -286,21 +195,113 @@ pub fn apply_actor_xp_award(
         .or_insert(1) = level;
     if gained > 0 {
         state.recheck_actor_skill_levels(target);
+        Some(level)
+    } else {
+        None
+    }
+}
+
+fn narrate_defeat_level_ups(
+    state: &WorldState,
+    content: &ContentPack,
+    player_actor_id: &str,
+    leveled: Vec<(String, u32)>,
+    lines: &mut NarrativeLines,
+) {
+    let mut follower_levels = BTreeMap::<u32, Vec<String>>::new();
+    for (actor_id, new_level) in leveled {
         let name = content
-            .actor(target)
+            .actor(&actor_id)
             .map(|actor| display_actor_name(state, actor))
-            .unwrap_or_else(|| target.to_string());
-        let level_str = level.to_string();
+            .unwrap_or_else(|| actor_id.clone());
+        if actor_id == player_actor_id {
+            let level = new_level.to_string();
+            push_message(
+                lines,
+                content,
+                "combat.level_up",
+                &[("actor_name", name.as_str()), ("level", level.as_str())],
+            );
+        } else {
+            follower_levels.entry(new_level).or_default().push(name);
+        }
+    }
+    for (new_level, actor_names) in follower_levels {
+        narrate_follower_level_group(content, new_level, &actor_names, lines);
+    }
+}
+
+fn narrate_follower_level_group(
+    content: &ContentPack,
+    new_level: u32,
+    actor_names: &[String],
+    lines: &mut NarrativeLines,
+) {
+    let count = actor_names.len();
+    let group_key = if count >= 4 && content.messages.contains_key("combat.party_level_up_large") {
+        Some("combat.party_level_up_large")
+    } else if count > 1 && content.messages.contains_key("combat.party_level_up_group") {
+        Some("combat.party_level_up_group")
+    } else {
+        None
+    };
+    let level = new_level.to_string();
+    if let Some(key) = group_key {
+        let actors = summarize_actor_names(content, actor_names).unwrap_or_default();
+        let count_str = count.to_string();
         push_message(
             lines,
             content,
-            "combat.level_up",
-            &[("actor_name", name.as_str()), ("level", level_str.as_str())],
+            key,
+            &[
+                ("actors", actors.as_str()),
+                ("count", count_str.as_str()),
+                ("level", level.as_str()),
+            ],
         );
-        narrate_unlocked_skills(state, content, player_actor_id, unlocked_skills, lines);
-        if target == player_actor_id {
-            check_and_dispatch_supply_drops(state, content, level, lines);
+    } else {
+        for actor_name in actor_names {
+            push_message(
+                lines,
+                content,
+                "combat.level_up",
+                &[
+                    ("actor_name", actor_name.as_str()),
+                    ("level", level.as_str()),
+                ],
+            );
         }
+    }
+}
+
+pub fn apply_actor_xp_award(
+    state: &mut WorldState,
+    content: &ContentPack,
+    target: &str,
+    award: u32,
+    player_actor_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    let mut unlocked_skills: Vec<(String, String)> = Vec::new();
+    let Some(level) =
+        accrue_actor_xp_and_levels(state, content, target, award, &mut unlocked_skills)
+    else {
+        return;
+    };
+    let name = content
+        .actor(target)
+        .map(|actor| display_actor_name(state, actor))
+        .unwrap_or_else(|| target.to_string());
+    let level_str = level.to_string();
+    push_message(
+        lines,
+        content,
+        "combat.level_up",
+        &[("actor_name", name.as_str()), ("level", level_str.as_str())],
+    );
+    narrate_unlocked_skills(state, content, player_actor_id, unlocked_skills, lines);
+    if target == player_actor_id {
+        check_and_dispatch_supply_drops(state, content, level, lines);
     }
 }
 
