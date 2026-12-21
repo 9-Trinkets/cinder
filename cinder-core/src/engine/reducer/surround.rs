@@ -52,110 +52,31 @@ fn try_surround_room(
     lines: &mut NarrativeLines,
 ) -> bool {
     let neighbors = content.adjacent_room_ids(room_id);
-    if neighbors.is_empty() {
-        return false;
-    }
-    if !neighbors
-        .iter()
-        .all(|n| state.has_item_in_storage(item_id, ItemStorageTarget::CurrentRoom, n))
+    if neighbors.is_empty()
+        || !neighbors
+            .iter()
+            .all(|n| state.has_item_in_storage(item_id, ItemStorageTarget::CurrentRoom, n))
     {
         return false;
     }
 
-    let player_id = &content.settings.combat.player_actor_id;
-    let candidate_actors: Vec<(String, String)> = state
-        .onstage_actors(content)
-        .filter(|actor| {
-            if actor.id == *player_id {
-                return false;
-            }
-            if state.actor_room_id(&actor.id, &actor.room_id) != room_id {
-                return false;
-            }
-            if state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id) {
-                return false;
-            }
-            let relationship = state.relationship(&actor.id);
-            if relationship.stance == ActorStance::Allied || relationship.follows_player {
-                return false;
-            }
-            if state.actor_is_imprisoned(content, &actor.id) {
-                return false;
-            }
-            true
-        })
-        .map(|actor| (actor.id.clone(), actor.room_id.clone()))
-        .collect();
-
+    let candidate_actors = eligible_surround_candidates(state, content, room_id);
     let mut converted_count = 0;
     let mut refused_count = 0;
 
     for (actor_id, actor_home_room_id) in candidate_actors {
-        let actor_name = state
-            .actor_display_name(content, &actor_id)
-            .unwrap_or(&actor_id)
-            .to_string();
-        let input = json!({
-            "actor_id": actor_id,
-            "actor_name": actor_name,
-            "room_id": room_id,
-            "item_id": item_id,
-            "tags": state
-                .actor(content, &actor_id)
-                .map(|actor| &actor.tags)
-                .unwrap_or(&VEC_EMPTY_TAGS),
-            "story_vars": state.story_vars.to_map(),
-        });
-        let effects = match evaluate_hook_effects::<serde_json::Value>(
-            content,
-            hook_ids::ACTOR_SURROUNDED,
-            input.clone(),
-        ) {
-            Ok(effects) => effects,
-            Err(error) => {
-                eprintln!("[cinder] hook warning (actor.surrounded): {error}");
-                continue;
-            }
-        };
-        if effects.is_empty() {
-            continue;
-        }
-
-        if !surround_rule_passes(state, content, &actor_id) {
-            push_message(lines, content, "surround.refused", &[]);
-            refused_count += 1;
-            continue;
-        }
-
-        apply_narrating_world_hook_effects(
+        match evaluate_surround_actor(
             state,
             content,
-            hook_ids::ACTOR_SURROUNDED,
-            input,
+            item_id,
+            room_id,
+            &actor_id,
+            &actor_home_room_id,
             lines,
-        )
-        .unwrap_or_else(|error| eprintln!("[cinder] hook warning (actor.surrounded): {error}"));
-
-        let relationship = state.relationship(&actor_id);
-        let converted = relationship.stance == ActorStance::Allied || relationship.follows_player;
-        if converted {
-            crate::engine::reducer::award_actor_skill_sp(
-                state, content, player_id, "charm", 10, lines,
-            );
-            if relationship.follows_player {
-                let _ = state.assign_party_order(content, &actor_id, "follow".to_string());
-            } else {
-                state.initialize_party_order(content, &actor_id);
-            }
-            let party_room_id = state.current_room_id.clone();
-            if state.actor_room_id(&actor_id, &actor_home_room_id) != party_room_id {
-                state.mark_actor_room_visited(&actor_id, &party_room_id);
-                state
-                    .actors
-                    .actor_room_overrides
-                    .insert(actor_id.clone(), party_room_id);
-            }
-            converted_count += 1;
+        ) {
+            SurroundActorOutcome::Converted => converted_count += 1,
+            SurroundActorOutcome::Refused => refused_count += 1,
+            SurroundActorOutcome::Ignored => {}
         }
     }
 
@@ -174,6 +95,121 @@ fn try_surround_room(
     }
 
     false
+}
+
+enum SurroundActorOutcome {
+    Ignored,
+    Refused,
+    Converted,
+}
+
+fn eligible_surround_candidates(
+    state: &WorldState,
+    content: &ContentPack,
+    room_id: &str,
+) -> Vec<(String, String)> {
+    let player_id = &content.settings.combat.player_actor_id;
+    state
+        .onstage_actors(content)
+        .filter(|actor| {
+            let relationship = state.relationship(&actor.id);
+            actor.id != *player_id
+                && state.actor_room_id(&actor.id, &actor.room_id) == room_id
+                && !state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+                && relationship.stance != ActorStance::Allied
+                && !relationship.follows_player
+                && !state.actor_is_imprisoned(content, &actor.id)
+        })
+        .map(|actor| (actor.id.clone(), actor.room_id.clone()))
+        .collect()
+}
+
+fn evaluate_surround_actor(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item_id: &str,
+    room_id: &str,
+    actor_id: &str,
+    actor_home_room_id: &str,
+    lines: &mut NarrativeLines,
+) -> SurroundActorOutcome {
+    let actor_name = state
+        .actor_display_name(content, actor_id)
+        .unwrap_or(actor_id)
+        .to_string();
+    let input = json!({
+        "actor_id": actor_id,
+        "actor_name": actor_name,
+        "room_id": room_id,
+        "item_id": item_id,
+        "tags": state
+            .actor(content, actor_id)
+            .map(|actor| &actor.tags)
+            .unwrap_or(&VEC_EMPTY_TAGS),
+        "story_vars": state.story_vars.to_map(),
+    });
+    let effects = match evaluate_hook_effects::<serde_json::Value>(
+        content,
+        hook_ids::ACTOR_SURROUNDED,
+        input.clone(),
+    ) {
+        Ok(effects) => effects,
+        Err(error) => {
+            eprintln!("[cinder] hook warning (actor.surrounded): {error}");
+            return SurroundActorOutcome::Ignored;
+        }
+    };
+    if effects.is_empty() {
+        return SurroundActorOutcome::Ignored;
+    }
+
+    if !surround_rule_passes(state, content, actor_id) {
+        push_message(lines, content, "surround.refused", &[]);
+        return SurroundActorOutcome::Refused;
+    }
+
+    apply_narrating_world_hook_effects(state, content, hook_ids::ACTOR_SURROUNDED, input, lines)
+        .unwrap_or_else(|error| eprintln!("[cinder] hook warning (actor.surrounded): {error}"));
+
+    let relationship = state.relationship(actor_id);
+    if relationship.stance == ActorStance::Allied || relationship.follows_player {
+        finalize_surround_conversion(
+            state,
+            content,
+            actor_id,
+            actor_home_room_id,
+            relationship.follows_player,
+            lines,
+        );
+        return SurroundActorOutcome::Converted;
+    }
+
+    SurroundActorOutcome::Ignored
+}
+
+fn finalize_surround_conversion(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    actor_home_room_id: &str,
+    follows_player: bool,
+    lines: &mut NarrativeLines,
+) {
+    let player_id = &content.settings.combat.player_actor_id;
+    crate::engine::reducer::award_actor_skill_sp(state, content, player_id, "charm", 10, lines);
+    if follows_player {
+        let _ = state.assign_party_order(content, actor_id, "follow".to_string());
+    } else {
+        state.initialize_party_order(content, actor_id);
+    }
+    let party_room_id = state.current_room_id.clone();
+    if state.actor_room_id(actor_id, actor_home_room_id) != party_room_id {
+        state.mark_actor_room_visited(actor_id, &party_room_id);
+        state
+            .actors
+            .actor_room_overrides
+            .insert(actor_id.to_string(), party_room_id);
+    }
 }
 
 /// Fires the content-authored `actor.surrounded` hook for each living,

@@ -2,6 +2,7 @@
   {
     "id": "watchtower_top",
     "title": "Watchtower 7: Top",
+    "overlook": true,
     "summary": "You stand at the top of Watchtower 7 on the Great Wall. A cold wind blows across the stone floor. Next to the roof ledge are a brass gun mount and a yellow loudspeaker horn.",
     "inspect_text": "The top of the tower looks out over the Great Wall. Far below is a deep frozen ditch, and past that is the gray mist. Bolted to the stone wall is a brass gun mount with yellow paint that reads: 'STAND FIRM, LITTLE RANGER!' A big brass horn hangs from the roof beam, humming with quiet static from Command.",
     "descriptions": [

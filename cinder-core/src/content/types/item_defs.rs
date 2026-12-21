@@ -204,6 +204,18 @@ pub struct ItemHazardDefinition {
     /// Damage dealt to hostiles entering/standing in lingering hazard per turn.
     #[serde(default)]
     pub linger_damage: Option<i32>,
+    /// Message key or template when a lingering hazard damages hostiles in the player's room.
+    #[serde(default)]
+    pub linger_tick_message: Option<String>,
+    /// Message key or template when a lingering hazard damages hostiles visible from an overlook room.
+    #[serde(default)]
+    pub linger_tick_overlook_message: Option<String>,
+    /// Message key or template when a lingering hazard expires in the player's room.
+    #[serde(default)]
+    pub linger_expire_message: Option<String>,
+    /// Message key or template when a lingering hazard expires visible from an overlook room.
+    #[serde(default)]
+    pub linger_expire_overlook_message: Option<String>,
     /// Message key or template when durability is exhausted / broken.
     #[serde(default)]
     pub depleted_message: Option<String>,

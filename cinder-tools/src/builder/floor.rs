@@ -213,6 +213,7 @@ impl FloorBuilder {
                 summary: draft.summary,
                 inspect_text: draft.inspect_text,
                 allow_rest: false,
+                overlook: false,
                 floor: None,
                 features: draft.features,
                 exits,

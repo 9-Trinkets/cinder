@@ -302,7 +302,11 @@
       "trigger_message": "soma.fire_patch_triggered",
       "remote_echo_message": "soma.fire_patch_remote_echo",
       "remote_watchtower_message": "soma.fire_patch_remote_watchtower",
-      "linger_damage": 8
+      "linger_damage": 8,
+      "linger_tick_message": "soma.fire_patch_tick",
+      "linger_tick_overlook_message": "soma.fire_patch_tick_overlook",
+      "linger_expire_message": "soma.fire_patch_expire",
+      "linger_expire_overlook_message": "soma.fire_patch_expire_overlook"
     },
     "tags": [
       "incendiary",

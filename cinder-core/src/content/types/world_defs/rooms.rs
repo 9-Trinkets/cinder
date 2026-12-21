@@ -33,6 +33,10 @@ pub struct RoomDefinition {
     pub inspect_text: String,
     #[serde(default)]
     pub allow_rest: bool,
+    /// Whether this room is an elevated vantage point / overlook from which the
+    /// player can visually observe remote room hazards and lingering effects.
+    #[serde(default)]
+    pub overlook: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub floor: Option<String>,
     pub features: Vec<RoomFeatureDefinition>,
@@ -57,6 +61,7 @@ impl Default for RoomDefinition {
             summary: String::new(),
             inspect_text: String::new(),
             allow_rest: false,
+            overlook: false,
             floor: None,
             features: Vec::new(),
             exits: Vec::new(),

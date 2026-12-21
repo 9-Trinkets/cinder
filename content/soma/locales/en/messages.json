@@ -121,6 +121,10 @@
   "soma.fire_patch_triggered": "{actor_name} wades directly into the roaring fire patch! Searing amber flames scorch bio-matter and ignite alien sludge!",
   "soma.fire_patch_remote_echo": "The crackle of searing dawn-fire and hissing sludge echoes from {room_title} as a hostile triggers the flames!",
   "soma.fire_patch_remote_watchtower": "From the watchtower roof ledge, you see {actor_name} thrashing in the roaring amber dawn-fire down in {room_title}!",
+  "soma.fire_patch_tick": "Radiant flames blaze fiercely in {room_title}, burning {count} hostile creature(s)!",
+  "soma.fire_patch_tick_overlook": "From the watchtower roof ledge, you watch the fire patch in {room_title} roast {count} hostile creature(s)!",
+  "soma.fire_patch_expire": "The roaring amber flames of the sun-jar die down into smoldering embers and white smoke.",
+  "soma.fire_patch_expire_overlook": "From the watchtower roof ledge, you see the fire patch in {room_title} sputter and fade into smoke.",
   "soma.furnace.burn_all": "You heave all {count} frozen husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, sending a surge of pleasant warmth through the gatehouse vents.",
   "soma.furnace.klaxon_xp": "+{xp} Star Points! The Solar Dawn thanks you for keeping the wall clean and operational.",
   "soma.furnace.no_husks": "You do not have any husks to feed into the furnace."

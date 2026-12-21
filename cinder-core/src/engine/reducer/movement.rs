@@ -274,7 +274,7 @@ fn trigger_loose_hazard(
 
     if hazard.aoe
         && targets.len() > 1
-        && (room_id == state.current_room_id || state.current_room_id == "watchtower_top")
+        && (room_id == state.current_room_id || player_in_overlook_room(state, content))
     {
         if let Some(aoe_key) = &hazard.aoe_blast_message {
             let msg = render_hazard_msg(
@@ -291,6 +291,12 @@ fn trigger_loose_hazard(
 
     apply_hazard_damage(state, content, &targets, hazard.damage, room_id, lines);
     update_hazard_durability(state, content, item_id, hazard, room_id, lines);
+}
+
+fn player_in_overlook_room(state: &WorldState, content: &ContentPack) -> bool {
+    content
+        .room(&state.current_room_id)
+        .is_some_and(|room| room.overlook)
 }
 
 fn resolve_hazard_targets(
@@ -345,8 +351,7 @@ fn narrate_hazard_activation(
                 &[("actor_name", &actor_name), ("room_title", room_title)],
             ));
         }
-    } else if state.current_room_id == "watchtower_top"
-        && hazard.remote_watchtower_message.is_some()
+    } else if player_in_overlook_room(state, content) && hazard.remote_watchtower_message.is_some()
     {
         lines.narration(render_hazard_msg(
             content,
@@ -416,7 +421,7 @@ fn update_hazard_durability(
             room_id,
         );
         if let Some(depleted_key) = &hazard.depleted_message {
-            if room_id == state.current_room_id || state.current_room_id == "watchtower_top" {
+            if room_id == state.current_room_id || player_in_overlook_room(state, content) {
                 let room_title = content
                     .room(room_id)
                     .map(|r| r.title.as_str())
