@@ -103,24 +103,16 @@ fn takeable_items_exclude_trace_marks() {
 
 #[test]
 fn take_panel_formats_dynamic_husk_options() {
-    let mut content = minimal_test_pack();
-    content.actions.push(ActionDefinition {
-        id: "take".to_string(),
-        command: "take <item>".to_string(),
-        player_enabled: true,
-        ..ActionDefinition::default()
-    });
-    let husk1 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 1);
-    let husk2 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 2);
-    let stalker_husk =
-        cinder_core::content::dynamic_generator::generate_single_husk("slime_stalker", 1);
+    let content = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+    let husk1 = content.generate_dynamic_drop("slime_mite", 1).unwrap();
+    let husk2 = content.generate_dynamic_drop("slime_mite", 2).unwrap();
+    let stalker_husk = content.generate_dynamic_drop("slime_stalker", 1).unwrap();
     let husk1_id = husk1.id.clone();
     let husk2_id = husk2.id.clone();
     let stalker_husk_id = stalker_husk.id.clone();
     content.insert_dynamic_item(husk1);
     content.insert_dynamic_item(husk2);
     content.insert_dynamic_item(stalker_husk);
-    rebuild_test_pack_indexes(&mut content);
 
     let mut state = WorldState::new(&content);
     let room_id = state.current_room_id.clone();
@@ -145,25 +137,7 @@ fn take_panel_formats_dynamic_husk_options() {
 
 #[test]
 fn take_panel_resolves_husk_uuid_without_displaying_raw_uuid() {
-    let mut content = minimal_test_pack();
-    content.actions.push(ActionDefinition {
-        id: "take".to_string(),
-        command: "take <item>".to_string(),
-        player_enabled: true,
-        ..ActionDefinition::default()
-    });
-    content
-        .settings
-        .bulk_take_groups
-        .push(cinder_core::content::types::BulkTakeGroupDefinition {
-            id: "husks".to_string(),
-            label: "Take All Husks".to_string(),
-            plural_noun: "husks".to_string(),
-            command: "take all husks".to_string(),
-            phrases: vec!["all husks".to_string(), "husks".to_string()],
-            tags: vec!["husk".to_string(), "burnable".to_string()],
-        });
-    rebuild_test_pack_indexes(&mut content);
+    let content = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
 
     let mut state = WorldState::new(&content);
     let room_id = state.current_room_id.clone();

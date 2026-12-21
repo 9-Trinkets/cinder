@@ -49,6 +49,7 @@ pub struct ContentPack {
     pub waves: WavesDefinition,
     pub supply_drops: Vec<super::SupplyDropDefinition>,
     pub story_triggers: Vec<super::StoryTriggerDefinition>,
+    pub dynamic_drops: std::sync::Arc<super::DynamicDropCatalog>,
     pub room_index: HashMap<String, usize>,
     pub actor_index: HashMap<String, usize>,
     pub action_index: HashMap<String, usize>,
@@ -534,11 +535,7 @@ impl ContentPack {
                 return self.dynamic_items.get(&lower_id);
             }
         }
-        if lower_id.starts_with("husk-")
-            || lower_id.starts_with("husk_")
-            || lower_id.contains("husk")
-        {
-            let item = crate::content::dynamic_generator::generate_husk_for_id(clean_id);
+        if let Some(item) = self.dynamic_drops.reconstruct_for_id(clean_id) {
             self.dynamic_items.insert(item);
             return self
                 .dynamic_items
@@ -546,6 +543,11 @@ impl ContentPack {
                 .or_else(|| self.dynamic_items.get(&lower_id));
         }
         None
+    }
+
+    /// Generates a uniquely-identified dynamic drop item for `archetype` from this pack's catalog.
+    pub fn generate_dynamic_drop(&self, archetype: &str, index: usize) -> Option<ItemDefinition> {
+        self.dynamic_drops.generate_single(archetype, index)
     }
 
     pub fn all_items(&self) -> Vec<&ItemDefinition> {
@@ -570,27 +572,11 @@ impl ContentPack {
         }
     }
 
-    /// Display label for an item, falling back to a clean label or raw id when the item is
+    /// Display label for an item, falling back to the raw id when the item is
     /// unknown so callers always have a renderable name.
     pub fn item_label<'a>(&'a self, item_id: &'a str) -> &'a str {
         if let Some(item) = self.item(item_id) {
             return item.label.as_str();
-        }
-        let lower = item_id.trim().to_ascii_lowercase();
-        if lower.starts_with("husk-") || lower.starts_with("husk_") || lower.contains("husk") {
-            if lower.contains("stalker") {
-                return "Slime Stalker Husk";
-            } else if lower.contains("crawler") {
-                return "Frost Crawler Husk";
-            } else if lower.contains("burrower") {
-                return "Chitin Burrower Husk";
-            } else if lower.contains("hulk") {
-                return "Spore Hulk Husk";
-            } else if lower.contains("strider") {
-                return "Thorn Strider Husk";
-            } else {
-                return "Slime Mite Husk";
-            }
         }
         item_id
     }

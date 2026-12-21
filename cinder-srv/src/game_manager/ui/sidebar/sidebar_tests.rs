@@ -370,11 +370,10 @@ fn build_party_members_includes_comms_skill_for_awakened_member() {
 
 #[test]
 fn build_current_room_items_groups_dynamic_husks() {
-    let content = minimal_test_pack();
-    let husk1 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 1);
-    let husk2 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 2);
-    let stalker_husk =
-        cinder_core::content::dynamic_generator::generate_single_husk("slime_stalker", 1);
+    let content = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+    let husk1 = content.generate_dynamic_drop("slime_mite", 1).unwrap();
+    let husk2 = content.generate_dynamic_drop("slime_mite", 2).unwrap();
+    let stalker_husk = content.generate_dynamic_drop("slime_stalker", 1).unwrap();
     let husk1_id = husk1.id.clone();
     let husk2_id = husk2.id.clone();
     let stalker_husk_id = stalker_husk.id.clone();

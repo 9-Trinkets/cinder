@@ -10,12 +10,12 @@ use crate::content::loader::index::build_index;
 use crate::content::loader::overlay::read_with_overlay;
 use crate::content::types::{
     ActionsDefinition, ActorDefinition, BeatObjectivesDefinition, BeatsDefinition,
-    BehaviorDefinition, ContentPack, ContentSettingsDefinition, ItemDefinition, LevelingDefinition,
-    MapDefinition, MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition,
-    OpeningMovieDefinition, PartyDefinition, PresentationDefinition, RoomDefinition,
-    SequencesDefinition, SkillsDefinition, SpeechConfigDefinition, SpeechIntentsConfig,
-    StatsDefinition, StoryTriggerDefinition, SupplyDropDefinition, TeleportNetworkDefinition,
-    UiTextDefinition, WavesDefinition,
+    BehaviorDefinition, ContentPack, ContentSettingsDefinition, DynamicDropCatalog, ItemDefinition,
+    LevelingDefinition, MapDefinition, MovementConfigDefinition, OpeningDefinition,
+    OpeningMenuDefinition, OpeningMovieDefinition, PartyDefinition, PresentationDefinition,
+    RoomDefinition, SequencesDefinition, SkillsDefinition, SpeechConfigDefinition,
+    SpeechIntentsConfig, StatsDefinition, StoryTriggerDefinition, SupplyDropDefinition,
+    TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -190,6 +190,10 @@ pub fn load_pack_from_dir_with_locale(
     let story_triggers =
         read_optional_json::<Vec<StoryTriggerDefinition>>(path, "story_triggers.json")?
             .unwrap_or_default();
+    let dynamic_drops = std::sync::Arc::new(
+        read_with_overlay::<DynamicDropCatalog>(path, &effective_locale, "dynamic_drops.json")?
+            .unwrap_or_default(),
+    );
 
     let room_index = build_index(&rooms, |room| &room.id);
     let actor_index = build_index(&actors, |actor| &actor.id);
@@ -197,7 +201,11 @@ pub fn load_pack_from_dir_with_locale(
     let skill_index = build_index(&skills.skills, |skill| &skill.id);
 
     let generator: std::sync::Arc<dyn crate::content::generator::DynamicContentGenerator> =
-        std::sync::Arc::new(crate::content::generator::ProceduralContentGenerator);
+        std::sync::Arc::new(
+            crate::content::generator::ProceduralContentGenerator::with_catalog(
+                std::sync::Arc::clone(&dynamic_drops),
+            ),
+        );
     let prefetch = std::sync::Arc::new(crate::content::generator::PrefetchBuffer::new(
         generator.clone(),
     ));
@@ -241,6 +249,7 @@ pub fn load_pack_from_dir_with_locale(
         waves,
         supply_drops,
         story_triggers,
+        dynamic_drops,
         room_index,
         actor_index,
         action_index,

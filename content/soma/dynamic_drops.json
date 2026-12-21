@@ -1,0 +1,338 @@
+{
+  "id_prefix": "husk",
+  "default_archetype": "slime_mite",
+  "templates": [
+    {
+      "archetype": "slime_mite",
+      "match_keywords": [
+        "mite",
+        "sprout"
+      ],
+      "label": "Slime Mite Husk",
+      "aliases": [
+        "slime_mite_husk",
+        "husk",
+        "mite husk",
+        "slime mite husk",
+        "corpse"
+      ],
+      "indexed_aliases": [
+        "slime_mite_husk_{index}",
+        "slime mite husk {index}",
+        "husk {index}"
+      ],
+      "tags": [
+        "corpse",
+        "husk",
+        "bio_waste",
+        "slime_mite_husk",
+        "burnable"
+      ],
+      "indexed_tags": [
+        "slime_mite_husk_{index}"
+      ],
+      "recycle_xp": 50,
+      "seed_actor_tags": [
+        "slime_mite",
+        "template:slime_mite"
+      ],
+      "variants": [
+        {
+          "description": "A small, rubbery green slime sprout husk. Half-melted into the goo is a child's crudely carved wooden sparrow toy.",
+          "alias": "sparrow toy"
+        },
+        {
+          "description": "A small, rubbery green slime sprout husk. Half-melted into the goo is a hand-knitted woolen headscarf embroidered with yellow flowers.",
+          "alias": "floral headscarf"
+        },
+        {
+          "description": "A small, rubbery green slime sprout husk. Tangled in the frozen membrane is a dented tin whistle tied with a frayed red ribbon.",
+          "alias": "tin whistle"
+        },
+        {
+          "description": "A small, rubbery green slime sprout husk. Fused to the inner rim is a tarnished brass school attendance medal stamped with a child's name.",
+          "alias": "attendance medal"
+        },
+        {
+          "description": "A small, rubbery green slime sprout husk. Lodged deep in the gelatinous skin is a small drawstring pouch holding two polished blue glass marbles.",
+          "alias": "glass marbles"
+        },
+        {
+          "description": "A small, rubbery green slime sprout husk. Pressed into the frozen residue is a hand-folded foil star with creased edges.",
+          "alias": "foil star"
+        },
+        {
+          "description": "A small, rubbery green slime sprout husk. Trapped in the goo is a wooden spinning top painted with chipped red stripes.",
+          "alias": "wooden spinning top"
+        },
+        {
+          "description": "A small, rubbery green slime sprout husk. Fused into the underside is a small brass sleigh bell that rattles softly.",
+          "alias": "brass bell"
+        }
+      ]
+    },
+    {
+      "archetype": "slime_stalker",
+      "match_keywords": [
+        "stalker"
+      ],
+      "label": "Slime Stalker Husk",
+      "aliases": [
+        "slime_stalker_husk",
+        "husk",
+        "stalker husk",
+        "slime stalker husk",
+        "corpse"
+      ],
+      "indexed_aliases": [
+        "slime_stalker_husk_{index}",
+        "slime stalker husk {index}",
+        "husk {index}"
+      ],
+      "tags": [
+        "corpse",
+        "husk",
+        "bio_waste",
+        "slime_stalker_husk",
+        "burnable"
+      ],
+      "indexed_tags": [
+        "slime_stalker_husk_{index}"
+      ],
+      "recycle_xp": 100,
+      "seed_actor_ids": [
+        "slime_stalker"
+      ],
+      "variants": [
+        {
+          "description": "A deflated rubbery purple slime husk. Through the scorched residue, a tarnished brass wedding ring glints against the blackened ash, and a scorched photograph of two smiling children is stuck to a patch of coarse charred wool beneath.",
+          "alias": "wedding ring"
+        },
+        {
+          "description": "A deflated rubbery purple slime husk. Imbedded in the purple membrane is a folded ration voucher bearing a family signature and a hand-carved bone thimble.",
+          "alias": "bone thimble"
+        },
+        {
+          "description": "A deflated rubbery purple slime husk. Underneath the gelatinous skin is a silver locket containing a lock of braided brown hair.",
+          "alias": "silver locket"
+        },
+        {
+          "description": "A deflated rubbery purple slime husk. Pressed against the frozen flesh is a pair of wire-rimmed reading spectacles with one cracked lens.",
+          "alias": "reading spectacles"
+        },
+        {
+          "description": "A deflated rubbery purple slime husk. Embedded near the core is a fountain pen with a nib worn flat from years of letter-writing.",
+          "alias": "fountain pen"
+        },
+        {
+          "description": "A deflated rubbery purple slime husk. Fused to the inner tissue is a silver key labeled 'Apartment 4B' on a worn leather fob.",
+          "alias": "apartment key"
+        }
+      ]
+    },
+    {
+      "archetype": "frost_crawler",
+      "match_keywords": [
+        "crawler"
+      ],
+      "label": "Frost Crawler Husk",
+      "aliases": [
+        "frost_crawler_husk",
+        "husk",
+        "crawler husk",
+        "frost crawler husk",
+        "corpse"
+      ],
+      "indexed_aliases": [
+        "crawler_husk_{index}",
+        "frost_crawler_husk_{index}",
+        "husk {index}"
+      ],
+      "tags": [
+        "corpse",
+        "husk",
+        "bio_waste",
+        "frost_crawler_husk",
+        "crawler_husk",
+        "burnable"
+      ],
+      "indexed_tags": [
+        "crawler_husk_{index}",
+        "frost_crawler_husk_{index}"
+      ],
+      "recycle_xp": 100,
+      "variants": [
+        {
+          "description": "A frost-crusted crawler husk. Tattered strips of greasy animal hide and burlap bandages are fused into the scorched chitin beneath.",
+          "alias": "leather straps"
+        },
+        {
+          "description": "A frost-crusted crawler husk. A heavy iron miner's locker key on a twisted wire loop is caught between the frozen mandibles.",
+          "alias": "locker key"
+        },
+        {
+          "description": "A frost-crusted crawler husk. Fused into the belly plates is a dented tin tobacco case with the initials 'J.K.' scratched into the lid.",
+          "alias": "tobacco case"
+        },
+        {
+          "description": "A frost-crusted crawler husk. Tangled in the claw joints is a leather work glove missing two fingers.",
+          "alias": "leather work glove"
+        },
+        {
+          "description": "A frost-crusted crawler husk. Stuck to the underside is a stamped steel payroll token from the northern coal pit.",
+          "alias": "payroll token"
+        }
+      ]
+    },
+    {
+      "archetype": "chitin_burrower",
+      "match_keywords": [
+        "burrower"
+      ],
+      "label": "Chitin Burrower Husk",
+      "aliases": [
+        "chitin_burrower_husk",
+        "husk",
+        "burrower husk",
+        "chitin burrower husk",
+        "corpse"
+      ],
+      "indexed_aliases": [
+        "burrower_husk_{index}",
+        "chitin_burrower_husk_{index}",
+        "husk {index}"
+      ],
+      "tags": [
+        "corpse",
+        "husk",
+        "bio_waste",
+        "chitin_burrower_husk",
+        "burrower_husk",
+        "burnable"
+      ],
+      "indexed_tags": [
+        "burrower_husk_{index}",
+        "chitin_burrower_husk_{index}"
+      ],
+      "recycle_xp": 150,
+      "variants": [
+        {
+          "description": "A heavy, shattered burrower carapace. Underneath the cracked armored plates are dented steel rivets from industrial mining gear and an engraved brass compass with a cracked glass face.",
+          "alias": "brass compass"
+        },
+        {
+          "description": "A heavy, shattered burrower carapace. Lodged beneath the dorsal ridge is a heavy bronze safety foreman's medallion.",
+          "alias": "foreman medallion"
+        },
+        {
+          "description": "A heavy, shattered burrower carapace. Welded to the underside by frost and pressure is a stamped steel worker ID tag: 'Sector 4 Tunnel Crew'.",
+          "alias": "worker id tag"
+        },
+        {
+          "description": "A heavy, shattered burrower carapace. Caught in the thick plating is an oil-stained handkerchief wrapped around three polished copper screws.",
+          "alias": "oil handkerchief"
+        }
+      ]
+    },
+    {
+      "archetype": "spore_hulk",
+      "match_keywords": [
+        "hulk"
+      ],
+      "label": "Spore Hulk Husk",
+      "aliases": [
+        "spore_hulk_husk",
+        "husk",
+        "hulk husk",
+        "spore hulk husk",
+        "corpse"
+      ],
+      "indexed_aliases": [
+        "hulk_husk_{index}",
+        "spore_hulk_husk_{index}",
+        "husk {index}"
+      ],
+      "tags": [
+        "corpse",
+        "husk",
+        "bio_waste",
+        "spore_hulk_husk",
+        "hulk_husk",
+        "burnable"
+      ],
+      "indexed_tags": [
+        "hulk_husk_{index}",
+        "spore_hulk_husk_{index}"
+      ],
+      "recycle_xp": 200,
+      "variants": [
+        {
+          "description": "A massive, steaming hulk husk. Beneath the rubbery spore sacs is a scorched canvas work coat bearing a faded Soviet factory stamp and a silver pocket watch stopped at 4:15.",
+          "alias": "pocket watch"
+        },
+        {
+          "description": "A massive, steaming hulk husk. Tangled deep in the muscle fibers is a heavy garrison officer's whistle and a tarnished brass service cross.",
+          "alias": "service cross"
+        },
+        {
+          "description": "A massive, steaming hulk husk. Fused into the chest cavity is a scorched leather notebook containing half-burnt engineering schematics of the Great Wall.",
+          "alias": "leather notebook"
+        },
+        {
+          "description": "A massive, steaming hulk husk. Embedded beneath the shoulder horn is a thick brass signet ring stamped with a blacksmith's anvil.",
+          "alias": "signet ring"
+        }
+      ]
+    },
+    {
+      "archetype": "thorn_strider",
+      "match_keywords": [
+        "strider"
+      ],
+      "label": "Thorn Strider Husk",
+      "aliases": [
+        "thorn_strider_husk",
+        "husk",
+        "strider husk",
+        "thorn strider husk",
+        "corpse"
+      ],
+      "indexed_aliases": [
+        "strider_husk_{index}",
+        "thorn_strider_husk_{index}",
+        "husk {index}"
+      ],
+      "tags": [
+        "corpse",
+        "husk",
+        "bio_waste",
+        "thorn_strider_husk",
+        "strider_husk",
+        "burnable"
+      ],
+      "indexed_tags": [
+        "strider_husk_{index}",
+        "thorn_strider_husk_{index}"
+      ],
+      "recycle_xp": 150,
+      "variants": [
+        {
+          "description": "A spindly, fractured strider husk. Broken wooden slats bound with wire and leather straps are tangled in the limbs, along with an embroidered woolen mitten with a rabbit motif.",
+          "alias": "woolen mitten"
+        },
+        {
+          "description": "A spindly, fractured strider husk. Caught in the barbed joints is a canvas mail satchel containing water-damaged letters that never reached the front.",
+          "alias": "mail satchel"
+        },
+        {
+          "description": "A spindly, fractured strider husk. Bound to the leg joint with dried sinew is a carved wooden flute with seven finger holes.",
+          "alias": "wooden flute"
+        },
+        {
+          "description": "A spindly, fractured strider husk. Caught in the frozen sinew is a silver charm bracelet with three tiny dangling bells.",
+          "alias": "charm bracelet"
+        }
+      ]
+    }
+  ]
+}

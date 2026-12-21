@@ -1,4 +1,3 @@
-pub mod dynamic_generator;
 pub mod generator;
 pub mod loader;
 pub mod store;

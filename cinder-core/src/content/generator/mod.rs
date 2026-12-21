@@ -10,7 +10,7 @@ pub use neuron::NeuronContentGenerator;
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, RwLock};
 
-use crate::content::types::{ActorDefinition, ItemDefinition, WaveDefinition};
+use crate::content::types::{ActorDefinition, DynamicDropCatalog, ItemDefinition, WaveDefinition};
 
 /// Context parameters for generating one or more dynamic items.
 #[derive(Debug, Clone, Default)]
@@ -82,16 +82,44 @@ pub trait DynamicContentGenerator: Send + Sync + std::fmt::Debug {
 /// Deterministic procedural generator that operates offline with zero external dependencies.
 /// Acts as the reliable baseline for unit tests and fallback for LLM execution.
 #[derive(Debug, Default, Clone)]
-pub struct ProceduralContentGenerator;
+pub struct ProceduralContentGenerator {
+    catalog: Arc<DynamicDropCatalog>,
+}
+
+impl ProceduralContentGenerator {
+    pub fn with_catalog(catalog: Arc<DynamicDropCatalog>) -> Self {
+        Self { catalog }
+    }
+}
 
 impl DynamicContentGenerator for ProceduralContentGenerator {
     fn generate_items(&self, ctx: &ItemGenerationContext) -> Result<Vec<ItemDefinition>, String> {
         let count = ctx.count.max(1);
-        let items = crate::content::dynamic_generator::generate_dynamic_husks(
-            &ctx.archetype,
-            count,
-            ctx.start_index,
-        );
+        let catalog_items = self
+            .catalog
+            .generate_batch(&ctx.archetype, count, ctx.start_index);
+        if !catalog_items.is_empty() {
+            return Ok(catalog_items);
+        }
+        let prefix = if self.catalog.id_prefix.is_empty() {
+            "drop"
+        } else {
+            self.catalog.id_prefix.as_str()
+        };
+        let label = format!("{} Remnant", title_case(&ctx.archetype));
+        let items = (0..count)
+            .map(|_| {
+                let id = format!("{prefix}-{}-{}", ctx.archetype, uuid::Uuid::new_v4());
+                ItemDefinition {
+                    id: id.clone(),
+                    label: label.clone(),
+                    description: format!("A dynamic remnant from {}.", ctx.archetype),
+                    aliases: vec![label.to_ascii_lowercase(), id.clone()],
+                    tags: vec![ctx.archetype.clone(), "dynamic".to_string(), id],
+                    ..Default::default()
+                }
+            })
+            .collect();
         Ok(items)
     }
 
@@ -269,12 +297,53 @@ pub fn title_case(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::types::{DynamicDropTemplate, DynamicDropVariant};
+
+    fn test_drop_catalog() -> Arc<DynamicDropCatalog> {
+        Arc::new(DynamicDropCatalog {
+            id_prefix: "relic".to_string(),
+            default_archetype: Some("scout".to_string()),
+            templates: vec![
+                DynamicDropTemplate {
+                    archetype: "scout".to_string(),
+                    match_keywords: vec!["scout".to_string()],
+                    label: "Scout Token".to_string(),
+                    default_description: None,
+                    aliases: vec!["scout token".to_string()],
+                    indexed_aliases: vec!["token {index}".to_string()],
+                    tags: vec!["token".to_string()],
+                    indexed_tags: vec!["scout_token_{index}".to_string()],
+                    recycle_xp: Some(50),
+                    seed_actor_tags: vec![],
+                    seed_actor_ids: vec![],
+                    variants: vec![DynamicDropVariant {
+                        description: "A weathered brass token.".to_string(),
+                        alias: "brass token".to_string(),
+                    }],
+                },
+                DynamicDropTemplate {
+                    archetype: "warden".to_string(),
+                    match_keywords: vec!["warden".to_string()],
+                    label: "Warden Seal".to_string(),
+                    default_description: Some("A cracked iron seal.".to_string()),
+                    aliases: vec!["warden seal".to_string()],
+                    indexed_aliases: vec![],
+                    tags: vec!["seal".to_string()],
+                    indexed_tags: vec![],
+                    recycle_xp: Some(100),
+                    seed_actor_tags: vec![],
+                    seed_actor_ids: vec![],
+                    variants: vec![],
+                },
+            ],
+        })
+    }
 
     #[test]
     fn test_procedural_generator_items() {
-        let generator = ProceduralContentGenerator;
+        let generator = ProceduralContentGenerator::with_catalog(test_drop_catalog());
         let ctx = ItemGenerationContext {
-            archetype: "slime_mite".to_string(),
+            archetype: "scout".to_string(),
             count: 3,
             start_index: 0,
             ..Default::default()
@@ -282,15 +351,15 @@ mod tests {
         let items = generator.generate_items(&ctx).expect("generate items");
         assert_eq!(items.len(), 3);
         for item in &items {
-            assert!(item.id.starts_with("husk-slime_mite-"));
-            assert_eq!(item.label, "Slime Mite Husk");
+            assert!(item.id.starts_with("relic-scout-"));
+            assert_eq!(item.label, "Scout Token");
             assert!(!item.description.is_empty());
         }
     }
 
     #[test]
     fn test_procedural_generator_actors() {
-        let generator = ProceduralContentGenerator;
+        let generator = ProceduralContentGenerator::default();
         let ctx = ActorGenerationContext {
             archetype: "slime_stalker".to_string(),
             variant_count: 2,
@@ -305,7 +374,7 @@ mod tests {
 
     #[test]
     fn test_procedural_generator_wave_removed() {
-        let generator = ProceduralContentGenerator;
+        let generator = ProceduralContentGenerator::default();
         let ctx = WaveGenerationContext {
             wave_number: 4,
             category_index: 1,
@@ -313,13 +382,8 @@ mod tests {
             duration_seconds: 120,
             approach_rooms: vec!["exterior_mist".to_string()],
             target_room: "exterior_gate".to_string(),
-            world_title: "Soma".to_string(),
-            known_hostile_archetypes: vec![
-                "slime_stalker".to_string(),
-                "slime_mite".to_string(),
-                "frost_crawler".to_string(),
-                "chitin_burrower".to_string(),
-            ],
+            world_title: "Test World".to_string(),
+            known_hostile_archetypes: vec!["warden".to_string(), "scout".to_string()],
             ..Default::default()
         };
         assert!(generator.generate_wave(&ctx).is_err());
@@ -327,22 +391,22 @@ mod tests {
 
     #[test]
     fn test_prefetch_buffer_pop_and_fill() {
-        let generator = Arc::new(ProceduralContentGenerator);
+        let generator = Arc::new(ProceduralContentGenerator::with_catalog(test_drop_catalog()));
         let buffer = PrefetchBuffer::new(generator);
 
         // Prefetch 2 items
-        buffer.prefetch_items("slime_stalker", 2);
+        buffer.prefetch_items("warden", 2);
 
         // Pop items
-        let item1 = buffer.pop_item("slime_stalker").expect("pop 1");
-        assert!(item1.id.starts_with("husk-slime_stalker-"));
+        let item1 = buffer.pop_item("warden").expect("pop 1");
+        assert!(item1.id.starts_with("relic-warden-"));
 
-        let item2 = buffer.pop_item("slime_stalker").expect("pop 2");
-        assert!(item2.id.starts_with("husk-slime_stalker-"));
+        let item2 = buffer.pop_item("warden").expect("pop 2");
+        assert!(item2.id.starts_with("relic-warden-"));
         assert_ne!(item1.id, item2.id);
 
         // Pop when empty dynamically generates a batch
-        let item3 = buffer.pop_item("slime_stalker").expect("pop 3 on demand");
-        assert!(item3.id.starts_with("husk-slime_stalker-"));
+        let item3 = buffer.pop_item("warden").expect("pop 3 on demand");
+        assert!(item3.id.starts_with("relic-warden-"));
     }
 }

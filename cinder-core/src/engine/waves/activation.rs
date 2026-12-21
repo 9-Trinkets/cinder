@@ -1,4 +1,3 @@
-use crate::content::dynamic_generator;
 use crate::content::generator::WaveGenerationContext;
 use crate::content::types::{
     ActorDefinition, ContentPack, WaveControllerDefinition, WaveDefinition,
@@ -25,7 +24,7 @@ pub(crate) fn hostile_archetypes(content: &ContentPack) -> Vec<String> {
                     .map(|s| s.as_str())
             })
             .unwrap_or(&actor.id);
-        let norm = dynamic_generator::normalize_archetype(raw).to_string();
+        let norm = content.dynamic_drops.normalize_archetype(raw).to_string();
         if !archetypes.contains(&norm) && content.actor(&norm).is_some() {
             archetypes.push(norm);
         }
@@ -41,19 +40,24 @@ pub(crate) fn activate_wave(
     controller_def: &WaveControllerDefinition,
     wave_idx: usize,
 ) {
+    let fallback_room = content
+        .rooms
+        .first()
+        .map(|r| r.id.as_str())
+        .unwrap_or(&state.current_room_id);
     let default_room = controller_def
         .waves
         .last()
         .and_then(|w| w.spawns.first())
         .map(|s| s.room_id.clone())
-        .unwrap_or_else(|| "tundra_ridge".to_string());
+        .unwrap_or_else(|| fallback_room.to_string());
     let target_room = controller_def
         .waves
         .last()
         .and_then(|w| w.spawns.first())
         .and_then(|s| s.party_order.as_ref())
         .and_then(|order| order.strip_prefix("deploy "))
-        .unwrap_or("exterior_gate")
+        .unwrap_or(fallback_room)
         .to_string();
 
     let wave = resolve_or_generate_wave(
@@ -116,7 +120,7 @@ pub(crate) fn activate_wave(
     register_wave_spawns(state, content, controller_state, &wave);
 
     if wave_idx == 0 {
-        seed_initial_enemy_husks(state, content);
+        seed_initial_dynamic_drops(state, content);
     }
 }
 
@@ -267,56 +271,49 @@ fn register_wave_spawns(
     }
 }
 
-pub(crate) fn seed_initial_enemy_husks(state: &mut WorldState, content: &ContentPack) {
-    if state.story_vars.get("initial_mites_husks_seeded").is_none() {
-        let mut mite_ids: Vec<String> = state
+pub(crate) fn seed_initial_dynamic_drops(state: &mut WorldState, content: &ContentPack) {
+    for template in &content.dynamic_drops.templates {
+        if template.seed_actor_tags.is_empty() && template.seed_actor_ids.is_empty() {
+            continue;
+        }
+        let seeded_key = format!("initial_dynamic_drops_seeded:{}", template.archetype);
+        if state.story_vars.get(&seeded_key).is_some() {
+            continue;
+        }
+
+        let mut actor_ids: Vec<String> = state
             .onstage_actors(content)
-            .filter(|a| {
-                a.tags
-                    .iter()
-                    .any(|t| t == "slime_mite" || t == "template:slime_mite")
-                    || a.id.contains("mite")
+            .filter(|actor| {
+                template.seed_actor_ids.iter().any(|id| id == &actor.id)
+                    || actor
+                        .tags
+                        .iter()
+                        .any(|tag| template.seed_actor_tags.iter().any(|wanted| wanted == tag))
             })
-            .map(|a| a.id.clone())
+            .map(|actor| actor.id.clone())
             .collect();
-        mite_ids.sort();
-        if !mite_ids.is_empty() {
-            state
-                .story_vars
-                .set_unchecked("initial_mites_husks_seeded", "true");
-            for (idx, mite_id) in mite_ids.into_iter().enumerate() {
-                let husk = dynamic_generator::generate_single_husk("slime_mite", idx + 1);
-                let husk_id = husk.id.clone();
-                let _ = content.dynamic_store.save_item("default", &husk);
-                state.dynamic_items.insert(husk_id.clone(), husk.clone());
-                content.insert_dynamic_item(husk);
+        actor_ids.sort();
+        if actor_ids.is_empty() {
+            continue;
+        }
+
+        state.story_vars.set_unchecked(&seeded_key, "true");
+        for (idx, actor_id) in actor_ids.into_iter().enumerate() {
+            if let Some(drop_item) = content
+                .dynamic_drops
+                .generate_single(&template.archetype, idx + 1)
+            {
+                let drop_id = drop_item.id.clone();
+                let _ = content.dynamic_store.save_item("default", &drop_item);
+                state
+                    .dynamic_items
+                    .insert(drop_id.clone(), drop_item.clone());
+                content.insert_dynamic_item(drop_item);
                 state
                     .inventory
                     .actor_inventories
-                    .insert(mite_id, std::collections::HashMap::from([(husk_id, 1)]));
+                    .insert(actor_id, std::collections::HashMap::from([(drop_id, 1)]));
             }
         }
-    }
-    if state
-        .inventory
-        .actor_inventories
-        .contains_key("slime_stalker")
-        && state
-            .story_vars
-            .get("initial_stalker_husk_seeded")
-            .is_none()
-    {
-        state
-            .story_vars
-            .set_unchecked("initial_stalker_husk_seeded", "true");
-        let husk = dynamic_generator::generate_single_husk("slime_stalker", 1);
-        let husk_id = husk.id.clone();
-        let _ = content.dynamic_store.save_item("default", &husk);
-        state.dynamic_items.insert(husk_id.clone(), husk.clone());
-        content.insert_dynamic_item(husk);
-        state.inventory.actor_inventories.insert(
-            "slime_stalker".to_string(),
-            std::collections::HashMap::from([(husk_id, 1)]),
-        );
     }
 }

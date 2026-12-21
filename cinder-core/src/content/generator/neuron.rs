@@ -11,7 +11,8 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::content::types::{
-    ActorDefinition, ActorSpawnScheduleDefinition, ItemDefinition, WaveDefinition,
+    ActorDefinition, ActorSpawnScheduleDefinition, DynamicDropCatalog, ItemDefinition,
+    WaveDefinition,
 };
 use crate::engine::neuron::{NeuronRoleService, WorkflowDefinition};
 
@@ -28,6 +29,7 @@ pub const DESCRIPTION_AUTHOR_ROLE: &str = "cinder_description_author";
 pub struct NeuronContentGenerator {
     workflow: WorkflowDefinition,
     service: Arc<NeuronRoleService>,
+    catalog: Arc<DynamicDropCatalog>,
     fallback: Arc<dyn DynamicContentGenerator>,
 }
 
@@ -49,11 +51,24 @@ impl NeuronContentGenerator {
 
     /// Creates a new `NeuronContentGenerator` with an existing role service.
     pub fn new_with_service(workflow: WorkflowDefinition, service: NeuronRoleService) -> Self {
+        let catalog = Arc::new(DynamicDropCatalog::default());
         Self {
             workflow,
             service: Arc::new(service),
-            fallback: Arc::new(ProceduralContentGenerator),
+            fallback: Arc::new(ProceduralContentGenerator::with_catalog(Arc::clone(
+                &catalog,
+            ))),
+            catalog,
         }
+    }
+
+    /// Binds a pack-authored dynamic drop catalog for ID prefixes, tags, aliases, and fallback.
+    pub fn with_catalog(mut self, catalog: Arc<DynamicDropCatalog>) -> Self {
+        self.fallback = Arc::new(ProceduralContentGenerator::with_catalog(Arc::clone(
+            &catalog,
+        )));
+        self.catalog = catalog;
+        self
     }
 
     /// Customizes the fallback generator (defaults to `ProceduralContentGenerator`).
@@ -176,6 +191,16 @@ pub fn parse_items_json(
     raw_text: &str,
     ctx: &ItemGenerationContext,
 ) -> Result<Vec<ItemDefinition>, String> {
+    parse_items_json_with_catalog(raw_text, ctx, &DynamicDropCatalog::default())
+}
+
+/// Parses a JSON array or single object into a list of `ItemDefinition`,
+/// applying any pack-authored `DynamicDropCatalog` prefix, tags, and aliases.
+pub fn parse_items_json_with_catalog(
+    raw_text: &str,
+    ctx: &ItemGenerationContext,
+    catalog: &DynamicDropCatalog,
+) -> Result<Vec<ItemDefinition>, String> {
     let payload = extract_json_slice(raw_text, '[', ']')
         .or_else(|| extract_json_slice(raw_text, '{', '}'))
         .ok_or_else(|| "no JSON found in item author response".to_string())?;
@@ -193,71 +218,76 @@ pub fn parse_items_json(
         return Err("empty items list returned by author".to_string());
     }
 
-    let mut items = Vec::with_capacity(raw_items.len());
-    for (_i, raw) in raw_items.into_iter().enumerate() {
-        let base_id = raw.id.unwrap_or_else(|| Uuid::new_v4().to_string());
-        let id = if base_id.starts_with("husk-") {
-            base_id
-        } else {
-            format!("husk-{}-{}", ctx.archetype, base_id)
-        };
-        let label = raw
-            .name
-            .or(raw.label)
-            .unwrap_or_else(|| format!("{} Husk", super::title_case(&ctx.archetype)));
-        let description = raw
-            .inspect_text
-            .or(raw.description)
-            .unwrap_or_else(|| format!("An atmospheric remnant of {}.", ctx.archetype));
+    let template = catalog.template_for(&ctx.archetype);
+    let prefix = if catalog.id_prefix.is_empty() {
+        "drop"
+    } else {
+        catalog.id_prefix.as_str()
+    };
 
-        let mut tags = raw.tags;
-        if !tags.contains(&ctx.archetype) {
-            tags.push(ctx.archetype.clone());
-        }
-        if !tags.iter().any(|t| t == "dynamic") {
-            tags.push("dynamic".to_string());
-        }
-        if !tags.iter().any(|t| t == "husk") {
-            tags.push("husk".to_string());
-        }
-        if !tags.iter().any(|t| t == "corpse") {
-            tags.push("corpse".to_string());
-        }
-        if !tags.iter().any(|t| t == "burnable") {
-            tags.push("burnable".to_string());
-        }
-
-        let mut aliases = raw.aliases;
-        let lower_label = label.to_ascii_lowercase();
-        if !aliases.iter().any(|a| a == &lower_label) {
-            aliases.push(lower_label);
-        }
-        let arch_husk = format!("{}_husk", ctx.archetype);
-        if !aliases.iter().any(|a| a == &arch_husk) {
-            aliases.push(arch_husk);
-        }
-        let space_husk = format!("{} husk", ctx.archetype.replace('_', " "));
-        if !aliases.iter().any(|a| a == &space_husk) {
-            aliases.push(space_husk);
-        }
-        if !aliases.iter().any(|a| a == "husk") {
-            aliases.push("husk".to_string());
-        }
-        if !aliases.iter().any(|a| a == "corpse") {
-            aliases.push("corpse".to_string());
-        }
-
-        items.push(ItemDefinition {
-            id,
-            label,
-            description,
-            tags,
-            aliases,
-            ..Default::default()
-        });
-    }
+    let items = raw_items
+        .into_iter()
+        .map(|raw| build_parsed_dynamic_item(raw, ctx, template, prefix))
+        .collect();
 
     Ok(items)
+}
+
+fn build_parsed_dynamic_item(
+    raw: RawDynamicItem,
+    ctx: &ItemGenerationContext,
+    template: Option<&crate::content::types::DynamicDropTemplate>,
+    prefix: &str,
+) -> ItemDefinition {
+    let prefix_dash = format!("{prefix}-");
+    let base_id = raw.id.unwrap_or_else(|| Uuid::new_v4().to_string());
+    let id = if base_id.starts_with(&prefix_dash) || base_id.contains('-') {
+        base_id
+    } else {
+        format!("{prefix}-{}-{}", ctx.archetype, base_id)
+    };
+    let label = raw
+        .name
+        .or(raw.label)
+        .or_else(|| template.map(|t| t.label.clone()))
+        .unwrap_or_else(|| format!("{} Remnant", super::title_case(&ctx.archetype)));
+    let description = raw
+        .inspect_text
+        .or(raw.description)
+        .unwrap_or_else(|| format!("An atmospheric remnant of {}.", ctx.archetype));
+
+    let mut tags = raw.tags;
+    push_unique(&mut tags, &ctx.archetype);
+    push_unique(&mut tags, "dynamic");
+    if let Some(tpl) = template {
+        for tag in &tpl.tags {
+            push_unique(&mut tags, tag);
+        }
+    }
+
+    let mut aliases = raw.aliases;
+    push_unique(&mut aliases, &label.to_ascii_lowercase());
+    if let Some(tpl) = template {
+        for alias in &tpl.aliases {
+            push_unique(&mut aliases, alias);
+        }
+    }
+
+    ItemDefinition {
+        id,
+        label,
+        description,
+        tags,
+        aliases,
+        recycle_xp: template.and_then(|t| t.recycle_xp),
+        ..Default::default()
+    }
+}
+
+fn push_unique(list: &mut Vec<String>, value: &str) {
+    if !list.iter().any(|existing| existing == value) {
+        list.push(value.to_string());
+    }
 }
 
 /// Parses a JSON array or single object into a list of `ActorDefinition`.
@@ -499,7 +529,7 @@ impl DynamicContentGenerator for NeuronContentGenerator {
         .to_string();
 
         match self.execute_role(ITEM_AUTHOR_ROLE, prompt) {
-            Ok(response) => match parse_items_json(&response, ctx) {
+            Ok(response) => match parse_items_json_with_catalog(&response, ctx, &self.catalog) {
                 Ok(items) => Ok(items),
                 Err(err) => {
                     eprintln!("Item author parsing failed, falling back to procedural: {err}");

@@ -218,7 +218,7 @@ impl CinderRuntime {
                 state.active_objective_stage_ids.push(initial_id.clone());
             }
         }
-        crate::engine::waves::activation::seed_initial_enemy_husks(&mut state, &content);
+        crate::engine::waves::activation::seed_initial_dynamic_drops(&mut state, &content);
         Ok(Self {
             state: Arc::new(Mutex::new(state)),
             content: Arc::new(content),
@@ -335,7 +335,7 @@ fn configure_dynamic_generator(content: &mut ContentPack, workflow: &WorkflowDef
         if let Ok(neuron_gen) =
             crate::content::generator::NeuronContentGenerator::new(workflow.clone())
         {
-            let gen_arc = Arc::new(neuron_gen);
+            let gen_arc = Arc::new(neuron_gen.with_catalog(Arc::clone(&content.dynamic_drops)));
             content.generator = gen_arc.clone();
             content.prefetch = Arc::new(crate::content::generator::PrefetchBuffer::new(gen_arc));
         }

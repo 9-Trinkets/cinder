@@ -1,4 +1,3 @@
-use crate::content::dynamic_generator;
 use crate::content::types::{ContentPack, WaveControllerDefinition};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{
@@ -110,26 +109,30 @@ fn spawn_scheduled_batch(
             SpawnActorOutcome::Success(info) => {
                 active_sched.dispatched_count += 1;
 
-                // Assign unique dynamic husk drop to this spawned instance
+                // Assign unique dynamic drop to this spawned instance if pack declares a template
                 let archetype = &active_sched.schedule.template_id;
-                let husk = content
-                    .prefetch
-                    .pop_buffered_item(archetype)
-                    .unwrap_or_else(|| {
+                let dynamic_drop = content.prefetch.pop_buffered_item(archetype).or_else(|| {
+                    if content.dynamic_drops.template_for(archetype).is_some() {
                         content.prefetch.prefetch_items(archetype, 3);
-                        dynamic_generator::generate_single_husk(
-                            archetype,
-                            active_sched.dispatched_count,
-                        )
-                    });
-                let husk_id = husk.id.clone();
-                let _ = content.dynamic_store.save_item("default", &husk);
-                state.dynamic_items.insert(husk_id.clone(), husk.clone());
-                content.insert_dynamic_item(husk);
-                state.inventory.actor_inventories.insert(
-                    info.instance_id.clone(),
-                    std::collections::HashMap::from([(husk_id, 1)]),
-                );
+                        content
+                            .dynamic_drops
+                            .generate_single(archetype, active_sched.dispatched_count)
+                    } else {
+                        None
+                    }
+                });
+                if let Some(drop_item) = dynamic_drop {
+                    let drop_id = drop_item.id.clone();
+                    let _ = content.dynamic_store.save_item("default", &drop_item);
+                    state
+                        .dynamic_items
+                        .insert(drop_id.clone(), drop_item.clone());
+                    content.insert_dynamic_item(drop_item);
+                    state.inventory.actor_inventories.insert(
+                        info.instance_id.clone(),
+                        std::collections::HashMap::from([(drop_id, 1)]),
+                    );
+                }
 
                 // If controller has repeating cycle stat scaling
                 if let Some(scale) = controller_def.cycle_scale

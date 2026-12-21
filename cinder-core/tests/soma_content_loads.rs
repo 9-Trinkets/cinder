@@ -11,21 +11,24 @@ const SOMA_MITE_1_ID: &str = "a1f8c148-356b-4f96-856d-e490e5dc7981";
 const SOMA_MITE_2_ID: &str = "b2e9d259-467c-50a7-967e-f5a1f6ed8092";
 
 #[derive(Debug)]
-struct SomaTestWaveGenerator;
+struct SomaTestWaveGenerator(Arc<cinder_core::content::types::DynamicDropCatalog>);
 
 impl DynamicContentGenerator for SomaTestWaveGenerator {
     fn generate_items(
         &self,
         ctx: &ItemGenerationContext,
     ) -> Result<Vec<cinder_core::content::types::ItemDefinition>, String> {
-        cinder_core::content::generator::ProceduralContentGenerator.generate_items(ctx)
+        cinder_core::content::generator::ProceduralContentGenerator::with_catalog(Arc::clone(
+            &self.0,
+        ))
+        .generate_items(ctx)
     }
 
     fn generate_actors(
         &self,
         ctx: &ActorGenerationContext,
     ) -> Result<Vec<cinder_core::content::types::ActorDefinition>, String> {
-        cinder_core::content::generator::ProceduralContentGenerator.generate_actors(ctx)
+        cinder_core::content::generator::ProceduralContentGenerator::default().generate_actors(ctx)
     }
 
     fn generate_wave(
@@ -61,7 +64,8 @@ impl DynamicContentGenerator for SomaTestWaveGenerator {
     }
 
     fn generate_description(&self, ctx: &DescriptionContext) -> Result<String, String> {
-        cinder_core::content::generator::ProceduralContentGenerator.generate_description(ctx)
+        cinder_core::content::generator::ProceduralContentGenerator::default()
+            .generate_description(ctx)
     }
 }
 
@@ -1573,8 +1577,8 @@ fn soma_take_and_read_diary_from_child_coat_feature() {
 #[test]
 fn soma_take_dynamic_husk_accepts_title_cased_and_formatted_names() {
     let pack = cinder_core::content::loader::load_named_pack("soma", Some("en")).unwrap();
-    let husk1 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 1);
-    let husk2 = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", 2);
+    let husk1 = pack.generate_dynamic_drop("slime_mite", 1).unwrap();
+    let husk2 = pack.generate_dynamic_drop("slime_mite", 2).unwrap();
     let husk1_id = husk1.id.clone();
     let husk2_id = husk2.id.clone();
     let pack_clone = pack.clone();
@@ -1654,7 +1658,7 @@ fn soma_furnace_individualizes_seven_mites_and_four_stalkers() {
     // Generate 7 distinct mite husks and 4 distinct stalker husks
     let mut mite_ids = Vec::new();
     for i in 1..=7 {
-        let husk = cinder_core::content::dynamic_generator::generate_single_husk("slime_mite", i);
+        let husk = pack.generate_dynamic_drop("slime_mite", i).unwrap();
         let id = husk.id.clone();
         pack.insert_dynamic_item(husk.clone());
         state.dynamic_items.insert(id.clone(), husk);
@@ -1663,8 +1667,7 @@ fn soma_furnace_individualizes_seven_mites_and_four_stalkers() {
     }
     let mut stalker_ids = Vec::new();
     for i in 1..=4 {
-        let husk =
-            cinder_core::content::dynamic_generator::generate_single_husk("slime_stalker", i);
+        let husk = pack.generate_dynamic_drop("slime_stalker", i).unwrap();
         let id = husk.id.clone();
         pack.insert_dynamic_item(husk.clone());
         state.dynamic_items.insert(id.clone(), husk);
@@ -2027,7 +2030,7 @@ fn soma_bumble_guarding_outside_protects_gate_from_slimes() {
 #[test]
 fn soma_clock_driven_dynamic_waves_progression_and_collapse() {
     let mut pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    pack.generator = Arc::new(SomaTestWaveGenerator);
+    pack.generator = Arc::new(SomaTestWaveGenerator(Arc::clone(&pack.dynamic_drops)));
     pack.prefetch = Arc::new(PrefetchBuffer::new(pack.generator.clone()));
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime starts");
 
@@ -2567,7 +2570,7 @@ fn soma_drone_supply_drop_and_mine_detonation_mechanics() {
 #[test]
 fn soma_dynamic_wave_husks_increment_monotonically_across_waves() {
     let mut pack = load_named_pack("soma", Some("en")).expect("soma loads");
-    pack.generator = Arc::new(SomaTestWaveGenerator);
+    pack.generator = Arc::new(SomaTestWaveGenerator(Arc::clone(&pack.dynamic_drops)));
     pack.prefetch = Arc::new(PrefetchBuffer::new(pack.generator.clone()));
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
 
