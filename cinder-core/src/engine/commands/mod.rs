@@ -1,3 +1,4 @@
+mod grammar;
 pub(crate) mod help;
 pub(crate) mod items;
 pub(crate) mod parse;
