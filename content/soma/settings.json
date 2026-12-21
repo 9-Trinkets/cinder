@@ -32,6 +32,22 @@
     "weapon",
     "off-hand"
   ],
+  "bulk_take_groups": [
+    {
+      "id": "husks",
+      "label": "Take All Husks",
+      "plural_noun": "husks",
+      "command": "take all husks",
+      "phrases": [
+        "all husks",
+        "husks"
+      ],
+      "tags": [
+        "husk",
+        "burnable"
+      ]
+    }
+  ],
   "combat": {
     "player_actor_id": "player",
     "attack_stat_id": "strength",

@@ -1,4 +1,4 @@
-use crate::content::types::{ContentPack, ItemDefinition};
+use crate::content::types::{BulkTakeGroupDefinition, ContentPack, ItemDefinition};
 use crate::engine::events::WorldEvent;
 use crate::engine::state::WorldState;
 use crate::engine::turn_runner::types::PlannedTurn;
@@ -32,8 +32,8 @@ pub(crate) fn plan_take_command(
         return false;
     }
 
-    if let Some(filter_text) = parse_take_all_filter(trimmed) {
-        return plan_take_all_command(content, &loose, &held, filter_text, planned);
+    if let Some(filter) = parse_take_all_filter(content, trimmed) {
+        return plan_take_all_command(content, &loose, &held, filter, planned);
     }
 
     let in_room = resolve_takeable_room_items(content, trimmed, &loose, &held);
@@ -66,20 +66,41 @@ pub(crate) fn plan_take_command(
     true
 }
 
-fn parse_take_all_filter(trimmed: &str) -> Option<Option<&str>> {
+enum TakeAllFilter<'a> {
+    All,
+    Group(&'a BulkTakeGroupDefinition),
+    Text(&'a str),
+}
+
+fn parse_take_all_filter<'a>(
+    content: &'a ContentPack,
+    trimmed: &'a str,
+) -> Option<TakeAllFilter<'a>> {
     let is_all = trimmed.eq_ignore_ascii_case("all")
         || trimmed.eq_ignore_ascii_case("everything")
         || trimmed.eq_ignore_ascii_case("all items");
     if is_all {
-        return Some(None);
+        return Some(TakeAllFilter::All);
     }
-    let is_all_husks =
-        trimmed.eq_ignore_ascii_case("all husks") || trimmed.eq_ignore_ascii_case("husks");
-    if is_all_husks {
-        return Some(Some("husk"));
+    if let Some(group) = content
+        .settings
+        .bulk_take_groups
+        .iter()
+        .find(|group| group.matches_phrase(trimmed))
+    {
+        return Some(TakeAllFilter::Group(group));
     }
     if trimmed.to_ascii_lowercase().starts_with("all ") {
-        return Some(Some(trimmed[4..].trim()));
+        let rest = trimmed[4..].trim();
+        if let Some(group) = content
+            .settings
+            .bulk_take_groups
+            .iter()
+            .find(|group| group.matches_phrase(rest))
+        {
+            return Some(TakeAllFilter::Group(group));
+        }
+        return Some(TakeAllFilter::Text(rest));
     }
     None
 }
@@ -172,22 +193,16 @@ fn resolve_item_source(
     }
 }
 
-fn item_matches_take_all_filter(item: &ItemDefinition, filter_text: Option<&str>) -> bool {
-    let Some(filter) = filter_text else {
-        return true;
-    };
-    if filter.eq_ignore_ascii_case("husk") {
-        item.id.to_ascii_lowercase().contains("husk")
-            || item.label.to_ascii_lowercase().contains("husk")
-            || item
-                .tags
-                .iter()
-                .any(|t| t.to_ascii_lowercase().contains("husk") || t == "burnable")
-    } else {
-        item.id.eq_ignore_ascii_case(filter)
-            || item.label.eq_ignore_ascii_case(filter)
-            || item.aliases.iter().any(|a| a.eq_ignore_ascii_case(filter))
-            || item.tags.iter().any(|t| t.eq_ignore_ascii_case(filter))
+fn item_matches_take_all_filter(item: &ItemDefinition, filter: &TakeAllFilter<'_>) -> bool {
+    match filter {
+        TakeAllFilter::All => true,
+        TakeAllFilter::Group(group) => group.matches_item(item),
+        TakeAllFilter::Text(filter) => {
+            item.id.eq_ignore_ascii_case(filter)
+                || item.label.eq_ignore_ascii_case(filter)
+                || item.aliases.iter().any(|a| a.eq_ignore_ascii_case(filter))
+                || item.tags.iter().any(|t| t.eq_ignore_ascii_case(filter))
+        }
     }
 }
 
@@ -195,7 +210,7 @@ fn plan_take_all_command(
     content: &ContentPack,
     loose: &[(String, u32)],
     held: &[(String, String, u32)],
-    filter_text: Option<&str>,
+    filter: TakeAllFilter<'_>,
     planned: &mut PlannedTurn,
 ) -> bool {
     let mut to_take: Vec<(String, Option<String>, u32)> = Vec::new();
@@ -208,7 +223,7 @@ fn plan_take_all_command(
         let Some(item) = content.item(id) else {
             continue;
         };
-        if !item.is_takeable() || !item_matches_take_all_filter(item, filter_text) {
+        if !item.is_takeable() || !item_matches_take_all_filter(item, &filter) {
             continue;
         }
         to_take.push((id.clone(), None, *count));
@@ -222,14 +237,14 @@ fn plan_take_all_command(
         let Some(item) = content.item(id) else {
             continue;
         };
-        if !item.is_takeable() || !item_matches_take_all_filter(item, filter_text) {
+        if !item.is_takeable() || !item_matches_take_all_filter(item, &filter) {
             continue;
         }
         to_take.push((id.clone(), Some(fid.clone()), *count));
     }
 
     if to_take.is_empty() {
-        let key = if filter_text.is_some() {
+        let key = if !matches!(filter, TakeAllFilter::All) {
             "item.take_not_here"
         } else {
             "item.take_nothing"

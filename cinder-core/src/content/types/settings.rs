@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 use super::{
-    ActorTickScope, AutonomousHostilityMode, CombatSettingsDefinition, MessagingChannel,
-    PartyCombatDecisionRule, PartyController, PartyDefinition, PeriodicActorEffectDefinition,
-    ThemeDefinition,
+    ActorTickScope, AutonomousHostilityMode, CombatSettingsDefinition, ItemDefinition,
+    MessagingChannel, PartyCombatDecisionRule, PartyController, PartyDefinition,
+    PeriodicActorEffectDefinition, ThemeDefinition,
 };
 
 /// How the "actor surrounded" conversion hook decides whether an encircled
@@ -92,6 +92,48 @@ pub struct SidebarSectionDefinition {
 pub struct SidebarDefinition {
     #[serde(default)]
     pub sections: Vec<SidebarSectionDefinition>,
+}
+
+/// Declarative bulk-take category for the `take` panel and `take all <group>`
+/// commands (e.g. grouping recyclable items under a single bulk option).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BulkTakeGroupDefinition {
+    /// Stable identifier used for panel option ids (e.g. `"husks"` -> `"take_all_husks"`).
+    pub id: String,
+    /// Display title prefix (e.g. `"Take All Husks"`).
+    pub label: String,
+    /// Plural noun used in the count suffix (e.g. `"husks"` -> `"(3 husks)"`).
+    pub plural_noun: String,
+    /// Command sent when taking only this group (e.g. `"take all husks"`).
+    pub command: String,
+    /// Target phrases recognized by `take <phrase>` for bulk-taking this group
+    /// (e.g. `["all husks", "husks"]`).
+    #[serde(default)]
+    pub phrases: Vec<String>,
+    /// Item tags that belong to this bulk-take group.
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+impl BulkTakeGroupDefinition {
+    /// Whether `item` belongs to this bulk-take group via its declared tags.
+    pub fn matches_item(&self, item: &ItemDefinition) -> bool {
+        item.tags.iter().any(|tag| {
+            self.tags
+                .iter()
+                .any(|group_tag| group_tag.eq_ignore_ascii_case(tag))
+        })
+    }
+
+    /// Whether a trimmed `take` target matches one of this group's phrases.
+    pub fn matches_phrase(&self, trimmed: &str) -> bool {
+        self.phrases
+            .iter()
+            .any(|phrase| phrase.eq_ignore_ascii_case(trimmed))
+            || self.id.eq_ignore_ascii_case(trimmed)
+            || self.plural_noun.eq_ignore_ascii_case(trimmed)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -183,6 +225,10 @@ pub struct ContentSettingsDefinition {
     /// these slots and their bonuses feed effective stat reads.
     #[serde(default)]
     pub equipment_slots: BTreeSet<String>,
+    /// Optional content-defined bulk-take item groups surfaced in the `take`
+    /// panel and matched by `take all <group>` commands.
+    #[serde(default)]
+    pub bulk_take_groups: Vec<BulkTakeGroupDefinition>,
     #[serde(default)]
     pub theme: ThemeDefinition,
 }
@@ -240,6 +286,7 @@ impl Default for ContentSettingsDefinition {
             parties: Vec::new(),
             surround_rule: SurroundRule::None,
             equipment_slots: BTreeSet::new(),
+            bulk_take_groups: Vec::new(),
             theme: ThemeDefinition::default(),
         }
     }

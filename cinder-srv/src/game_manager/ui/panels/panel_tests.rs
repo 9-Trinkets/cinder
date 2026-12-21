@@ -152,6 +152,17 @@ fn take_panel_resolves_husk_uuid_without_displaying_raw_uuid() {
         player_enabled: true,
         ..ActionDefinition::default()
     });
+    content
+        .settings
+        .bulk_take_groups
+        .push(cinder_core::content::types::BulkTakeGroupDefinition {
+            id: "husks".to_string(),
+            label: "Take All Husks".to_string(),
+            plural_noun: "husks".to_string(),
+            command: "take all husks".to_string(),
+            phrases: vec!["all husks".to_string(), "husks".to_string()],
+            tags: vec!["husk".to_string(), "burnable".to_string()],
+        });
     rebuild_test_pack_indexes(&mut content);
 
     let mut state = WorldState::new(&content);

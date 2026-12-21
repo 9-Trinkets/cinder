@@ -18,226 +18,259 @@ pub(crate) fn build_action_bar_items(
     Vec<PanelOptionData>,
     Vec<PanelOptionData>,
 ) {
-    let mut action_bar_actions: Vec<ActionBarAction> = if !content.actions.is_empty() {
-        content
-            .actions
-            .iter()
-            .filter_map(|a| {
-                // 'take' and 'give' are dynamically placed when applicable
-                if a.id == "take" || a.id == "give" || !a.ui.bar {
-                    return None;
-                }
-                let cooldown_remaining =
-                    match action_status(content, state, a, &state.current_room_id) {
-                        ActionStatus::Available => None,
-                        ActionStatus::Cooldown { remaining_turns } => Some(remaining_turns),
-                        ActionStatus::Unavailable => return None,
-                    };
-                Some(ActionBarAction {
-                    id: a.id.clone(),
-                    label: a.label.clone(),
-                    panel: a.ui.panel.clone(),
-                    panel_config: a.ui.panel_config.as_ref().map(panel_config_data),
-                    shortcut: a.ui.shortcut,
-                    cooldown_remaining,
-                })
-            })
-            .collect()
-    } else {
-        vec![]
-    };
-    action_bar_actions.sort_by_key(|a| a.shortcut.unwrap_or(u8::MAX));
-
+    let action_bar_actions = build_standard_action_bar_actions(content, state);
     let present_party: Vec<&PartyMember> = party.iter().filter(|m| m.in_room).collect();
-
-    // 1. Take items: from ground and/or companion packs/equipment
-    let take_panel_options = if !content.player_can_take_items() {
-        vec![]
-    } else {
-        let loose = takeable_loose_items(content, state);
-        let has_companion_items = present_party
-            .iter()
-            .any(|m| !m.inventory.is_empty() || !m.equipped_items.is_empty());
-
-        let mut options = Vec::new();
-
-        let total_loose_count: u32 = loose.iter().map(|(_, c)| *c).sum();
-        let total_husk_count: u32 = loose
-            .iter()
-            .filter(|(id, _)| {
-                id.contains("husk")
-                    || content.item(id).is_some_and(|item| {
-                        item.tags
-                            .iter()
-                            .any(|t| t.contains("husk") || t == "burnable")
-                            || item.label.to_ascii_lowercase().contains("husk")
-                    })
-            })
-            .map(|(_, c)| *c)
-            .sum();
-
-        if total_loose_count > 1 {
-            let label = if total_husk_count == total_loose_count {
-                format!("Take All Husks ({total_loose_count} husks)")
-            } else {
-                format!("Take All ({total_loose_count} items)")
-            };
-            options.push(PanelOptionData {
-                id: "take_all".to_string(),
-                title: label,
-                subtitle: if has_companion_items {
-                    Some(msg(content, "ui.on_the_ground", "On the ground"))
-                } else {
-                    None
-                },
-                command: Some("take all".to_string()),
-                disabled: false,
-                selected: false,
-                group: None,
-                panel: None,
-                count: None,
-            });
-
-            if total_husk_count > 0 && total_husk_count < total_loose_count {
-                options.push(PanelOptionData {
-                    id: "take_all_husks".to_string(),
-                    title: format!("Take All Husks ({total_husk_count} husks)"),
-                    subtitle: if has_companion_items {
-                        Some(msg(content, "ui.on_the_ground", "On the ground"))
-                    } else {
-                        None
-                    },
-                    command: Some("take all husks".to_string()),
-                    disabled: false,
-                    selected: false,
-                    group: None,
-                    panel: None,
-                    count: None,
-                });
-            }
-        }
-
-        // Ground items
-        for (item_id, count) in &loose {
-            let title = title_case(content.item_label(item_id));
-            let subtitle = if has_companion_items {
-                Some(msg(content, "ui.on_the_ground", "On the ground"))
-            } else {
-                None
-            };
-            options.push(PanelOptionData {
-                id: format!("ground:{item_id}"),
-                title,
-                subtitle,
-                command: Some(format!("take {item_id}")),
-                disabled: false,
-                selected: false,
-                group: None,
-                panel: None,
-                count: (*count > 1).then_some(*count),
-            });
-        }
-        // Items held by features of the room, such as books on a shelf
-        for (feature_id, item_id, count) in
-            state.takeable_feature_items(content, &state.current_room_id)
-        {
-            let feature_label = content
-                .feature(&state.current_room_id, &feature_id)
-                .map(|feature| title_case(&feature.label));
-            options.push(PanelOptionData {
-                id: format!("feature:{feature_id}:{item_id}"),
-                title: title_case(content.item_label(&item_id)),
-                subtitle: feature_label,
-                command: Some(format!("take {item_id}")),
-                disabled: false,
-                selected: false,
-                group: None,
-                panel: None,
-                count: (count > 1).then_some(count),
-            });
-        }
-        // Companion items
-        for member in &present_party {
-            for item in &member.inventory {
-                let item_ref = item.id.as_deref().unwrap_or(&item.label);
-                let count = item.count;
-                options.push(PanelOptionData {
-                    id: format!("member_inv:{}:{item_ref}", member.id),
-                    title: title_case(&item.label),
-                    subtitle: Some(msg_fmt(
-                        content,
-                        "ui.from_actor",
-                        &format!("From {}", member.label),
-                        &[("actor", &member.label)],
-                    )),
-                    command: Some(format!("take {item_ref} from {}", member.id)),
-                    disabled: false,
-                    selected: false,
-                    group: None,
-                    panel: None,
-                    count: (count > 1).then_some(count),
-                });
-            }
-            for item in &member.equipped_items {
-                let item_ref = item.id.as_deref().unwrap_or(&item.label);
-                options.push(PanelOptionData {
-                    id: format!("member_equip:{}:{item_ref}", member.id),
-                    title: title_case(&item.label),
-                    subtitle: Some(msg_fmt(
-                        content,
-                        "ui.from_actor_equipped",
-                        &format!("From {} ({})", member.label, item.slot),
-                        &[("actor", &member.label), ("slot", &item.slot)],
-                    )),
-                    command: Some(format!("take {item_ref} from {}", member.id)),
-                    disabled: false,
-                    selected: false,
-                    group: None,
-                    panel: None,
-                    count: None,
-                });
-            }
-        }
-
-        options
-    };
-
-    // 2. Give items: to party members
-    // Step 1: list droppable items. If 1 companion exists, auto-gives to them.
-    // If multiple companions exist, UI prompts for recipient in step 2.
-    let give_panel_options = if present_party.is_empty() {
-        vec![]
-    } else {
-        let droppable = droppable_inventory_items(state);
-        if droppable.is_empty() {
-            vec![]
-        } else {
-            let mut options = Vec::new();
-            for item_id in &droppable {
-                let command = if present_party.len() == 1 {
-                    Some(format!("give {item_id} to {}", present_party[0].id))
-                } else {
-                    None
-                };
-                let count = state.item_count(item_id);
-                options.push(PanelOptionData {
-                    id: item_id.clone(),
-                    title: title_case(content.item_label(item_id)),
-                    subtitle: None,
-                    command,
-                    disabled: false,
-                    selected: false,
-                    group: None,
-                    panel: None,
-                    count: (count > 1).then_some(count),
-                });
-            }
-
-            options
-        }
-    };
+    let take_panel_options = build_take_panel_options(content, state, &present_party);
+    let give_panel_options = build_give_panel_options(content, state, &present_party);
 
     (action_bar_actions, take_panel_options, give_panel_options)
+}
+
+fn build_standard_action_bar_actions(
+    content: &ContentPack,
+    state: &WorldState,
+) -> Vec<ActionBarAction> {
+    let mut actions: Vec<ActionBarAction> = content
+        .actions
+        .iter()
+        .filter_map(|a| {
+            // 'take' and 'give' are dynamically placed when applicable
+            if a.id == "take" || a.id == "give" || !a.ui.bar {
+                return None;
+            }
+            let cooldown_remaining = match action_status(content, state, a, &state.current_room_id)
+            {
+                ActionStatus::Available => None,
+                ActionStatus::Cooldown { remaining_turns } => Some(remaining_turns),
+                ActionStatus::Unavailable => return None,
+            };
+            Some(ActionBarAction {
+                id: a.id.clone(),
+                label: a.label.clone(),
+                panel: a.ui.panel.clone(),
+                panel_config: a.ui.panel_config.as_ref().map(panel_config_data),
+                shortcut: a.ui.shortcut,
+                cooldown_remaining,
+            })
+        })
+        .collect();
+    actions.sort_by_key(|a| a.shortcut.unwrap_or(u8::MAX));
+    actions
+}
+
+fn build_take_panel_options(
+    content: &ContentPack,
+    state: &WorldState,
+    present_party: &[&PartyMember],
+) -> Vec<PanelOptionData> {
+    if !content.player_can_take_items() {
+        return vec![];
+    }
+
+    let loose = takeable_loose_items(content, state);
+    let has_companion_items = present_party
+        .iter()
+        .any(|m| !m.inventory.is_empty() || !m.equipped_items.is_empty());
+    let ground_subtitle =
+        has_companion_items.then(|| msg(content, "ui.on_the_ground", "On the ground"));
+
+    let mut options = Vec::new();
+    append_bulk_take_options(content, &loose, ground_subtitle.as_deref(), &mut options);
+    append_ground_take_options(content, &loose, ground_subtitle.as_deref(), &mut options);
+    append_feature_take_options(content, state, &mut options);
+    append_companion_take_options(content, present_party, &mut options);
+    options
+}
+
+fn append_bulk_take_options(
+    content: &ContentPack,
+    loose: &[(String, u32)],
+    ground_subtitle: Option<&str>,
+    options: &mut Vec<PanelOptionData>,
+) {
+    let total_loose_count: u32 = loose.iter().map(|(_, c)| *c).sum();
+    if total_loose_count <= 1 {
+        return;
+    }
+
+    let group_counts: Vec<(&cinder_core::content::types::BulkTakeGroupDefinition, u32)> = content
+        .settings
+        .bulk_take_groups
+        .iter()
+        .map(|group| {
+            let count = loose
+                .iter()
+                .filter(|(id, _)| {
+                    content
+                        .item(id)
+                        .is_some_and(|item| group.matches_item(item))
+                })
+                .map(|(_, c)| *c)
+                .sum();
+            (group, count)
+        })
+        .collect();
+
+    let all_matching_group = group_counts
+        .iter()
+        .find(|(_, count)| *count == total_loose_count)
+        .map(|(group, _)| *group);
+
+    let take_all_label = match all_matching_group {
+        Some(group) => format!(
+            "{} ({total_loose_count} {})",
+            group.label, group.plural_noun
+        ),
+        None => format!("Take All ({total_loose_count} items)"),
+    };
+
+    options.push(simple_panel_option(
+        "take_all".to_string(),
+        take_all_label,
+        ground_subtitle.map(ToString::to_string),
+        Some("take all".to_string()),
+        None,
+    ));
+
+    for (group, group_count) in group_counts {
+        if group_count > 0 && group_count < total_loose_count {
+            options.push(simple_panel_option(
+                format!("take_all_{}", group.id),
+                format!("{} ({group_count} {})", group.label, group.plural_noun),
+                ground_subtitle.map(ToString::to_string),
+                Some(group.command.clone()),
+                None,
+            ));
+        }
+    }
+}
+
+fn append_ground_take_options(
+    content: &ContentPack,
+    loose: &[(String, u32)],
+    ground_subtitle: Option<&str>,
+    options: &mut Vec<PanelOptionData>,
+) {
+    for (item_id, count) in loose {
+        options.push(simple_panel_option(
+            format!("ground:{item_id}"),
+            title_case(content.item_label(item_id)),
+            ground_subtitle.map(ToString::to_string),
+            Some(format!("take {item_id}")),
+            (*count > 1).then_some(*count),
+        ));
+    }
+}
+
+fn append_feature_take_options(
+    content: &ContentPack,
+    state: &WorldState,
+    options: &mut Vec<PanelOptionData>,
+) {
+    // Items held by features of the room, such as books on a shelf
+    for (feature_id, item_id, count) in
+        state.takeable_feature_items(content, &state.current_room_id)
+    {
+        let feature_label = content
+            .feature(&state.current_room_id, &feature_id)
+            .map(|feature| title_case(&feature.label));
+        options.push(simple_panel_option(
+            format!("feature:{feature_id}:{item_id}"),
+            title_case(content.item_label(&item_id)),
+            feature_label,
+            Some(format!("take {item_id}")),
+            (count > 1).then_some(count),
+        ));
+    }
+}
+
+fn append_companion_take_options(
+    content: &ContentPack,
+    present_party: &[&PartyMember],
+    options: &mut Vec<PanelOptionData>,
+) {
+    for member in present_party {
+        for item in &member.inventory {
+            let item_ref = item.id.as_deref().unwrap_or(&item.label);
+            let subtitle = msg_fmt(
+                content,
+                "ui.from_actor",
+                &format!("From {}", member.label),
+                &[("actor", &member.label)],
+            );
+            options.push(simple_panel_option(
+                format!("member_inv:{}:{item_ref}", member.id),
+                title_case(&item.label),
+                Some(subtitle),
+                Some(format!("take {item_ref} from {}", member.id)),
+                (item.count > 1).then_some(item.count),
+            ));
+        }
+        for item in &member.equipped_items {
+            let item_ref = item.id.as_deref().unwrap_or(&item.label);
+            let subtitle = msg_fmt(
+                content,
+                "ui.from_actor_equipped",
+                &format!("From {} ({})", member.label, item.slot),
+                &[("actor", &member.label), ("slot", &item.slot)],
+            );
+            options.push(simple_panel_option(
+                format!("member_equip:{}:{item_ref}", member.id),
+                title_case(&item.label),
+                Some(subtitle),
+                Some(format!("take {item_ref} from {}", member.id)),
+                None,
+            ));
+        }
+    }
+}
+
+/// Step 1: list droppable items. If 1 companion exists, auto-gives to them.
+/// If multiple companions exist, UI prompts for recipient in step 2.
+fn build_give_panel_options(
+    content: &ContentPack,
+    state: &WorldState,
+    present_party: &[&PartyMember],
+) -> Vec<PanelOptionData> {
+    if present_party.is_empty() {
+        return vec![];
+    }
+
+    droppable_inventory_items(state)
+        .into_iter()
+        .map(|item_id| {
+            let command = (present_party.len() == 1)
+                .then(|| format!("give {item_id} to {}", present_party[0].id));
+            let count = state.item_count(&item_id);
+            simple_panel_option(
+                item_id.clone(),
+                title_case(content.item_label(&item_id)),
+                None,
+                command,
+                (count > 1).then_some(count),
+            )
+        })
+        .collect()
+}
+
+fn simple_panel_option(
+    id: String,
+    title: String,
+    subtitle: Option<String>,
+    command: Option<String>,
+    count: Option<u32>,
+) -> PanelOptionData {
+    PanelOptionData {
+        id,
+        title,
+        subtitle,
+        command,
+        disabled: false,
+        selected: false,
+        group: None,
+        panel: None,
+        count,
+    }
 }
 
 #[cfg(test)]
@@ -272,17 +305,13 @@ pub(crate) fn build_drop_panel_options(
         .into_iter()
         .map(|item_id| {
             let count = state.item_count(&item_id);
-            PanelOptionData {
-                id: item_id.clone(),
-                title: title_case(content.item_label(&item_id)),
-                subtitle: None,
-                command: Some(format!("drop {item_id}")),
-                disabled: false,
-                selected: false,
-                group: None,
-                panel: None,
-                count: (count > 1).then_some(count),
-            }
+            simple_panel_option(
+                item_id.clone(),
+                title_case(content.item_label(&item_id)),
+                None,
+                Some(format!("drop {item_id}")),
+                (count > 1).then_some(count),
+            )
         })
         .collect()
 }
@@ -350,17 +379,13 @@ pub(crate) fn build_use_panel_options(
                 title
             };
 
-            PanelOptionData {
-                id: item_id.clone(),
+            simple_panel_option(
+                item_id.clone(),
                 title,
                 subtitle,
-                command: Some(command),
-                disabled: false,
-                selected: false,
-                group: None,
-                panel: None,
-                count: (count > 1).then_some(count),
-            }
+                Some(command),
+                (count > 1).then_some(count),
+            )
         })
         .collect()
 }
