@@ -345,6 +345,7 @@ fn configure_dynamic_generator(content: &mut ContentPack, workflow: &WorkflowDef
 mod actor_ticks;
 mod menus;
 mod queries;
+mod quest_queries;
 mod relationships;
 mod stage_assignment;
 #[cfg(test)]
