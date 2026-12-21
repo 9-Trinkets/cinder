@@ -1,39 +1,39 @@
+mod creation;
+
 use crate::content::types::{
     ActionDefinition, CommandEffect, CommandInputMode, CommandTargetMode, ContentPack,
-    ItemStorageTarget,
 };
 use crate::engine::events::WorldEvent;
 use crate::engine::hooks::apply_world_hook_effects;
 use crate::engine::item_creation::{
-    ItemCreationRejection, craftable_available, craftable_unlocked, item_creation_storage,
-    plan_item_creation, render_item_creation_rejection,
+    ItemCreationRejection, plan_item_creation, render_item_creation_rejection,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine, WorldState};
 use crate::engine::turn_policies::apply_command_objective_progress_effects;
 use serde_json::json;
 
+use self::creation::{finalize_created_item, resolved_created_item_id};
 use super::actor_command_realization::apply_actor_command_realization_effects;
 use super::beat_advance::advance_objective_for_signal;
 use super::command_effects::apply_new_command_effects;
 use super::movement::{ActorMoveTransitionContext, apply_actor_move_transition};
-use super::surround::{trigger_placement_hooks, trigger_surrounded_hooks};
 use super::tick::record_room_action_memory;
 
-pub(super) struct ActorCommandContext<'a> {
-    pub(super) actor_id: &'a str,
-    pub(super) actor_name: &'a str,
-    pub(super) room_id: &'a str,
-    pub(super) target_room_id: Option<&'a str>,
-    pub(super) target_actor_id: Option<&'a str>,
-    pub(super) target_actor_name: Option<&'a str>,
-    pub(super) context_label: Option<&'a str>,
-    pub(super) feature_id: Option<&'a str>,
-    pub(super) consumable_id: Option<&'a str>,
-    pub(super) freeform_text: Option<&'a str>,
+pub(in crate::engine::reducer) struct ActorCommandContext<'a> {
+    pub(in crate::engine::reducer) actor_id: &'a str,
+    pub(in crate::engine::reducer) actor_name: &'a str,
+    pub(in crate::engine::reducer) room_id: &'a str,
+    pub(in crate::engine::reducer) target_room_id: Option<&'a str>,
+    pub(in crate::engine::reducer) target_actor_id: Option<&'a str>,
+    pub(in crate::engine::reducer) target_actor_name: Option<&'a str>,
+    pub(in crate::engine::reducer) context_label: Option<&'a str>,
+    pub(in crate::engine::reducer) feature_id: Option<&'a str>,
+    pub(in crate::engine::reducer) consumable_id: Option<&'a str>,
+    pub(in crate::engine::reducer) freeform_text: Option<&'a str>,
 }
 
-pub(super) fn handle_actor_command_used(
+pub(in crate::engine::reducer) fn handle_actor_command_used(
     state: &mut WorldState,
     content: &ContentPack,
     command_id: &str,
@@ -87,113 +87,92 @@ pub(super) fn handle_actor_command_used(
     }
     apply_new_command_effects(state, content, command, command_context, &mut lines, outbox);
     apply_command_objective_progress_effects(state, command);
-    if command.available.cooldown_turns > 0 {
-        let mut cooldown = command.available.cooldown_turns;
-        if !command.available.cooldown_reduction_when.is_empty() {
-            let ctx = crate::engine::conditions::ConditionContext::new(
-                content,
-                state,
-                command_context.room_id,
-            );
-            if crate::engine::conditions::all_hold(&command.available.cooldown_reduction_when, &ctx)
-            {
-                let reduction = if command.available.cooldown_reduction_turns > 0 {
-                    command.available.cooldown_reduction_turns
-                } else {
-                    1
-                };
-                cooldown = cooldown.saturating_sub(reduction).max(1);
-            }
-        }
-        state.set_action_cooldown(&command.id, cooldown);
-    }
+    apply_command_cooldown(state, content, command, command_context.room_id);
     if let Some(item_id) = created_item_id {
-        let storage = item_creation_storage(command);
-        if let Some(item) = content.item(&item_id) {
-            let trace_lvl = state.actor_skill_level(command_context.actor_id, "trace");
-            let mp_cost = if item.trace_mark {
-                crate::engine::skills::effective_trace_mp_cost_for_pack(
-                    content,
-                    item.mp_cost,
-                    trace_lvl,
-                )
-            } else {
-                item.mp_cost
-            };
-            if mp_cost > 0 {
-                state
-                    .adjust_actor_stat(content, command_context.actor_id, "mp", -(mp_cost as i32))
-                    .unwrap_or_else(|e| eprintln!("[cinder] mp deduct error: {e}"));
-            }
-        }
-        state.add_item_to_storage(&item_id, storage, command_context.room_id);
-        if storage == ItemStorageTarget::CurrentRoom {
-            if content.item(&item_id).is_some_and(|item| item.trace_mark) {
-                crate::engine::reducer::award_actor_skill_sp(
-                    state,
-                    content,
-                    command_context.actor_id,
-                    "trace",
-                    1,
-                    &mut lines,
-                );
-            }
-            if item_id == "teleport-sigil" {
-                handle_teleport_sigil_placement(
-                    state,
-                    content,
-                    command_context.room_id,
-                    &mut lines,
-                );
-            }
-            trigger_surrounded_hooks(
-                state,
-                content,
-                &item_id,
-                command_context.room_id,
-                &mut lines,
-            );
-            trigger_placement_hooks(
-                state,
-                content,
-                &item_id,
-                command_context.actor_id,
-                command_context.room_id,
-                &mut lines,
-            );
-            if item_id == "teleport-sigil" && command_context.room_id == "teleport_platform" {
-                state.remove_item_from_storage(
-                    "teleport-sigil",
-                    ItemStorageTarget::CurrentRoom,
-                    command_context.room_id,
-                );
-            }
-        }
+        finalize_created_item(
+            state,
+            content,
+            command,
+            &item_id,
+            command_context,
+            &mut lines,
+        );
     }
     if command.has_effect(CommandEffect::MoveActor) {
-        let fixed_destination =
-            (!command.destination_room_id.is_empty()).then(|| command.destination_room_id.clone());
-        if let Some(to_room_id) =
-            fixed_destination.or_else(|| command_context.target_room_id.map(str::to_string))
-        {
-            apply_actor_move_transition(
-                state,
-                content,
-                ActorMoveTransitionContext {
-                    actor_id: command_context.actor_id,
-                    actor_name: Some(command_context.actor_name),
-                    from_room_id: command_context.room_id,
-                    to_room_id: &to_room_id,
-                    command_text: Some(&command_text),
-                },
-                &mut lines,
-            );
-        } else if previous_current_room_id == command_context.room_id
-            || state.relations.followed_actor_id.as_deref() == Some(command_context.actor_id)
-        {
-            lines.narration(command_text);
+        apply_move_actor_command(
+            state,
+            content,
+            command,
+            command_context,
+            &previous_current_room_id,
+            command_text,
+            &mut lines,
+        );
+    }
+    emit_actor_command_signals(state, content, command_id, command_context, &mut lines);
+    Some(lines)
+}
+
+fn apply_command_cooldown(
+    state: &mut WorldState,
+    content: &ContentPack,
+    command: &ActionDefinition,
+    room_id: &str,
+) {
+    if command.available.cooldown_turns == 0 {
+        return;
+    }
+    let mut cooldown = command.available.cooldown_turns;
+    if !command.available.cooldown_reduction_when.is_empty() {
+        let ctx = crate::engine::conditions::ConditionContext::new(content, state, room_id);
+        if crate::engine::conditions::all_hold(&command.available.cooldown_reduction_when, &ctx) {
+            let reduction = command.available.cooldown_reduction_turns.max(1);
+            cooldown = cooldown.saturating_sub(reduction).max(1);
         }
     }
+    state.set_action_cooldown(&command.id, cooldown);
+}
+
+fn apply_move_actor_command(
+    state: &mut WorldState,
+    content: &ContentPack,
+    command: &ActionDefinition,
+    command_context: &ActorCommandContext<'_>,
+    previous_current_room_id: &str,
+    command_text: String,
+    lines: &mut NarrativeLines,
+) {
+    let fixed_destination =
+        (!command.destination_room_id.is_empty()).then(|| command.destination_room_id.clone());
+    if let Some(to_room_id) =
+        fixed_destination.or_else(|| command_context.target_room_id.map(str::to_string))
+    {
+        apply_actor_move_transition(
+            state,
+            content,
+            ActorMoveTransitionContext {
+                actor_id: command_context.actor_id,
+                actor_name: Some(command_context.actor_name),
+                from_room_id: command_context.room_id,
+                to_room_id: &to_room_id,
+                command_text: Some(&command_text),
+            },
+            lines,
+        );
+    } else if previous_current_room_id == command_context.room_id
+        || state.relations.followed_actor_id.as_deref() == Some(command_context.actor_id)
+    {
+        lines.narration(command_text);
+    }
+}
+
+fn emit_actor_command_signals(
+    state: &mut WorldState,
+    content: &ContentPack,
+    command_id: &str,
+    command_context: &ActorCommandContext<'_>,
+    lines: &mut NarrativeLines,
+) {
     if let Some(feature_id) = command_context.feature_id {
         lines.extend_lines(advance_objective_for_signal(
             state,
@@ -220,58 +199,9 @@ pub(super) fn handle_actor_command_used(
         &format!("actor_command:{command_id}"),
     ));
     lines.extend_lines(advance_objective_for_signal(state, content, "command_used"));
-    Some(lines)
 }
 
-fn resolved_created_item_id(
-    state: &WorldState,
-    content: &ContentPack,
-    command: &ActionDefinition,
-    context: &ActorCommandContext<'_>,
-) -> Option<String> {
-    let creation = command.item_creation.as_ref()?;
-    let default_item_id = &creation.creates_item;
-    if !creation.craftable_items.is_empty() {
-        if let Some(input) = context
-            .freeform_text
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            let normalized = input.to_ascii_lowercase().replace(' ', "");
-            if let Some(item_id) = creation.craftable_items.iter().find(|item_id| {
-                item_id.eq_ignore_ascii_case(input)
-                    && craftable_unlocked(content, state, creation, item_id, context.room_id)
-            }) {
-                return Some(item_id.clone());
-            }
-            if let Some(item_id) = creation.craftable_items.iter().find(|item_id| {
-                craftable_unlocked(content, state, creation, item_id, context.room_id)
-                    && content.item(item_id).is_some_and(|item| {
-                        item.label.to_ascii_lowercase().replace(' ', "") == normalized
-                    })
-            }) {
-                return Some(item_id.clone());
-            }
-        }
-        return creation
-            .craftable_items
-            .iter()
-            .find(|item_id| craftable_available(content, state, creation, item_id, context.room_id))
-            .cloned();
-    }
-    if !creation.creates_item_target_template.is_empty() {
-        return Some(creation.resolve_target_item_id(context.target_actor_id));
-    }
-    Some(
-        (!creation.creates_item_story_var.is_empty())
-            .then_some(creation.creates_item_story_var.as_str())
-            .and_then(|key| state.story_vars.get(key))
-            .map(str::to_string)
-            .unwrap_or_else(|| default_item_id.clone()),
-    )
-}
-
-pub(super) fn apply_actor_command_effects(
+pub(in crate::engine::reducer) fn apply_actor_command_effects(
     state: &mut WorldState,
     content: &ContentPack,
     command: &ActionDefinition,
@@ -303,7 +233,7 @@ pub(super) fn apply_actor_command_effects(
         .unwrap_or_else(|error| eprintln!("[cinder] hook warning (command): {error}"));
 }
 
-pub(super) fn record_actor_command_memory(
+pub(in crate::engine::reducer) fn record_actor_command_memory(
     state: &mut WorldState,
     content: &ContentPack,
     command: &ActionDefinition,
@@ -348,7 +278,7 @@ pub(super) fn record_actor_command_memory(
     }
 }
 
-pub(super) fn resolve_actor_command_labels(
+pub(in crate::engine::reducer) fn resolve_actor_command_labels(
     content: &ContentPack,
     context: &ActorCommandContext<'_>,
 ) -> Option<(String, String)> {
@@ -371,7 +301,7 @@ pub(super) fn resolve_actor_command_labels(
     ))
 }
 
-pub(super) fn render_actor_command_text(
+pub(in crate::engine::reducer) fn render_actor_command_text(
     content: &ContentPack,
     command: &ActionDefinition,
     context: &ActorCommandContext<'_>,
@@ -426,40 +356,5 @@ pub(super) fn render_actor_command_text(
                 ),
             )
         }
-    }
-}
-
-fn handle_teleport_sigil_placement(
-    state: &mut WorldState,
-    content: &ContentPack,
-    room_id: &str,
-    lines: &mut NarrativeLines,
-) {
-    if content.is_permanent_teleport_room(room_id) {
-        return;
-    }
-    let player_id = &content.settings.combat.player_actor_id;
-    let teleport_level = state.actor_skill_level(player_id, "teleport");
-    let capacity = content
-        .skill("teleport")
-        .and_then(|s| s.param_value("anchor_capacity", teleport_level))
-        .map(|c| c as usize)
-        .unwrap_or_else(|| crate::engine::skills::teleport_anchor_capacity(teleport_level));
-    if let Some(evicted_room) = state.add_chalk_anchor(room_id, capacity) {
-        state.remove_item_from_storage(
-            "teleport-sigil",
-            ItemStorageTarget::CurrentRoom,
-            &evicted_room,
-        );
-        let evicted_title = content
-            .room(&evicted_room)
-            .map(|r| r.title.as_str())
-            .unwrap_or(&evicted_room);
-        let anchor_msg = content
-            .render_message("item.anchor_evicted", &[("room", evicted_title)])
-            .unwrap_or_else(|| {
-                format!("The chalk anchor in {evicted_title} fades away as you draw a new one.")
-            });
-        lines.narration(anchor_msg);
     }
 }
