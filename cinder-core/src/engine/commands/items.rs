@@ -4,30 +4,47 @@ pub(super) fn parse_item_command(trimmed: &str) -> Option<PlayerCommand> {
     let lower = trimmed.to_ascii_lowercase();
 
     // 1. Give to party member: `give <item> to <member>` or `hand <item> to <member>`
+    parse_give_command(trimmed, &lower)
+        // 2. Equipment must precede take so `take off X` is not interpreted as an
+        // item named `off X`.
+        .or_else(|| parse_equipment_command(trimmed))
+        // 3. Take from member: `take <item> from <member>`
+        .or_else(|| parse_take_from_member_command(trimmed, &lower))
+        // 4. Take from room
+        .or_else(|| {
+            phrase_target(trimmed, &["take ", "pick up ", "get ", "pickup "])
+                .map(|target| PlayerCommand::Take { target })
+        })
+        // 5. Drop
+        .or_else(|| phrase_target(trimmed, &["drop "]).map(|target| PlayerCommand::Drop { target }))
+        // 6. Use / Consume / Arm / Plant / Unlock
+        .or_else(|| parse_use_or_unlock_command(trimmed))
+}
+
+fn parse_give_command(trimmed: &str, lower: &str) -> Option<PlayerCommand> {
     for prefix in &["give ", "hand "] {
         if let Some(rest) = lower.strip_prefix(prefix) {
             let actual_rest = trimmed[prefix.len()..].trim();
             if actual_rest.is_empty() {
                 continue;
             }
-            if let Some(idx) = rest.find(" to ") {
-                let item_target = actual_rest[..idx].trim().to_string();
-                let actor_reference = actual_rest[idx + 4..].trim().to_string();
-                return Some(PlayerCommand::GiveToPartyMember {
-                    item_target,
-                    actor_reference,
-                });
+            return if let Some(idx) = rest.find(" to ") {
+                Some(PlayerCommand::GiveToPartyMember {
+                    item_target: actual_rest[..idx].trim().to_string(),
+                    actor_reference: actual_rest[idx + 4..].trim().to_string(),
+                })
             } else {
-                return Some(PlayerCommand::GiveToPartyMember {
+                Some(PlayerCommand::GiveToPartyMember {
                     item_target: actual_rest.to_string(),
                     actor_reference: String::new(),
-                });
-            }
+                })
+            };
         }
     }
+    None
+}
 
-    // 2. Equipment must precede take so `take off X` is not interpreted as an
-    // item named `off X`.
+fn parse_equipment_command(trimmed: &str) -> Option<PlayerCommand> {
     if let Some(target) = phrase_target(
         trimmed,
         &[
@@ -45,8 +62,7 @@ pub(super) fn parse_item_command(trimmed: &str) -> Option<PlayerCommand> {
     ) {
         return Some(PlayerCommand::Equip { target });
     }
-
-    if let Some(target) = phrase_target(
+    phrase_target(
         trimmed,
         &[
             "unequip ",
@@ -57,11 +73,11 @@ pub(super) fn parse_item_command(trimmed: &str) -> Option<PlayerCommand> {
             "put away ",
             "set down ",
         ],
-    ) {
-        return Some(PlayerCommand::Unequip { target });
-    }
+    )
+    .map(|target| PlayerCommand::Unequip { target })
+}
 
-    // 3. Take from member: `take <item> from <member>`
+fn parse_take_from_member_command(trimmed: &str, lower: &str) -> Option<PlayerCommand> {
     for prefix in &["take ", "pick up ", "get ", "pickup "] {
         if let Some(rest) = lower.strip_prefix(prefix) {
             let actual_rest = trimmed[prefix.len()..].trim();
@@ -77,18 +93,10 @@ pub(super) fn parse_item_command(trimmed: &str) -> Option<PlayerCommand> {
             }
         }
     }
+    None
+}
 
-    // 4. Take from room
-    if let Some(target) = phrase_target(trimmed, &["take ", "pick up ", "get ", "pickup "]) {
-        return Some(PlayerCommand::Take { target });
-    }
-
-    // 5. Drop
-    if let Some(target) = phrase_target(trimmed, &["drop "]) {
-        return Some(PlayerCommand::Drop { target });
-    }
-
-    // 6. Use / Consume / Arm / Plant: `use <item>`, `plant <item>`, `arm <item>`, etc.
+fn parse_use_or_unlock_command(trimmed: &str) -> Option<PlayerCommand> {
     if let Some(mut target) = phrase_target(
         trimmed,
         &[
@@ -96,26 +104,25 @@ pub(super) fn parse_item_command(trimmed: &str) -> Option<PlayerCommand> {
             "plant ", "arm ", "set ", "lay ", "deploy ", "string ", "throw ",
         ],
     ) {
-        if let Some((item_part, _)) = target.split_once(" on ") {
-            target = item_part.trim().to_string();
-        } else if let Some((item_part, _)) = target.split_once(" with ") {
+        if let Some((item_part, _)) = target
+            .split_once(" on ")
+            .or_else(|| target.split_once(" with "))
+        {
             target = item_part.trim().to_string();
         }
         return Some(PlayerCommand::Use { target });
     }
 
-    // 7. Unlock with key: `unlock <target> with <key>` -> Use key
-    if let Some(target) = phrase_target(trimmed, &["unlock "]) {
-        if let Some((_, key_part)) = target.split_once(" with ") {
-            let key = key_part.trim();
-            if !key.is_empty() {
-                return Some(PlayerCommand::Use {
-                    target: key.to_string(),
-                });
-            }
+    if let Some(target) = phrase_target(trimmed, &["unlock "])
+        && let Some((_, key_part)) = target.split_once(" with ")
+    {
+        let key = key_part.trim();
+        if !key.is_empty() {
+            return Some(PlayerCommand::Use {
+                target: key.to_string(),
+            });
         }
     }
-
     None
 }
 

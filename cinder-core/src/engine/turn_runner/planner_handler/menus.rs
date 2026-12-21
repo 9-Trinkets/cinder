@@ -228,61 +228,56 @@ pub(crate) fn strip_direction_prefix(s: &str) -> &str {
     s.strip_prefix("the ").unwrap_or(s).trim()
 }
 
+const MOVEMENT_VERBS: &[&str] = &["go to ", "go ", "move to ", "move ", "enter "];
+const PREPOSITION_PREFIXES: &[&str] = &["through ", "into ", "towards ", "toward ", "to the "];
+const NO_ARTICLE_PREFIXES: &[&str] = &["the ", "floor ", "level ", "room "];
+
+fn starts_with_any(lower: &str, prefixes: &[&str]) -> bool {
+    prefixes.iter().any(|prefix| lower.starts_with(prefix))
+}
+
+fn strip_movement_verb(trimmed: &str) -> &str {
+    let lower = trimmed.to_ascii_lowercase();
+    MOVEMENT_VERBS
+        .iter()
+        .find_map(|prefix| {
+            lower
+                .starts_with(prefix)
+                .then(|| trimmed[prefix.len()..].trim())
+        })
+        .unwrap_or(trimmed)
+}
+
 pub(crate) fn format_cannot_go_target(raw: &str) -> String {
     let trimmed = raw.trim();
     if let Some(dir) = canonical_direction(trimmed) {
         return dir.to_string();
     }
 
-    // Strip generic command words if typed ("go to ", "go ", "move to ", "move ", "enter ")
-    let mut cleaned = trimmed;
-    let lower = trimmed.to_ascii_lowercase();
-    for prefix in &["go to ", "go ", "move to ", "move ", "enter "] {
-        if lower.starts_with(prefix) {
-            cleaned = trimmed[prefix.len()..].trim();
-            break;
-        }
-    }
-
+    let cleaned = strip_movement_verb(trimmed);
     if let Some(dir) = canonical_direction(cleaned) {
         return dir.to_string();
     }
-
     if cleaned.chars().any(|c| c > '\x7f') {
         return cleaned.to_string();
     }
 
     let cleaned_lower = cleaned.to_ascii_lowercase();
-
-    if cleaned_lower.starts_with("through ")
-        || cleaned_lower.starts_with("into ")
-        || cleaned_lower.starts_with("towards ")
-        || cleaned_lower.starts_with("toward ")
-        || cleaned_lower.starts_with("to the ")
-    {
+    if starts_with_any(&cleaned_lower, PREPOSITION_PREFIXES) {
         return cleaned.to_string();
     }
-
     if cleaned_lower.starts_with("to ") {
         let after_to = cleaned[3..].trim();
         let after_lower = after_to.to_ascii_lowercase();
-        if after_lower.starts_with("the ")
-            || after_lower.starts_with("floor ")
-            || after_lower.starts_with("level ")
-            || after_lower.starts_with("room ")
-        {
-            return cleaned.to_string();
-        }
-        return format!("to the {after_to}");
+        return if starts_with_any(&after_lower, NO_ARTICLE_PREFIXES) {
+            cleaned.to_string()
+        } else {
+            format!("to the {after_to}")
+        };
     }
-
-    if cleaned_lower.starts_with("the ")
-        || cleaned_lower.starts_with("floor ")
-        || cleaned_lower.starts_with("level ")
-        || cleaned_lower.starts_with("room ")
-    {
-        return format!("to {cleaned}");
+    if starts_with_any(&cleaned_lower, NO_ARTICLE_PREFIXES) {
+        format!("to {cleaned}")
+    } else {
+        format!("to the {cleaned}")
     }
-
-    format!("to the {cleaned}")
 }

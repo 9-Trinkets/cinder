@@ -24,6 +24,12 @@ fn add<'a>(found: &mut Vec<(String, &'a Condition)>, place: String, list: &'a [C
 }
 
 fn collect_conditions<'a>(pack: &'a ContentPack, found: &mut Vec<(String, &'a Condition)>) {
+    collect_room_conditions(pack, found);
+    collect_actor_and_action_conditions(pack, found);
+    collect_story_and_settings_conditions(pack, found);
+}
+
+fn collect_room_conditions<'a>(pack: &'a ContentPack, found: &mut Vec<(String, &'a Condition)>) {
     for room in &pack.rooms {
         for exit in &room.exits {
             add(
@@ -56,6 +62,12 @@ fn collect_conditions<'a>(pack: &'a ContentPack, found: &mut Vec<(String, &'a Co
             }
         }
     }
+}
+
+fn collect_actor_and_action_conditions<'a>(
+    pack: &'a ContentPack,
+    found: &mut Vec<(String, &'a Condition)>,
+) {
     for actor in &pack.actors {
         add(
             found,
@@ -86,6 +98,12 @@ fn collect_conditions<'a>(pack: &'a ContentPack, found: &mut Vec<(String, &'a Co
             }
         }
     }
+}
+
+fn collect_story_and_settings_conditions<'a>(
+    pack: &'a ContentPack,
+    found: &mut Vec<(String, &'a Condition)>,
+) {
     for stage in &pack.beats.stages {
         for signal in &stage.advance_signals {
             if let AdvanceSignal::Conditional { conditions, .. } = signal {
