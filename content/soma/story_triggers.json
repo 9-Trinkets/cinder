@@ -1,5 +1,48 @@
 [
   {
+    "id": "clue_husk_observed",
+    "once_var": "clue_husk_found",
+    "on_item_observed": {
+      "tags": [
+        "husk"
+      ]
+    },
+    "emit_signals": [
+      "clue_husk_found"
+    ]
+  },
+  {
+    "id": "clue_diary_observed",
+    "once_var": "clue_diary_found",
+    "on_item_observed": {
+      "item_ids": [
+        "family_diary"
+      ],
+      "tags": [
+        "diary"
+      ]
+    },
+    "emit_signals": [
+      "clue_diary_found"
+    ]
+  },
+  {
+    "id": "clue_diary_acquired",
+    "once_var": "clue_diary_found",
+    "on_item_acquired": {
+      "item_ids": [
+        "family_diary"
+      ],
+      "tags": [
+        "diary"
+      ]
+    },
+    "emit_signals": [
+      "clue_diary_found",
+      "clue_discovered:clue_diary_found"
+    ]
+  },
+  {
     "id": "bot_comfort_scene",
     "once_var": "clue_bot_found",
     "actors_in_room": [

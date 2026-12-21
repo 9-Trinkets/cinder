@@ -564,6 +564,12 @@ pub struct StoryTriggerDefinition {
     /// Story variable to check/set ensuring this trigger fires at most once.
     #[serde(default)]
     pub once_var: Option<String>,
+    /// Optional item filter firing this trigger when the player observes a matching item.
+    #[serde(default)]
+    pub on_item_observed: Option<ItemEventFilter>,
+    /// Optional item filter firing this trigger when the player acquires a matching item.
+    #[serde(default)]
+    pub on_item_acquired: Option<ItemEventFilter>,
     /// Global conditions required for the trigger to fire.
     #[serde(default)]
     pub when: Vec<Condition>,
@@ -595,4 +601,22 @@ pub struct StoryTriggerDefinition {
 pub struct ActorHealthThreshold {
     pub actor_id: String,
     pub max_percent: u32,
+}
+
+/// Filter matching an item by exact ID or declared tag on item events.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ItemEventFilter {
+    #[serde(default)]
+    pub item_ids: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+impl ItemEventFilter {
+    pub fn matches(&self, item_id: &str, item_tags: &[String]) -> bool {
+        self.item_ids.iter().any(|id| id == item_id)
+            || item_tags
+                .iter()
+                .any(|tag| self.tags.iter().any(|wanted| wanted == tag))
+    }
 }

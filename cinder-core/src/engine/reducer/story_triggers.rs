@@ -20,6 +20,63 @@ pub fn evaluate_story_triggers(
     let player_room = state.current_room_id.clone();
 
     for trigger in &content.story_triggers {
+        if trigger.on_item_observed.is_some() || trigger.on_item_acquired.is_some() {
+            continue;
+        }
+        if trigger_conditions_met(trigger, state, content, &player_room, health_stat) {
+            apply_trigger_outcomes(trigger, state, content, lines);
+        }
+    }
+}
+
+pub(crate) fn evaluate_item_observed_triggers(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    evaluate_item_event_triggers(state, content, item_id, false, lines);
+}
+
+pub(crate) fn evaluate_item_acquired_triggers(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    evaluate_item_event_triggers(state, content, item_id, true, lines);
+}
+
+fn evaluate_item_event_triggers(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item_id: &str,
+    is_acquired: bool,
+    lines: &mut NarrativeLines,
+) {
+    if state.phase != GamePhase::Active {
+        return;
+    }
+
+    let item_tags: &[String] = content
+        .item(item_id)
+        .map(|item| item.tags.as_slice())
+        .unwrap_or(&[]);
+    let health_stat = &content.settings.combat.health_stat_id;
+    let player_room = state.current_room_id.clone();
+
+    for trigger in &content.story_triggers {
+        let filter = if is_acquired {
+            trigger.on_item_acquired.as_ref()
+        } else {
+            trigger.on_item_observed.as_ref()
+        };
+        let Some(filter) = filter else {
+            continue;
+        };
+        if !filter.matches(item_id, item_tags) {
+            continue;
+        }
         if trigger_conditions_met(trigger, state, content, &player_room, health_stat) {
             apply_trigger_outcomes(trigger, state, content, lines);
         }

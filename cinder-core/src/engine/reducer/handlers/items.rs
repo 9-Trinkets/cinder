@@ -3,6 +3,9 @@ use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::command_effects::{trigger_placement_hooks, trigger_surrounded_hooks};
 use crate::engine::reducer::context::ReduceCtx;
+use crate::engine::reducer::story_triggers::{
+    evaluate_item_acquired_triggers, evaluate_item_observed_triggers,
+};
 use crate::engine::state::WorldState;
 
 use super::feedback::{push_message, push_rendered_message};
@@ -41,100 +44,88 @@ pub(crate) fn handle_item_acquired(
                 content,
                 "item_acquired",
             ));
-            if item_id == "family_diary"
-                || content
-                    .item(item_id)
-                    .is_some_and(|item| item.tags.iter().any(|t| t == "diary"))
-            {
-                state.story_vars.set_unchecked("clue_diary_found", "true");
-                lines.extend_lines(advance_objective_for_signal(
-                    state,
-                    content,
-                    "clue_diary_found",
-                ));
-            }
+            evaluate_item_acquired_triggers(state, content, item_id, lines);
         }
         ItemStorageTarget::CurrentRoom => {
-            if content.item(item_id).is_some_and(|item| item.trace_mark) {
-                let player_id = &content.settings.combat.player_actor_id;
-                crate::engine::reducer::award_actor_skill_sp(
-                    state, content, player_id, "trace", 1, lines,
-                );
-                match item_id {
-                    "charm-sigil" => {
-                        crate::engine::reducer::award_actor_skill_sp(
-                            state, content, player_id, "charm", 1, lines,
-                        );
-                    }
-                    "drain-sigil" => {
-                        crate::engine::reducer::award_actor_skill_sp(
-                            state, content, player_id, "drain", 1, lines,
-                        );
-                    }
-                    "teleport-sigil" => {
-                        crate::engine::reducer::award_actor_skill_sp(
-                            state, content, player_id, "teleport", 1, lines,
-                        );
-                    }
-                    _ => {}
-                }
-            }
-            if let Some((line, voice)) =
-                render_acquired_line(content, item_id, "item.acquired_room", label)
-            {
-                push_rendered_message(lines, content, line, voice);
-            }
-            if item_id == "teleport-sigil"
-                && !content.is_permanent_teleport_room(&room_id)
-                && let Some(evicted_room) = {
-                    let player_id = &content.settings.combat.player_actor_id;
-                    let teleport_level = state.actor_skill_level(player_id, "teleport");
-                    let capacity = content
-                        .skill("teleport")
-                        .and_then(|s| s.param_value("anchor_capacity", teleport_level))
-                        .map(|c| c as usize)
-                        .unwrap_or_else(|| {
-                            crate::engine::skills::teleport_anchor_capacity(teleport_level)
-                        });
-                    state.add_chalk_anchor(&room_id, capacity)
-                }
-            {
-                state.remove_item_from_storage(
-                    "teleport-sigil",
-                    ItemStorageTarget::CurrentRoom,
-                    &evicted_room,
-                );
-                let evicted_title = content
-                    .room(&evicted_room)
-                    .map(|r| r.title.as_str())
-                    .unwrap_or(&evicted_room);
-                let anchor_msg = content
-                    .render_message("item.anchor_evicted", &[("room", evicted_title)])
-                    .unwrap_or_else(|| {
-                        format!(
-                            "The chalk anchor in {evicted_title} fades away as you draw a new one."
-                        )
-                    });
-                lines.narration(anchor_msg);
-            }
-            // An item appearing in a room can complete a surround or trigger placement.
-            trigger_surrounded_hooks(state, content, item_id, &room_id, lines);
-            trigger_placement_hooks(
-                state,
-                content,
-                item_id,
-                &content.settings.combat.player_actor_id,
-                &room_id,
-                lines,
-            );
-            if item_id == "teleport-sigil" && room_id == "teleport_platform" {
-                state.remove_item_from_storage(
-                    "teleport-sigil",
-                    ItemStorageTarget::CurrentRoom,
-                    &room_id,
-                );
-            }
+            handle_room_item_acquired(state, content, item_id, label, &room_id, lines);
         }
+    }
+}
+
+fn handle_room_item_acquired(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item_id: &str,
+    label: &str,
+    room_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    if content.item(item_id).is_some_and(|item| item.trace_mark) {
+        let player_id = &content.settings.combat.player_actor_id;
+        crate::engine::reducer::award_actor_skill_sp(state, content, player_id, "trace", 1, lines);
+        let secondary_skill = match item_id {
+            "charm-sigil" => Some("charm"),
+            "drain-sigil" => Some("drain"),
+            "teleport-sigil" => Some("teleport"),
+            _ => None,
+        };
+        if let Some(skill) = secondary_skill {
+            crate::engine::reducer::award_actor_skill_sp(
+                state, content, player_id, skill, 1, lines,
+            );
+        }
+    }
+    if let Some((line, voice)) = render_acquired_line(content, item_id, "item.acquired_room", label)
+    {
+        push_rendered_message(lines, content, line, voice);
+    }
+    if item_id == "teleport-sigil" && !content.is_permanent_teleport_room(room_id) {
+        register_chalk_anchor(state, content, room_id, lines);
+    }
+    // An item appearing in a room can complete a surround or trigger placement.
+    trigger_surrounded_hooks(state, content, item_id, room_id, lines);
+    trigger_placement_hooks(
+        state,
+        content,
+        item_id,
+        &content.settings.combat.player_actor_id,
+        room_id,
+        lines,
+    );
+    if item_id == "teleport-sigil" && content.is_permanent_teleport_room(room_id) {
+        state.remove_item_from_storage("teleport-sigil", ItemStorageTarget::CurrentRoom, room_id);
+    }
+}
+
+fn register_chalk_anchor(
+    state: &mut WorldState,
+    content: &ContentPack,
+    room_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    let player_id = &content.settings.combat.player_actor_id;
+    let teleport_level = state.actor_skill_level(player_id, "teleport");
+    let capacity = content
+        .skill("teleport")
+        .and_then(|s| s.param_value("anchor_capacity", teleport_level))
+        .map(|c| c as usize)
+        .unwrap_or_else(|| crate::engine::skills::teleport_anchor_capacity(teleport_level));
+    if let Some(evicted_room) = state.add_chalk_anchor(room_id, capacity) {
+        state.remove_item_from_storage(
+            "teleport-sigil",
+            ItemStorageTarget::CurrentRoom,
+            &evicted_room,
+        );
+        let evicted_title = content
+            .room(&evicted_room)
+            .map(|r| r.title.as_str())
+            .unwrap_or(&evicted_room);
+        let anchor_msg = content
+            .render_message("item.anchor_evicted", &[("room", evicted_title)])
+            .unwrap_or_else(|| {
+                format!("The chalk anchor in {evicted_title} fades away as you draw a new one.")
+            });
+        lines.narration(anchor_msg);
     }
 }
 
@@ -264,18 +255,7 @@ pub(crate) fn handle_player_took_all_items(
                     content,
                     "item_acquired",
                 ));
-                if item_id == "family_diary"
-                    || content
-                        .item(item_id)
-                        .is_some_and(|item| item.tags.iter().any(|t| t == "diary"))
-                {
-                    state.story_vars.set_unchecked("clue_diary_found", "true");
-                    lines.extend_lines(advance_objective_for_signal(
-                        state,
-                        content,
-                        "clue_discovered:clue_diary_found",
-                    ));
-                }
+                evaluate_item_acquired_triggers(state, content, item_id, lines);
             }
         }
         if actually_taken > 0 {
@@ -581,12 +561,6 @@ pub(crate) fn handle_item_observed(ctx: &mut ReduceCtx<'_>, item_id: &str) {
     let lines = &mut *ctx.lines;
     if let Some(item) = content.item(item_id) {
         lines.narration(item.description.clone());
-        if item.tags.iter().any(|tag| tag == "husk") {
-            state.story_vars.set_unchecked("clue_husk_found", "true");
-        }
-        if item_id == "family_diary" || item.tags.iter().any(|tag| tag == "diary") {
-            state.story_vars.set_unchecked("clue_diary_found", "true");
-        }
     } else {
         lines.narration(content.presentation.error_text.feature_unknown.clone());
     }
@@ -595,20 +569,5 @@ pub(crate) fn handle_item_observed(ctx: &mut ReduceCtx<'_>, item_id: &str) {
         content,
         &format!("item_observed:{item_id}"),
     ));
-    if let Some(item) = content.item(item_id) {
-        if item.tags.iter().any(|tag| tag == "husk") {
-            lines.extend_lines(advance_objective_for_signal(
-                state,
-                content,
-                "clue_husk_found",
-            ));
-        }
-        if item_id == "family_diary" || item.tags.iter().any(|tag| tag == "diary") {
-            lines.extend_lines(advance_objective_for_signal(
-                state,
-                content,
-                "clue_diary_found",
-            ));
-        }
-    }
+    evaluate_item_observed_triggers(state, content, item_id, lines);
 }
