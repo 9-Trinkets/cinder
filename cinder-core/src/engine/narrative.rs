@@ -214,6 +214,30 @@ impl NarrativeLine {
             Self::narration(text)
         }
     }
+
+    /// Parses an authored line while also recognizing multi-word actor names
+    /// declared in `content.actors` (e.g. `Loudspeaker Klaxon: ...`).
+    pub fn from_authored_text_for_pack(
+        content: &crate::content::types::ContentPack,
+        text: impl Into<String>,
+    ) -> Self {
+        let text = text.into();
+        if let Some((header, body)) = parse_authored_note(&text) {
+            return Self::note(header, body);
+        }
+        let trimmed = text.trim();
+        if let Some((prefix, body)) = split_speech_prefix_body(trimmed)
+            && !prefix.is_empty()
+            && !body.is_empty()
+            && let Some(actor) = content
+                .actors
+                .iter()
+                .find(|a| a.name.eq_ignore_ascii_case(prefix))
+        {
+            return Self::speech(actor.name.clone(), None, body.to_string());
+        }
+        Self::from_authored_text(text)
+    }
 }
 
 /// Attempts to parse an authored written note / excerpt block starting with `> `:

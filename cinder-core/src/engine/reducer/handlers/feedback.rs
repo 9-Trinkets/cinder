@@ -5,8 +5,22 @@ use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::reducer::observation::render_actor_speech_line;
 
 pub(crate) fn handle_narrative_line(ctx: &mut ReduceCtx<'_>, text: &str) {
+    let content = ctx.content;
     let lines = &mut *ctx.lines;
-    lines.narration(text.to_string());
+    if text.contains("\n\n") {
+        for paragraph in text.split("\n\n") {
+            let trimmed = paragraph.trim();
+            if !trimmed.is_empty() {
+                lines
+                    .0
+                    .push(NarrativeLine::from_authored_text_for_pack(content, trimmed));
+            }
+        }
+    } else {
+        lines
+            .0
+            .push(NarrativeLine::from_authored_text_for_pack(content, text));
+    }
 }
 
 pub(crate) fn handle_action_rejected(ctx: &mut ReduceCtx<'_>, message: &str) {

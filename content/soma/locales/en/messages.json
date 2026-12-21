@@ -18,7 +18,7 @@
   "party.directive.follow.subtitle": "Accompany Soma",
   "combat.gate_battered": "A heavy shudder rattles the iron gate as the approaching figures hammer against the outer bars! (Gate Integrity: {gate}%)",
   "combat.gate_destroyed": "CRUNCH! The iron gate's latches buckle and the barrier bursts inward!",
-  "combat.breach_announcement": "'PERIMETER BREACH DETECTED. PROTOCOL ZERO ENGAGED. PRAISE THE SUN!'",
+  "combat.breach_announcement": "PERIMETER BREACH DETECTED. PROTOCOL ZERO ENGAGED. PRAISE THE SUN!",
   "combat.breach_detonation": "The demolition charges beneath the gatehouse floor erupt in a blinding white flash. Watchtower 7 collapses in roaring flame.",
   "error.cannot_command_here": "You cannot do that from here. You must be in {room}.",
   "error.action_on_cooldown": "The solar capacitor is recharging. Ready in {turns} turn(s).",

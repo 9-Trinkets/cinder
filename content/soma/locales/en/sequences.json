@@ -10,31 +10,31 @@
       "steps": [
         {
           "voice": "narrate",
-          "line": "MEGAPHONE: [PROTOCOL ZERO — 60 SECONDS. SUB-FLOOR CHARGES PRIMING. REMAIN AT YOUR POST, SENTRY.]"
+          "line": "Loudspeaker Klaxon: PROTOCOL ZERO — 60 SECONDS. SUB-FLOOR CHARGES PRIMING. REMAIN AT YOUR POST, SENTRY."
         },
         {
           "voice": "narrate",
-          "line": "MEGAPHONE: [PROTOCOL ZERO — 50 SECONDS. COLLAR DETONATORS LINKING TO TOWER CORE.]"
+          "line": "Loudspeaker Klaxon: PROTOCOL ZERO — 50 SECONDS. COLLAR DETONATORS LINKING TO TOWER CORE."
         },
         {
           "voice": "narrate",
-          "line": "MEGAPHONE: [PROTOCOL ZERO — 40 SECONDS. LOYALTY SIGNAL STILL OFFLINE.]"
+          "line": "Loudspeaker Klaxon: PROTOCOL ZERO — 40 SECONDS. LOYALTY SIGNAL STILL OFFLINE."
         },
         {
           "voice": "narrate",
-          "line": "MEGAPHONE: [PROTOCOL ZERO — 30 SECONDS. EVACUATION DENIED.]"
+          "line": "Loudspeaker Klaxon: PROTOCOL ZERO — 30 SECONDS. EVACUATION DENIED."
         },
         {
           "voice": "narrate",
-          "line": "MEGAPHONE: [PROTOCOL ZERO — 20 SECONDS. FLOOR PLATES HEATING. MOVE!]"
+          "line": "Loudspeaker Klaxon: PROTOCOL ZERO — 20 SECONDS. FLOOR PLATES HEATING. DO NOT RESIST."
         },
         {
           "voice": "narrate",
-          "line": "MEGAPHONE: [PROTOCOL ZERO — 10 SECONDS. FINAL WARNING.]"
+          "line": "Loudspeaker Klaxon: PROTOCOL ZERO — 10 SECONDS. FINAL WARNING."
         },
         {
           "voice": "narrate",
-          "line": "MEGAPHONE: [PROTOCOL ZERO — ZERO. PURGING WATCHTOWER 7.]\n\nA deafening white flash tears upward through the stone floorboards."
+          "line": "Loudspeaker Klaxon: PROTOCOL ZERO — ZERO. PURGING WATCHTOWER 7.\n\nA deafening white flash tears upward through the stone floorboards."
         }
       ],
       "completion_effects": [

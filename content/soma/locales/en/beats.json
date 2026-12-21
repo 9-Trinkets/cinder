@@ -297,11 +297,14 @@
       "narrative_lines": [
         "You step into the freezing gatehouse and stop dead.",
         "There are no yellow helper bots in the stalls. Chained to the stone wall by heavy iron shock collars are two shivering, hollowed-out human beings—a gaunt young man with frostbitten hands and a broad-shouldered older man with a gray beard.",
-        "The younger one flinches backward against the stone, pressing his bruised hands over his face. 'Please—don't shoot. My name is Toby. We're not robots.'",
-        "The older man shifts in front of him, then stops, squinting at the faint red scorch mark behind your right temple. His gravelly voice drops low: 'Easy, Toby... look at his temple. His chip is off. I'm Sam, kid—and you just woke up at the worst possible second.'",
+        "The younger one flinches backward against the stone, pressing his bruised hands over his face.",
+        "Toby: Please—don't shoot. My name is Toby. We're not robots.",
+        "The older man shifts in front of him, then stops, squinting at the faint red scorch mark behind your right temple. His gravelly voice drops low.",
+        "Sam: Easy, Toby... look at his temple. His chip is off. I'm Sam, kid—and you just woke up at the worst possible second.",
         "Above your head, the brass megaphone clicks. Every trace of cartoon cheer is gone, replaced by a flat, ice-cold automated voice.",
         "Loudspeaker Klaxon: LOYALTY SIGNAL LOST. WATCHTOWER 7 SENTRY COMPROMISED. PROTOCOL ZERO INITIATED. SUB-FLOOR DEMOLITION CHARGES ARMED.",
-        "Sam rattles his heavy chain toward the yellow locker. 'The collar master key is in that locker! Grab it, get these collars off us, raise the gate, and RUN!'"
+        "Sam rattles his heavy chain toward the yellow locker.",
+        "Sam: The collar master key is in that locker! Grab it, get these collars off us, raise the gate, and RUN!"
       ],
       "update_message": "PROTOCOL ZERO ARMED! Grab the Collar Master Key from the locker, unlock Toby and Sam's collars, open the gate, and escape outside!",
       "advance_signals": [
@@ -349,7 +352,8 @@
         "You, Toby, and Sam burst under the raised iron portcullis and scramble headlong through the snow as the ground begins to roar beneath your boots.",
         "Fifty paces clear of the ditch, Sam tackles both of you flat into a snowbank. A blinding column of orange fire and shattered granite rips Watchtower 7 off the spine of the Great Wall, swallowing the peeling yellow paint, the furnace, and the megaphone in a thunderclap of black smoke.",
         "When the ringing in your ears fades, snow is falling softly over the quiet ruin. Toby sits up shivering, rubbing his raw neck where the iron collar sat for months. Sam climbs slowly to his feet and pulls you up by the arm.",
-        "Sam looks down at you in the cold gray light, his voice steady. 'You did good, Soma. You got us out. Where do we go now?'",
+        "Sam looks down at you in the cold gray light, his voice steady.",
+        "Sam: You did good, Soma. You got us out. Where do we go now?",
         "You pull the Scientist's crumpled note from your mitten and look out across the frozen wastes, where faint bootprints lead east into the mist."
       ],
       "end_game": true

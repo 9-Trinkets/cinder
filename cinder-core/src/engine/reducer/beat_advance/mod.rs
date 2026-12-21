@@ -204,24 +204,7 @@ fn transition_to_next_stage(
 }
 
 fn authored_beat_narrative_line(content: &ContentPack, line: String) -> NarrativeLine {
-    let trimmed = line.trim();
-    if let Some((prefix, body)) = trimmed
-        .split_once(": ")
-        .or_else(|| trimmed.split_once("："))
-    {
-        let prefix = prefix.trim();
-        let body = body.trim();
-        if !prefix.is_empty()
-            && !body.is_empty()
-            && let Some(actor) = content
-                .actors
-                .iter()
-                .find(|a| a.name.eq_ignore_ascii_case(prefix))
-        {
-            return NarrativeLine::speech(actor.name.clone(), None, body.to_string());
-        }
-    }
-    NarrativeLine::from_authored_text(line)
+    NarrativeLine::from_authored_text_for_pack(content, line)
 }
 
 fn resolve_stage_movie_id(
