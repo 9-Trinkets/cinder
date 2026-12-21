@@ -79,56 +79,90 @@ fn plan_command_effects(
 ) -> bool {
     if action.has_effect(CommandEffect::MoveActor) && !action.destination_room_id.is_empty() {
         // A fixed-destination move (e.g. descending a ladder) is targetless.
-        plan_targetless_command(content, action, context, planned)
-    } else if action.has_effect(CommandEffect::ObserveRoom) {
+        return plan_targetless_command(content, action, context, planned);
+    }
+    if action.has_effect(CommandEffect::ObserveRoom) {
         let target = input.unwrap_or_default().trim();
-        if target.is_empty() {
+        return if target.is_empty() {
             plan_observe_room(context, planned)
         } else {
             plan_observe_target(content, target, context, planned)
-        }
-    } else if action.has_any_effect(&[
+        };
+    }
+    if action.has_any_effect(&[
         CommandEffect::ObserveFeature,
         CommandEffect::ObserveActor,
         CommandEffect::MoveActor,
         CommandEffect::AttackTarget,
         CommandEffect::RememberWithTargetActor,
     ]) {
-        plan_targeted_state_command(content, action, input, context, planned)
-    } else if action.has_effect(CommandEffect::UseInteraction) {
+        return plan_targeted_state_command(content, action, input, context, planned);
+    }
+    if action.has_effect(CommandEffect::UseInteraction) {
         let target = input.unwrap_or_default().trim();
-        plan_interaction_command(content, action, context.planner_state, target, planned)
-    } else if action.has_effect(CommandEffect::PickUpItem) && action.item_id.is_empty() {
-        let target = input.unwrap_or_default().trim();
-        plan_take_command(
-            content,
-            context.planner_state,
-            context.current_room_id,
-            target,
-            planned,
-        )
-    } else if action.has_effect(CommandEffect::DropItem) && action.item_id.is_empty() {
-        let target = input.unwrap_or_default().trim();
-        plan_drop_command(content, context.planner_state, target, planned)
-    } else if action.has_effect(CommandEffect::EquipItem) && action.item_id.is_empty() {
-        let target = input.unwrap_or_default().trim();
-        plan_equip_command(content, context.planner_state, target, planned)
-    } else if action.has_effect(CommandEffect::UnequipItem) && action.item_id.is_empty() {
-        let target = input.unwrap_or_default().trim();
-        plan_unequip_command(content, context.planner_state, target, planned)
-    } else if action.has_any_effect(&[
+        return plan_interaction_command(content, action, context.planner_state, target, planned);
+    }
+    if let Some(handled) = try_plan_targeted_item_command(content, action, input, context, planned)
+    {
+        return handled;
+    }
+    if action.has_any_effect(&[
         CommandEffect::DropItem,
         CommandEffect::PickUpItem,
         CommandEffect::EquipItem,
         CommandEffect::UnequipItem,
         CommandEffect::UseItem,
     ]) {
-        plan_targetless_command(content, action, context, planned)
+        return plan_targetless_command(content, action, context, planned);
+    }
+    panic!(
+        "player command '{}' uses command effects without a supported planner effect",
+        action.id
+    )
+}
+
+fn try_plan_targeted_item_command(
+    content: &ContentPack,
+    action: &ActionDefinition,
+    input: Option<&str>,
+    context: &PlanningContext<'_>,
+    planned: &mut PlannedTurn,
+) -> Option<bool> {
+    if !action.item_id.is_empty() {
+        return None;
+    }
+    let target = input.unwrap_or_default().trim();
+    if action.has_effect(CommandEffect::PickUpItem) {
+        Some(plan_take_command(
+            content,
+            context.planner_state,
+            context.current_room_id,
+            target,
+            planned,
+        ))
+    } else if action.has_effect(CommandEffect::DropItem) {
+        Some(plan_drop_command(
+            content,
+            context.planner_state,
+            target,
+            planned,
+        ))
+    } else if action.has_effect(CommandEffect::EquipItem) {
+        Some(plan_equip_command(
+            content,
+            context.planner_state,
+            target,
+            planned,
+        ))
+    } else if action.has_effect(CommandEffect::UnequipItem) {
+        Some(plan_unequip_command(
+            content,
+            context.planner_state,
+            target,
+            planned,
+        ))
     } else {
-        panic!(
-            "player command '{}' uses command effects without a supported planner effect",
-            action.id
-        )
+        None
     }
 }
 

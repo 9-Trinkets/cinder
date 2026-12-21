@@ -32,60 +32,40 @@ pub(crate) fn validate_command_target_contract(
 ) -> Result<(), Box<dyn Error>> {
     match action.target_mode {
         CommandTargetMode::None => {
-            if target_room_id.is_some()
-                || target_actor_id.is_some()
-                || feature_id.is_some()
-                || consumable_id.is_some()
-            {
+            let has_target = [target_room_id, target_actor_id, feature_id, consumable_id]
+                .iter()
+                .any(Option::is_some);
+            if has_target {
                 return Err(Box::new(std::io::Error::other(format!(
                     "command '{}' does not accept runtime targets",
                     action.id
                 ))));
             }
+            Ok(())
         }
-        CommandTargetMode::Room => {
-            if target_room_id.is_none() {
-                return Err(Box::new(std::io::Error::other(format!(
-                    "command '{}' missing room target",
-                    action.id
-                ))));
-            }
-        }
-        CommandTargetMode::Actor => {
-            if target_actor_id.is_none() {
-                return Err(Box::new(std::io::Error::other(format!(
-                    "command '{}' missing actor target",
-                    action.id
-                ))));
-            }
-        }
-        CommandTargetMode::ActorOptional => {}
-        CommandTargetMode::Feature => {
-            if feature_id.is_none() {
-                return Err(Box::new(std::io::Error::other(format!(
-                    "command '{}' missing feature target",
-                    action.id
-                ))));
-            }
-        }
+        CommandTargetMode::Room => require_target(target_room_id.is_some(), &action.id, "room"),
+        CommandTargetMode::Actor => require_target(target_actor_id.is_some(), &action.id, "actor"),
+        CommandTargetMode::ActorOptional => Ok(()),
+        CommandTargetMode::Feature => require_target(feature_id.is_some(), &action.id, "feature"),
         CommandTargetMode::Consumable => {
-            if consumable_id.is_none() {
-                return Err(Box::new(std::io::Error::other(format!(
-                    "command '{}' missing consumable target",
-                    action.id
-                ))));
-            }
+            require_target(consumable_id.is_some(), &action.id, "consumable")
         }
-        CommandTargetMode::ContextLabel => {
-            if context_label.is_none_or(|label| label.trim().is_empty()) {
-                return Err(Box::new(std::io::Error::other(format!(
-                    "command '{}' missing context label target",
-                    action.id
-                ))));
-            }
-        }
+        CommandTargetMode::ContextLabel => require_target(
+            context_label.is_some_and(|label| !label.trim().is_empty()),
+            &action.id,
+            "context label",
+        ),
     }
-    Ok(())
+}
+
+fn require_target(present: bool, action_id: &str, kind: &str) -> Result<(), Box<dyn Error>> {
+    if present {
+        Ok(())
+    } else {
+        Err(Box::new(std::io::Error::other(format!(
+            "command '{action_id}' missing {kind} target"
+        ))))
+    }
 }
 
 pub(crate) fn resolve_inspect_actor_name(

@@ -39,85 +39,10 @@ pub(crate) fn handle_menu_choice_made(
     let lines = &mut *ctx.lines;
     state.active_menu_id = None;
     if let Some(menu) = content.menu(menu_id) {
-        let is_multi_select = menu.max_selections > 0;
-        if is_multi_select && option_id == "done" {
-            let selected_ids: Vec<String> = state.pending_menu_selections.clone();
-            let selected_titles: Vec<String> = selected_ids
-                .iter()
-                .filter_map(|id| {
-                    menu.options
-                        .iter()
-                        .find(|opt| opt.id == *id)
-                        .map(|opt| opt.title.clone())
-                })
-                .collect();
-            let joined_titles = selected_titles.join(", ");
-            let joined_ids = selected_ids.join(", ");
-            state
-                .story_vars
-                .set_unchecked("selection_title", &joined_titles);
-            if !menu.multi_selection_var_keys.is_empty() {
-                for (i, var_key) in menu.multi_selection_var_keys.iter().enumerate() {
-                    let value = selected_titles.get(i).cloned().unwrap_or_default();
-                    state.story_vars.set_unchecked(var_key, &value);
-                }
-            }
-            if !menu.multi_selection_room_var_keys.is_empty() {
-                let selected_rooms: Vec<String> = selected_ids
-                    .iter()
-                    .filter_map(|id| {
-                        menu.options
-                            .iter()
-                            .find(|opt| opt.id == *id)
-                            .filter(|opt| !opt.room_id.is_empty())
-                            .map(|opt| opt.room_id.clone())
-                    })
-                    .collect();
-                for (i, var_key) in menu.multi_selection_room_var_keys.iter().enumerate() {
-                    let value = selected_rooms.get(i).cloned().unwrap_or_default();
-                    state.story_vars.set_unchecked(var_key, &value);
-                }
-            }
-            if !menu.multi_selection_host_var_keys.is_empty() {
-                let selected_hosts: Vec<String> = selected_ids
-                    .iter()
-                    .filter_map(|id| {
-                        menu.options
-                            .iter()
-                            .find(|opt| opt.id == *id)
-                            .filter(|opt| !opt.host_actor_id.is_empty())
-                            .map(|opt| opt.host_actor_id.clone())
-                    })
-                    .collect();
-                for (i, var_key) in menu.multi_selection_host_var_keys.iter().enumerate() {
-                    let value = selected_hosts.get(i).cloned().unwrap_or_default();
-                    state.story_vars.set_unchecked(var_key, &value);
-                }
-            }
-            if menu.multi_selection_var_keys.is_empty() && !menu.selection_var_key.is_empty() {
-                state
-                    .story_vars
-                    .set_unchecked(&menu.selection_var_key, &joined_titles);
-            }
-            if !menu.selection_id_var_key.is_empty() {
-                state
-                    .story_vars
-                    .set_unchecked(&menu.selection_id_var_key, &joined_ids);
-            }
-            lines.narration(render_story_text(&menu.selection_confirmation, state));
+        if menu.max_selections > 0 && option_id == "done" {
+            apply_multi_select_menu_choice(state, menu, lines);
         } else {
-            state.story_vars.set_unchecked("selection_title", title);
-            if !menu.selection_var_key.is_empty() {
-                state
-                    .story_vars
-                    .set_unchecked(&menu.selection_var_key, title);
-            }
-            if !menu.selection_id_var_key.is_empty() {
-                state
-                    .story_vars
-                    .set_unchecked(&menu.selection_id_var_key, option_id);
-            }
-            lines.narration(render_story_text(&menu.selection_confirmation, state));
+            apply_single_menu_choice(state, menu, option_id, title, lines);
         }
         state.pending_menu_selections.clear();
         if option_id != "done" {
@@ -141,6 +66,89 @@ pub(crate) fn handle_menu_choice_made(
         content,
         &format!("menu_selected:{menu_id}"),
     ));
+}
+
+fn apply_multi_select_menu_choice(
+    state: &mut WorldState,
+    menu: &crate::content::types::OpeningMenuDefinition,
+    lines: &mut NarrativeLines,
+) {
+    let selected_ids: Vec<String> = state.pending_menu_selections.clone();
+    let selected_titles =
+        collect_selected_option_field(menu, &selected_ids, |opt| Some(opt.title.clone()));
+    let joined_titles = selected_titles.join(", ");
+    let joined_ids = selected_ids.join(", ");
+    state
+        .story_vars
+        .set_unchecked("selection_title", &joined_titles);
+    set_indexed_story_vars(state, &menu.multi_selection_var_keys, &selected_titles);
+    if !menu.multi_selection_room_var_keys.is_empty() {
+        let selected_rooms = collect_selected_option_field(menu, &selected_ids, |opt| {
+            (!opt.room_id.is_empty()).then(|| opt.room_id.clone())
+        });
+        set_indexed_story_vars(state, &menu.multi_selection_room_var_keys, &selected_rooms);
+    }
+    if !menu.multi_selection_host_var_keys.is_empty() {
+        let selected_hosts = collect_selected_option_field(menu, &selected_ids, |opt| {
+            (!opt.host_actor_id.is_empty()).then(|| opt.host_actor_id.clone())
+        });
+        set_indexed_story_vars(state, &menu.multi_selection_host_var_keys, &selected_hosts);
+    }
+    if menu.multi_selection_var_keys.is_empty() && !menu.selection_var_key.is_empty() {
+        state
+            .story_vars
+            .set_unchecked(&menu.selection_var_key, &joined_titles);
+    }
+    if !menu.selection_id_var_key.is_empty() {
+        state
+            .story_vars
+            .set_unchecked(&menu.selection_id_var_key, &joined_ids);
+    }
+    lines.narration(render_story_text(&menu.selection_confirmation, state));
+}
+
+fn apply_single_menu_choice(
+    state: &mut WorldState,
+    menu: &crate::content::types::OpeningMenuDefinition,
+    option_id: &str,
+    title: &str,
+    lines: &mut NarrativeLines,
+) {
+    state.story_vars.set_unchecked("selection_title", title);
+    if !menu.selection_var_key.is_empty() {
+        state
+            .story_vars
+            .set_unchecked(&menu.selection_var_key, title);
+    }
+    if !menu.selection_id_var_key.is_empty() {
+        state
+            .story_vars
+            .set_unchecked(&menu.selection_id_var_key, option_id);
+    }
+    lines.narration(render_story_text(&menu.selection_confirmation, state));
+}
+
+fn collect_selected_option_field(
+    menu: &crate::content::types::OpeningMenuDefinition,
+    selected_ids: &[String],
+    extract: impl Fn(&crate::content::types::OpeningMenuOptionDefinition) -> Option<String>,
+) -> Vec<String> {
+    selected_ids
+        .iter()
+        .filter_map(|id| {
+            menu.options
+                .iter()
+                .find(|opt| opt.id == *id)
+                .and_then(&extract)
+        })
+        .collect()
+}
+
+fn set_indexed_story_vars(state: &mut WorldState, var_keys: &[String], values: &[String]) {
+    for (i, var_key) in var_keys.iter().enumerate() {
+        let value = values.get(i).map(String::as_str).unwrap_or("");
+        state.story_vars.set_unchecked(var_key, value);
+    }
 }
 
 pub(crate) fn handle_menu_selection_toggled(

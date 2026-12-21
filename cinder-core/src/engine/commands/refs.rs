@@ -67,46 +67,51 @@ fn match_actor_reference<'a>(
     let mut best: Option<(&'a ActorDefinition, usize, Option<String>)> = None;
     for actor in actors {
         for reference in actor_references(state, actor) {
-            let reference_lower = reference.to_ascii_lowercase();
-            let exact = lower == reference_lower;
-            let prefix = lower.strip_prefix(&reference_lower).and_then(|rest| {
-                if let Some(after_space) = rest.strip_prefix(' ') {
-                    Some(after_space)
-                } else {
-                    let ends_wide = reference_lower
-                        .chars()
-                        .next_back()
-                        .is_some_and(|c| !c.is_ascii());
-                    (ends_wide && !rest.is_empty()).then_some(rest)
-                }
-            });
-            if exact || prefix.is_some() {
-                let player_message = if exact {
-                    None
-                } else {
-                    let mut tail = trimmed[reference.len()..].trim();
-                    if let Some(after) = tail.strip_prefix(|c: char| {
-                        c == '說' || c == '講' || c == ':' || c == '：' || c == ',' || c == '，'
-                    }) {
-                        tail = after.trim();
-                    }
-                    if tail.is_empty() {
-                        None
-                    } else {
-                        Some(tail.to_string())
-                    }
-                };
-                let reference_len = reference.len();
-                if best
-                    .as_ref()
-                    .is_none_or(|(_, best_len, _)| reference_len > *best_len)
-                {
-                    best = Some((actor, reference_len, player_message));
-                }
+            let Some((reference_len, player_message)) =
+                match_single_reference(trimmed, &lower, &reference)
+            else {
+                continue;
+            };
+            if best
+                .as_ref()
+                .is_none_or(|(_, best_len, _)| reference_len > *best_len)
+            {
+                best = Some((actor, reference_len, player_message));
             }
         }
     }
     best.map(|(actor, _, player_message)| (actor, player_message))
+}
+
+fn match_single_reference(
+    trimmed: &str,
+    lower: &str,
+    reference: &str,
+) -> Option<(usize, Option<String>)> {
+    let reference_lower = reference.to_ascii_lowercase();
+    if lower == reference_lower {
+        return Some((reference.len(), None));
+    }
+    let rest = lower.strip_prefix(&reference_lower)?;
+    let is_boundary = rest.starts_with(' ')
+        || (!rest.is_empty()
+            && reference_lower
+                .chars()
+                .next_back()
+                .is_some_and(|c| !c.is_ascii()));
+    if !is_boundary {
+        return None;
+    }
+    let player_message = extract_trailing_speech(&trimmed[reference.len()..]);
+    Some((reference.len(), player_message))
+}
+
+fn extract_trailing_speech(raw_tail: &str) -> Option<String> {
+    let mut tail = raw_tail.trim();
+    if let Some(after) = tail.strip_prefix(['說', '講', ':', '：', ',', '，']) {
+        tail = after.trim();
+    }
+    (!tail.is_empty()).then(|| tail.to_string())
 }
 
 fn actor_references(state: &WorldState, actor: &ActorDefinition) -> Vec<String> {
