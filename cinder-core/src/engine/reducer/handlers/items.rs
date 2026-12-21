@@ -217,6 +217,7 @@ pub(crate) fn handle_player_took_item(
             content,
             "item_acquired",
         ));
+        evaluate_item_acquired_triggers(state, content, item_id, lines);
     }
 }
 

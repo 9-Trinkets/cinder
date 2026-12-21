@@ -8,7 +8,7 @@
     {
       "id": "m0_water_seedling",
       "quest_id": "mission_0",
-      "quest_title": "Morning Station Prep",
+      "quest_title": "Act 1: Morning Station Prep",
       "quest_kind": "main",
       "summary": "Water the wild onion seedling at your cadet desk.",
       "beat_note": "Soma begins his morning routine by watering the sprout on his desk at watchtower_top.",
@@ -31,11 +31,11 @@
     {
       "id": "m0_repair_gate",
       "quest_id": "mission_0",
-      "quest_title": "Morning Station Prep",
+      "quest_title": "Act 1: Morning Station Prep",
       "quest_kind": "main",
-      "summary": "Order Pip to weld overnight frost cracks on the iron gate.",
-      "beat_note": "Soma inspects the security gate downstairs and directs Pip to restore it to 100% integrity.",
-      "update_message": "Order Pip to weld overnight frost cracks on the iron gate.",
+      "summary": "Order Pip to weld overnight frost cracks on the iron gate downstairs.",
+      "beat_note": "Soma inspects the iron gate downstairs and directs Pip to restore it to 100% integrity.",
+      "update_message": "Order Pip to weld overnight frost cracks on the iron gate downstairs.",
       "advance_signals": [
         "interaction_done:iron_gate:weld_gate",
         {
@@ -54,11 +54,11 @@
     {
       "id": "m0_clear_ditch_husks",
       "quest_id": "mission_0",
-      "quest_title": "Morning Station Prep",
+      "quest_title": "Act 1: Morning Station Prep",
       "quest_kind": "main",
-      "summary": "Retrieve 2 frozen husks from the ditch and feed the furnace.",
-      "beat_note": "Soma retrieves the two frozen refugee bodies from the ditch and feeds them into the reclamation furnace for station heat.",
-      "update_message": "Retrieve 2 frozen husks from the ditch and feed the furnace.",
+      "summary": "Open the gate, retrieve 2 frozen husks from the ditch, and feed them into the furnace.",
+      "beat_note": "Soma retrieves the two frozen husks from the ditch and feeds them into the reclamation furnace for station heat.",
+      "update_message": "Retrieve 2 frozen husks from the ditch and feed them into the furnace.",
       "completion_effects": [
         {
           "kind": "set_story_var",
@@ -78,13 +78,73 @@
               "value": "true"
             }
           ]
+        }
+      ],
+      "next_stage_ids": [
+        "act1_wave_1"
+      ]
+    },
+    {
+      "id": "act1_wave_1",
+      "quest_id": "act_1_defense",
+      "quest_title": "Act 1: First Perimeter Defense",
+      "quest_kind": "main",
+      "summary": "Repel the Slime Sprouts advancing on Watchtower 7! Snipe from the roof ledge or plant a Solar Spark Mine in the ditch.",
+      "beat_note": "Wave 1 begins as two Slime Sprouts advance out of the mist toward the iron gate.",
+      "update_message": "Sirens blare across the roof ledge! You grab 2 Solar Spark Mines and a Bot Maintenance Kit from your pack. Defend Watchtower 7!",
+      "on_advance_effects": [
+        {
+          "kind": "grant_item",
+          "item_id": "solar_spark_mine",
+          "count": 2
         },
+        {
+          "kind": "grant_item",
+          "item_id": "bot_repair_kit",
+          "count": 1
+        }
+      ],
+      "advance_signals": [
         {
           "signal": "story_vars_changed",
           "conditions": [
-            "!item:slime_mite_husk",
             {
-              "path": "story_vars.values.interaction_used:reclamation_furnace:burn_mite_husk",
+              "path": "story_vars.values.wave_completed_wave_1",
+              "operator": "equal",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "set_feature_state",
+          "feature": "watchtower_top/supply_drop_pod",
+          "state": "dropped"
+        }
+      ],
+      "next_stage_ids": [
+        "act2_scout_shelter"
+      ]
+    },
+    {
+      "id": "act2_scout_shelter",
+      "quest_id": "act_2_scout",
+      "quest_title": "Act 2: Scout the Frozen Shelter",
+      "quest_kind": "main",
+      "summary": "Head west past the mist to inspect the Makeshift Shelter (fresh mines are waiting in the roof supply pod).",
+      "beat_note": "After Wave 1 clears, Command drops fresh mines on the roof and dispatches Soma to investigate a heat signature west of the mist.",
+      "narrative_lines": [
+        "Loudspeaker Klaxon: SECTOR CLEAR, LITTLE RANGER! Great zapping! A Supply Pod with fresh Solar Spark Mines just parachuted onto the roof ledge!",
+        "Loudspeaker Klaxon: Wait a second—long-range scanners spotted a tiny heat blip just west of the mist. Probably a slimy bio-nest! Go take a quick peek at the Makeshift Shelter, then report right back inside Watchtower 7!"
+      ],
+      "update_message": "Sector clear! Head west past the mist to scout the Makeshift Shelter (and grab fresh mines from the roof pod if you want them).",
+      "advance_signals": [
+        {
+          "signal": "story_vars_changed",
+          "conditions": [
+            {
+              "path": "story_vars.values.shelter_investigated",
               "operator": "equal",
               "value": "true"
             }
@@ -92,100 +152,205 @@
         }
       ],
       "next_stage_ids": [
-        "m0_defend_wall"
+        "act2_return_wave_2"
       ]
     },
     {
-      "id": "m0_defend_wall",
-      "quest_id": "mission_0_defense",
-      "quest_title": "Perimeter Defense: Wave 1",
+      "id": "act2_return_wave_2",
+      "quest_id": "act_2_scout",
+      "quest_title": "Act 2: Scout the Frozen Shelter",
       "quest_kind": "main",
-      "summary": "Repel the bio-creep assault on Watchtower 7!",
-      "beat_note": "Wave 1 assault siren sounds across the wall as hostile bio-sponges march on the perimeter.",
-      "update_message": "Sirens blare across the roof ledge! Take up your Solar Zapper and defend the Great Wall from the advancing swarm.",
+      "summary": "Return inside Watchtower 7 to report in.",
+      "beat_note": "Soma finds the child's coat and oilcloth diary; his Loyalty Chip waves it away as old debris and calls him back to the tower.",
+      "narrative_lines": [
+        "For a split second, the handwriting in the notebook makes your stomach drop. Then a warm chime pulses behind your right temple. Old pre-wall junk—nothing to worry about! Better head back inside Watchtower 7 and report in."
+      ],
+      "update_message": "Head back inside Watchtower 7 to report your scout findings.",
+      "advance_signals": [
+        "room_entered:gatehouse_lower",
+        "room_entered:watchtower_top"
+      ],
+      "completion_effects": [
+        {
+          "kind": "set_story_var",
+          "key": "wave_2_triggered",
+          "value": "true"
+        }
+      ],
+      "next_stage_ids": [
+        "act2_wave_2"
+      ]
+    },
+    {
+      "id": "act2_wave_2",
+      "quest_id": "act_2_defense",
+      "quest_title": "Act 2: The Desperate Push",
+      "quest_kind": "main",
+      "summary": "Repel the heavier surge rushing Watchtower 7 using your Solar Zapper, mines, and helper bots.",
+      "beat_note": "Returning from the shelter triggers Wave 2: two Slime Sprouts and a tall purple Slime Stalker rushing the gate.",
+      "update_message": "Alarms shriek across Watchtower 7! A Slime Stalker and its Sprouts are charging straight for the iron gate!",
       "advance_signals": [
         {
           "signal": "story_vars_changed",
           "conditions": [
             {
-              "path": "story_vars.values.soma_wave_1_completed",
+              "path": "story_vars.values.wave_completed_wave_2",
               "operator": "equal",
               "value": "true"
             }
           ]
         }
       ],
-      "next_stage_ids": []
+      "next_stage_ids": [
+        "act3_signal_clearing"
+      ]
     },
     {
-      "id": "training_wire",
-      "quest_id": "training_wire",
-      "quest_title": "Tactical Training: Cryo-Tangle Wire",
-      "quest_kind": "side",
-      "summary": "Deploy a Cryo-Tangle Wire Spool along the ditch or gate to slow approaching hostiles.",
-      "beat_note": "Soma learns to deploy concertina razor-wire in perimeter approach chokepoints.",
-      "update_message": "New Training: Deploy a Cryo-Tangle Wire Spool ('deploy wire' or 'use barbed_wire_spool') along the perimeter ditch or gate.",
-      "completion_message": "Tactical Training Complete: Cryo-Tangle Wire deployed. Advancing hostiles will be significantly slowed.",
-      "advance_signals": [
-        "item_used:barbed_wire_spool"
+      "id": "act3_signal_clearing",
+      "quest_id": "act_3_signal",
+      "quest_title": "Act 3: The Rogue Signal",
+      "quest_kind": "main",
+      "summary": "Head north past the mist into the Signal Clearing and confront the source of the illegal signal.",
+      "beat_note": "After Wave 2 breaks, Command detects an unauthorized radio transmitter north of the mist and orders Soma to destroy it.",
+      "narrative_lines": [
+        "The perimeter falls eerily quiet. Overhead, the brass megaphone spits a harsh burst of static—its usual cheerful bounce suddenly tight and urgent.",
+        "Loudspeaker Klaxon: PRIORITY DIRECTIVE, RANGER SOMA! An illegal jamming signal just flared up north of the mist! A rogue bio-controller is hiding in the Signal Clearing. March out there and silence that beacon immediately!"
       ],
-      "next_stage_ids": []
+      "update_message": "New order from Command: Go north past the mist to the Signal Clearing and silence the rogue signal.",
+      "advance_signals": [
+        "interaction_done:rogue_beacon:confront_scientist",
+        {
+          "signal": "story_vars_changed",
+          "conditions": [
+            {
+              "path": "story_vars.values.soma_awakened",
+              "operator": "equal",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "next_stage_ids": [
+        "act4_walk_back"
+      ]
     },
     {
-      "id": "training_tuning",
-      "quest_id": "training_tuning",
-      "quest_title": "Tactical Training: Rifle Tuning",
-      "quest_kind": "side",
-      "summary": "Use the Bolt Tuning Kit from your inventory to reduce your sniper rifle cooldown to 1 turn.",
-      "beat_note": "Soma tunes the rifle bolt for faster fire cycles.",
-      "update_message": "New Training: Use the Bolt Tuning Kit from your inventory ('use tuning kit') to calibrate your sniper rifle.",
-      "completion_message": "Tactical Training Complete: Rifle tuned! Sniper cooldown reduced to 1 turn.",
-      "advance_signals": [
-        "item_used:rifle_bolt_tuning_kit"
+      "id": "act4_walk_back",
+      "quest_id": "act_4_escape",
+      "quest_title": "Act 4: Escape Watchtower 7",
+      "quest_kind": "main",
+      "summary": "Walk back to Watchtower 7 and reach the gatehouse before Command notices your dead Loyalty Chip.",
+      "beat_note": "Soma wakes up alone after passing out from the shutoff pulse. The Scientist is gone, the Loyalty Chip is dead, and reality stands stripped bare.",
+      "elapsed_minutes": 45,
+      "actor_relocations": [
+        {
+          "actor_id": "resistance_scientist",
+          "to_room_id": ""
+        }
       ],
-      "next_stage_ids": []
+      "on_advance_effects": [
+        {
+          "kind": "set_story_var",
+          "key": "soma_awakened",
+          "value": "true"
+        },
+        {
+          "kind": "grant_item",
+          "item_id": "scientist_note",
+          "count": 1
+        }
+      ],
+      "narrative_lines": [
+        "...",
+        "You wake up face-down in freezing snow. How long were you out? The wind cuts right through your coat. The sky is flat iron gray.",
+        "You press a shaking mitten to your right temple. The warm hum of the Loyalty Chip is gone—replaced by a cold, tender ache.",
+        "The clearing is empty. The Scientist is already gone, leaving only hurried bootprints fading east into the whiteout and a dead, frost-rimed radio box. Weighted beneath a spent battery lies a folded scrap of paper. You pick it up with numb fingers:\n\n'Soma — Command will notice your Loyalty Chip went dark any minute now. Go back to Watchtower 7, free the prisoners locked in your gatehouse, and run east past the mist before they blow the post. Follow the trail. — Friends of Kenji & Keiko'",
+        "You look down at the 'Solar Zapper' lying beside your knee. Beneath the chipped yellow paint is a cold, heavy bolt-action infantry rifle smelling of burnt powder. There were never any monsters."
+      ],
+      "update_message": "Your Loyalty Chip is dead. Walk back to Watchtower 7 and free the prisoners in the gatehouse.",
+      "advance_signals": [
+        "room_entered:gatehouse_lower"
+      ],
+      "completion_effects": [
+        {
+          "kind": "set_story_var",
+          "key": "protocol_zero_armed",
+          "value": "true"
+        },
+        {
+          "kind": "queue_sequence",
+          "sequence_id": "protocol_zero_countdown"
+        }
+      ],
+      "next_stage_ids": [
+        "act4_free_and_escape"
+      ]
     },
     {
-      "id": "training_sun_jar",
-      "quest_id": "training_sun_jar",
-      "quest_title": "Tactical Training: Radiant Sun-Jar",
-      "quest_kind": "side",
-      "summary": "Throw a Radiant Sun-Jar into a perimeter approach to create a persistent fire hazard.",
-      "beat_note": "Soma ignites a persistent fire zone to burn approaching bio-creeps.",
-      "update_message": "New Training: Throw a Radiant Sun-Jar ('throw sun jar' or 'use sun_jar_incendiary') to ignite a fire hazard.",
-      "completion_message": "Tactical Training Complete: Radiant fire ignited! Creeps entering this area will suffer fire damage over time.",
-      "advance_signals": [
-        "item_used:sun_jar_incendiary"
+      "id": "act4_free_and_escape",
+      "quest_id": "act_4_escape",
+      "quest_title": "Act 4: Escape Watchtower 7",
+      "quest_kind": "main",
+      "summary": "Grab the Collar Master Key from the locker, unlock Toby and Sam's shock collars, open the gate, and get outside before Protocol Zero blows the tower!",
+      "beat_note": "Soma sees Toby and Sam without the chip's filter for the first time as Command detects the dead chip and starts the Protocol Zero countdown.",
+      "narrative_lines": [
+        "You step into the freezing gatehouse and stop dead.",
+        "There are no yellow helper bots in the stalls. Chained to the stone wall by heavy iron shock collars are two shivering, hollowed-out human beings—a gaunt young man with frostbitten hands and a broad-shouldered older man with a gray beard.",
+        "The younger one flinches backward against the stone, pressing his bruised hands over his face. 'Please—don't shoot. My name is Toby. We're not robots.'",
+        "The older man shifts in front of him, then stops, squinting at the faint red scorch mark behind your right temple. His gravelly voice drops low: 'Easy, Toby... look at his temple. His chip is off. I'm Sam, kid—and you just woke up at the worst possible second.'",
+        "Above your head, the brass megaphone clicks. Every trace of cartoon cheer is gone—replaced by a flat, ice-cold automated voice:\n\n'LOYALTY SIGNAL LOST. WATCHTOWER 7 SENTRY COMPROMISED. PROTOCOL ZERO INITIATED. SUB-FLOOR DEMOLITION CHARGES ARMED.'",
+        "Sam rattles his heavy chain toward the yellow locker. 'The collar master key is in that locker! Grab it, get these collars off us, raise the gate, and RUN!'"
       ],
-      "next_stage_ids": []
+      "update_message": "PROTOCOL ZERO ARMED! Grab the Collar Master Key from the locker, unlock Toby and Sam's collars, open the gate, and escape outside!",
+      "advance_signals": [
+        {
+          "signal": "room_entered:exterior_gate",
+          "conditions": [
+            {
+              "path": "story_vars.values.prisoners_freed",
+              "operator": "equal",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "signal": "room_entered:exterior_ditch",
+          "conditions": [
+            {
+              "path": "story_vars.values.prisoners_freed",
+              "operator": "equal",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "set_story_var",
+          "key": "soma_escaped",
+          "value": "true"
+        }
+      ],
+      "next_stage_ids": [
+        "chapter_1_ending"
+      ]
     },
     {
-      "id": "training_pip_relay",
-      "quest_id": "training_pip_relay",
-      "quest_title": "Tactical Training: Spotter Optical Relay",
-      "quest_kind": "side",
-      "summary": "Install the Spotter Optical Relay on Pip downstairs to stream targeting telemetry.",
-      "beat_note": "Soma equips Pip with optical rangefinders for enhanced squad telemetry.",
-      "update_message": "New Training: Install the Spotter Optical Relay on Pip ('use pip relay') to establish targeting uplink telemetry.",
-      "completion_message": "Tactical Training Complete: Spotter Optical Relay linked! Pip streams enhanced targeting telemetry (+3 ATK).",
-      "advance_signals": [
-        "item_used:pip_spotter_relay"
+      "id": "chapter_1_ending",
+      "quest_id": "act_4_escape",
+      "quest_title": "Chapter 1 Complete",
+      "quest_kind": "main",
+      "summary": "You escaped Watchtower 7 with Toby and Sam.",
+      "beat_note": "Soma, Toby, and Sam sprint clear of Watchtower 7 as Protocol Zero destroys the post behind them, setting up Chapter 2.",
+      "next_chapter_preview": "Watchtower 7 is gone behind you, and the Great Wall stretches endlessly into the whiteout. Ahead in the snow lie the Scientist's fading bootprints—and the truth about Kenji and Keiko. Chapter 2 begins in the Frozen Wastes.",
+      "narrative_lines": [
+        "You, Toby, and Sam burst under the raised iron portcullis and scramble headlong through the snow as the ground begins to roar beneath your boots.",
+        "Fifty paces clear of the ditch, Sam tackles both of you flat into a snowbank. A blinding column of orange fire and shattered granite rips Watchtower 7 off the spine of the Great Wall, swallowing the peeling yellow paint, the furnace, and the megaphone in a thunderclap of black smoke.",
+        "When the ringing in your ears fades, snow is falling softly over the quiet ruin. Toby sits up shivering, rubbing his raw neck where the iron collar sat for months. Sam climbs slowly to his feet and pulls you up by the arm.",
+        "Sam looks down at you in the cold gray light, his voice steady. 'You did good, Soma. You got us out. Where do we go now?'",
+        "You pull the Scientist's crumpled note from your mitten and look out across the frozen wastes, where faint bootprints lead east into the mist."
       ],
-      "next_stage_ids": []
-    },
-    {
-      "id": "training_heavy_chamber",
-      "quest_id": "training_heavy_chamber",
-      "quest_title": "Tactical Training: Heavy Chamber",
-      "quest_kind": "side",
-      "summary": "Install the Heavy Chamber Upgrade on your rifle for maximum overcharge firepower.",
-      "beat_note": "Soma installs the heavy titanium chamber onto his rifle.",
-      "update_message": "New Training: Install the Heavy Chamber Upgrade ('use heavy chamber') for maximum overcharge firepower.",
-      "completion_message": "Tactical Training Complete: Heavy Chamber installed! Maximum overcharge firepower unlocked (+5 ATK).",
-      "advance_signals": [
-        "item_used:heavy_chamber_upgrade"
-      ],
-      "next_stage_ids": []
+      "end_game": true
     }
   ]
 }

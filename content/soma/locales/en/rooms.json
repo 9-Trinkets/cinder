@@ -3,15 +3,15 @@
     "id": "watchtower_top",
     "title": "Watchtower 7: Top",
     "overlook": true,
-    "summary": "You stand at the top of Watchtower 7 on the Great Wall. A cold wind blows across the stone floor. Next to the roof ledge are a brass gun mount and a yellow loudspeaker horn.",
-    "inspect_text": "The top of the tower looks out over the Great Wall. Far below is a deep frozen ditch, and past that is the gray mist. Bolted to the stone wall is a brass gun mount with yellow paint that reads: 'STAND FIRM, LITTLE RANGER!' A big brass horn hangs from the roof beam, humming with quiet static from Command.",
+    "summary": "You stand at the top of Watchtower 7 on the Great Wall. A cold wind blows across the stone roof ledge. Beside the wall are a brass gun mount, your cadet desk, and a smiling yellow loudspeaker horn.",
+    "inspect_text": "The top of the tower looks out over the Great Wall. Far below is a deep frozen ditch, and past that is the gray mist. Bolted to the stone roof ledge is a brass gun mount painted with cheerful yellow letters: 'STAND FIRM, LITTLE RANGER!' A big brass horn hangs from the roof beam, humming quietly.",
     "descriptions": [
       {
         "when": [
           "soma_awakened=true"
         ],
-        "summary": "You stand on the freezing, blood-splattered stone roof ledge of Watchtower 7. The arctic gale howls unimpeded through the crenels. Outside, the frozen ditch is strewn with refugee bodies.",
-        "inspect_text": "The wind howls across the top of Watchtower 7, stripping away all illusion. The yellow plastic paint on the roof ledge is peeling and chipped, showing rusted steel and frostbitten cement. Down in the ditch and out across the tundra, the 'slime abominations' lie still: frozen human beings in rags, cut down by your rifle. Cold silence blankets the wasteland."
+        "summary": "You stand on the freezing concrete roof ledge of Watchtower 7. The bitter wind tears across the stone. Below, the ditch is scattered with fallen bodies in ragged coats.",
+        "inspect_text": "Without the Loyalty Chip's filter, the roof ledge is stripped bare. The cheerful yellow paint is blistered and peeling over rusted iron and gray concrete. Far below in the snow, the figures you shot lie motionless in patched winter coats. The cold silence is suffocating."
       }
     ],
     "features": [
@@ -24,13 +24,13 @@
           "gun mount",
           "stand"
         ],
-        "inspect_text": "A shiny brass stand bolted to the stone wall. It holds your laser gun steady so you can aim down at the ditch and the field.",
+        "inspect_text": "A shiny brass stand bolted to the roof ledge. It holds your Solar Zapper steady so you can aim down at the ditch and the wall base.",
         "descriptions": [
           {
             "when": [
               "soma_awakened=true"
             ],
-            "inspect_text": "A cold, chipped iron pintle mount. Scratched into the greasy metal is a tally mark count: forty-seven crossed-out lines. It doesn't hold a laser gun; it holds a heavy bolt-action sniper rifle with a cold steel receiver."
+            "inspect_text": "A cold, greasy iron rifle rest bolted into concrete. Forty-seven tally marks are scratched deeply into the steel."
           }
         ]
       },
@@ -40,9 +40,18 @@
         "aliases": [
           "horn",
           "speaker",
-          "pa"
+          "pa",
+          "megaphone"
         ],
-        "inspect_text": "A big brass horn bolted to the roof beam. A smiling yellow sun is painted on the side. It buzzes with quiet static from Solar Command."
+        "inspect_text": "A big brass horn bolted to the roof beam with a smiling yellow sun painted on its bell. It buzzes with quiet static from Command.",
+        "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "A corroded tin broadcast horn bolted to the rafters, wired straight into the tower's security relay and sub-floor demolition core."
+          }
+        ]
       },
       {
         "id": "cadet_desk",
@@ -61,15 +70,15 @@
         "descriptions": [
           {
             "when": [
-              "seedling_watered=true"
+              "soma_awakened=true"
             ],
-            "inspect_text": "A small wooden desk bolted next to your cot. The frail wild onion sprout in its tin cup glistens with fresh droplets of melted snow."
+            "inspect_text": "A rough pine desk beside your narrow cot. The tiny onion sprout sits in a dented ration tin. Scratched faintly into the wood beneath the lantern are two names you somehow never noticed before: 'KENJI & KEIKO'."
           },
           {
             "when": [
-              "soma_awakened=true"
+              "seedling_watered=true"
             ],
-            "inspect_text": "A crude pine plank desk next to your coarse burlap cot. The wild onion sprout sits in a battered mess tin. Beside it on the wood are faint scratches: 'KENJI & KEIKO SOMA - 1928'."
+            "inspect_text": "A small wooden desk bolted next to your cot. The frail wild onion sprout in its tin cup glistens with fresh droplets of melted snow."
           }
         ],
         "interactions": [
@@ -85,7 +94,7 @@
               "tend seedling"
             ],
             "lines": [
-              "You catch fresh powder snow on your mitten, let it melt in your palm into clear, cold droplets, and gently drip the water onto the frail green sprout. The pale green leaves seem to stand a little taller under the kerosene glow."
+              "You catch fresh powder snow on your mitten, let it melt in your palm into clear droplets, and gently drip the water onto the frail green sprout. Its tiny leaves seem to stand a little taller under the lantern glow."
             ],
             "effects": [
               {
@@ -115,19 +124,19 @@
           "opened"
         ],
         "state": "absent",
-        "inspect_text": "A charred military airdrop canister with parachute rigging crumpled around it.",
+        "inspect_text": "An empty spot of stone beside the roof ledge.",
         "descriptions": [
           {
             "when": [
               "feature:supply_drop_pod=dropped"
             ],
-            "inspect_text": "A bright yellow supply capsule sitting on the tower roof ledge, stamped with a smiling sun emblem: 'SOLAR REQUISITION - PRIZE CONTAINER'. A heavy release latch seals the top hatch. (Beneath the blistered yellow paint, stamped Cyrillic reads: СНАБЖЕНИЕ ГАРНИЗОНА - 47-й ПОЛК. It smells of scorched parachute cord and cold stamped metal.)"
+            "inspect_text": "A bright yellow supply canister sitting on the roof ledge, tangled in parachute cords and stamped with a smiling sun: 'SOLAR PRIZE POD'. A heavy release latch seals the top."
           },
           {
             "when": [
               "feature:supply_drop_pod=opened"
             ],
-            "inspect_text": "The yellow supply canister lies open against the roof ledge stone, its internal storage racks emptied."
+            "inspect_text": "The yellow supply canister lies open and empty against the roof ledge."
           }
         ],
         "interactions": [
@@ -148,23 +157,18 @@
               "feature:supply_drop_pod=dropped"
             ],
             "lines": [
-              "You pop the magnetic safety latch on the requisition pod. With a sharp hiss of pressurized gas, the lid springs open!",
-              "Inside the padded compartments, you retrieve 2 Solar Spark Mines, 2 Cryo-Tangle Wire Spools, and 1 Bot Maintenance Kit.",
+              "You pop the latch on the supply pod. With a hiss of cold air, the lid springs open!",
+              "Inside the padded racks, you collect 2 Solar Spark Mines and 1 Bot Maintenance Kit.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
-                "text": "Requisition claim acknowledged. String the wire snares across perimeter approach chokepoints!"
+                "text": "Fresh supplies claimed! Keep those mines handy for the ditch, Little Ranger!"
               }
             ],
             "effects": [
               {
                 "kind": "grant_item",
                 "item_id": "solar_spark_mine",
-                "count": 2
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "barbed_wire_spool",
                 "count": 2
               },
               {
@@ -176,368 +180,6 @@
                 "kind": "set_feature_state",
                 "feature": "supply_drop_pod",
                 "state": "opened"
-              },
-              {
-                "kind": "activate_stage",
-                "stage_id": "training_wire"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "supply_drop_pod_2",
-        "label": "field pod 2",
-        "aliases": [
-          "pod 2",
-          "field pod",
-          "second pod",
-          "second drop pod",
-          "field pod 2"
-        ],
-        "states": [
-          "absent",
-          "dropped",
-          "opened"
-        ],
-        "state": "absent",
-        "inspect_text": "A heavy reinforced airdrop canister stamped in green tactical stencil.",
-        "descriptions": [
-          {
-            "when": [
-              "feature:supply_drop_pod_2=dropped"
-            ],
-            "inspect_text": "A field supply canister dropped by drone, painted with a silver gear emblem: 'SOLAR REQUISITION - FIELD POD 2'. (Heavy steel container with ballistic seal locks. Cyrillic stencil: ТОЧНАЯ МЕХАНИКА - 47-й ПОЛК. Smells of machine oil and cold steel.)"
-          },
-          {
-            "when": [
-              "feature:supply_drop_pod_2=opened"
-            ],
-            "inspect_text": "The field pod sits open and hollow against the roof ledge."
-          }
-        ],
-        "interactions": [
-          {
-            "id": "open_supply_pod_2",
-            "label": "Open field pod 2",
-            "aliases": [
-              "open field pod 2",
-              "open pod 2",
-              "open field pod",
-              "open second pod",
-              "claim field supplies"
-            ],
-            "when": [
-              "feature:supply_drop_pod_2=dropped"
-            ],
-            "lines": [
-              "You twist the dual latches on Field Pod 2. The pressurized seals hiss as the steel lid opens.",
-              "Inside the padded racks, you retrieve 2 Solar Spark Mines, 2 Cryo-Tangle Wire Spools, 1 Bolt Tuning Kit, and 1 Bot Maintenance Kit.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "Field Pod 2 emptied. Calibrate your sniper rifle receiver with the tuning kit!"
-              }
-            ],
-            "effects": [
-              {
-                "kind": "grant_item",
-                "item_id": "solar_spark_mine",
-                "count": 2
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "barbed_wire_spool",
-                "count": 2
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "rifle_bolt_tuning_kit",
-                "count": 1
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "bot_repair_kit",
-                "count": 1
-              },
-              {
-                "kind": "set_feature_state",
-                "feature": "supply_drop_pod_2",
-                "state": "opened"
-              },
-              {
-                "kind": "activate_stage",
-                "stage_id": "training_tuning"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "supply_drop_pod_3",
-        "label": "incendiary pod 3",
-        "aliases": [
-          "pod 3",
-          "incendiary pod",
-          "third pod",
-          "incendiary pod 3"
-        ],
-        "states": [
-          "absent",
-          "dropped",
-          "opened"
-        ],
-        "state": "absent",
-        "inspect_text": "A reinforced hazard-orange airdrop canister stamped with flame warning sigils.",
-        "descriptions": [
-          {
-            "when": [
-              "feature:supply_drop_pod_3=dropped"
-            ],
-            "inspect_text": "A bright hazard-orange supply pod dropped by drone, painted with a rising sun and flame stencils: 'SOLAR REQUISITION - INCENDIARY POD 3'. (Contains sealed glass jars of incendiary mixture.)"
-          },
-          {
-            "when": [
-              "feature:supply_drop_pod_3=opened"
-            ],
-            "inspect_text": "The incendiary pod sits open and hollow against the roof ledge."
-          }
-        ],
-        "interactions": [
-          {
-            "id": "open_supply_pod_3",
-            "label": "Open incendiary pod 3",
-            "aliases": [
-              "open incendiary pod 3",
-              "open pod 3",
-              "open third pod",
-              "claim incendiary supplies"
-            ],
-            "when": [
-              "feature:supply_drop_pod_3=dropped"
-            ],
-            "lines": [
-              "You release the locking clamps on Pod 3. The thermal seals hiss as the armored lid hinges open.",
-              "Inside the insulated slots, you retrieve 3 Solar Spark Mines, 2 Cryo-Tangle Wire Spools, 2 Radiant Sun-Jars, and 1 Bot Maintenance Kit.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "Pod 3 requisition confirmed. Deploy Radiant Sun-Jars to scorch approaching swarms!"
-              }
-            ],
-            "effects": [
-              {
-                "kind": "grant_item",
-                "item_id": "solar_spark_mine",
-                "count": 3
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "barbed_wire_spool",
-                "count": 2
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "sun_jar_incendiary",
-                "count": 2
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "bot_repair_kit",
-                "count": 1
-              },
-              {
-                "kind": "set_feature_state",
-                "feature": "supply_drop_pod_3",
-                "state": "opened"
-              },
-              {
-                "kind": "activate_stage",
-                "stage_id": "training_sun_jar"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "supply_drop_pod_4",
-        "label": "specialist pod 4",
-        "aliases": [
-          "pod 4",
-          "specialist pod",
-          "fourth pod",
-          "specialist pod 4"
-        ],
-        "states": [
-          "absent",
-          "dropped",
-          "opened"
-        ],
-        "state": "absent",
-        "inspect_text": "A sleek telemetry canister fitted with shock-absorbent mounting rings.",
-        "descriptions": [
-          {
-            "when": [
-              "feature:supply_drop_pod_4=dropped"
-            ],
-            "inspect_text": "A precision telemetry pod stamped with optical lens markings: 'SPECIALIST REQUISITION - POD 4'. (Contains high-magnification targeting relays and optics.)"
-          },
-          {
-            "when": [
-              "feature:supply_drop_pod_4=opened"
-            ],
-            "inspect_text": "The specialist pod lies open and hollow against the roof ledge."
-          }
-        ],
-        "interactions": [
-          {
-            "id": "open_supply_pod_4",
-            "label": "Open specialist pod 4",
-            "aliases": [
-              "open specialist pod 4",
-              "open pod 4",
-              "open fourth pod",
-              "claim specialist supplies"
-            ],
-            "when": [
-              "feature:supply_drop_pod_4=dropped"
-            ],
-            "lines": [
-              "You disengage the electronic lock on Specialist Pod 4. The lid slides back smoothly.",
-              "Inside the custom fittings, you retrieve 3 Solar Spark Mines, 2 Cryo-Tangle Wire Spools, 2 Radiant Sun-Jars, 1 Spotter Optical Relay, and 2 Bot Maintenance Kits.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "Specialist Pod 4 claimed. Install the Spotter Optical Relay on Pip downstairs!"
-              }
-            ],
-            "effects": [
-              {
-                "kind": "grant_item",
-                "item_id": "solar_spark_mine",
-                "count": 3
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "barbed_wire_spool",
-                "count": 2
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "sun_jar_incendiary",
-                "count": 2
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "pip_spotter_relay",
-                "count": 1
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "bot_repair_kit",
-                "count": 2
-              },
-              {
-                "kind": "set_feature_state",
-                "feature": "supply_drop_pod_4",
-                "state": "opened"
-              },
-              {
-                "kind": "activate_stage",
-                "stage_id": "training_pip_relay"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "supply_drop_pod_5",
-        "label": "heavy armory pod 5",
-        "aliases": [
-          "pod 5",
-          "heavy pod",
-          "fifth pod",
-          "heavy armory pod",
-          "heavy pod 5"
-        ],
-        "states": [
-          "absent",
-          "dropped",
-          "opened"
-        ],
-        "state": "absent",
-        "inspect_text": "A massive reinforced titanium drop pod with military hydraulic seals.",
-        "descriptions": [
-          {
-            "when": [
-              "feature:supply_drop_pod_5=dropped"
-            ],
-            "inspect_text": "A massive orbital supply pod stamped with three golden suns: 'COMMAND REQUISITION - HEAVY ARMORY POD 5'."
-          },
-          {
-            "when": [
-              "feature:supply_drop_pod_5=opened"
-            ],
-            "inspect_text": "The heavy armory pod sits open and hollow against the roof ledge."
-          }
-        ],
-        "interactions": [
-          {
-            "id": "open_supply_pod_5",
-            "label": "Open heavy armory pod 5",
-            "aliases": [
-              "open heavy armory pod 5",
-              "open pod 5",
-              "open fifth pod",
-              "claim heavy supplies",
-              "open heavy pod"
-            ],
-            "when": [
-              "feature:supply_drop_pod_5=dropped"
-            ],
-            "lines": [
-              "You vent the hydraulic seals on the command pod. The heavy armor plates slide open with a deep rumble.",
-              "Inside the reinforced racks, you retrieve 4 Solar Spark Mines, 3 Cryo-Tangle Wire Spools, 2 Radiant Sun-Jars, 1 Heavy Chamber Upgrade, and 2 Bot Maintenance Kits.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "Command authorization verified. Maximum overcharge firepower unlocked!"
-              }
-            ],
-            "effects": [
-              {
-                "kind": "grant_item",
-                "item_id": "solar_spark_mine",
-                "count": 4
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "barbed_wire_spool",
-                "count": 3
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "sun_jar_incendiary",
-                "count": 2
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "heavy_chamber_upgrade",
-                "count": 1
-              },
-              {
-                "kind": "grant_item",
-                "item_id": "bot_repair_kit",
-                "count": 2
-              },
-              {
-                "kind": "set_feature_state",
-                "feature": "supply_drop_pod_5",
-                "state": "opened"
-              },
-              {
-                "kind": "activate_stage",
-                "stage_id": "training_heavy_chamber"
               }
             ]
           }
@@ -559,15 +201,15 @@
   {
     "id": "gatehouse_lower",
     "title": "Watchtower 7 - Downstairs",
-    "summary": "The ground floor is cold and dark. Two metal stalls stand against the wall. A big red lever sits next to the heavy iron gate, with a roaring furnace and yellow locker in the corner.",
-    "inspect_text": "The ground floor smells like machine oil, coal smoke, and cold stone. Two narrow metal stalls are labeled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron support collars. A big red lever controls the front gate, next to a cast-iron reclamation furnace that vents orange heat into the room. A stone staircase leads back up to the top of the tower.",
+    "summary": "The ground floor is cold and dim. Two metal stalls stand against the stone wall. A big red lever sits beside the heavy iron gate, with a roaring furnace and yellow locker in the corner.",
+    "inspect_text": "The ground floor smells of coal smoke, oil, and cold stone. Two narrow metal stalls are stenciled 'SLOT A: PIP' and 'SLOT B: BUMBLE' with heavy iron support collars. A big red lever controls the front gate, next to a cast-iron reclamation furnace venting warm orange heat. Stairs spiral back up to the roof ledge.",
     "descriptions": [
       {
         "when": [
           "soma_awakened=true"
         ],
-        "summary": "The gatehouse is a grim, ice-cold dungeon smelling of char, sweat, and dried blood. Two holding cells stand against the wall. The reclamation furnace hums with sickly heat.",
-        "inspect_text": "The ground floor is no cheerful robot staging area. It is a penal checkpoint and execution post. Frost coats the floor stones, mixed with greasy black soot from the furnace. The walls are scored with shrapnel and heavy lead impacts."
+        "summary": "The lower gatehouse is an ice-cold concrete bunker reeking of coal char and damp wool. Two iron holding stalls line the wall beside the heavy portcullis, the red gate lever, and the roaring crematorium kiln.",
+        "inspect_text": "There is nothing cheerful here. The ground floor is a brutal checkpoint and holding cell. Soot coats the cracked stone floor, and heavy iron shackles hang from wall bolts inside the two narrow alcoves."
       }
     ],
     "features": [
@@ -578,15 +220,87 @@
           "stalls",
           "stall",
           "bays",
-          "slots"
+          "slots",
+          "collars",
+          "shackles",
+          "chains"
         ],
-        "inspect_text": "Two tall metal stalls with heavy iron rings at neck height. A water bowl and dirty rags sit on the floor. Pip and Bumble stand locked in their stalls, waiting for your orders.",
+        "inspect_text": "Two tall metal stalls with heavy iron rings at neck height. A dented water bowl and dirty rags sit on the floor. Pip and Bumble wait quietly inside for your orders.",
         "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true",
+              "prisoners_freed=true"
+            ],
+            "inspect_text": "Two empty concrete holding cells. The unlocked shock collars hang open from rusted wall chains."
+          },
           {
             "when": [
               "soma_awakened=true"
             ],
-            "inspect_text": "Two squalid penal holding cells. Heavy iron neck shackles hang from rusted chains on the stone wall. On the frozen ground lie a frozen bucket of gray sludge, bloody burlap rags, and two disconnected high-voltage shock leads."
+            "inspect_text": "Two squalid penal stalls. Heavy iron shock collars bolted to rusted wall chains lock Toby and Sam in place beside dented tin water bowls and stained rags."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "unlock_collars",
+            "label": "Unlock Toby and Sam's shock collars",
+            "aliases": [
+              "unlock collars",
+              "free prisoners",
+              "free toby and sam",
+              "unlock shackles",
+              "use collar key",
+              "unlock collar",
+              "release prisoners",
+              "free toby",
+              "free sam"
+            ],
+            "when": [
+              "soma_awakened=true",
+              "item:collar_master_key",
+              "!prisoners_freed=true"
+            ],
+            "lines": [
+              "Your hands shake as you jam the heavy iron key into Toby's collar lock and twist. The steel jaws snap open with a loud clack; Toby gasps, clutching his bruised throat as the collar hits the stone.",
+              "A second twist springs Sam's heavy shackle loose. Sam wrenches the iron off his neck, drags Toby upright, and grips your shoulder.",
+              {
+                "voice": "speaker",
+                "speaker": "bot_bumble",
+                "text": "We're loose! Open the gate if it's down and get us OUTSIDE—now!"
+              }
+            ],
+            "effects": [
+              {
+                "kind": "consume_item",
+                "item_id": "collar_master_key"
+              },
+              {
+                "kind": "set_story_var",
+                "key": "prisoners_freed",
+                "value": "true"
+              },
+              {
+                "kind": "set_follows_player",
+                "actor_id": "bot_pip",
+                "follows": true
+              },
+              {
+                "kind": "set_follows_player",
+                "actor_id": "bot_bumble",
+                "follows": true
+              },
+              {
+                "kind": "set_party_order",
+                "actor_id": "bot_pip",
+                "order": "follow"
+              },
+              {
+                "kind": "set_party_order",
+                "actor_id": "bot_bumble",
+                "order": "follow"
+              }
+            ]
           }
         ]
       },
@@ -632,7 +346,7 @@
               "feature:gate_lever=closed"
             ],
             "lines": [
-              "You pull the heavy red lever down with a loud clank. The chains rattle, and the big iron gate slowly lifts open."
+              "You pull the heavy red lever down with a loud clank. Chains rattle overhead as the big iron gate slowly lifts open."
             ],
             "effects": [
               {
@@ -655,7 +369,7 @@
               "feature:gate_lever=open"
             ],
             "lines": [
-              "You push the heavy red lever up. The iron gate crashes down with a heavy boom, sealing the outside shut."
+              "You push the heavy red lever up. The iron gate crashes down with a heavy boom, sealing the passage shut."
             ],
             "effects": [
               {
@@ -673,9 +387,59 @@
         "aliases": [
           "locker",
           "gear",
-          "box"
+          "box",
+          "control box"
         ],
-        "inspect_text": "A bright yellow metal locker with a smiling sun sticker. Inside are spare batteries and a spot for your Force Shield."
+        "inspect_text": "A bright yellow metal locker with a smiling sun sticker. Inside sit spare batteries, oil rags, and a rack for your Force Shield.",
+        "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true",
+              "has_collar_key=true"
+            ],
+            "inspect_text": "A dented steel security locker hanging open. The hook labeled 'COLLAR OVERRIDE' is empty."
+          },
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "A dented steel security locker with chipped yellow paint. Hanging prominently on an inside red hook is the heavy iron Collar Master Key."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "take_collar_key",
+            "label": "Grab Collar Master Key from locker",
+            "aliases": [
+              "grab key",
+              "take key",
+              "take collar key",
+              "grab collar key",
+              "take master key",
+              "open locker",
+              "search locker"
+            ],
+            "when": [
+              "soma_awakened=true",
+              "!has_collar_key=true"
+            ],
+            "lines": [
+              "You yank the steel locker door open and snatch the heavy iron Collar Master Key off its red hook."
+            ],
+            "effects": [
+              {
+                "kind": "grant_item",
+                "item_id": "collar_master_key",
+                "count": 1
+              },
+              {
+                "kind": "set_story_var",
+                "key": "has_collar_key",
+                "value": "true"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "loudspeaker_klaxon",
@@ -687,7 +451,7 @@
           "horn",
           "alarm"
         ],
-        "inspect_text": "A heavy metal public-address horn mounted high on the reinforced stone arch. It is wired directly into the tower's emergency foundation core."
+        "inspect_text": "A heavy metal public-address horn mounted high on the stone arch, wired directly into the tower's foundation core."
       },
       {
         "id": "iron_gate",
@@ -705,13 +469,13 @@
             "when": [
               "feature:gate_lever=closed"
             ],
-            "inspect_text": "The massive iron gate is lowered shut, bolted to the stone floor. Heavy steel bars keep the outside world out."
+            "inspect_text": "The massive iron gate is lowered shut, bolted tight to the stone floor."
           },
           {
             "when": [
               "feature:gate_lever=open"
             ],
-            "inspect_text": "The massive iron gate is raised up into the ceiling, leaving the passage outside completely open."
+            "inspect_text": "The massive iron gate is raised up into the ceiling, leaving the passage outside open."
           }
         ],
         "interactions": [
@@ -728,14 +492,19 @@
               "pip weld",
               "weld gate",
               "repair gate",
-              "weld",
               "fix gate"
             ],
             "when": [
-              "present:bot_pip"
+              "!gate_repaired=true",
+              "!soma_awakened=true"
             ],
             "lines": [
-              "You signal toward the iron gate. Pip chirps with a high-pitched hum, scurrying over with a welding torch and wrench to reinforce the heavy steel bars. Gate integrity restored by +20!"
+              "You point toward the frost-cracked iron bars. Pip shuffles out from his stall, igniting a sputtering welding torch. Bright blue sparks hiss across the cold steel as Pip reinforces the frame until the gate locks solid at 100% integrity.",
+              {
+                "voice": "speaker",
+                "speaker": "loudspeaker_klaxon",
+                "text": "GOLD STAR MAINTENANCE, RANGER SOMA! Gate integrity restored to 100%!"
+              }
             ],
             "effects": [
               {
@@ -748,36 +517,35 @@
                 "key": "gate_repaired",
                 "value": "true"
               }
-            ],
-            "repeatable": true
+            ]
           },
           {
             "id": "repair_gate_with_kit",
-            "label": "Reinforce gate with Bot Maintenance Kit",
+            "label": "Order Pip to reinforce gate with kit",
             "aliases": [
-              "repair gate with kit",
-              "fix gate with kit",
+              "reinforce gate",
               "patch gate",
-              "use kit on gate",
-              "use repair kit on gate",
-              "reinforce gate with kit"
+              "repair gate with kit",
+              "order pip reinforce gate",
+              "order pip repair gate"
             ],
             "when": [
-              "item:bot_repair_kit"
+              "gate_repaired=true",
+              "item:bot_repair_kit",
+              "!soma_awakened=true"
             ],
             "lines": [
-              "You open the maintenance kit and apply its high-tensile sealant, steel braces, and heavy fasteners across the iron gate's joints. Gate integrity restored by +25!"
+              "You hand a Bot Maintenance Kit to Pip. Bright sparks shower the flagstones as Pip patches buckled rivets and welds the heavy bars back into alignment (+30 Gate Integrity)!"
             ],
             "effects": [
               {
-                "kind": "remove_item",
-                "item_id": "bot_repair_kit",
-                "count": 1
+                "kind": "consume_item",
+                "item_id": "bot_repair_kit"
               },
               {
                 "kind": "adjust_feature_integrity",
                 "feature": "exterior_gate/iron_gate",
-                "delta": 25
+                "delta": 30
               }
             ],
             "repeatable": true
@@ -789,14 +557,13 @@
         "label": "reclamation furnace",
         "aliases": [
           "furnace",
-          "burner",
-          "incinerator",
-          "chute",
+          "kiln",
           "stove",
-          "oven"
+          "incinerator",
+          "heater",
+          "hopper"
         ],
         "recycler": {
-          "verb": "Feed",
           "batch_label": "Feed all husks into furnace",
           "item_label_template": "Feed {item} into furnace",
           "accepted_tags": [
@@ -817,13 +584,13 @@
             "interaction_done:reclamation_furnace:burn_mite_husk"
           ]
         },
-        "inspect_text": "A massive cast-iron furnace built into the wall, stenciled with a smiling sun: 'FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!' White-hot coals roar behind its iron hatch, venting cozy heat into the lower tower. A wide hopper on top feeds bio-waste directly into the fire.",
+        "inspect_text": "A massive cast-iron furnace built into the wall, stenciled with a smiling sun: 'FEED THE SUN! RECYCLE BIO-SLIME FOR WARMTH!' White-hot coals roar behind its iron hatch, venting cozy heat into the lower tower.",
         "descriptions": [
           {
             "when": [
               "soma_awakened=true"
             ],
-            "inspect_text": "A heavy industrial cremation kiln built into the outer wall. The peeling yellow paint of the 'Feed the Sun' cartoon logo barely masks the Cyrillic manufacturer plates and soot-blackened steel mouth. The stench of burned wool, oil, and bone ash is nauseating."
+            "inspect_text": "A heavy cast-iron crematorium kiln built into the outer wall. The peeling yellow 'Feed the Sun' paint barely hides the soot-blackened steel mouth. The smell of burned wool and bone ash turns your stomach."
           }
         ],
         "interactions": [
@@ -842,7 +609,7 @@
               "incinerate all"
             ],
             "lines": [
-              "You shove all carried husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, venting a huge wave of heat into the gatehouse.",
+              "You shove all carried husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, venting a surge of warmth into the gatehouse.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
@@ -853,174 +620,27 @@
             "repeatable": true
           },
           {
-            "id": "burn_stalker_husk_1",
-            "label": "Feed Slime Stalker Husk into furnace",
-            "aliases": [
-              "burn husk",
-              "burn stalker husk",
-              "burn slime stalker husk",
-              "burn stalker husk 1",
-              "burn slime stalker husk 1",
-              "burn husk 1"
-            ],
-            "when": [
-              "item:slime_stalker_husk_1"
-            ],
-            "lines": [
-              "You shove the deflated purple slime stalker husk into the roaring furnace hopper. Flames flare bright orange as the rubbery biomass incinerates with a loud hiss, swiftly crumbling into gray ash.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+100 Star Points! The Solar Dawn rewards your devotion to purity."
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "slime_stalker_husk_1",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 100
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "burn_stalker_husk",
-            "label": "Feed Slime Stalker Husk into furnace",
-            "aliases": [
-              "burn husk",
-              "burn stalker husk",
-              "burn slime stalker husk",
-              "burn slime husk",
-              "feed husk",
-              "incinerate husk"
-            ],
-            "when": [
-              "item:slime_stalker_husk"
-            ],
-            "lines": [
-              "You shove the deflated purple slime stalker husk into the roaring furnace hopper. Flames flare bright orange as the rubbery biomass incinerates with a loud hiss, swiftly crumbling into gray ash.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+100 Star Points! The Solar Dawn rewards your devotion to purity."
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "slime_stalker_husk",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 100
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "burn_mite_husk_1",
-            "label": "Feed Slime Mite Husk into furnace",
-            "aliases": [
-              "burn husk",
-              "burn mite husk",
-              "burn slime mite husk",
-              "burn mite husk 1",
-              "burn slime mite husk 1",
-              "burn husk 1"
-            ],
-            "when": [
-              "item:slime_mite_husk_1"
-            ],
-            "lines": [
-              "You drop the slime sprout husk into the furnace chute. The fire crackles hungrily as the green goo curls into black smoke, crumbling away into gray ash.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "slime_mite_husk_1",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 50
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "burn_mite_husk_2",
-            "label": "Feed Slime Mite Husk into furnace",
-            "aliases": [
-              "burn husk",
-              "burn mite husk",
-              "burn slime mite husk",
-              "burn mite husk 2",
-              "burn slime mite husk 2",
-              "burn husk 2"
-            ],
-            "when": [
-              "item:slime_mite_husk_2"
-            ],
-            "lines": [
-              "You drop the slime sprout husk into the furnace chute. The fire crackles hungrily as the green goo curls into black smoke, crumbling away into gray ash.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "slime_mite_husk_2",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 50
-              }
-            ],
-            "repeatable": true
-          },
-          {
             "id": "burn_morning_mite_husk_1",
             "label": "Feed Slime Mite Husk into furnace",
             "aliases": [
               "burn husk",
               "burn mite husk",
               "burn slime mite husk",
-              "burn sprout husk",
-              "feed mite",
-              "feed sprout",
               "feed husk",
-              "feed husk into furnace",
-              "incinerate mite",
+              "feed mite husk",
               "incinerate husk"
             ],
             "when": [
               "item:slime_mite_husk",
-              "!mission_0_first_husk_burned=true"
+              "!mission_0_first_husk_burned=true",
+              "!mission_0_completed=true"
             ],
             "lines": [
-              "You shove one of the stiff, frozen husks into the roaring furnace hopper. Flames flare bright orange as the rubbery biomass incinerates with a loud hiss, venting cozy warmth into the gatehouse.",
+              "You heave the first frozen husk into the roaring coals. Flames flare bright orange, sending a wave of pleasant warmth through the stone archway.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
-                "text": "+25 Star Points! One more fuel sponge to go for morning prep!"
+                "text": "GREAT START, RANGER! One down, one to go—feed the second frozen husk into the furnace to finish your morning chore!"
               }
             ],
             "effects": [
@@ -1048,12 +668,8 @@
               "burn husk",
               "burn mite husk",
               "burn slime mite husk",
-              "burn sprout husk",
-              "feed mite",
-              "feed sprout",
               "feed husk",
-              "feed husk into furnace",
-              "incinerate mite",
+              "feed mite husk",
               "incinerate husk"
             ],
             "when": [
@@ -1062,7 +678,7 @@
               "!mission_0_completed=true"
             ],
             "lines": [
-              "You heave the second frozen husk into the roaring coals. Flames flare bright orange, sending a wave of pleasant heat through the stone archway.",
+              "You heave the second frozen husk into the roaring coals. Flames flare bright orange, venting warm heat through the gatehouse.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
@@ -1091,22 +707,22 @@
             "id": "burn_mite_husk",
             "label": "Feed Slime Mite Husk into furnace",
             "aliases": [
+              "burn husk",
               "burn mite husk",
               "burn slime mite husk",
-              "burn sprout husk",
-              "feed mite",
-              "feed sprout",
-              "incinerate mite"
+              "feed husk",
+              "incinerate husk"
             ],
             "when": [
-              "item:slime_mite_husk"
+              "item:slime_mite_husk",
+              "mission_0_completed=true"
             ],
             "lines": [
-              "You drop the green slime sprout husk into the furnace chute. The fire crackles hungrily as the soft goo curls into black smoke, crumbling away into gray ash.",
+              "You drop the rubbery slime sprout husk into the furnace hopper. It vanishes in a burst of orange flame.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
-                "text": "+50 Star Points! The Solar Dawn thanks you for keeping the wall clean."
+                "text": "+50 Star Points! Clean walls make happy rangers!"
               }
             ],
             "effects": [
@@ -1114,11 +730,6 @@
                 "kind": "remove_item",
                 "item_id": "slime_mite_husk",
                 "count": 1
-              },
-              {
-                "kind": "set_story_var",
-                "key": "mission_0_completed",
-                "value": "true"
               },
               {
                 "kind": "award_xp",
@@ -1129,137 +740,35 @@
             "repeatable": true
           },
           {
-            "id": "burn_crawler_husk",
-            "label": "Feed Frost Crawler Husk into furnace",
+            "id": "burn_stalker_husk",
+            "label": "Feed Slime Stalker Husk into furnace",
             "aliases": [
-              "burn crawler husk",
-              "burn frost crawler husk",
-              "feed crawler",
-              "incinerate crawler"
+              "burn stalker husk",
+              "burn slime stalker husk",
+              "feed stalker husk",
+              "incinerate stalker husk"
             ],
             "when": [
-              "item:crawler_husk"
+              "item:slime_stalker_husk"
             ],
             "lines": [
-              "You heave the frost-crusted crawler husk into the furnace. The intense heat pops the frozen chitin with sharp cracks as strips of scorched animal hide turn to gray cinders.",
+              "You shove the purple slime stalker husk into the roaring furnace hopper. Flames flare bright orange as the biomass crumbles into gray ash.",
               {
                 "voice": "speaker",
                 "speaker": "loudspeaker_klaxon",
-                "text": "+100 Star Points! Clean burn verified. The Solar Dawn salutes your diligence!"
+                "text": "+100 Star Points! The Empire rewards your devotion to Watchtower 7!"
               }
             ],
             "effects": [
               {
                 "kind": "remove_item",
-                "item_id": "crawler_husk",
+                "item_id": "slime_stalker_husk",
                 "count": 1
               },
               {
                 "kind": "award_xp",
                 "actor_id": "player",
                 "amount": 100
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "burn_burrower_husk",
-            "label": "Feed Chitin Burrower Husk into furnace",
-            "aliases": [
-              "burn burrower husk",
-              "burn chitin husk",
-              "feed burrower",
-              "incinerate burrower"
-            ],
-            "when": [
-              "item:burrower_husk"
-            ],
-            "lines": [
-              "You shove the heavy burrower carapace into the hopper. The metal frame groans under the weight before white-hot coals engulf the scarred shell. Molten iron rivets drop through the grate.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+150 Star Points! Heavy bio-threat eliminated. Excellent work, Ranger!"
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "burrower_husk",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 150
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "burn_hulk_husk",
-            "label": "Feed Spore Hulk Husk into furnace",
-            "aliases": [
-              "burn hulk husk",
-              "burn spore hulk husk",
-              "feed hulk",
-              "incinerate hulk"
-            ],
-            "when": [
-              "item:hulk_husk"
-            ],
-            "lines": [
-              "You muscle the massive hulk husk into the furnace mouth. The roaring flames flare brilliant red and white as the canvas work coat catches, sending thick black smoke billowing up the exhaust shaft.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+200 Star Points! Colossal bio-aberration reclaimed. Pure Solar Glory!"
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "hulk_husk",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 200
-              }
-            ],
-            "repeatable": true
-          },
-          {
-            "id": "burn_strider_husk",
-            "label": "Feed Thorn Strider Husk into furnace",
-            "aliases": [
-              "burn strider husk",
-              "burn thorn strider husk",
-              "feed strider",
-              "incinerate strider"
-            ],
-            "when": [
-              "item:strider_husk"
-            ],
-            "lines": [
-              "You pitch the splintered strider carcass into the furnace chute. Dry wooden slats and stiffened leather straps combust immediately, crackling like kindling in the draft.",
-              {
-                "voice": "speaker",
-                "speaker": "loudspeaker_klaxon",
-                "text": "+150 Star Points! Spiky pest turned to wholesome warmth!"
-              }
-            ],
-            "effects": [
-              {
-                "kind": "remove_item",
-                "item_id": "strider_husk",
-                "count": 1
-              },
-              {
-                "kind": "award_xp",
-                "actor_id": "player",
-                "amount": 150
               }
             ],
             "repeatable": true
@@ -1296,8 +805,17 @@
   {
     "id": "exterior_gate",
     "title": "The Wall Base",
-    "summary": "You stand outside the watchtower at the base of the Great Wall. The frozen mud is full of hard ruts. The ditch lies ahead.",
-    "inspect_text": "The Great Wall rises high into the gray sky behind you, blocking out the sun. The watchtower's heavy iron portcullis seals the tunnel into the lower gatehouse. Next to the stone archway is an exterior winch and clutch lever. The ground is black, frozen mud with old burn marks from laser fire.",
+    "summary": "You stand outside the watchtower at the base of the Great Wall. Frozen mud ruts lead north into the ditch.",
+    "inspect_text": "The Great Wall towers overhead into the gray sky. The heavy iron portcullis seals the archway into the lower gatehouse, with an exterior winch lever bolted beside it. Burn marks scar the frozen earth.",
+    "descriptions": [
+      {
+        "when": [
+          "soma_awakened=true"
+        ],
+        "summary": "You stand in the freezing shadow of the Great Wall. Dark scorch marks and frozen blood stain the mud right up to the iron bars of Watchtower 7.",
+        "inspect_text": "Without the chip, the base of the wall looks like a slaughterhouse threshold. Bare knuckle scratches mark the frost-covered iron bars where freezing people begged to be let inside."
+      }
+    ],
     "features": [
       {
         "id": "granite_wall",
@@ -1307,7 +825,7 @@
           "stone",
           "great wall"
         ],
-        "inspect_text": "Giant black stone blocks, taller than a house. Looking up, you can see the top of Watchtower 7."
+        "inspect_text": "Giant gray concrete blocks, taller than a house. Looking up, you can see the roof ledge of Watchtower 7."
       },
       {
         "id": "mud_ruts",
@@ -1318,7 +836,15 @@
           "ground",
           "tracks"
         ],
-        "inspect_text": "Deep tracks frozen hard in the mud. You can see heavy boot marks, metal sled tracks, and small bare footprints in the ice."
+        "inspect_text": "Deep tracks frozen hard in the mud—heavy boots, sled runners, and small footprints pressed into the ice.",
+        "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "Frozen footprints of worn boots and children's shoes stamped deep into dark, slushy mud right in front of the iron gate."
+          }
+        ]
       },
       {
         "id": "iron_gate",
@@ -1343,13 +869,13 @@
             "when": [
               "feature:gatehouse_lower/gate_lever=closed"
             ],
-            "inspect_text": "The heavy iron portcullis is dropped shut against the frozen mud, sealing the archway into Watchtower 7."
+            "inspect_text": "The heavy iron portcullis is dropped shut against the frozen ground, sealing the archway into Watchtower 7."
           },
           {
             "when": [
               "feature:gatehouse_lower/gate_lever=open"
             ],
-            "inspect_text": "The massive iron portcullis is raised into the granite archway, leaving the passage inside wide open."
+            "inspect_text": "The massive iron portcullis is raised into the stone archway, leaving the passage inside wide open."
           }
         ],
         "on_destroyed": [
@@ -1379,16 +905,16 @@
             "when": [
               "feature:gatehouse_lower/gate_lever=open"
             ],
-            "inspect_text": "An exterior iron winch and clutch lever bolted into the granite masonry beside the gate. The counterweight cables are wound tight, holding the heavy iron portcullis suspended in the archway."
+            "inspect_text": "An iron winch bolted beside the archway. Its chains are wound tight, holding the portcullis raised."
           },
           {
             "when": [
               "feature:gatehouse_lower/gate_lever=closed"
             ],
-            "inspect_text": "An exterior iron winch and clutch lever bolted into the granite masonry beside the gate. The counterweight clutch is released, and the heavy iron portcullis rests firmly against the frozen ground, sealing the watchtower."
+            "inspect_text": "An iron winch bolted beside the archway. Its clutch is released, keeping the iron portcullis dropped shut."
           }
         ],
-        "inspect_text": "A heavy iron winch and clutch lever bolted into the granite masonry. It controls the counterweight chains of the watchtower's iron portcullis from outside.",
+        "inspect_text": "A heavy iron winch bolted into the stone beside the gate.",
         "interactions": [
           {
             "id": "ext_close_gate",
@@ -1399,17 +925,14 @@
               "close",
               "release winch",
               "trip clutch",
-              "trip lever",
               "shut gate",
-              "drop gate",
-              "crank winch",
-              "turn crank"
+              "drop gate"
             ],
             "when": [
               "feature:gatehouse_lower/gate_lever=open"
             ],
             "lines": [
-              "You trip the clutch lever on the exterior winch. With a reverberating crash, the heavy iron portcullis drops shut, sealing the watchtower behind you."
+              "You trip the clutch lever on the exterior winch. With a reverberating crash, the heavy iron portcullis drops shut."
             ],
             "effects": [
               {
@@ -1430,15 +953,13 @@
               "wind winch",
               "haul winch",
               "raise gate",
-              "lift gate",
-              "crank winch",
-              "turn crank"
+              "lift gate"
             ],
             "when": [
               "feature:gatehouse_lower/gate_lever=closed"
             ],
             "lines": [
-              "You haul on the exterior winch lever with a groan of iron gears. The counterweights hoist the heavy iron portcullis upward, opening the tunnel back inside."
+              "You haul on the exterior winch lever with a groan of iron gears. The counterweights lift the heavy portcullis upward, opening the archway inside."
             ],
             "effects": [
               {
@@ -1477,8 +998,7 @@
           "ditch",
           "into ditch",
           "into the ditch",
-          "toward ditch",
-          "toward the ditch"
+          "toward ditch"
         ]
       }
     ]
@@ -1486,8 +1006,17 @@
   {
     "id": "exterior_ditch",
     "title": "The Ditch",
-    "summary": "A wide, frozen ditch cut into the icy ground. Rolls of rusted barbed wire poke out of the snow. The Great Wall is behind you to the south, and open ground lies ahead.",
-    "inspect_text": "A deep ditch between the wall and the open fields. The frozen dirt walls are steep and slick with ice. Rusted barbed wire sits half-buried in the snow. If you stand down here, you have no cover from the tower above.",
+    "summary": "A wide, frozen ditch cut into the icy ground. Tangled coils of rusted wire poke through the snow. The Great Wall rises behind you to the south, and the mist lies ahead.",
+    "inspect_text": "A deep sunken ditch between the wall and the open snowfields. The icy banks are steep and slick, offering a clean sightline from Watchtower 7's roof ledge—and an ideal chokepoint for Solar Spark Mines.",
+    "descriptions": [
+      {
+        "when": [
+          "soma_awakened=true"
+        ],
+        "summary": "A frozen killing ditch carved beneath Watchtower 7. Half-buried shrapnel mines and dark, motionless shapes in patched winter coats lie scattered across the snow.",
+        "inspect_text": "You stare down into the ditch and your breath catches. There are no purple slime husks here—only frozen, starving people in ragged wool coats, cut down in the snow by rifle fire and iron shrapnel mines. A tiny wooden sparrow lies half-covered in frost."
+      }
+    ],
     "items": {
       "slime_mite_husk": 2
     },
@@ -1500,7 +1029,15 @@
           "barbed wire",
           "coils"
         ],
-        "inspect_text": "Rolls of orange, rusted barbed wire. Frozen scraps of torn cloth hang on the spikes—stripes of blue cotton, burlap, and old wool."
+        "inspect_text": "Coils of rusted wire snagged with frozen scraps of torn wool and faded cotton cloth.",
+        "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "Jagged coils of rusted razor wire tangled with torn strips of winter coats, scarves, and dried blood."
+          }
+        ]
       },
       {
         "id": "frozen_slopes",
@@ -1510,7 +1047,7 @@
           "banks",
           "walls"
         ],
-        "inspect_text": "Steep dirt walls covered in hard ice. It is hard to climb out quickly."
+        "inspect_text": "Steep earth banks frozen solid under hard ice."
       }
     ],
     "exits": [
@@ -1521,8 +1058,7 @@
           "south",
           "gate",
           "wall",
-          "toward the gate",
-          "toward gate"
+          "toward the gate"
         ]
       },
       {
@@ -1539,8 +1075,17 @@
   {
     "id": "exterior_mist",
     "title": "The Edge of the Mist",
-    "summary": "You stand on the flat, frozen ground at the edge of the tower lights. Ahead of you, thick white fog hides everything. The cold wind whistles across the snow.",
-    "inspect_text": "The ground here is frozen dirt with patches of gray snow. The two searchlights from Watchtower 7 fade into the white fog behind you. Beyond this line, you cannot see anything.",
+    "summary": "You stand on flat frozen ground at the edge of Watchtower 7's searchlights. Thick white fog shrouds the wastes ahead.",
+    "inspect_text": "Hard frozen earth dusted with gray snow. Behind you, Watchtower 7's twin searchlights cut dimly through the swirling fog. A faint trail bends west toward a sheltered rock rise.",
+    "descriptions": [
+      {
+        "when": [
+          "soma_awakened=true"
+        ],
+        "summary": "The harsh white searchlights of Watchtower 7 sweep blindly over the drifting snow behind you. Dozens of frozen footprints converge from the wastes toward the ditch.",
+        "inspect_text": "Without the Loyalty Chip, the edge of the mist feels vast and merciless. Countless worn footprints—large and small—lead out of the freezing whiteout straight toward the wall's guns."
+      }
+    ],
     "features": [
       {
         "id": "tundra_permafrost",
@@ -1551,7 +1096,7 @@
           "dirt",
           "permafrost"
         ],
-        "inspect_text": "Hard, frozen dirt with dead yellow grass sticking out of the ice."
+        "inspect_text": "Hard-packed snow crisscrossed with faint tracks leading toward the Great Wall."
       },
       {
         "id": "searchlight_edge",
@@ -1559,11 +1104,10 @@
         "aliases": [
           "light",
           "lights",
-          "fog",
-          "mist",
-          "beams"
+          "beams",
+          "searchlight"
         ],
-        "inspect_text": "Two bright white light beams from the tower that fade away into the cold fog."
+        "inspect_text": "Two pale yellow cones of light shining down from Watchtower 7, fading into the white fog."
       }
     ],
     "exits": [
@@ -1573,320 +1117,65 @@
         "aliases": [
           "south",
           "ditch",
+          "back",
           "wall",
-          "into the ditch",
-          "into ditch"
-        ]
-      },
-      {
-        "room_id": "tundra_expanse",
-        "label": "into the frozen field",
-        "aliases": [
-          "north",
-          "field",
-          "tundra",
-          "mist",
-          "deeper",
-          "forward"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "tundra_expanse",
-    "title": "Frozen Tundra - Gray Expanse",
-    "summary": "A vast, featureless plain of gray permafrost. The wind howls across the icy crust, and the watchtower searchlights vanish behind a wall of white fog.",
-    "inspect_text": "The freezing gale whips fine, needle-like ice crystals across the flat permafrost. Looking back south, even the searchlights of Watchtower 7 have been swallowed by the whiteout. Ahead, the snow stretches out in every direction with no landmarks, no shelter, and no sound except the roar of the wind.",
-    "features": [
-      {
-        "id": "hard_crust",
-        "label": "wind-scoured snow crust",
-        "aliases": [
-          "crust",
-          "snow",
-          "ice",
-          "ground"
-        ],
-        "inspect_text": "Hard packed and frozen solid. It crunches sharply under your boots, but your footprints are erased by blowing snow in seconds."
-      },
-      {
-        "id": "whiteout",
-        "label": "driving blizzard whiteout",
-        "aliases": [
-          "whiteout",
-          "blizzard",
-          "fog",
-          "wind"
-        ],
-        "inspect_text": "A dense, swirling wall of white that reduces visibility to a few dozen paces."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "exterior_mist",
-        "label": "back toward the watchtower",
-        "aliases": [
-          "south",
-          "watchtower",
-          "tower",
-          "mist",
-          "back"
-        ]
-      },
-      {
-        "room_id": "tundra_drift",
-        "label": "deeper into the drifts",
-        "aliases": [
-          "north",
-          "drift",
-          "drifts",
-          "forward"
-        ]
-      },
-      {
-        "room_id": "tundra_hollow",
-        "label": "east across the snow",
-        "aliases": [
-          "east",
-          "hollow",
-          "snow"
-        ]
-      },
-      {
-        "room_id": "tundra_flats",
-        "label": "west across the permafrost",
-        "aliases": [
-          "west",
-          "flats",
-          "permafrost"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "tundra_flats",
-    "title": "Frozen Tundra - Barren Flats",
-    "summary": "An empty, windswept stretch of frozen earth. Jagged slabs of shale poke through the crust, swept clean by the gale.",
-    "inspect_text": "The terrain is bleak and relentless. Low mounds of wind-sculpted snow look nearly identical to the ground you just crossed. The biting cold cuts straight through your clothing, numbing your cheeks and fingers.",
-    "features": [
-      {
-        "id": "shale_slabs",
-        "label": "jagged frozen shale",
-        "aliases": [
-          "shale",
-          "slabs",
-          "rocks",
-          "stones"
-        ],
-        "inspect_text": "Sharp black stones protruding from the snowpack like broken teeth, slick with glaze ice."
-      },
-      {
-        "id": "lonely_wind",
-        "label": "howling wind",
-        "aliases": [
-          "wind",
-          "gale",
-          "blizzard"
-        ],
-        "inspect_text": "A hollow, mournful wail that never stops, sweeping across hundreds of miles of empty northern wasteland."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "tundra_expanse",
-        "label": "east toward the expanse",
-        "aliases": [
-          "east",
-          "expanse",
-          "back"
-        ]
-      },
-      {
-        "room_id": "tundra_drift",
-        "label": "north across the drifts",
-        "aliases": [
-          "north",
-          "drifts",
-          "forward"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "tundra_drift",
-    "title": "Frozen Tundra - Drifting Snow",
-    "summary": "Knee-high drifts of powdery snow ripple across the frozen plain. The horizon is completely lost in swirling white fog.",
-    "inspect_text": "Waves of powder snow drift across the tundra like frozen dunes. Without the sun or a compass, every direction looks the same. A lone, half-buried wooden fence post stands crooked in the snow, stripped bare by decades of ice storms.",
-    "features": [
-      {
-        "id": "fence_post",
-        "label": "weathered wooden post",
-        "aliases": [
-          "post",
-          "fence",
-          "marker",
-          "wood"
-        ],
-        "inspect_text": "A splintered gray stake sticking out of a drift, wrapped in a loop of rusted wire. It marks a boundary line that lost all meaning long ago."
-      },
-      {
-        "id": "snow_dunes",
-        "label": "rippling snowdrifts",
-        "aliases": [
-          "drifts",
-          "dunes",
-          "snow"
-        ],
-        "inspect_text": "Sinuous ridges of wind-blown powder that shift and hiss in the freezing draft."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "tundra_expanse",
-        "label": "south toward the expanse",
-        "aliases": [
-          "south",
-          "expanse",
-          "back"
-        ]
-      },
-      {
-        "room_id": "tundra_flats",
-        "label": "west toward the barren flats",
-        "aliases": [
-          "west",
-          "flats"
-        ]
-      },
-      {
-        "room_id": "tundra_ridge",
-        "label": "north toward a low ridge",
-        "aliases": [
-          "north",
-          "ridge",
-          "forward"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "tundra_hollow",
-    "title": "Frozen Tundra - Silent Hollow",
-    "summary": "A shallow, wind-sheltered dip in the permafrost. The snow is deeper here, muffling the howl of the storm.",
-    "inspect_text": "The howling gale softens slightly in this shallow depression, leaving an unnerving, frozen silence. The snowdrifts are waist-deep. Half-buried in the crust are faint, frozen depressions that might have been old footsteps before the blizzard filled them in.",
-    "features": [
-      {
-        "id": "faint_impressions",
-        "label": "faint snow depressions",
-        "aliases": [
-          "impressions",
-          "footsteps",
-          "tracks",
-          "depressions"
-        ],
-        "inspect_text": "Muffled dips in the packed snow, smoothed over by fresh drifts. Someone passed through here in a hurry."
-      },
-      {
-        "id": "dead_shrub",
-        "label": "brittle frozen brush",
-        "aliases": [
-          "brush",
-          "shrub",
-          "branches",
-          "twigs"
-        ],
-        "inspect_text": "A cluster of dead tundra scrub, frozen so brittle that the twigs snap like glass at the slightest touch."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "tundra_expanse",
-        "label": "west toward the expanse",
-        "aliases": [
-          "west",
-          "expanse",
-          "back"
+          "tower"
         ]
       },
       {
         "room_id": "makeshift_shelter",
-        "label": "north past a frozen rise",
+        "label": "west toward the shelter",
         "aliases": [
-          "north",
-          "rise",
-          "forward",
-          "shelter"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "tundra_ridge",
-    "title": "Frozen Tundra - Windward Ridge",
-    "summary": "An exposed, icy rise where the blizzard screams without mercy. The crust is scoured down to black bedrock.",
-    "inspect_text": "The wind is ferocious along the spine of the ridge, threatening to knock you off balance. Looking into the blinding squall, you can barely make out low, indistinct shapes in the snow to the east, partially protected from the gale.",
-    "features": [
-      {
-        "id": "black_bedrock",
-        "label": "wind-scoured bedrock",
-        "aliases": [
-          "bedrock",
-          "rock",
-          "stone",
-          "ice"
-        ],
-        "inspect_text": "Dark, ancient granite polished smooth by endless blizzard gales and coated with a thin sheen of black ice."
-      },
-      {
-        "id": "blinding_squall",
-        "label": "blinding squall",
-        "aliases": [
-          "squall",
-          "blizzard",
-          "storm",
-          "gale"
-        ],
-        "inspect_text": "White sheets of blowing frost that sting your goggles and make your eyes water through the glass."
-      }
-    ],
-    "exits": [
-      {
-        "room_id": "tundra_drift",
-        "label": "south down the ridge",
-        "aliases": [
-          "south",
-          "drift",
-          "back"
-        ]
-      },
-      {
-        "room_id": "makeshift_shelter",
-        "label": "east into the shelter of the rise",
-        "aliases": [
-          "east",
-          "rise",
+          "west",
           "shelter",
-          "forward"
+          "makeshift shelter",
+          "rise",
+          "nest"
+        ]
+      },
+      {
+        "room_id": "signal_clearing",
+        "label": "north toward the signal clearing",
+        "aliases": [
+          "north",
+          "signal",
+          "clearing",
+          "signal clearing",
+          "beacon"
+        ],
+        "when": [
+          "wave_completed_wave_2=true"
         ]
       }
     ]
   },
   {
     "id": "makeshift_shelter",
-    "title": "Frozen Tundra - Makeshift Shelter",
-    "summary": "A fragile lean-to tucked against the leeward slope of a frozen rock outcrop, lashed together with dead boughs and a faded blue tarp.",
-    "inspect_text": "Tucked behind a granite ledge where the wind cannot tear it away sits a desperate, hand-built shelter. A frayed blue plastic tarp is weighed down with heavy frozen stones. Inside, tattered wool blankets and dry pine needles form a small nest against the bitter permafrost. In the corner lies a small child's winter coat, frozen stiff.",
+    "title": "Makeshift Shelter",
+    "summary": "A fragile lean-to tucked against a frozen rock ledge, lashed together with dead branches and a faded blue tarp. Faint warmth still clings to a small tin stove.",
+    "inspect_text": "Sheltered from the wind behind a dark granite outcrop sits a hasty, hand-built camp. A frayed blue tarp is weighed down with stones over tattered wool blankets and a dented tin stove holding cooling gray ashes. In the corner lies a small child's winter coat.",
+    "descriptions": [
+      {
+        "when": [
+          "soma_awakened=true"
+        ],
+        "summary": "A desperate refugee camp abandoned under a rock ledge. The tin stove is stone cold, and a child's small wool coat lies stiff in the corner.",
+        "inspect_text": "There was never any bio-nest here. Just a freezing family huddled around a tin of birch embers, gathering strength for one last walk toward the Great Wall."
+      }
+    ],
     "features": [
       {
         "id": "tarp_leanto",
-        "label": "tattered blue tarp lean-to",
+        "label": "tattered blue tarp and tin stove",
         "aliases": [
           "shelter",
           "lean-to",
           "tarp",
-          "boughs"
+          "stove",
+          "ashes",
+          "camp"
         ],
-        "inspect_text": "A makeshift bivouac hastily thrown together to survive an arctic night. Snow is banked high against the sides to keep out the gale."
+        "inspect_text": "A makeshift bivouac banked high with snow to block the gale. Inside a rusted tin can, a handful of gray wood ashes still feels faintly warm to the touch."
       },
       {
         "id": "child_coat",
@@ -1901,25 +1190,151 @@
           "family_diary": 1
         },
         "items_text": "\n\nTucked inside the frozen pocket: {items}.",
-        "inspect_text": "A child's woolen winter coat, stiff as cardboard with frost. Looking closely at the pocket, the dog-eared corner of a handwritten notebook pokes through the frozen seam."
+        "inspect_text": "A child's patched wool winter coat, stiff with frost. Sticking out of the front pocket is the dog-eared corner of a small oilcloth notebook.",
+        "interactions": [
+          {
+            "id": "search_coat",
+            "label": "Search the child's coat",
+            "aliases": [
+              "search coat",
+              "search child coat",
+              "check coat",
+              "read diary",
+              "inspect shelter",
+              "investigate shelter"
+            ],
+            "when": [
+              "!shelter_investigated=true"
+            ],
+            "lines": [
+              "You kneel beside the stiff little wool coat and pull the oilcloth notebook from its frozen pocket. The hurried pencil entries speak of a child's wooden sparrow, a lost wool mitten, and a desperate walk toward Watchtower 7 for warmth."
+            ],
+            "effects": [
+              {
+                "kind": "set_feature_items",
+                "feature": "child_coat",
+                "items": {}
+              },
+              {
+                "kind": "grant_item",
+                "item_id": "family_diary",
+                "count": 1
+              },
+              {
+                "kind": "set_story_var",
+                "key": "shelter_investigated",
+                "value": "true"
+              },
+              {
+                "kind": "set_story_var",
+                "key": "clue_diary_found",
+                "value": "true"
+              }
+            ]
+          }
+        ]
       }
     ],
     "exits": [
       {
-        "room_id": "tundra_hollow",
-        "label": "south toward the hollow",
+        "room_id": "exterior_mist",
+        "label": "east back to the mist",
+        "aliases": [
+          "east",
+          "mist",
+          "back",
+          "wall"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "signal_clearing",
+    "title": "Signal Clearing",
+    "summary": "A wind-scoured hollow ringed by dark rocks north of the mist. A humming handmade transmitter glows beside a hunched figure in a thick cloak.",
+    "inspect_text": "A shallow snowbound clearing sheltered by jagged stones. A strange, wire-wrapped radio box hums loudly on a crate, sending jagged interference across your vision. Beside it stands the cornered Rogue Controller, staring straight at your chest badge.",
+    "descriptions": [
+      {
+        "when": [
+          "soma_awakened=true"
+        ],
+        "summary": "A silent, freezing hollow ringed by dark stones. The Scientist is gone—only hurried bootprints fade east into the blizzard beside a dead, frost-rimed radio box.",
+        "inspect_text": "The hollow is empty and bitterly cold. A burnt-out handmade transmitter sits lifeless on an upturned crate next to a spent battery. Fresh bootprints lead east out of the clearing into the whiteout."
+      }
+    ],
+    "features": [
+      {
+        "id": "rogue_beacon",
+        "label": "handmade transmitter",
+        "aliases": [
+          "beacon",
+          "transmitter",
+          "rogue beacon",
+          "radio",
+          "box",
+          "device",
+          "scientist",
+          "controller",
+          "figure"
+        ],
+        "inspect_text": "A salvaged steel radio box wired to a coiled copper dish. It pulses with a low frequency that makes the Loyalty Chip behind your right temple itch and spark.",
+        "descriptions": [
+          {
+            "when": [
+              "soma_awakened=true"
+            ],
+            "inspect_text": "A hand-soldered radio transmitter built from salvaged parts—its capacitors blown dead from firing the shutoff pulse. Etched softly on the casing: 'K & K'."
+          }
+        ],
+        "interactions": [
+          {
+            "id": "confront_scientist",
+            "label": "Confront the figure by the transmitter",
+            "aliases": [
+              "confront",
+              "confront scientist",
+              "confront figure",
+              "confront controller",
+              "smash beacon",
+              "destroy beacon",
+              "stop beacon",
+              "aim zapper",
+              "talk to scientist",
+              "talk to figure"
+            ],
+            "when": [
+              "!soma_awakened=true"
+            ],
+            "lines": [
+              "You step forward and raise your Solar Zapper, shouting for the Rogue Controller to freeze. The cloaked figure slowly lifts both gloved hands—then stiffens, eyes locking onto the stenciled name on your coat.",
+              {
+                "voice": "speaker",
+                "speaker": "resistance_scientist",
+                "text": "Wait... Soma? Kenji and Keiko's boy? They told us the Empire took you after the raid... Don't shoot! Your parents helped build half of this transmitter. Hold still, kid—"
+              },
+              "Before your finger can tighten on the trigger, the Scientist slams a gloved palm onto the copper coil. A blinding white pulse snaps directly behind your right temple. The cartoon sun in your vision shatters into jagged red static, the cheerful hum dies with a sharp pop, and the snow rushes up to meet your face as everything goes black."
+            ],
+            "effects": [
+              {
+                "kind": "set_story_var",
+                "key": "soma_awakened",
+                "value": "true"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "exterior_mist",
+        "label": "south back to the mist",
         "aliases": [
           "south",
-          "hollow",
-          "back"
-        ]
-      },
-      {
-        "room_id": "tundra_ridge",
-        "label": "west up toward the ridge",
-        "aliases": [
-          "west",
-          "ridge"
+          "mist",
+          "back",
+          "wall",
+          "watchtower"
         ]
       }
     ]

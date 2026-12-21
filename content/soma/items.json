@@ -8,11 +8,10 @@
       "gun",
       "laser gun",
       "laser zapper",
-      "pistol",
-      "sidearm",
+      "carbine",
       "rifle"
     ],
-    "description": "Standard-issue Solar Dawn service carbine with a molded yellow casing and a smiling plastic badge. Discharges focused pulses of concentrated solar laser. (Beneath the peeling yellow plastic is a battered, bolt-action military rifle with a heavy pine stock and cold steel receiver. Stamped on the chamber: 1938.)",
+    "description": "Standard-issue Sun-Ranger service carbine with a bright yellow casing and a smiling sun badge. Discharges focused pulses of concentrated solar light. (Beneath the peeling yellow paint is a cold, heavy bolt-action rifle with a worn pine stock and steel receiver.)",
     "kind": "weapon",
     "equip_slots": [
       "weapon"
@@ -36,7 +35,7 @@
       "buckler",
       "emitter"
     ],
-    "description": "A wrist-mounted deflector disc that projects a humming translucent blue electromagnetic barrier to absorb incoming impacts. (A heavy, curved steel riot shield fitted with riveted leather arm straps and scratched black paint.)",
+    "description": "A wrist-mounted deflector disc that projects a humming blue barrier to absorb incoming impacts. (A heavy, curved steel riot shield with riveted leather straps and scratched black paint.)",
     "kind": "armor",
     "equip_slots": [
       "off-hand"
@@ -61,7 +60,7 @@
       "landmine",
       "disc"
     ],
-    "description": "A flat yellow disc stamped with a smiling sun emblem: 'SOLAR DEFENSE SPARK TRAP'. Arm it along the perimeter ('arm mine' or 'plant mine'). When hostile sludge beasts enter the room, a blinding burst of high-intensity solar fireworks detonates across the entire area! (A heavy olive-drab steel casing with trip prongs and an arming pin. Stenciled in chipped white Cyrillic: ВНИМАНИЕ: МИНЫ. Smells of bitter grease and cold cordite.)",
+    "description": "A flat yellow disc stamped with a smiling sun emblem: 'SOLAR SPARK TRAP'. Arm it along the perimeter ('arm mine' or 'plant mine'). When bio-creeps enter the area, a blinding burst of solar sparks blasts everything nearby! (A cold iron shrapnel mine packed with blasting powder and a rusted pressure fuse.)",
     "use_hook": "arm_solar_spark_mine",
     "hazard": {
       "damage": 30,
@@ -91,10 +90,9 @@
       "maintenance kit",
       "medkit",
       "first aid",
-      "polish",
-      "suture kit"
+      "polish"
     ],
-    "description": "A cheerful yellow tin labeled 'SUPER SPARKLE BOT POLISH & GEARS'. Use it or give it to Pip or Bumble to restore 25 HP! (A dented army medical tin filled with blood-clotting powder, surgical forceps, coarse curved suture needles, and hydraulic patch paste.)",
+    "description": "A cheerful yellow tin labeled 'SUPER SPARKLE BOT POLISH & GEARS'. Use it or give it to Pip or Bumble to restore 25 HP! (A dented metal first-aid tin filled with clean gauze, iodine, and heavy pliers.)",
     "kind": "consumable",
     "use_hook": "bot_repair_kit",
     "use_subtitle": "Restore 25 HP",
@@ -116,12 +114,13 @@
       "corpse",
       "body"
     ],
-    "description": "A deflated rubbery purple slime husk. Through the scorched residue, a tarnished brass wedding ring glints against the blackened ash, and a scorched photograph of two smiling children is stuck to a patch of coarse charred wool beneath.",
+    "description": "A deflated purple slime husk. Through the frozen residue, a tarnished brass wedding ring glints against the frost, and a folded photograph of two smiling children is tucked into a patch of coarse wool beneath.",
     "recycle_xp": 100,
     "tags": [
       "corpse",
       "husk",
-      "bio_waste"
+      "bio_waste",
+      "burnable"
     ]
   },
   {
@@ -132,92 +131,27 @@
       "slime mite husk",
       "sprout husk",
       "small husk",
-      "little corpse",
-      "sprout",
       "sparrow husk",
       "toy husk",
       "wooden sparrow",
-      "scarf husk",
-      "headscarf husk",
-      "floral headscarf",
+      "wool mitten",
       "corpse"
     ],
-    "description": "A small, rubbery green slime sprout husk. Half-melted into the frozen goo are a child's crudely carved wooden sparrow toy and a hand-knitted headscarf embroidered with yellow flowers.",
+    "description": "A small, rubbery green slime sprout husk. Half-buried beside the frozen goo are a child's hand-carved wooden sparrow toy and a knitted wool mitten.",
     "recycle_xp": 50,
     "conditional_recycle_xp": [
       {
-        "when": ["!mission_0_completed=true"],
+        "when": [
+          "!mission_0_completed=true"
+        ],
         "xp": 25
       }
     ],
     "tags": [
       "corpse",
       "husk",
-      "bio_waste"
-    ]
-  },
-  {
-    "id": "crawler_husk",
-    "label": "Frost Crawler Husk",
-    "aliases": [
-      "crawler husk",
-      "crawler corpse",
-      "frost crawler husk"
-    ],
-    "description": "A frost-crusted crawler husk. Tattered strips of greasy animal hide and burlap bandages are fused into the scorched chitin beneath.",
-    "recycle_xp": 100,
-    "tags": [
-      "corpse",
-      "husk",
-      "bio_waste"
-    ]
-  },
-  {
-    "id": "burrower_husk",
-    "label": "Chitin Burrower Husk",
-    "aliases": [
-      "burrower husk",
-      "burrower corpse",
-      "chitin husk"
-    ],
-    "description": "A heavy, shattered burrower carapace. Underneath the cracked armored plates are dented steel rivets from industrial mining gear.",
-    "recycle_xp": 150,
-    "tags": [
-      "corpse",
-      "husk",
-      "bio_waste"
-    ]
-  },
-  {
-    "id": "hulk_husk",
-    "label": "Spore Hulk Husk",
-    "aliases": [
-      "hulk husk",
-      "hulk corpse",
-      "spore husk"
-    ],
-    "description": "A massive, steaming hulk husk. Beneath the rubbery spore sacs is a scorched canvas work coat bearing a faded Soviet factory stamp.",
-    "recycle_xp": 200,
-    "tags": [
-      "corpse",
-      "husk",
-      "bio_waste"
-    ]
-  },
-  {
-    "id": "strider_husk",
-    "label": "Thorn Strider Husk",
-    "aliases": [
-      "strider husk",
-      "strider corpse",
-      "thorn husk"
-    ],
-    "description": "A spindly, fractured strider husk. Broken wooden slats bound with wire and leather straps are tangled in the limbs.",
-    "recycle_xp": 150,
-    "tags": [
-      "corpse",
-      "husk",
-      "bio_waste"
+      "bio_waste",
+      "burnable"
     ]
   },
   {
@@ -229,11 +163,9 @@
       "journal",
       "book",
       "oilcloth diary",
-      "handwritten notebook",
-      "elena's diary",
-      "elenas diary"
+      "handwritten notebook"
     ],
-    "description": "A small, dog-eared notebook wrapped in black oilcloth to keep out the blizzard. The pages are filled with frantic, cramped Russian handwriting in blue pencil:\n\n'Oct 14 — Ilya's cough is worse. Masha lost her glove in the ravine, but she won't let go of the little pine sparrow her father whittled. We heard the broadcast again on the shortwave radio. The woman's voice said the watchtower has soup, blankets, and a medical bay for anyone who crosses the wire. We only have to reach the gate.'\n'Oct 16 — Mikhail never came back from the mine. I'm keeping his brass wedding band on my thumb so I don't lose it. If the guards on the wall see us coming through the mist, they'll see I'm holding children. They won't shoot mothers. Just two more miles to the gatehouse. Keep walking, my sweet ones. Almost warm.'\n\nThe last entry trails off in a smeared water stain. Tucked into the rear leaf is the negative of the smiling family portrait you found stuck to the scorched husk.",
+    "description": "A small, dog-eared notebook wrapped in black oilcloth to keep out the snow. The pages are filled with hurried handwriting in faded pencil:\n\n'Day 14 — Mira's cough is worse. She lost her wool mitten in the ravine, but she won't let go of the little wooden sparrow her father carved. We heard the broadcast again on the shortwave radio. They said the wall posts have warm soup, blankets, and medicine for anyone who reaches the gate.'\n'Day 16 — If the guards on the wall see us coming out of the mist, they'll see we're just families with children. They won't shoot people freezing in the dark. Just a little farther to the watchtower. Keep walking, little one. Almost warm.'\n\nThe final line trails off in a frozen water stain.",
     "tags": [
       "clue",
       "diary",
@@ -242,146 +174,37 @@
     ]
   },
   {
-    "id": "barbed_wire_spool",
-    "label": "Cryo-Tangle Wire Spool",
+    "id": "scientist_note",
+    "label": "Folded Resistance Note",
     "aliases": [
-      "wire",
-      "barbed wire",
-      "wire spool",
-      "spool",
-      "snare",
-      "solar ribbon snare",
-      "ribbon"
+      "note",
+      "scrap",
+      "paper",
+      "scientist note",
+      "folded note",
+      "letter"
     ],
-    "description": "A heavy spool of high-tensile concertina wire stamped with bright yellow hazard markings: 'CRYO-TANGLE SAFETY RIBBON'. Deploy along perimeter approaches ('deploy wire' or 'string wire'). Slows and tears through advancing hostiles! (Coils of rusted razor-wire fitted with iron anchor stakes. Stenciled in chipped white paint: ПРОВОЛОКА КОЛЮЧАЯ.)",
-    "kind": "consumable",
-    "use_hook": "deploy_barbed_wire",
-    "hazard": {
-      "damage": 10,
-      "aoe": false,
-      "durability": 3,
-      "verb": "deploy",
-      "ui_subtitle": "String perimeter wire snare",
-      "arm_message": "soma.wire_deployed",
-      "trigger_message": "soma.wire_triggered",
-      "remote_echo_message": "soma.wire_remote_echo",
-      "remote_watchtower_message": "soma.wire_remote_watchtower",
-      "depleted_message": "soma.wire_depleted"
-    },
+    "description": "A crumpled scrap of graph paper scribbled in urgent blue ink:\n\n'Soma — Command will notice your Loyalty Chip went dark any minute now. Go back to Watchtower 7, free the prisoners locked in your gatehouse, and run east past the mist before they blow the post. Follow the trail. — Friends of Kenji & Keiko'",
     "tags": [
-      "wire",
-      "obstacle",
-      "defense",
-      "consumable",
-      "tactical"
+      "clue",
+      "note",
+      "reading"
     ]
   },
   {
-    "id": "sun_jar_incendiary",
-    "label": "Radiant Sun-Jar",
+    "id": "collar_master_key",
+    "label": "Collar Master Key",
     "aliases": [
-      "sun jar",
-      "jar",
-      "fire jar",
-      "sun-jar",
-      "incendiary",
-      "fire",
-      "fuel jar"
+      "key",
+      "master key",
+      "collar key",
+      "shackle key",
+      "iron key"
     ],
-    "description": "A thick glass jar filled with luminous golden liquid and labeled 'CONCENTRATED DAWN-GLOW'. Throw or shatter it to ignite a persistent blaze that burns away bio-anomalies! (A reclaimed glass preservative jar filled with dirty kerosene, sulfur flakes, and a cotton rag fuse.)",
-    "kind": "consumable",
-    "use_hook": "throw_sun_jar",
-    "hazard": {
-      "damage": 15,
-      "aoe": true,
-      "durability": 1,
-      "linger_turns": 4,
-      "verb": "throw",
-      "ui_subtitle": "Ignite persistent fire patch",
-      "arm_message": "soma.sun_jar_thrown",
-      "trigger_message": "soma.fire_patch_triggered",
-      "remote_echo_message": "soma.fire_patch_remote_echo",
-      "remote_watchtower_message": "soma.fire_patch_remote_watchtower",
-      "linger_damage": 8,
-      "linger_tick_message": "soma.fire_patch_tick",
-      "linger_tick_overlook_message": "soma.fire_patch_tick_overlook",
-      "linger_expire_message": "soma.fire_patch_expire",
-      "linger_expire_overlook_message": "soma.fire_patch_expire_overlook"
-    },
+    "description": "A heavy stamped-iron override key wired to a red tag: 'WATCHTOWER 7 — PENAL COLLAR RELEASE'. Fits the high-voltage shock collars locked around Toby and Sam's necks.",
     "tags": [
-      "incendiary",
-      "fire",
-      "consumable",
-      "tactical"
-    ]
-  },
-  {
-    "id": "rifle_bolt_tuning_kit",
-    "label": "Bolt Tuning Kit",
-    "aliases": [
-      "tuning kit",
-      "bolt kit",
-      "kit",
-      "solar focus",
-      "prismatic focus",
-      "tuning"
-    ],
-    "description": "A velvet-lined tin containing polished optical prisms and a hardened spring labeled 'SOLAR FOCUS CAPACITOR UPGRADE'. Use it to tune your Solar Zapper for faster fire cycles! (A hand-machined match bolt, polished extractor claw, and high-tension recoil spring for the station's Mosin-Nagant rifle.)",
-    "kind": "consumable",
-    "use_hook": "tune_rifle_bolt",
-    "use_label": "Tune Sniper Rifle",
-    "use_subtitle": "Reduce snipe cooldown to 1 turn (+3 ATK)",
-    "tags": [
-      "tuning_kit",
-      "upgrade",
-      "consumable",
-      "tactical"
-    ]
-  },
-  {
-    "id": "pip_spotter_relay",
-    "label": "Spotter Optical Relay",
-    "aliases": [
-      "spotter relay",
-      "relay",
-      "optical relay",
-      "spotter chip",
-      "pip relay",
-      "chip"
-    ],
-    "description": "A miniature brass turret fitted with high-magnification lenses: 'JUNIOR SPOTTER OPTICS'. Install it on Pip to boost targeting accuracy across the frozen expanse! (A salvaged artillery coincidence rangefinder and targeting relay wired into Pip's sensor harness.)",
-    "kind": "consumable",
-    "use_hook": "install_pip_spotter_relay",
-    "use_label": "Install Pip Spotter Relay",
-    "use_subtitle": "Spotter optical uplink (+3 ATK)",
-    "tags": [
-      "spotter",
-      "relay",
-      "pip_upgrade",
-      "consumable",
-      "tactical"
-    ]
-  },
-  {
-    "id": "heavy_chamber_upgrade",
-    "label": "Heavy Chamber Upgrade",
-    "aliases": [
-      "heavy chamber",
-      "chamber upgrade",
-      "solar focus ii",
-      "chamber",
-      "upgrade"
-    ],
-    "description": "A reinforced titanium breach block: 'SOLAR FOCUS TIER II - OVERCHARGE CHAMBER'. Mounts onto the Solar Zapper for devastating high-energy shots! (A heavy reinforced steel chamber and match barrel sleeve stamped with military proof marks.)",
-    "kind": "consumable",
-    "use_hook": "install_heavy_chamber",
-    "use_label": "Install Heavy Chamber",
-    "use_subtitle": "Devastating breach overcharge (+5 ATK)",
-    "tags": [
-      "chamber_upgrade",
-      "upgrade",
-      "consumable",
-      "tactical"
+      "key",
+      "escape"
     ]
   }
 ]

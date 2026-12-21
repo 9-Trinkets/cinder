@@ -2,6 +2,9 @@
   {
     "id": "clue_husk_observed",
     "once_var": "clue_husk_found",
+    "when": [
+      "!soma_awakened=true"
+    ],
     "on_item_observed": {
       "tags": [
         "husk"
@@ -9,11 +12,14 @@
     },
     "emit_signals": [
       "clue_husk_found"
+    ],
+    "messages": [
+      "soma.crack_husk_megaphone"
     ]
   },
   {
     "id": "clue_diary_observed",
-    "once_var": "clue_diary_found",
+    "once_var": "shelter_investigated",
     "on_item_observed": {
       "item_ids": [
         "family_diary"
@@ -22,13 +28,17 @@
         "diary"
       ]
     },
+    "set_story_vars": {
+      "clue_diary_found": "true"
+    },
     "emit_signals": [
+      "shelter_investigated",
       "clue_diary_found"
     ]
   },
   {
     "id": "clue_diary_acquired",
-    "once_var": "clue_diary_found",
+    "once_var": "shelter_investigated",
     "on_item_acquired": {
       "item_ids": [
         "family_diary"
@@ -37,14 +47,20 @@
         "diary"
       ]
     },
+    "set_story_vars": {
+      "clue_diary_found": "true"
+    },
     "emit_signals": [
-      "clue_diary_found",
-      "clue_discovered:clue_diary_found"
+      "shelter_investigated",
+      "clue_diary_found"
     ]
   },
   {
     "id": "bot_comfort_scene",
     "once_var": "clue_bot_found",
+    "when": [
+      "!soma_awakened=true"
+    ],
     "actors_in_room": [
       "bot_pip",
       "bot_bumble"
@@ -66,22 +82,6 @@
       "soma.clue_bot_bumble_intro",
       "soma.clue_bot_bumble_speech",
       "soma.clue_bot_soma_reaction"
-    ]
-  },
-  {
-    "id": "soma_awakening",
-    "once_var": "soma_awakened",
-    "when": [
-      "clue_husk_found=true",
-      "clue_bot_found=true",
-      "clue_diary_found=true"
-    ],
-    "emit_signals": [
-      "soma_awakened"
-    ],
-    "messages": [
-      "soma.awakening_glitch",
-      "soma.awakening_realization"
     ]
   }
 ]

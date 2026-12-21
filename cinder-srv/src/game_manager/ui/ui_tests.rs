@@ -416,15 +416,24 @@ fn soma_minimap_tracks_hostiles_and_order_panels_have_no_repair() {
     assert_eq!(interact_options.len(), 1);
     assert_eq!(interact_options[0].title, "Water onion seedling");
 
-    // Move to tundra_ridge where enemies are present
+    // Trigger Wave 1 by completing the morning furnace chore, close the gate, and step out to meet them
     runtime.run_turn("go downstairs").expect("downstairs");
     runtime.run_turn("open gate").expect("open gate");
     runtime.run_turn("go outside").expect("outside");
     runtime.run_turn("go into the ditch").expect("ditch");
+    runtime.run_turn("take all husks").expect("take husks");
+    runtime.run_turn("go south").expect("gate");
+    runtime.run_turn("go inside").expect("gatehouse");
+    runtime
+        .run_turn("do reclamation_furnace:burn_all_husks")
+        .expect("burn husks");
+    // Step out, close the outer gate, and walk into the mist where Wave 1 spawned
+    runtime.run_turn("go outside").expect("outside");
+    runtime
+        .run_turn("do gate_winch:ext_close_gate")
+        .expect("close outer gate");
+    runtime.run_turn("go into the ditch").expect("ditch");
     runtime.run_turn("go into the mist").expect("mist");
-    runtime.run_turn("go north").expect("expanse");
-    runtime.run_turn("go north").expect("drift");
-    runtime.run_turn("go north").expect("ridge");
 
     let combat_snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("combat snapshot builds");
     let attack_action = combat_snapshot
@@ -435,16 +444,16 @@ fn soma_minimap_tracks_hostiles_and_order_panels_have_no_repair() {
     assert_eq!(attack_action.shortcut, Some(4));
     assert_eq!(attack_action.label, "Attack");
 
-    let ridge_minimap = combat_snapshot.minimap.expect("tundra minimap exists");
-    let ridge_room = ridge_minimap
+    let mist_minimap = combat_snapshot.minimap.expect("watchtower minimap exists");
+    let mist_room = mist_minimap
         .rooms
         .iter()
-        .find(|r| r.id == "tundra_ridge")
-        .expect("tundra_ridge in minimap");
-    assert_eq!(ridge_room.hostile_count, 3);
+        .find(|r| r.id == "exterior_mist")
+        .expect("exterior_mist in minimap");
+    assert_eq!(mist_room.hostile_count, 2);
     assert_eq!(
-        ridge_room.hostile_names,
-        vec!["Alpha Slime Stalker", "Slime Sprout", "Slime Sprout"]
+        mist_room.hostile_names,
+        vec!["Slime Sprout", "Slime Sprout"]
     );
 }
 
@@ -460,24 +469,24 @@ fn soma_frozen_field_minimap_has_fog_of_war() {
     assert!(minimap.fully_revealed);
     assert_eq!(minimap.rooms.len(), 5);
 
-    // 2. Walk outside past the mist into the frozen tundra
+    // 2. Walk outside past the mist west into the Makeshift Shelter
     runtime.run_turn("go downstairs").expect("downstairs");
     runtime.run_turn("open gate").expect("open gate");
     runtime.run_turn("go outside").expect("outside");
     runtime.run_turn("go into the ditch").expect("ditch");
     runtime.run_turn("go into the mist").expect("mist");
-    runtime.run_turn("go north").expect("into frozen field");
+    runtime.run_turn("go west").expect("into makeshift shelter");
 
-    let tundra_snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("tundra snapshot");
-    let tundra_map = tundra_snapshot.minimap.expect("tundra minimap exists");
-    assert_eq!(tundra_map.id, "frozen_tundra");
+    let wastes_snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("wastes snapshot");
+    let wastes_map = wastes_snapshot.minimap.expect("wastes minimap exists");
+    assert_eq!(wastes_map.id, "frozen_wastes");
     assert!(
-        !tundra_map.fully_revealed,
-        "fog of war must be active in the frozen field"
+        !wastes_map.fully_revealed,
+        "fog of war must be active in the frozen wastes"
     );
-    // Only tundra_expanse has been visited, so only 1 room is visible!
-    assert_eq!(tundra_map.rooms.len(), 1);
-    assert_eq!(tundra_map.rooms[0].id, "tundra_expanse");
+    // Only makeshift_shelter has been visited, so only 1 room is visible!
+    assert_eq!(wastes_map.rooms.len(), 1);
+    assert_eq!(wastes_map.rooms[0].id, "makeshift_shelter");
 }
 
 #[test]

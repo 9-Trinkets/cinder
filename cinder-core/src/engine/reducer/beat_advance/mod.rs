@@ -48,6 +48,7 @@ pub(crate) fn advance_objective_for_signal(
         next_stage_started_minutes,
     );
     activate_fallback_stage_if_needed(state, content, &mut messages);
+    messages.extend(crate::engine::waves::step_wave_controllers(state, content));
 
     messages
 }

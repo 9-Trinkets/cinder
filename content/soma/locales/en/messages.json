@@ -1,131 +1,78 @@
 {
   "combat.attack_hit": "Direct hit on {actor}! The target takes {damage} laser damage! ({remaining} HP remaining)",
   "combat.ally_joins_attack": "{actor} strikes alongside you for {damage} damage!",
-  "combat.hostile_strike": "Warning! {actor} strikes you! Force field and armor absorb {damage} damage. ({remaining} HP remaining)",
+  "combat.hostile_strike": "Warning! {actor} strikes you! Your shield absorbs part of the blow, leaving {damage} damage. ({remaining} HP remaining)",
   "combat.hostile_strike_actor": "{actor} lashes out at {target}! {target} takes {damage} damage. ({remaining} HP remaining)",
-  "combat.actor_defeated": "Threat neutralized! {actor} collapses into the snow with a hiss of synthetic smoke.",
+  "combat.actor_defeated": "Threat neutralized! {actor} collapses into the snow with a hiss of smoke.",
   "combat.defeat_drop": "Biomass residue recovered: {items}.",
-  "combat.guard_intercepts": "{guard} rumbles forward and intercepts the attack, absorbing {damage} damage!",
-  "combat.guard_falls": "Alert: {guard} has taken critical damage and shuts down into emergency lock!",
+  "combat.guard_intercepts": "{guard} steps forward and intercepts the attack, absorbing {damage} damage!",
+  "combat.guard_falls": "Alert: {guard} has taken critical damage and drops into emergency lock!",
   "combat.party_counterattack": "{actor} counter-attacks, striking {target} for {damage} damage! ({remaining} HP remaining)",
-  "combat.party_support": "{actor} performs rapid repairs on {target}, restoring +{amount} {stat}. ({remaining} remaining)",
+  "combat.party_support": "{actor} patches up {target}, restoring +{amount} {stat}. ({remaining} remaining)",
   "combat.party_member_falls": "Warning: {actor} has been disabled!",
-  "combat.no_effect": "The attack glances harmlessly off {actor}'s armor plating.",
-  "combat.cannot_attack_ally": "Friendly fire disabled. {actor} is an allied Solar Dawn unit.",
+  "combat.no_effect": "The attack glances harmlessly off {actor}'s armor.",
+  "combat.cannot_attack_ally": "Friendly fire disabled. {actor} is an allied Watchtower unit.",
   "party.directive.guard.title": "Guard",
   "party.directive.guard.subtitle": "Hold position and defend",
   "party.directive.follow.title": "Follow",
-  "party.directive.follow.subtitle": "Accompany Junior Ranger Soma",
-  "combat.gate_battered": "A heavy shudder rattles the iron gate as the bio-threats batter the exterior bars! (Gate Integrity: {gate}%)",
-  "combat.gate_destroyed": "CRUNCH! The iron gate's hydraulic pistons buckle and the barrier shatters inward!",
-  "combat.breach_announcement": "'PERIMETER BREACH DETECTED. ZERO-TOLERANCE PROTOCOL ENGAGED. PRAISE THE SUN!'",
-  "combat.breach_detonation": "The emergency reclamation core in the tower foundation detonates with a blinding white flash. Watchtower 7 collapses in roaring flame.",
+  "party.directive.follow.subtitle": "Accompany Soma",
+  "combat.gate_battered": "A heavy shudder rattles the iron gate as the approaching figures hammer against the outer bars! (Gate Integrity: {gate}%)",
+  "combat.gate_destroyed": "CRUNCH! The iron gate's latches buckle and the barrier bursts inward!",
+  "combat.breach_announcement": "'PERIMETER BREACH DETECTED. PROTOCOL ZERO ENGAGED. PRAISE THE SUN!'",
+  "combat.breach_detonation": "The demolition charges beneath the gatehouse floor erupt in a blinding white flash. Watchtower 7 collapses in roaring flame.",
   "error.cannot_command_here": "You cannot do that from here. You must be in {room}.",
   "error.action_on_cooldown": "The solar capacitor is recharging. Ready in {turns} turn(s).",
-  "error.target_out_of_range": "{actor} is too far away into the mist to snipe.",
+  "error.target_out_of_range": "{actor} is too far into the mist to snipe.",
   "combat.level_up": {
     "voice": "speaker",
     "speaker": "loudspeaker_klaxon",
-    "text": "PROMOTION GRANTED! The Solar Dawn congratulates {actor_name} on advancing to Rank {level}!"
+    "text": "PROMOTION GRANTED! The Empire congratulates {actor_name} on advancing to Rank {level}!"
   },
   "soma.wave_1_alert": {
     "voice": "speaker",
     "speaker": "loudspeaker_klaxon",
-    "text": "ALERT: Motion sensors flash amber. An initial cluster of bio-anomalies is closing on the Great Wall."
+    "text": "ALERT, JUNIOR RANGER! Motion sensors flash amber—Slime Sprouts are wobbling out of the mist toward Watchtower 7! Head to the roof ledge to snipe them, or plant a Solar Spark Mine in the ditch!"
   },
   "soma.wave_2_alert": {
     "voice": "speaker",
     "speaker": "loudspeaker_klaxon",
-    "text": "WARNING: Secondary distortion emerges from the whiteout—more slimes have found the gate!"
+    "text": "WARNING! A bigger pack—a Slime Stalker and its Sprouts—is surging straight for the iron gate! Hold Watchtower 7, Little Ranger!"
   },
-  "soma.wave_3_alert": {
+  "soma.crack_husk_megaphone": {
     "voice": "speaker",
     "speaker": "loudspeaker_klaxon",
-    "text": "BIOMASS SURGE: Desperate swarm of bio-goo anomalies rushing the outer perimeter! Repel the breach!"
-  },
-  "soma.wave_4_alert": {
-    "voice": "speaker",
-    "speaker": "loudspeaker_klaxon",
-    "text": "SUB-ZERO WARNING: Ice-encrusted chitin signatures detected skittering along the frozen ridge!"
-  },
-  "soma.wave_5_alert": {
-    "voice": "speaker",
-    "speaker": "loudspeaker_klaxon",
-    "text": "FORMATION ALERT: Vibration sensors spike! Armored burrowers and crawlers are advancing in formation!"
-  },
-  "soma.wave_6_alert": {
-    "voice": "speaker",
-    "speaker": "loudspeaker_klaxon",
-    "text": "SEISMIC SHOCK: Heavy pack of burrowers and armored crawlers tearing through the snowpack toward the gatehouse!"
-  },
-  "soma.wave_7_alert": {
-    "voice": "speaker",
-    "speaker": "loudspeaker_klaxon",
-    "text": "TITAN WARNING: Colossal Spore Hulk detected lumbering from deep tundra, escorted by agile thorn striders!"
-  },
-  "soma.wave_8_alert": {
-    "voice": "speaker",
-    "speaker": "loudspeaker_klaxon",
-    "text": "COMBINED ASSAULT: Multiple Spore Hulks advancing under suppressive sniper fire from thorn striders!"
-  },
-  "soma.wave_9_alert": {
-    "voice": "speaker",
-    "speaker": "loudspeaker_klaxon",
-    "text": "CODE RED OMNI-BREACH: All-out perimeter assault! Massive vanguard force converging on Watchtower 7!"
-  },
-  "soma.wave_cooldown": {
-    "voice": "speaker",
-    "speaker": "loudspeaker_klaxon",
-    "text": "SECTOR CLEAR: The perimeter assault has broken! Motion sensors report an operational lull. All Little Rangers: Stand down, perform station maintenance, and await the next sweep."
+    "text": "Haha! Silly bio-creeps love hoarding shiny junk from the old wasteland! Don't mind the trinkets, Ranger—toss the husk in the furnace and claim your Star Points!"
   },
   "soma.clue_bot_intro": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame. A frantic, choked whisper slips from behind Pip's collar.",
   "soma.clue_bot_pip_speech": {
     "voice": "speaker",
     "speaker": "bot_pip",
     "target": "bot_bumble",
-    "text": "Дядя Артур... держись, пожалуйста... ты весь в крови..."
+    "text": "Sam... hold on, please... you're bleeding..."
   },
-  "soma.clue_bot_bumble_intro": "Bumble's heavy hand weakly pats Pip's shoulder through the rough canvas. A low, gravelly groan rasps from Arthur's chest.",
+  "soma.clue_bot_bumble_intro": "Bumble's heavy hand weakly pats Pip's shoulder. A low, gravelly whisper rasps from beneath the iron collar.",
   "soma.clue_bot_bumble_speech": {
     "voice": "speaker",
     "speaker": "bot_bumble",
     "target": "bot_pip",
-    "text": "I'm alright, Pyotr... quiet now. Keep your head down. Don't let the boy hear you..."
+    "text": "I'm alright, Toby... quiet now. Keep your head down. Don't let the boy hear you..."
   },
-  "soma.clue_bot_soma_reaction": "You press a glove to your right temple. Your Loyalty Chip must be catching moisture in the blizzard—experiencing scrambled frequency bleed and audio static from old civilian radio bands. Command really needs to issue a firmware patch.",
-  "soma.anomaly_collapsed": "A terrible shudder runs through the air. Realizing the sentry on the wall has stopped firing, the surviving figures turn and flee back into the swirling gray mist, leaving their fallen behind. The perimeter falls dead silent.",
+  "soma.clue_bot_soma_reaction": "You press a mitten to your right temple. Your Loyalty Chip must be catching moisture in the snow—picking up scrambled frequency bleed from old radio bands. Command really ought to patch that.",
+  "soma.anomaly_collapsed": "A terrible quiet settles over the snow. Realizing Watchtower 7 has stopped firing, any remaining figures turn and disappear back into the gray mist.",
   "soma.bot_orders_instruction": {
     "voice": "speaker",
     "speaker": "loudspeaker_klaxon",
-    "text": "ATTENTION RANGER SOMA: Maintenance Automatons Pip and Bumble are stationed in this sector. You may command them using Party Orders: assign them to GUARD to hold their position and absorb damage, or FOLLOW to have them accompany you with repair and fire support!"
+    "text": "ATTENTION RANGER SOMA: Helper Bots Pip and Bumble are stationed here! You can order Bumble to GUARD the gate, or tell Pip to repair cracks and patch up damage!"
   },
-  "soma.awakening_glitch": "A sharp, piercing burn sparks behind your right temple. The tiny subcutaneous node of your Loyalty Chip buzzes violently, dumping searing static directly across your optic nerves. The cheerful smiling sun mascot in your vision stutters, warps, and dissolves into jagged red scanlines: [LOYALTY CHIP FAULT // CORTICAL SENSORY OVERRIDE OFFLINE]. The jaunty digital fanfare warps into a groaning electrical whine—and then the chip clicks dead.",
-  "soma.awakening_realization": "You press a trembling mitten to your right temple where the scorched Loyalty Chip hummed for years. The freezing arctic gale hits your face like a hammer, smelling of bitter permafrost and cordite.\n\nWithout the chip's cartoon filter, reality stands stripped bare.\n\nThere are no laser zappers. There are no bio-goo abominations.\n\nClutched in your frozen gloves is a battered, bolt-action infantry rifle. Scattered across the snow drifts outside the wall, the 'purple slime husks' are human bodies—freezing refugees in tattered coats and wool blankets, cut down in their tracks. Tucked in their frozen pockets are wedding rings, handwritten letters, and carved wooden toys.\n\nDownstairs in the gatehouse, Pip and Bumble are not robots. They are two shivering, terrified human prisoners in grease-stained smocks and heavy iron shock collars, their hollow, bruised faces stark with exhaustion.\n\nThe awful silence of the tundra settles over Watchtower 7.",
-  "item.bot_repair_kit.used": "You apply the maintenance kit to your gear, patching tears and treating injuries (+25 HP).",
-  "item.bot_repair_kit.given": "You apply the maintenance kit to {actor}, tuning their gears and tightening chassis plates. {actor} chimes with renewed energy (+25 HP)!",
-  "item.rifle_bolt_tuning_kit.used": "Using the fine files and tension springs from the tuning kit, you polish the bolt assembly and true the receiver. The bolt cycles with glassy smoothness (+3 ATK, Snipe cooldown reduced to 1 turn)!",
-  "item.pip_spotter_relay.used": "You mount the precision optical relay onto Pip's sensory collar and align the prismatic split-image rangefinder. Target telemetry streams directly into your optical feed (+3 ATK)!",
-  "item.heavy_chamber_upgrade.used": "You seat the reinforced titanium breach block into your rifle receiver, locking the high-pressure gas seal. The weapon hums with devastating kinetic potential (+5 ATK)!",
-  "soma.mine_armed": "You kneel in the hard-packed snow and twist the brass arming ring. With a soft click and a rising hum, the Solar Spark Mine sinks into the frost, its pressure plate primed.",
-  "soma.mine_detonated": "A blinding golden solar flash erupts beneath {actor_name} with a high-pitched sparkle-boom! The Solar Spark Mine discharges a searing shockwave across the snow!",
-  "soma.mine_ambient": "The Solar Spark Mine detects alien bio-signatures and immediately detonates with a high-pitched sparkle-boom! A searing solar shockwave sweeps across {room_title}!",
-  "soma.mine_aoe_blast": "The searing solar shockwave engulfs all {count} hostiles in {room_title}!",
-  "soma.mine_remote_echo": "A sharp blast and muffled detonation echoes from {room_title} as a perimeter mine detonates!",
-  "soma.mine_remote_watchtower": "From the watchtower roof ledge, you see a dazzling flash and hear the sharp crack of a Solar Spark Mine detonating down in {room_title}!",
-  "soma.wire_deployed": "You haul the heavy coils of barbed wire and hammer iron anchor stakes deep into the frozen dirt, stringing a jagged perimeter snare across the passage.",
-  "soma.wire_triggered": "{actor_name} collides violently with the razor-sharp barbed wire! Coils of steel bite deep, thrashing and lacerating the creature!",
-  "soma.wire_remote_echo": "The screech of tearing wire and thrashing echoes from {room_title} as a hostile strikes perimeter wire!",
-  "soma.wire_remote_watchtower": "From the watchtower roof ledge, you watch {actor_name} stumble and thrash violently into the barbed wire snare strung in {room_title}!",
-  "soma.wire_depleted": "The strained barbed wire snare in {room_title} snaps slack under the strain, its mangled coils collapsing into the snow.",
-  "soma.sun_jar_thrown": "You ignite the rag fuse and shatter the Radiant Sun-Jar! Searing dawn-fire and kerosene ignite across the snow, illuminating the fog in bright amber flames!",
-  "soma.fire_patch_triggered": "{actor_name} wades directly into the roaring fire patch! Searing amber flames scorch bio-matter and ignite alien sludge!",
-  "soma.fire_patch_remote_echo": "The crackle of searing dawn-fire and hissing sludge echoes from {room_title} as a hostile triggers the flames!",
-  "soma.fire_patch_remote_watchtower": "From the watchtower roof ledge, you see {actor_name} thrashing in the roaring amber dawn-fire down in {room_title}!",
-  "soma.fire_patch_tick": "Radiant flames blaze fiercely in {room_title}, burning {count} hostile creature(s)!",
-  "soma.fire_patch_tick_overlook": "From the watchtower roof ledge, you watch the fire patch in {room_title} roast {count} hostile creature(s)!",
-  "soma.fire_patch_expire": "The roaring amber flames of the sun-jar die down into smoldering embers and white smoke.",
-  "soma.fire_patch_expire_overlook": "From the watchtower roof ledge, you see the fire patch in {room_title} sputter and fade into smoke.",
-  "soma.furnace.burn_all": "You heave all {count} frozen husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, sending a surge of pleasant warmth through the gatehouse vents.",
-  "soma.furnace.klaxon_xp": "+{xp} Star Points! The Solar Dawn thanks you for keeping the wall clean and operational.",
+  "item.bot_repair_kit.used": "You open the maintenance kit and patch up your wounds (+25 HP).",
+  "item.bot_repair_kit.given": "You apply the maintenance kit to {actor}, tightening clasps and dressing damage (+25 HP).",
+  "soma.mine_armed": "You kneel in the hard-packed snow and twist the brass arming ring. With a soft click and a rising hum, the Solar Spark Mine sinks into the frost, primed and waiting.",
+  "soma.mine_detonated": "A blinding golden solar flash erupts beneath {actor_name} with a sparkle-boom! The Solar Spark Mine discharges a searing shockwave across the snow!",
+  "soma.mine_ambient": "The Solar Spark Mine detects movement and detonates immediately with a sparkle-boom across {room_title}!",
+  "soma.mine_aoe_blast": "The searing shockwave engulfs all {count} hostiles in {room_title}!",
+  "soma.mine_remote_echo": "A sharp blast echoes from {room_title} as your perimeter mine detonates!",
+  "soma.mine_remote_watchtower": "From the roof ledge, you see a dazzling flash and hear the sharp crack of a Solar Spark Mine detonating down in {room_title}!",
+  "soma.furnace.burn_all": "You heave all {count} frozen husks into the roaring furnace hopper. Flames flare bright orange with a loud hiss, sending a surge of warmth through the gatehouse vents.",
+  "soma.furnace.klaxon_xp": "+{xp} Star Points! The Empire thanks you for keeping Watchtower 7 clean and warm.",
   "soma.furnace.no_husks": "You do not have any husks to feed into the furnace."
 }

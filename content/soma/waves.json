@@ -1,6 +1,6 @@
 [
   {
-    "id": "soma_perimeter_assault",
+    "id": "wave_1_assault",
     "start_conditions": [
       "mission_0_completed=true"
     ],
@@ -9,12 +9,66 @@
     ],
     "rout_on_stop": true,
     "rout_message": "soma.anomaly_collapsed",
-    "repeating": true,
-    "dynamic_expansion": true,
-    "cycle_scale": 0.25,
+    "repeating": false,
+    "dynamic_expansion": false,
     "initial_delay_seconds": 0,
-    "wave_cooldown_seconds": 180,
-    "cooldown_message": "soma.wave_cooldown",
-    "waves": []
+    "wave_cooldown_seconds": 0,
+    "waves": [
+      {
+        "id": "wave_1",
+        "duration_seconds": 0,
+        "start_message": "soma.wave_1_alert",
+        "spawns": [
+          {
+            "id": "wave_1_mites",
+            "template_id": "slime_mite",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_seconds": 1,
+            "total_count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wave_2_assault",
+    "start_conditions": [
+      "wave_2_triggered=true"
+    ],
+    "stop_conditions": [
+      "soma_awakened=true"
+    ],
+    "rout_on_stop": true,
+    "rout_message": "soma.anomaly_collapsed",
+    "repeating": false,
+    "dynamic_expansion": false,
+    "initial_delay_seconds": 0,
+    "wave_cooldown_seconds": 0,
+    "waves": [
+      {
+        "id": "wave_2",
+        "duration_seconds": 0,
+        "start_message": "soma.wave_2_alert",
+        "spawns": [
+          {
+            "id": "wave_2_mites",
+            "template_id": "slime_mite",
+            "room_id": "exterior_mist",
+            "batch_size": 2,
+            "interval_seconds": 1,
+            "total_count": 2
+          },
+          {
+            "id": "wave_2_stalker",
+            "template_id": "slime_stalker",
+            "room_id": "exterior_mist",
+            "batch_size": 1,
+            "interval_seconds": 1,
+            "total_count": 1
+          }
+        ]
+      }
+    ]
   }
 ]

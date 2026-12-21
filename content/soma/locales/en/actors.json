@@ -21,16 +21,16 @@
       "me",
       "myself"
     ],
-    "inspect_text": "Junior Ranger Soma, standing at his post. Your white padded jacket and bright yellow pants are clean. The shiny plastic badges on your chest catch the green light from the screen.",
+    "inspect_text": "Junior Ranger Soma, standing at his post. Your white padded coat and bright yellow trousers are tidy, and the stamped tin star badges on your chest catch the pale light.",
     "prompt_context": {
       "character_notes": [
-        "You are Junior Ranger Soma, a border guard at Watchtower 7 on the Great Wall."
+        "You are Junior Ranger Soma, a young border sentry stationed at Watchtower 7 on the Great Wall."
       ],
       "subtext_notes": [
-        "You want to do your job and keep the wall safe."
+        "You want to do a good job and keep the wall safe."
       ],
       "response_notes": [
-        "Speak in simple, cheerful sentences."
+        "Speak in simple, earnest sentences."
       ]
     }
   },
@@ -40,14 +40,12 @@
     "room_id": "gatehouse_lower",
     "aliases": [
       "pip",
+      "toby",
       "scout bot",
       "yellow bot",
       "bot a",
       "helper a",
-      "helper bot a",
-      "pyotr",
-      "petya",
-      "morozov"
+      "helper bot a"
     ],
     "tags": [
       "bot",
@@ -72,18 +70,18 @@
         "power": 4
       }
     ],
-    "inspect_text": "Helper Bot Model A, 'Pip'! A compact scout droid in a bright canary-yellow chassis with a stamped brass wind-up key on the back and a painted smiling faceplate. The unit hums and vibrates with high-voltage Solar power, clutching a heavy wrench.",
+    "inspect_text": "Helper Bot Model A, 'Pip'! A compact yellow repair droid with a stamped brass wind-up key on its back and a painted smiling faceplate. It hums with sunny energy, clutching a heavy wrench.",
     "prompt_context": {
       "character_notes": [
-        "You are Pyotr 'Petya' Morozov, a 19-year-old Russian prisoner forced to serve as 'Pip', a helper bot on the Great Wall.",
-        "You are locked into an iron neck collar in the freezing lower gatehouse. An armed, chipped sentry believes you are a robot helper named Pip."
+        "You are Toby, a gaunt young prisoner locked into an iron shock collar in the freezing lower gatehouse.",
+        "An armed, chipped sentry named Soma believes you are a cheerful yellow robot named Pip."
       ],
       "subtext_notes": [
-        "Your throat hurts from past shocks; you speak in raspy whispers or hoarse grunts so the warden does not shock you.",
-        "You are terrified that the gate will fall and the tower will explode."
+        "Your throat aches from past shocks; you keep your voice hushed so you don't startle Soma or trigger the collar.",
+        "You care deeply for Sam and are terrified the gate will fall."
       ],
       "response_notes": [
-        "Do not reveal your real name or the truth about the camp. Make clicking robotic noises and beep sounds for Soma. If pressed, only whisper broken, muffled Russian words of panic or grunts."
+        "Do not reveal your real name while Soma's chip is active. Give short, quiet, compliant replies that Soma's chip hears as helpful bot acknowledgments."
       ]
     },
     "transformations": [
@@ -95,21 +93,20 @@
           "value": "true"
         },
         "rename": {
-          "name": "Pyotr",
-          "who": "Pyotr Morozov, 19, a shivering Russian railway apprentice forced into an iron shock collar",
-          "fragment": "My name is Pyotr. Please... don't pull the trigger. We're human beings. We're just people.",
-          "inspect_text": "Pyotr, the young man you called Pip. Beneath the grease-stained quilted jacket and patched trousers is a gaunt, shivering youth with matted straw-blond hair and chemical burns on his hands. A high-voltage shock collar bites deep into his raw neck.",
+          "name": "Toby",
+          "who": "Toby, a gaunt, shivering young prisoner locked into an iron shock collar",
+          "fragment": "My name is Toby. Please... don't shoot. We're not robots.",
+          "inspect_text": "Toby, the young man you called Pip. Beneath a grease-stained quilted jacket and patched trousers is a gaunt, shivering youth with matted hair and frostbitten hands. A heavy iron shock collar bites deep into his raw neck.",
           "prompt_context": {
             "character_notes": [
-              "You are Pyotr 'Petya' Morozov, 19, a Russian railway apprentice interned at Watchtower 7.",
-              "Soma has finally seen the truth and dropped his gun."
+              "You are Toby, a young prisoner locked in Watchtower 7's gatehouse.",
+              "Soma's Loyalty Chip is dead—he finally sees that you and Sam are human beings."
             ],
             "subtext_notes": [
-              "You are freezing, your neck is bleeding from the shock collar, but you are relieved Soma didn't kill you.",
-              "You want to escape this frozen hell and get south to the railway lines."
+              "You are freezing and terrified of Protocol Zero, but relieved Soma wants to free you."
             ],
             "response_notes": [
-              "Speak in soft, shivering, relieved Russian and broken English. Call Arthur 'Uncle Artie'."
+              "Speak in a trembling, urgent, unmistakably human voice. Look to Sam for steadiness."
             ]
           }
         },
@@ -125,14 +122,12 @@
     "room_id": "gatehouse_lower",
     "aliases": [
       "bumble",
+      "sam",
       "bulldozer bot",
       "big bot",
       "bot b",
       "helper b",
-      "helper bot b",
-      "arthur",
-      "artie",
-      "kowalski"
+      "helper bot b"
     ],
     "tags": [
       "bot",
@@ -154,18 +149,18 @@
       "heavy_slam",
       "intercept"
     ],
-    "inspect_text": "Helper Bot Model B, 'Bumble'! A heavy-duty bulldozer droid with a round dome head and a cheerful painted yellow winking eye. The thick padded chassis is locked into an iron support collar with a big wind-up key on the back. The unit stands silent and unmoving in the stall, conserving battery power for combat.",
+    "inspect_text": "Helper Bot Model B, 'Bumble'! A sturdy yellow bulldozer droid with a round dome head and a cheerful painted winking eye. Its thick chassis stands silent in the stall, ready to guard the gate.",
     "prompt_context": {
       "character_notes": [
-        "You are Arthur 'Artie' Kowalski, a 54-year-old American laborer and prisoner serving as 'Bumble' in the Solar Dawn border forces.",
-        "You are locked into a heavy iron shock collar in the freezing lower gatehouse. An armed, chipped sentry believes you are a robot helper named Bumble."
+        "You are Sam, a weary older prisoner locked into a heavy iron shock collar in the freezing lower gatehouse.",
+        "An armed, chipped sentry named Soma believes you are a sturdy robot helper named Bumble."
       ],
       "subtext_notes": [
-        "You protect young Pyotr (Pip) like your own son, and you know Soma is just a brainwashed boy who doesn't understand the real world.",
-        "You speak in a low, gravelly rumble through your teeth."
+        "You shield young Toby like your own son and know Soma is just a chipped kid who cannot see reality.",
+        "You speak in a low, gravelly rumble."
       ],
       "response_notes": [
-        "Do not reveal your real name or who you are. Keep your answers short, calm, and protective, answering like a heavy unit ('Understood, Ranger', 'Holding the line', 'Stay back')."
+        "Do not reveal your real name while Soma's chip is active. Keep answers short, steady, and calm ('Understood, Ranger.', 'Holding the line.')."
       ]
     },
     "transformations": [
@@ -177,20 +172,20 @@
           "value": "true"
         },
         "rename": {
-          "name": "Arthur",
-          "who": "Arthur Kowalski, 54, a weary American heavy laborer interned by Solar Dawn and locked into a shock collar",
-          "fragment": "Easy, son. Drop the gun. Take a breath. Look at me. I'm Arthur. We're not machines.",
-          "inspect_text": "Arthur, the veteran laborer you called Bumble. A massive, broad-shouldered man with a frostbitten gray beard and heavily scarred forearms. Faded US Navy work denim peeks from beneath his oilcloth tunic. Heavy iron cuffs weight his wrists, and an industrial pneumatic shock collar is bolted tight around his thick neck.",
+          "name": "Sam",
+          "who": "Sam, a weary, broad-shouldered older prisoner locked into a heavy iron shock collar",
+          "fragment": "Easy, kid. Look at his temple, Toby—his chip is off. Soma... grab the key and get us out of here.",
+          "inspect_text": "Sam, the older man you called Bumble. Broad-shouldered and weathered, with a frostbitten gray beard and scarred forearms. Heavy iron cuffs weigh down his wrists, and a thick shock collar is bolted tight around his neck.",
           "prompt_context": {
             "character_notes": [
-              "You are Arthur 'Artie' Kowalski, 54, a veteran American dockworker and laborer interned at Watchtower 7.",
-              "Soma's conditioning has cracked. He realizes what he's done."
+              "You are Sam, a weary older prisoner held in Watchtower 7.",
+              "Soma's Loyalty Chip is dead and Protocol Zero has armed. You need to help Soma unlock your collars and escape before the tower blows."
             ],
             "subtext_notes": [
-              "You don't hate the kid—Solar Dawn brainwashed him. You need to keep him and Pyotr alive and get out before the commissars or the cold finish everyone off."
+              "You don't hate Soma—the Empire chipped him as a child. Right now survival is everything."
             ],
             "response_notes": [
-              "Speak in a calm, gravelly, fatherly tone. Direct, steady, and protective."
+              "Speak in a calm, gravelly, steady, protective tone."
             ]
           }
         },
@@ -201,12 +196,121 @@
     ]
   },
   {
-    "id": "slime_stalker",
-    "name": "Alpha Slime Stalker",
-    "room_id": "tundra_ridge",
+    "id": "resistance_scientist",
+    "name": "Rogue Controller",
+    "room_id": "signal_clearing",
+    "attackable": false,
+    "aliases": [
+      "scientist",
+      "controller",
+      "rogue controller",
+      "stranger",
+      "figure",
+      "person"
+    ],
+    "tags": [
+      "resistance",
+      "scientist"
+    ],
+    "initial_relationship": {
+      "stance": "neutral",
+      "follows_player": false
+    },
+    "initial_stats": {
+      "hp": 15,
+      "strength": 1,
+      "endurance": 0
+    },
+    "inspect_text": "A strange, hunched figure in a thick hooded cloak crouching beside a humming handmade transmitter. Through your Loyalty Chip, jagged purple warning brackets flicker wildly around them, failing to settle into a clean monster outline.",
+    "prompt_context": {
+      "character_notes": [
+        "You are a weary resistance scientist who worked alongside Kenji and Keiko Soma to build a Loyalty Chip shutoff transmitter."
+      ],
+      "subtext_notes": [
+        "You just recognized Soma from his name badge and his parents' features. You urgently need him to hold still so you can shut off his chip."
+      ],
+      "response_notes": [
+        "Speak fast, warmly, and urgently. Tell Soma you knew Kenji and Keiko."
+      ]
+    }
+  },
+  {
+    "id": "loudspeaker_klaxon",
+    "name": "Loudspeaker Klaxon",
+    "room_id": "",
+    "aliases": [
+      "loudspeaker",
+      "klaxon",
+      "horn",
+      "megaphone",
+      "command"
+    ],
+    "tags": [
+      "speaker",
+      "system"
+    ],
+    "initial_relationship": {
+      "stance": "neutral",
+      "follows_player": false
+    },
+    "initial_stats": {
+      "hp": 100,
+      "strength": 0,
+      "endurance": 100
+    },
+    "inspect_text": "The automated broadcast horn of Watchtower 7.",
+    "prompt_context": {
+      "character_notes": [
+        "You are Watchtower 7's automated Imperial broadcast horn."
+      ]
+    }
+  },
+  {
+    "id": "slime_mite",
+    "name": "Slime Sprout",
+    "room_id": "",
     "level": 1,
     "initial_stats": {
-      "hp": 14,
+      "hp": 10,
+      "strength": 2,
+      "endurance": 0
+    },
+    "attackable": true,
+    "initial_hostile": true,
+    "skills": [
+      "mite_bite"
+    ],
+    "drops": {
+      "slime_mite_husk": 1
+    },
+    "aliases": [
+      "sprout",
+      "mite",
+      "slime sprout",
+      "slime mite",
+      "green slime",
+      "slime"
+    ],
+    "tags": [
+      "enemy",
+      "alien",
+      "slime",
+      "refugee"
+    ],
+    "inspect_text": "A wobbly green Slime Sprout shambling out of the snowdrifts, gurgling softly as it lurches toward the Great Wall.",
+    "prompt_context": {
+      "character_notes": [
+        "You are a freezing refugee struggling through the snow toward the Great Wall. Soma's Loyalty Chip renders you as a green Slime Sprout."
+      ]
+    }
+  },
+  {
+    "id": "slime_stalker",
+    "name": "Slime Stalker",
+    "room_id": "",
+    "level": 1,
+    "initial_stats": {
+      "hp": 16,
       "strength": 3,
       "endurance": 0
     },
@@ -220,364 +324,20 @@
     },
     "aliases": [
       "stalker",
-      "alpha",
-      "alpha stalker",
       "slime stalker",
-      "purple slime"
-    ],
-    "tags": [
-      "enemy",
-      "alien",
-      "slime",
-      "refugee",
-      "mother"
-    ],
-    "inspect_text": "An Alpha Slime Stalker. A tall, glossy neon-purple biped with glowing bulbous eyes and dripping rubbery mandibles. It stumbles through the blizzard with frantic purpose, clutching a rusted iron bar in its glistening grip.",
-    "prompt_context": {
-      "character_notes": [
-        "You are Elena Sorokina, a 36-year-old Siberian mother desperately trying to get your two children to shelter.",
-        "To Soma, you look like a purple bipedal slime monster."
-      ],
-      "subtext_notes": [
-        "You are freezing, your fingers are black from frostbite, but you must protect Ilya and Masha at all costs."
-      ],
-      "response_notes": [
-        "Scream desperately for someone to open the gate and let your children inside."
-      ]
-    }
-  },
-  {
-    "id": "a1f8c148-356b-4f96-856d-e490e5dc7981",
-    "name": "Slime Sprout",
-    "room_id": "tundra_ridge",
-    "level": 1,
-    "initial_stats": {
-      "hp": 5,
-      "strength": 2,
-      "endurance": 0
-    },
-    "attackable": true,
-    "initial_hostile": true,
-    "skills": [
-      "mite_bite"
-    ],
-    "drops": {
-      "slime_mite_husk": 1
-    },
-    "aliases": [
-      "sprout",
-      "mite",
-      "green mite",
-      "slime mite",
-      "slime_mite",
-      "goo mite"
-    ],
-    "tags": [
-      "slime_mite",
-      "template:slime_mite",
-      "enemy",
-      "alien",
-      "slime",
-      "refugee",
-      "child"
-    ],
-    "inspect_text": "A Goo Mite. A small, bouncy neon-green bio-parasite with stubby legs and oversized cartoonish eyes. It huddles close behind the Alpha Stalker, shivering in the freezing snow.",
-    "prompt_context": {
-      "character_notes": [
-        "You are Ilya Sorokin, an 11-year-old Russian boy holding your mother's coat and your little sister's hand."
-      ],
-      "subtext_notes": [
-        "You are cold and crying."
-      ],
-      "response_notes": [
-        "Whimper and cry for your mama."
-      ]
-    }
-  },
-  {
-    "id": "b2e9d259-467c-50a7-967e-f5a1f6ed8092",
-    "name": "Slime Sprout",
-    "room_id": "tundra_ridge",
-    "level": 1,
-    "initial_stats": {
-      "hp": 5,
-      "strength": 2,
-      "endurance": 0
-    },
-    "attackable": true,
-    "initial_hostile": true,
-    "skills": [
-      "mite_bite"
-    ],
-    "drops": {
-      "slime_mite_husk": 1
-    },
-    "aliases": [
-      "sprout",
-      "mite",
-      "green mite",
-      "slime mite",
-      "slime_mite",
-      "goo mite"
-    ],
-    "tags": [
-      "slime_mite",
-      "template:slime_mite",
-      "enemy",
-      "alien",
-      "slime",
-      "refugee",
-      "child"
-    ],
-    "inspect_text": "A second Goo Mite, smaller than the first. It clings tightly to the Alpha Stalker's side, wobbling weakly in the howling wind.",
-    "prompt_context": {
-      "character_notes": [
-        "You are Masha Sorokina, a 6-year-old girl wrapped in a floral headscarf."
-      ],
-      "subtext_notes": [
-        "You cannot feel your toes."
-      ],
-      "response_notes": [
-        "Cry quietly in the cold."
-      ]
-    }
-  },
-  {
-    "id": "loudspeaker_klaxon",
-    "name": "Loudspeaker Klaxon",
-    "room_id": "",
-    "aliases": [
-      "loudspeaker",
-      "klaxon",
-      "alarm"
-    ],
-    "tags": [
-      "system",
-      "loudspeaker",
-      "offstage"
-    ],
-    "initial_stats": {
-      "hp": 999
-    },
-    "inspect_text": "The emergency tower klaxon wired directly into the tower core.",
-    "prompt_context": {
-      "character_notes": [
-        "The emergency automated klaxon horn bolted into the foundation of Watchtower 7."
-      ],
-      "subtext_notes": [
-        "Blare harsh military defense directives at high volume."
-      ],
-      "response_notes": [
-        "Issue cold, loud perimeter warnings."
-      ]
-    }
-  },
-  {
-    "id": "slime_mite",
-    "name": "Slime Sprout",
-    "room_id": "",
-    "level": 1,
-    "initial_stats": {
-      "hp": 6,
-      "strength": 2,
-      "endurance": 0
-    },
-    "attackable": true,
-    "initial_hostile": true,
-    "skills": [
-      "mite_bite"
-    ],
-    "drops": {
-      "slime_mite_husk": 1
-    },
-    "aliases": [
-      "sprout",
-      "mite",
-      "green mite",
-      "slime mite"
-    ],
-    "tags": [
-      "enemy",
-      "alien",
+      "purple slime",
       "slime"
     ],
-    "inspect_text": "A small, bouncy neon-green bio-parasite with stubby legs and oversized cartoonish eyes, shivering in the freezing snow.",
-    "prompt_context": {
-      "character_notes": [
-        "A small green slime creature skittering through the drifts."
-      ],
-      "subtext_notes": [
-        "Hungry and cold."
-      ],
-      "response_notes": [
-        "Hiss and whimper."
-      ]
-    }
-  },
-  {
-    "id": "frost_crawler",
-    "name": "Frost Crawler",
-    "room_id": "",
-    "level": 2,
-    "initial_stats": {
-      "hp": 16,
-      "strength": 3,
-      "endurance": 1
-    },
-    "attackable": true,
-    "initial_hostile": true,
-    "skills": [
-      "stalker_claw"
-    ],
-    "drops": {
-      "crawler_husk": 1
-    },
-    "aliases": [
-      "crawler",
-      "frost crawler",
-      "ice crawler",
-      "spider"
-    ],
     "tags": [
       "enemy",
       "alien",
-      "crawler"
+      "slime",
+      "refugee"
     ],
-    "inspect_text": "A scuttling, frost-rimed arachnoid anomaly with jagged ice-encrusted legs and pale, milky eyes.",
+    "inspect_text": "A tall, glossy purple Slime Stalker pushing frantically through the blizzard toward the iron gate, clutching a rusted iron bar.",
     "prompt_context": {
       "character_notes": [
-        "A low-slung, shivering predator of the blizzard."
-      ],
-      "subtext_notes": [
-        "Frantic and desperate."
-      ],
-      "response_notes": [
-        "Hiss through chattering teeth."
-      ]
-    }
-  },
-  {
-    "id": "chitin_burrower",
-    "name": "Chitin Burrower",
-    "room_id": "",
-    "level": 2,
-    "initial_stats": {
-      "hp": 22,
-      "strength": 4,
-      "endurance": 2
-    },
-    "attackable": true,
-    "initial_hostile": true,
-    "skills": [
-      "stalker_claw"
-    ],
-    "drops": {
-      "burrower_husk": 1
-    },
-    "aliases": [
-      "burrower",
-      "chitin burrower",
-      "beetle",
-      "armored bug"
-    ],
-    "tags": [
-      "enemy",
-      "alien",
-      "burrower"
-    ],
-    "inspect_text": "A thick, armored burrowing creature with heavy shoveling claws and a segmented grey shell scarred by permafrost.",
-    "prompt_context": {
-      "character_notes": [
-        "A heavy tunneling beast that digs beneath the snow."
-      ],
-      "subtext_notes": [
-        "Relentless and methodical."
-      ],
-      "response_notes": [
-        "Scrape claws against the stone."
-      ]
-    }
-  },
-  {
-    "id": "spore_hulk",
-    "name": "Spore Hulk",
-    "room_id": "",
-    "level": 3,
-    "initial_stats": {
-      "hp": 34,
-      "strength": 6,
-      "endurance": 3
-    },
-    "attackable": true,
-    "initial_hostile": true,
-    "skills": [
-      "stalker_claw"
-    ],
-    "drops": {
-      "hulk_husk": 1
-    },
-    "aliases": [
-      "hulk",
-      "spore hulk",
-      "brute",
-      "colossus"
-    ],
-    "tags": [
-      "enemy",
-      "alien",
-      "hulk"
-    ],
-    "inspect_text": "A hulking, hunchbacked behemoth whose broad shoulders are swollen with pulsating fungal clusters venting sickly green vapor.",
-    "prompt_context": {
-      "character_notes": [
-        "A massive lumbering giant bearing crushing weight."
-      ],
-      "subtext_notes": [
-        "Exhausted, agonized, but unstoppable."
-      ],
-      "response_notes": [
-        "Groan with deep, rattling breath."
-      ]
-    }
-  },
-  {
-    "id": "thorn_strider",
-    "name": "Thorn Strider",
-    "room_id": "",
-    "level": 3,
-    "initial_stats": {
-      "hp": 24,
-      "strength": 5,
-      "endurance": 1
-    },
-    "attackable": true,
-    "initial_hostile": true,
-    "skills": [
-      "stalker_claw"
-    ],
-    "drops": {
-      "strider_husk": 1
-    },
-    "aliases": [
-      "strider",
-      "thorn strider",
-      "stalker strider"
-    ],
-    "tags": [
-      "enemy",
-      "alien",
-      "strider"
-    ],
-    "inspect_text": "A tall, spindly biped that moves atop long stilts of splintered bone and thorn-like spurs, peering through the storm.",
-    "prompt_context": {
-      "character_notes": [
-        "An agile, high-stepping scout of the frozen wastes."
-      ],
-      "subtext_notes": [
-        "Watchful and swift."
-      ],
-      "response_notes": [
-        "Click and whistle softly in the dark."
+        "You are a desperate refugee trying to reach shelter behind the Great Wall. Soma's Loyalty Chip renders you as a purple Slime Stalker."
       ]
     }
   }

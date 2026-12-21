@@ -36,7 +36,7 @@ pub(super) fn build_planned_turn(
         pending_dialogue: None,
         grounded_dialogue: None,
     };
-    let advances_time = if let Some((events, advances_time)) =
+    let action_advances_turn = if let Some((events, advances_time)) =
         try_resolve_menu_choice(content, planner_state, &aggregated.command.raw_input)
     {
         planned.events.extend(events);
@@ -52,7 +52,7 @@ pub(super) fn build_planned_turn(
             &mut planned,
         )
     };
-    let advances_time = advances_time && content.settings.player_actions_advance_time;
+    let advances_time = action_advances_turn && content.settings.player_actions_advance_time;
     planned.events.insert(
         0,
         WorldEvent::TurnStarted {
@@ -61,10 +61,10 @@ pub(super) fn build_planned_turn(
             advances_time,
         },
     );
-    // Scripted sequences play one line per advancing turn, after the command's
-    // own events resolve. The planner emits the step's content event plus the
-    // playhead commit; the reducer advances the sequence.
-    if advances_time {
+    // Scripted sequences play one line per advancing action turn, after the
+    // command's own events resolve, even in packs whose player actions do not
+    // advance the wall clock.
+    if action_advances_turn {
         planned
             .events
             .extend(advance_scripted_sequences(content, planner_state));

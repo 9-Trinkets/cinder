@@ -1,0 +1,50 @@
+{
+  "sequences": [
+    {
+      "id": "protocol_zero_countdown",
+      "label": "Protocol Zero Purge Countdown",
+      "when": [
+        "protocol_zero_armed=true",
+        "!soma_escaped=true"
+      ],
+      "steps": [
+        {
+          "voice": "narrate",
+          "line": "MEGAPHONE: [PROTOCOL ZERO — 60 SECONDS. SUB-FLOOR CHARGES PRIMING. REMAIN AT YOUR POST, SENTRY.]"
+        },
+        {
+          "voice": "narrate",
+          "line": "MEGAPHONE: [PROTOCOL ZERO — 50 SECONDS. COLLAR DETONATORS LINKING TO TOWER CORE.]"
+        },
+        {
+          "voice": "narrate",
+          "line": "MEGAPHONE: [PROTOCOL ZERO — 40 SECONDS. LOYALTY SIGNAL STILL OFFLINE.]"
+        },
+        {
+          "voice": "narrate",
+          "line": "MEGAPHONE: [PROTOCOL ZERO — 30 SECONDS. EVACUATION DENIED.]"
+        },
+        {
+          "voice": "narrate",
+          "line": "MEGAPHONE: [PROTOCOL ZERO — 20 SECONDS. FLOOR PLATES HEATING. MOVE!]"
+        },
+        {
+          "voice": "narrate",
+          "line": "MEGAPHONE: [PROTOCOL ZERO — 10 SECONDS. FINAL WARNING.]"
+        },
+        {
+          "voice": "narrate",
+          "line": "MEGAPHONE: [PROTOCOL ZERO — ZERO. PURGING WATCHTOWER 7.]\n\nA deafening white flash tears upward through the stone floorboards."
+        }
+      ],
+      "completion_effects": [
+        {
+          "kind": "adjust_actor_stat",
+          "actor_id": "player",
+          "stat": "hp",
+          "delta": -999
+        }
+      ]
+    }
+  ]
+}

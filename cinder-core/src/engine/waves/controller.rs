@@ -220,6 +220,57 @@ fn advance_delayed_controller(
     }
 }
 
+fn wave_completed(
+    state: &WorldState,
+    content: &ContentPack,
+    controller_state: &WaveControllerState,
+    current_wave: &crate::content::types::WaveDefinition,
+) -> bool {
+    if current_wave.duration_seconds > 0 {
+        let elapsed = state
+            .clock
+            .current_time_seconds
+            .saturating_sub(controller_state.current_wave_started_at);
+        return elapsed >= current_wave.duration_seconds;
+    }
+
+    if controller_state.active_schedules.is_empty() {
+        return false;
+    }
+
+    if !controller_state
+        .active_schedules
+        .iter()
+        .all(|sched| sched.dispatched_count >= sched.schedule.total_count)
+    {
+        return false;
+    }
+
+    let health_stat = &content.settings.combat.health_stat_id;
+    let any_living_hostile = state.actors.spawned_actors.iter().any(|(actor_id, actor)| {
+        let rel = state.relationship(actor_id);
+        if rel.stance == ActorStance::Allied || rel.follows_player {
+            return false;
+        }
+        if state.actor_is_defeated(actor_id, health_stat) {
+            return false;
+        }
+        controller_state.active_schedules.iter().any(|sched| {
+            let template_id = &sched.schedule.template_id;
+            let prefix = format!("{template_id}-");
+            let template_tag = format!("template:{template_id}");
+            actor_id == template_id
+                || actor_id.starts_with(&prefix)
+                || actor
+                    .tags
+                    .iter()
+                    .any(|t| t == template_id || t == &template_tag)
+        })
+    });
+
+    !any_living_hostile
+}
+
 fn advance_active_wave(
     state: &mut WorldState,
     content: &ContentPack,
@@ -248,11 +299,7 @@ fn advance_active_wave(
         return;
     };
 
-    let elapsed = state
-        .clock
-        .current_time_seconds
-        .saturating_sub(controller_state.current_wave_started_at);
-    if current_wave.duration_seconds == 0 || elapsed < current_wave.duration_seconds {
+    if !wave_completed(state, content, controller_state, &current_wave) {
         return;
     }
 
@@ -266,6 +313,9 @@ fn advance_active_wave(
     state
         .story_vars
         .set_unchecked(&format!("{pack_prefix}_wave_{wave_num}_completed"), "true");
+    state
+        .story_vars
+        .set_unchecked(&format!("wave_completed_{}", current_wave.id), "true");
     state.story_vars.set_unchecked(
         &format!("{pack_prefix}_wave_completed"),
         &wave_num.to_string(),

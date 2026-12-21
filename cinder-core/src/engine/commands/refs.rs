@@ -33,6 +33,22 @@ pub(crate) fn resolve_actor_reference_input(
     .or_else(|| {
         match_actor_reference(
             state,
+            state.onstage_actors(content).filter(|actor| {
+                !content.is_player_actor(&actor.id)
+                    && !state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+            }),
+            remainder,
+        )
+        .map(|(actor, player_message)| ResolvedActorReferenceInput {
+            actor_id: actor.id.clone(),
+            actor_name: display_actor_name(state, actor),
+            player_message,
+            actor_in_room: state.actor_is_in_room(content, &actor.id, current_room_id),
+        })
+    })
+    .or_else(|| {
+        match_actor_reference(
+            state,
             state.actors(content).filter(|actor| {
                 !content.is_player_actor(&actor.id)
                     && !state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)

@@ -104,10 +104,6 @@
         "player_enabled": true,
         "available": {
           "cooldown_turns": 2,
-          "cooldown_reduction_when": [
-            "soma_rifle_tuned=true"
-          ],
-          "cooldown_reduction_turns": 1,
           "allowed_rooms": [
             "watchtower_top"
           ]

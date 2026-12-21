@@ -9,13 +9,6 @@
     "slime_stalker": {
       "target_rules": [
         {
-          "target_room_id": "tundra_ridge",
-          "when": [
-            "!mission_0_completed=true"
-          ],
-          "target_behavior": "stay"
-        },
-        {
           "target_room_id": "gatehouse_lower",
           "when": [
             "feature:gatehouse_lower/gate_lever=open"
@@ -26,19 +19,12 @@
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
-        "cadence_ticks": 6
+        "cadence_ticks": 3
       }
     },
     "slime_mite": {
       "target_rules": [
         {
-          "target_room_id": "tundra_ridge",
-          "when": [
-            "!mission_0_completed=true"
-          ],
-          "target_behavior": "stay"
-        },
-        {
           "target_room_id": "gatehouse_lower",
           "when": [
             "feature:gatehouse_lower/gate_lever=open"
@@ -49,7 +35,7 @@
       "order": {
         "token": "goto",
         "target_room_id": "exterior_gate",
-        "cadence_ticks": 6
+        "cadence_ticks": 3
       }
     }
   }

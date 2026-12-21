@@ -742,15 +742,10 @@ fn soma_use_panel_surfaces_defensive_items_with_custom_commands() {
     let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
     let mut state = WorldState::new(&pack);
     state.add_item("solar_spark_mine");
-    state.add_item("barbed_wire_spool");
-    state.add_item("sun_jar_incendiary");
-    state.add_item("rifle_bolt_tuning_kit");
-    state.add_item("pip_spotter_relay");
-    state.add_item("heavy_chamber_upgrade");
     state.add_item("bot_repair_kit");
 
     let use_opts = build_use_panel_options(&pack, &state);
-    assert_eq!(use_opts.len(), 7);
+    assert_eq!(use_opts.len(), 2);
 
     let opt_mine = use_opts
         .iter()
@@ -758,50 +753,6 @@ fn soma_use_panel_surfaces_defensive_items_with_custom_commands() {
         .unwrap();
     assert_eq!(opt_mine.title, "Arm Solar Spark Mine");
     assert_eq!(opt_mine.command.as_deref(), Some("arm solar_spark_mine"));
-
-    let opt_wire = use_opts
-        .iter()
-        .find(|o| o.id == "barbed_wire_spool")
-        .unwrap();
-    assert_eq!(opt_wire.title, "Deploy Cryo-Tangle Wire Spool");
-    assert_eq!(
-        opt_wire.command.as_deref(),
-        Some("deploy barbed_wire_spool")
-    );
-
-    let opt_jar = use_opts
-        .iter()
-        .find(|o| o.id == "sun_jar_incendiary")
-        .unwrap();
-    assert_eq!(opt_jar.title, "Throw Radiant Sun-Jar");
-    assert_eq!(opt_jar.command.as_deref(), Some("throw sun_jar_incendiary"));
-
-    let opt_tune = use_opts
-        .iter()
-        .find(|o| o.id == "rifle_bolt_tuning_kit")
-        .unwrap();
-    assert_eq!(opt_tune.title, "Tune Sniper Rifle");
-    assert_eq!(
-        opt_tune.command.as_deref(),
-        Some("use rifle_bolt_tuning_kit")
-    );
-
-    let opt_relay = use_opts
-        .iter()
-        .find(|o| o.id == "pip_spotter_relay")
-        .unwrap();
-    assert_eq!(opt_relay.title, "Install Pip Spotter Relay");
-    assert_eq!(opt_relay.command.as_deref(), Some("use pip_spotter_relay"));
-
-    let opt_chamber = use_opts
-        .iter()
-        .find(|o| o.id == "heavy_chamber_upgrade")
-        .unwrap();
-    assert_eq!(opt_chamber.title, "Install Heavy Chamber");
-    assert_eq!(
-        opt_chamber.command.as_deref(),
-        Some("use heavy_chamber_upgrade")
-    );
 
     let opt_bot = use_opts.iter().find(|o| o.id == "bot_repair_kit").unwrap();
     assert_eq!(opt_bot.title, "Bot Maintenance Kit");
