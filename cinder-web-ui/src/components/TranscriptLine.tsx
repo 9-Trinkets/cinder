@@ -366,7 +366,29 @@ const TranscriptLine = memo(function TranscriptLine({
     )
   }
 
-  // 6. In-Room Character Dialogue (strictly typed kind === 'speech' or structured speaker)
+  // 6. Written Note / Letter / Diary Excerpt
+  if (line.kind === 'note') {
+    const header = line.speaker?.trim()
+    return (
+      <div className="my-4 px-5 py-3.5 rounded-xl bg-overlay/50 border border-gold/25 border-l-2 border-l-gold/75 font-prose shadow-sm">
+        {header && (
+          <span className="font-mono text-[10px] font-semibold tracking-widest uppercase text-gold/90 block mb-1.5">
+            {header}
+          </span>
+        )}
+        <div className="whitespace-pre-wrap text-text/95 text-base leading-[1.8] italic">
+          <HighlightedText
+            text={stripOuterQuotes(line.text)}
+            query={searchQuery ?? ''}
+            craftedLabels={craftedLabels ?? []}
+            interactableLabels={[]}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  // 7. In-Room Character Dialogue (strictly typed kind === 'speech' or structured speaker)
   if (line.kind === 'speech' || line.speaker) {
     const speaker = line.speaker?.trim()
     const target = line.target?.trim()

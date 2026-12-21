@@ -109,6 +109,19 @@ pub async fn run_command(
                         });
                     }
                 }
+                if let Some(movie) = &response.movie {
+                    for line in &movie.narrative_lines {
+                        let trimmed = line.text.trim();
+                        if !trimmed.is_empty() {
+                            entries.push(PendingTranscriptEntry {
+                                role: narrative_role(&line.kind).to_string(),
+                                text: trimmed.to_string(),
+                                speaker: line.speaker.clone(),
+                                target: line.target.clone(),
+                            });
+                        }
+                    }
+                }
                 entries
             };
 

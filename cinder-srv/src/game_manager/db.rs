@@ -27,6 +27,7 @@ pub(super) fn narrative_role(
         cinder_core::engine::narrative::NarrativeLineKind::System => "system",
         cinder_core::engine::narrative::NarrativeLineKind::Channel => "channel",
         cinder_core::engine::narrative::NarrativeLineKind::Speech => "speech",
+        cinder_core::engine::narrative::NarrativeLineKind::Note => "note",
     }
 }
 
@@ -38,6 +39,7 @@ pub(super) fn narrative_kind(role: &str) -> cinder_core::engine::narrative::Narr
         "system" => cinder_core::engine::narrative::NarrativeLineKind::System,
         "channel" => cinder_core::engine::narrative::NarrativeLineKind::Channel,
         "speech" => cinder_core::engine::narrative::NarrativeLineKind::Speech,
+        "note" => cinder_core::engine::narrative::NarrativeLineKind::Note,
         _ => cinder_core::engine::narrative::NarrativeLineKind::Narration,
     }
 }
@@ -147,6 +149,7 @@ mod tests {
             NarrativeLineKind::System,
             NarrativeLineKind::Channel,
             NarrativeLineKind::Speech,
+            NarrativeLineKind::Note,
         ];
         for kind in kinds {
             let role = narrative_role(&kind);

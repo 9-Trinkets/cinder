@@ -242,6 +242,7 @@
       "summary": "Walk back to Watchtower 7 and reach the gatehouse before Command notices your dead Loyalty Chip.",
       "beat_note": "Soma wakes up alone after passing out from the shutoff pulse. The Scientist is gone, the Loyalty Chip is dead, and reality stands stripped bare.",
       "elapsed_minutes": 45,
+      "movie_id": "loyalty_chip_blackout",
       "actor_relocations": [
         {
           "actor_id": "resistance_scientist",
@@ -261,10 +262,10 @@
         }
       ],
       "narrative_lines": [
-        "...",
         "You wake up face-down in freezing snow. How long were you out? The wind cuts right through your coat. The sky is flat iron gray.",
         "You press a shaking mitten to your right temple. The warm hum of the Loyalty Chip is gone—replaced by a cold, tender ache.",
-        "The clearing is empty. The Scientist is already gone, leaving only hurried bootprints fading east into the whiteout and a dead, frost-rimed radio box. Weighted beneath a spent battery lies a folded scrap of paper. You pick it up with numb fingers:\n\n'Soma — Command will notice your Loyalty Chip went dark any minute now. Go back to Watchtower 7, free the prisoners locked in your gatehouse, and run east past the mist before they blow the post. Follow the trail. — Friends of Kenji & Keiko'",
+        "The clearing is empty. The Scientist is already gone, leaving only hurried bootprints fading east into the whiteout and a dead, frost-rimed radio box. Weighted beneath a spent battery lies a folded scrap of paper. You pick it up with numb fingers.",
+        "> [Folded Note] Soma — Command will notice your Loyalty Chip went dark any minute now. Go back to Watchtower 7, free the prisoners locked in your gatehouse, and run east past the mist before they blow the post. Follow the trail. — Friends of Kenji & Keiko",
         "You look down at the 'Solar Zapper' lying beside your knee. Beneath the chipped yellow paint is a cold, heavy bolt-action infantry rifle smelling of burnt powder. There were never any monsters."
       ],
       "update_message": "Your Loyalty Chip is dead. Walk back to Watchtower 7 and free the prisoners in the gatehouse.",

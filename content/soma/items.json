@@ -165,7 +165,7 @@
       "oilcloth diary",
       "handwritten notebook"
     ],
-    "description": "A small, dog-eared notebook wrapped in black oilcloth to keep out the snow. The pages are filled with hurried handwriting in faded pencil:\n\n'Day 14 — Mira's cough is worse. She lost her wool mitten in the ravine, but she won't let go of the little wooden sparrow her father carved. We heard the broadcast again on the shortwave radio. They said the wall posts have warm soup, blankets, and medicine for anyone who reaches the gate.'\n'Day 16 — If the guards on the wall see us coming out of the mist, they'll see we're just families with children. They won't shoot people freezing in the dark. Just a little farther to the watchtower. Keep walking, little one. Almost warm.'\n\nThe final line trails off in a frozen water stain.",
+    "description": "A small, dog-eared notebook wrapped in black oilcloth to keep out the snow. The pages are filled with hurried handwriting in faded pencil.\n\n> [Oilcloth Diary] Day 14 — Mira's cough is worse. She lost her wool mitten in the ravine, but she won't let go of the little wooden sparrow her father carved. We heard the broadcast again on the shortwave radio. They said the wall posts have warm soup, blankets, and medicine for anyone who reaches the gate.\n> Day 16 — If the guards on the wall see us coming out of the mist, they'll see we're just families with children. They won't shoot people freezing in the dark. Just a little farther to the watchtower. Keep walking, little one. Almost warm.\n\nThe final line trails off in a frozen water stain.",
     "tags": [
       "clue",
       "diary",
@@ -184,7 +184,7 @@
       "folded note",
       "letter"
     ],
-    "description": "A crumpled scrap of graph paper scribbled in urgent blue ink:\n\n'Soma — Command will notice your Loyalty Chip went dark any minute now. Go back to Watchtower 7, free the prisoners locked in your gatehouse, and run east past the mist before they blow the post. Follow the trail. — Friends of Kenji & Keiko'",
+    "description": "A crumpled scrap of graph paper scribbled in urgent blue ink.\n\n> [Folded Note] Soma — Command will notice your Loyalty Chip went dark any minute now. Go back to Watchtower 7, free the prisoners locked in your gatehouse, and run east past the mist before they blow the post. Follow the trail. — Friends of Kenji & Keiko",
     "tags": [
       "clue",
       "note",

@@ -298,7 +298,15 @@ export function usePlay() {
 
   function closeMovie() {
     if (movie && movie.narrative_lines.length > 0) {
-      appendLines(movie.narrative_lines.map(text => ({ text, kind: 'narration' })), 'auto')
+      appendLines(
+        movie.narrative_lines.map(l => ({
+          text: l.text,
+          kind: l.kind,
+          speaker: l.speaker,
+          target: l.target,
+        })),
+        'auto',
+      )
     }
     setMovie(null)
     setMovieFrame(0)

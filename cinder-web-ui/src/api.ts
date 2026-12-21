@@ -129,10 +129,10 @@ export interface MovieData {
   style: 'card'
   card: MovieCardData
   frames: MovieFrameData[]
-  narrative_lines: string[]
+  narrative_lines: NarrativeLine[]
 }
 
-export type LineKind = 'narration' | 'heading' | 'player' | 'error' | 'system' | 'channel' | 'speech'
+export type LineKind = 'narration' | 'heading' | 'player' | 'error' | 'system' | 'channel' | 'speech' | 'note'
 
 export interface NarrativeLine {
   kind: LineKind

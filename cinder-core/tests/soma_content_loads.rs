@@ -408,10 +408,27 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
         .unwrap();
     let shutoff_text = shutoff.text();
     assert!(shutoff_text.contains("Kenji and Keiko"), "{shutoff_text}");
+
+    let blackout_movie = runtime
+        .consume_pending_projector_sequence()
+        .unwrap()
+        .expect("loyalty_chip_blackout movie must be queued on shutoff");
+    assert_eq!(blackout_movie.id, "loyalty_chip_blackout");
+    assert_eq!(blackout_movie.frames.len(), 3);
+
+    let post_movie_lines = runtime.consume_pending_projector_narrative_lines().unwrap();
     assert!(
-        shutoff_text.contains("Scientist is already gone"),
-        "{shutoff_text}"
+        post_movie_lines
+            .iter()
+            .any(|l| l.contains("Scientist is already gone")),
+        "Post-blackout lines should reveal the Scientist is gone: {post_movie_lines:?}"
     );
+    let parsed_note = post_movie_lines
+        .iter()
+        .map(cinder_core::engine::narrative::NarrativeLine::from_authored_text)
+        .find(|l| l.kind == cinder_core::engine::narrative::NarrativeLineKind::Note)
+        .expect("Folded Note must parse as NarrativeLineKind::Note");
+    assert_eq!(parsed_note.speaker.as_deref(), Some("Folded Note"));
 
     let awakened = runtime.export_state().unwrap();
     assert_eq!(awakened.story_vars.get("soma_awakened"), Some("true"));

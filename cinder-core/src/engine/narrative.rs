@@ -23,6 +23,8 @@ pub enum NarrativeLineKind {
     Channel,
     /// In-room spoken dialogue with structured speaker and optional target.
     Speech,
+    /// A written artifact, handwritten note, letter, or diary excerpt.
+    Note,
 }
 
 /// A single line of narrative output, tagged with how it should be styled.
@@ -191,14 +193,60 @@ impl NarrativeLine {
         }
     }
 
+    pub fn note(header: Option<String>, text: impl Into<String>) -> Self {
+        Self {
+            kind: NarrativeLineKind::Note,
+            text: text.into(),
+            speaker: header,
+            target: None,
+            pending_commentary_upgrade: None,
+            pending_comms_upgrade: None,
+        }
+    }
+
     pub fn from_authored_text(text: impl Into<String>) -> Self {
         let text = text.into();
-        if let Some((speaker, target, speech)) = parse_authored_speech(&text) {
+        if let Some((header, body)) = parse_authored_note(&text) {
+            Self::note(header, body)
+        } else if let Some((speaker, target, speech)) = parse_authored_speech(&text) {
             Self::speech(speaker, target, speech)
         } else {
             Self::narration(text)
         }
     }
+}
+
+/// Attempts to parse an authored written note / excerpt block starting with `> `:
+/// - `> [Folded Note] Soma — ...` -> `(Some("Folded Note"), "Soma — ...")`
+/// - `> Soma — ...` -> `(None, "Soma — ...")`
+/// Subsequent lines inside the same paragraph may also start with `> `.
+pub fn parse_authored_note(text: &str) -> Option<(Option<String>, String)> {
+    let trimmed = text.trim();
+    if !trimmed.starts_with("> ") {
+        return None;
+    }
+    let cleaned_lines: Vec<&str> = trimmed
+        .lines()
+        .map(|line| {
+            let t = line.trim_start();
+            t.strip_prefix("> ").unwrap_or(t)
+        })
+        .collect();
+    let joined = cleaned_lines.join("\n");
+    let joined = joined.trim();
+    if joined.is_empty() {
+        return None;
+    }
+    if let Some(rest) = joined.strip_prefix('[')
+        && let Some((header, body)) = rest.split_once(']')
+    {
+        let header = header.trim();
+        let body = body.trim();
+        if !header.is_empty() && !body.is_empty() {
+            return Some((Some(header.to_string()), body.to_string()));
+        }
+    }
+    Some((None, joined.to_string()))
 }
 
 /// Attempts to parse an authored line as character speech of the form:

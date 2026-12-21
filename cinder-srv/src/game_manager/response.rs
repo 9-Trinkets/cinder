@@ -38,7 +38,7 @@ pub struct MovieData {
     pub style: String,
     pub card: MovieCardData,
     pub frames: Vec<MovieFrameData>,
-    pub narrative_lines: Vec<String>,
+    pub narrative_lines: Vec<cinder_core::engine::narrative::NarrativeLine>,
 }
 
 #[derive(Clone, Serialize, Default)]
@@ -71,7 +71,10 @@ pub fn consume_projector_sequence(runtime: &CinderRuntime) -> Option<MovieData> 
     let narrative_lines = runtime
         .consume_pending_projector_narrative_lines()
         .ok()
-        .unwrap_or_default();
+        .unwrap_or_default()
+        .into_iter()
+        .map(cinder_core::engine::narrative::NarrativeLine::from_authored_text)
+        .collect();
     let frames = sequence
         .frames
         .into_iter()

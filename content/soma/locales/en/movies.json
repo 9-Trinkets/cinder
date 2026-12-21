@@ -1,0 +1,43 @@
+[
+  {
+    "id": "loyalty_chip_blackout",
+    "title": "Signal Lost",
+    "style": "card",
+    "card": {
+      "background": "#07090c",
+      "text_color": "text",
+      "font": "prose",
+      "align": "center",
+      "ambient": "none",
+      "reveal": "fade",
+      "fade_ms": 1100
+    },
+    "frames": [
+      {
+        "heading": "LOYALTY CHIP // SIGNAL LOST",
+        "text": "Cortical sensory override offline.",
+        "tint": "#12090d",
+        "text_color": "rose",
+        "ambient": "none",
+        "duration_ms": 2600
+      },
+      {
+        "heading": "...",
+        "text": "Silence.",
+        "tint": "#05070a",
+        "text_color": "muted",
+        "ambient": "none",
+        "duration_ms": 2200
+      },
+      {
+        "heading": "Forty-five minutes later",
+        "text": "The wind burns your skin. The cheerful hum behind your temple is gone.",
+        "tint": "#161d26",
+        "text_color": "text",
+        "ambient": "snow",
+        "wait_for_click": true,
+        "duration_ms": 4000
+      }
+    ]
+  }
+]
