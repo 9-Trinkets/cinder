@@ -132,13 +132,13 @@
       "quest_id": "act_2_scout",
       "quest_title": "Act 2: Scout the Frozen Shelter",
       "quest_kind": "main",
-      "summary": "Head west past the mist to inspect the Makeshift Shelter (fresh mines are waiting in the roof supply pod).",
-      "beat_note": "After Wave 1 clears, Command drops fresh mines on the roof and dispatches Soma to investigate a heat signature west of the mist.",
+      "summary": "Head west past the mist to inspect the Makeshift Shelter.",
+      "beat_note": "After Wave 1 clears, Command drops a bonus mine pod on the roof for future waves and dispatches Soma to investigate a heat signature west of the mist.",
       "narrative_lines": [
-        "Loudspeaker Klaxon: SECTOR CLEAR, LITTLE RANGER! Great zapping! A Supply Pod with fresh Solar Spark Mines just parachuted onto the roof ledge!",
-        "Loudspeaker Klaxon: Wait a second—long-range scanners spotted a tiny heat blip just west of the mist. Probably a slimy bio-nest! Go take a quick peek at the Makeshift Shelter, then report right back inside Watchtower 7!"
+        "Loudspeaker Klaxon: SECTOR CLEAR, LITTLE RANGER! Great zapping! I dropped a bonus Supply Pod with fresh Solar Spark Mines onto the roof ledge whenever you need them for the next wave.",
+        "Loudspeaker Klaxon: While things are quiet, long-range scanners spotted a tiny heat blip just west of the mist—probably a slimy bio-nest! Go take a quick peek at the Makeshift Shelter, then report back inside Watchtower 7!"
       ],
-      "update_message": "Sector clear! Head west past the mist to scout the Makeshift Shelter (and grab fresh mines from the roof pod if you want them).",
+      "update_message": "Sector clear! Head west past the mist to inspect the Makeshift Shelter.",
       "advance_signals": [
         {
           "signal": "story_vars_changed",
@@ -298,7 +298,8 @@
         "There are no yellow helper bots in the stalls. Chained to the stone wall by heavy iron shock collars are two shivering, hollowed-out human beings—a gaunt young man with frostbitten hands and a broad-shouldered older man with a gray beard.",
         "The younger one flinches backward against the stone, pressing his bruised hands over his face. 'Please—don't shoot. My name is Toby. We're not robots.'",
         "The older man shifts in front of him, then stops, squinting at the faint red scorch mark behind your right temple. His gravelly voice drops low: 'Easy, Toby... look at his temple. His chip is off. I'm Sam, kid—and you just woke up at the worst possible second.'",
-        "Above your head, the brass megaphone clicks. Every trace of cartoon cheer is gone—replaced by a flat, ice-cold automated voice:\n\n'LOYALTY SIGNAL LOST. WATCHTOWER 7 SENTRY COMPROMISED. PROTOCOL ZERO INITIATED. SUB-FLOOR DEMOLITION CHARGES ARMED.'",
+        "Above your head, the brass megaphone clicks. Every trace of cartoon cheer is gone, replaced by a flat, ice-cold automated voice.",
+        "Loudspeaker Klaxon: LOYALTY SIGNAL LOST. WATCHTOWER 7 SENTRY COMPROMISED. PROTOCOL ZERO INITIATED. SUB-FLOOR DEMOLITION CHARGES ARMED.",
         "Sam rattles his heavy chain toward the yellow locker. 'The collar master key is in that locker! Grab it, get these collars off us, raise the gate, and RUN!'"
       ],
       "update_message": "PROTOCOL ZERO ARMED! Grab the Collar Master Key from the locker, unlock Toby and Sam's collars, open the gate, and escape outside!",

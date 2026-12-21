@@ -11,7 +11,7 @@ pub(crate) fn recycler_panel_options(
     verb: &str,
 ) -> Vec<PanelOption> {
     let accepted_tags = recycler.map(|r| r.accepted_tags.as_slice()).unwrap_or(&[]);
-    let mut carried_items = carried_recyclable_items(runtime, state, accepted_tags);
+    let (total_count, mut carried_items) = carried_recyclable_items(runtime, state, accepted_tags);
     carried_items.sort_by(|a, b| a.0.cmp(&b.0));
 
     let mut options = Vec::new();
@@ -19,7 +19,7 @@ pub(crate) fn recycler_panel_options(
         .map(|r| r.batch_interaction_id.as_str())
         .unwrap_or("recycle_all");
 
-    if carried_items.len() > 1 {
+    if total_count > 1 {
         let batch_title = recycler
             .and_then(|r| r.batch_label.clone())
             .unwrap_or_else(|| format!("Recycle all items in {}", feature.label));
@@ -33,6 +33,7 @@ pub(crate) fn recycler_panel_options(
     }
 
     let action_verb = recycler.map(|r| r.verb.as_str()).unwrap_or("Feed");
+    let mut seen_individual = std::collections::HashSet::new();
     for (item_id, item) in carried_items {
         let title = if let Some(template) = recycler.and_then(|r| r.item_label_template.as_deref())
         {
@@ -42,6 +43,10 @@ pub(crate) fn recycler_panel_options(
         };
         let interaction_id =
             resolve_recycle_interaction_id(runtime, state, feature, item, &item_id);
+
+        if !seen_individual.insert((title.clone(), interaction_id.clone())) {
+            continue;
+        }
 
         options.push(PanelOption {
             id: format!("{}:{interaction_id}", feature.id),
@@ -59,7 +64,8 @@ fn carried_recyclable_items<'a>(
     runtime: &'a CinderRuntime,
     state: &WorldState,
     accepted_tags: &[String],
-) -> Vec<(String, &'a ItemDefinition)> {
+) -> (u32, Vec<(String, &'a ItemDefinition)>) {
+    let mut total_count = 0;
     let mut carried = Vec::new();
     for (item_id, count) in &state.inventory.player_inventory {
         if *count == 0 {
@@ -67,13 +73,12 @@ fn carried_recyclable_items<'a>(
         }
         if let Some(item) = runtime.content.item(item_id) {
             if is_recyclable(item, accepted_tags) {
-                for _ in 0..*count {
-                    carried.push((item_id.clone(), item));
-                }
+                total_count += *count;
+                carried.push((item_id.clone(), item));
             }
         }
     }
-    carried
+    (total_count, carried)
 }
 
 fn is_recyclable(item: &ItemDefinition, accepted_tags: &[String]) -> bool {

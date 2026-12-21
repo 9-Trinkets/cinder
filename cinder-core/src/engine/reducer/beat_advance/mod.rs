@@ -178,14 +178,14 @@ fn transition_to_next_stage(
         state.pending_projector_sequence_id = Some(movie_id);
         if next_stage.lines_before_movie {
             for line in rendered_lines {
-                messages.push(NarrativeLine::from_authored_text(line));
+                messages.push(authored_beat_narrative_line(content, line));
             }
         } else {
             state.pending_projector_narrative_lines = rendered_lines;
         }
     } else {
         for line in rendered_lines {
-            messages.push(NarrativeLine::from_authored_text(line));
+            messages.push(authored_beat_narrative_line(content, line));
         }
     }
 
@@ -201,6 +201,27 @@ fn transition_to_next_stage(
         state.stages_completed += 1;
         state.phase = GamePhase::GameEnded;
     }
+}
+
+fn authored_beat_narrative_line(content: &ContentPack, line: String) -> NarrativeLine {
+    let trimmed = line.trim();
+    if let Some((prefix, body)) = trimmed
+        .split_once(": ")
+        .or_else(|| trimmed.split_once("："))
+    {
+        let prefix = prefix.trim();
+        let body = body.trim();
+        if !prefix.is_empty()
+            && !body.is_empty()
+            && let Some(actor) = content
+                .actors
+                .iter()
+                .find(|a| a.name.eq_ignore_ascii_case(prefix))
+        {
+            return NarrativeLine::speech(actor.name.clone(), None, body.to_string());
+        }
+    }
+    NarrativeLine::from_authored_text(line)
 }
 
 fn resolve_stage_movie_id(

@@ -73,6 +73,22 @@ fn soma_act1_morning_prep_and_batch_furnace_starts_wave_1() {
     runtime.run_turn("go inside").unwrap();
     runtime.run_turn("push lever").unwrap();
 
+    // Carrying 2 identical husks must surface 1 batch option + 1 single option (no duplicate rows)
+    let interact_opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
+        .unwrap();
+    let furnace_opts: Vec<_> = interact_opts
+        .iter()
+        .filter(|o| o.id.starts_with("reclamation_furnace:"))
+        .collect();
+    assert_eq!(
+        furnace_opts.len(),
+        2,
+        "Expected 1 batch + 1 single furnace option for 2 identical husks, got: {furnace_opts:?}"
+    );
+    assert_eq!(furnace_opts[0].title, "Feed all husks into furnace");
+    assert_eq!(furnace_opts[1].title, "Feed Slime Mite Husk into furnace");
+
     let burn = runtime
         .run_turn("do reclamation_furnace:burn_all_husks")
         .unwrap();
@@ -110,8 +126,14 @@ fn soma_mine_clears_wave_1_and_drops_supply_pod() {
 
     // Advance ticks so Wave 1 Slime Sprouts march into the ditch mine, then snipe any survivor
     let mut cleared = false;
+    let mut saw_klaxon_quote = false;
     for _ in 0..12 {
-        let _ = runtime.run_tick();
+        let tick_out = runtime.run_tick().unwrap();
+        if tick_out.lines.iter().any(|l| {
+            l.speaker.as_deref() == Some("Loudspeaker Klaxon") && l.text.contains("SECTOR CLEAR")
+        }) {
+            saw_klaxon_quote = true;
+        }
         if runtime
             .export_state()
             .unwrap()
@@ -122,7 +144,12 @@ fn soma_mine_clears_wave_1_and_drops_supply_pod() {
             cleared = true;
             break;
         }
-        let _ = runtime.run_turn("snipe slime sprout");
+        let snipe_out = runtime.run_turn("snipe slime sprout").unwrap();
+        if snipe_out.lines.iter().any(|l| {
+            l.speaker.as_deref() == Some("Loudspeaker Klaxon") && l.text.contains("SECTOR CLEAR")
+        }) {
+            saw_klaxon_quote = true;
+        }
         let _ = runtime.run_tick();
         let _ = runtime.run_tick();
         if runtime
@@ -139,6 +166,10 @@ fn soma_mine_clears_wave_1_and_drops_supply_pod() {
     assert!(
         cleared,
         "Mine + roof sniping should wipe Wave 1 sprouts and complete wave_1"
+    );
+    assert!(
+        saw_klaxon_quote,
+        "Post-Wave 1 Loudspeaker Klaxon lines must render with speaker quote style"
     );
 
     let state = runtime.export_state().unwrap();
