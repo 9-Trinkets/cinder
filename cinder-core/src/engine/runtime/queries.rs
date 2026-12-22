@@ -275,4 +275,12 @@ impl CinderRuntime {
             .map_err(|_| "failed to lock runtime state for projector narrative")?;
         Ok(std::mem::take(&mut state.pending_projector_narrative_lines))
     }
+
+    pub fn consume_pending_paced_reveal(&self) -> Result<bool, Box<dyn Error>> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| "failed to lock runtime state for paced reveal")?;
+        Ok(std::mem::take(&mut state.pending_paced_reveal))
+    }
 }

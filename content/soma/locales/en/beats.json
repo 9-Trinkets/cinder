@@ -132,6 +132,7 @@
       "quest_id": "act_2_scout",
       "quest_title": "Act 2: Scout the Frozen Shelter",
       "quest_kind": "main",
+      "paced": true,
       "summary": "Head west past the mist to inspect the Makeshift Shelter.",
       "beat_note": "After Wave 1 clears, Command drops a bonus mine pod on the roof for future waves and dispatches Soma to investigate a heat signature west of the mist.",
       "narrative_lines": [
@@ -210,6 +211,7 @@
       "quest_id": "act_3_signal",
       "quest_title": "Act 3: The Rogue Signal",
       "quest_kind": "main",
+      "paced": true,
       "summary": "Head north past the mist into the Signal Clearing and confront the source of the illegal signal.",
       "beat_note": "After Wave 2 breaks, Command detects an unauthorized radio transmitter north of the mist and orders Soma to destroy it.",
       "narrative_lines": [
@@ -239,6 +241,7 @@
       "quest_id": "act_4_escape",
       "quest_title": "Act 4: Escape Watchtower 7",
       "quest_kind": "main",
+      "paced": true,
       "summary": "Walk back to Watchtower 7 and reach the gatehouse before Command notices your dead Loyalty Chip.",
       "beat_note": "Soma wakes up alone after passing out from the shutoff pulse. The Scientist is gone, the Loyalty Chip is dead, and reality stands stripped bare.",
       "elapsed_minutes": 45,
@@ -292,6 +295,7 @@
       "quest_id": "act_4_escape",
       "quest_title": "Act 4: Escape Watchtower 7",
       "quest_kind": "main",
+      "paced": true,
       "summary": "Grab the Collar Master Key from the locker, unlock Toby and Sam's shock collars, open the gate, and get outside before Protocol Zero blows the tower!",
       "beat_note": "Soma sees Toby and Sam without the chip's filter for the first time as Command detects the dead chip and starts the Protocol Zero countdown.",
       "narrative_lines": [
@@ -345,6 +349,7 @@
       "quest_id": "act_4_escape",
       "quest_title": "Chapter 1 Complete",
       "quest_kind": "main",
+      "paced": true,
       "summary": "You escaped Watchtower 7 with Toby and Sam.",
       "beat_note": "Soma, Toby, and Sam sprint clear of Watchtower 7 as Protocol Zero destroys the post behind them, setting up Chapter 2.",
       "next_chapter_preview": "Watchtower 7 is gone behind you, and the Great Wall stretches endlessly into the whiteout. Ahead in the snow lie the Scientist's fading bootprints—and the truth about Kenji and Keiko. Chapter 2 begins in the Frozen Wastes.",

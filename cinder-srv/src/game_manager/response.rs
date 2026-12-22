@@ -39,6 +39,8 @@ pub struct MovieData {
     pub card: MovieCardData,
     pub frames: Vec<MovieFrameData>,
     pub narrative_lines: Vec<cinder_core::engine::narrative::NarrativeLine>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub paced: bool,
 }
 
 #[derive(Clone, Serialize, Default)]
@@ -49,6 +51,8 @@ pub struct CommandResponse {
     pub game_over: bool,
     pub movie: Option<MovieData>,
     pub ui_snapshot: Option<UiSnapshot>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub paced: bool,
 }
 
 impl CommandResponse {
@@ -66,14 +70,19 @@ impl CommandResponse {
     }
 }
 
-pub fn consume_projector_sequence(runtime: &CinderRuntime) -> Option<MovieData> {
+pub fn consume_projector_sequence(runtime: &CinderRuntime, paced: bool) -> Option<MovieData> {
     let sequence = runtime.consume_pending_projector_sequence().ok()??;
     let narrative_lines = runtime
         .consume_pending_projector_narrative_lines()
         .ok()
         .unwrap_or_default()
         .into_iter()
-        .map(cinder_core::engine::narrative::NarrativeLine::from_authored_text)
+        .map(|line| {
+            cinder_core::engine::narrative::NarrativeLine::from_authored_text_for_pack(
+                runtime.content(),
+                line,
+            )
+        })
         .collect();
     let frames = sequence
         .frames
@@ -105,5 +114,6 @@ pub fn consume_projector_sequence(runtime: &CinderRuntime) -> Option<MovieData> 
         },
         frames,
         narrative_lines,
+        paced,
     })
 }

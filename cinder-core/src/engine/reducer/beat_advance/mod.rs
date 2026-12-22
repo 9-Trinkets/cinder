@@ -193,6 +193,9 @@ fn transition_to_next_stage(
         state.active_menu_id = Some(next_stage.open_menu.clone());
     }
     apply_stage_effects(state, content, &next_stage.on_advance_effects, messages);
+    if next_stage.paced && !state.has_living_hostile_actors(content) {
+        state.pending_paced_reveal = true;
+    }
     if next_stage.end_act {
         state.stages_completed += 1;
         state.phase = GamePhase::ActEnded;

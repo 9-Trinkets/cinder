@@ -130,6 +130,7 @@ export interface MovieData {
   card: MovieCardData
   frames: MovieFrameData[]
   narrative_lines: NarrativeLine[]
+  paced?: boolean
 }
 
 export type LineKind = 'narration' | 'heading' | 'player' | 'error' | 'system' | 'channel' | 'speech' | 'note'
@@ -146,6 +147,7 @@ export interface CommandResponse {
   game_over: boolean
   movie: MovieData | null
   ui_snapshot: UiSnapshot | null
+  paced?: boolean
 }
 
 export function runCommand(token: string, playId: string, input: string, display?: string) {

@@ -275,6 +275,10 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
 
     // --- ACT 1: Morning Prep -> Wave 1 ---
     finish_morning_prep(&runtime);
+    assert!(
+        !runtime.consume_pending_paced_reveal().unwrap(),
+        "Combat wave starts must never be paced"
+    );
     runtime.run_turn("go upstairs").unwrap();
     for _ in 0..12 {
         if runtime
@@ -297,6 +301,10 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
             .story_vars
             .get("wave_completed_wave_1"),
         Some("true")
+    );
+    assert!(
+        runtime.consume_pending_paced_reveal().unwrap(),
+        "Safe post-Wave-1 debrief (act2_scout_shelter) must be paced"
     );
 
     // --- ACT 2: Supply Pod -> Mine Ditch -> Crack #1 -> Shelter Diary -> Wave 2 ---
@@ -352,6 +360,10 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
             .get("wave_2_triggered"),
         Some("true")
     );
+    assert!(
+        !runtime.consume_pending_paced_reveal().unwrap(),
+        "Wave 2 combat start must never be paced"
+    );
     runtime.run_turn("push lever").unwrap();
     runtime.run_turn("go upstairs").unwrap();
 
@@ -390,6 +402,10 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
         Some("true"),
         "Armed mine in ditch should clear Wave 2 and unlock Signal Clearing"
     );
+    assert!(
+        runtime.consume_pending_paced_reveal().unwrap(),
+        "Safe post-Wave-2 directive (act3_signal_clearing) must be paced"
+    );
 
     // --- ACT 3: Signal Clearing -> Resistance Scientist Shutoff & Blackout ---
     runtime.run_turn("go downstairs").unwrap();
@@ -408,6 +424,10 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
         .unwrap();
     let shutoff_text = shutoff.text();
     assert!(shutoff_text.contains("Kenji and Keiko"), "{shutoff_text}");
+    assert!(
+        runtime.consume_pending_paced_reveal().unwrap(),
+        "Act 3 Scientist confrontation + blackout must be paced"
+    );
 
     let blackout_movie = runtime
         .consume_pending_projector_sequence()
@@ -468,6 +488,10 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
         "Expected unmasking & Protocol Zero arming, got: {}",
         unmask.text()
     );
+    assert!(
+        runtime.consume_pending_paced_reveal().unwrap(),
+        "Act 4 Toby & Sam unmasking must be paced"
+    );
     assert_eq!(
         runtime
             .export_state()
@@ -494,6 +518,10 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
         escape.text().contains("You did good, Soma"),
         "{}",
         escape.text()
+    );
+    assert!(
+        runtime.consume_pending_paced_reveal().unwrap(),
+        "Chapter 1 ending must be paced"
     );
     let final_state = runtime.export_state().unwrap();
     assert_eq!(final_state.story_vars.get("soma_escaped"), Some("true"));

@@ -9,7 +9,9 @@ import { toErrorMessage } from '../utils/error'
 import type { Line } from '../components/TranscriptLine'
 import {
   type MenuView,
+  type PendingLine,
   type QuickPanel,
+  chunkPacedLines,
   findPanelConfig,
   extractResponseLines,
 } from './playUtils'
@@ -41,6 +43,8 @@ export function usePlay() {
   const [showStatusModal, setShowStatusModal] = useState(false)
   const [movie, setMovie] = useState<api.MovieData | null>(null)
   const [movieFrame, setMovieFrame] = useState(0)
+  const [pacedChunks, setPacedChunks] = useState<PendingLine[][]>([])
+  const [pendingMovie, setPendingMovie] = useState<api.MovieData | null>(null)
   const [activeMenu, setActiveMenu] = useState<api.ActiveMenuData | null>(null)
   const [menuSelections, setMenuSelections] = useState<Set<string>>(new Set())
   const [menuView, setMenuView] = useState<MenuView>('main')
@@ -62,7 +66,11 @@ export function usePlay() {
   const commandHistoryRef = useRef<string[]>([])
   const historyIndexRef = useRef<number | null>(null)
   const draftInputRef = useRef('')
+  const pendingSnapshotRef = useRef<api.UiSnapshot | null>(null)
+  const pendingNeedsRefreshRef = useRef(false)
+  const pendingGameOverRef = useRef(false)
 
+  const isPacing = pacedChunks.length > 0 || pendingMovie !== null
   const busy = initializing || commandPending || panelBusy
   const tickLabel = tickSpeaker
     ? t('hud.isThinking', { speaker: tickSpeaker })
@@ -132,8 +140,60 @@ export function usePlay() {
     ])
   }
 
+  function clearPacingState() {
+    setPacedChunks([])
+    setPendingMovie(null)
+    pendingSnapshotRef.current = null
+    pendingNeedsRefreshRef.current = false
+    pendingGameOverRef.current = false
+  }
+
+  function commitPendingAfterPacing() {
+    if (pendingSnapshotRef.current) {
+      const snap = pendingSnapshotRef.current
+      pendingSnapshotRef.current = null
+      pendingNeedsRefreshRef.current = false
+      setUiSnapshot(snap)
+      setActiveMenu(snap.active_menu ?? null)
+    } else if (pendingNeedsRefreshRef.current) {
+      pendingNeedsRefreshRef.current = false
+      refreshSnapshot()
+    }
+    if (pendingGameOverRef.current) {
+      pendingGameOverRef.current = false
+      setGameOver(true)
+    }
+  }
+
   function applyCommandResponse(res: api.CommandResponse, behavior: ScrollBehavior = 'auto') {
-    appendLines(extractResponseLines(res), behavior)
+    const responseLines = extractResponseLines(res)
+    const shouldPace = Boolean(res.paced) && responseLines.length > 1
+    const chunks = shouldPace
+      ? chunkPacedLines(responseLines)
+      : (responseLines.length > 0 ? [responseLines] : [])
+    const hasQueuedChunks = chunks.length > 1
+    const gateMovie = Boolean(res.movie && responseLines.length > 0)
+
+    if (chunks.length > 0) {
+      appendLines(chunks[0], behavior)
+    }
+
+    if (hasQueuedChunks || gateMovie) {
+      setPacedChunks(chunks.slice(1))
+      setPendingMovie(gateMovie ? res.movie : null)
+      if (res.ui_snapshot) {
+        pendingSnapshotRef.current = res.ui_snapshot
+        pendingNeedsRefreshRef.current = false
+      } else {
+        pendingSnapshotRef.current = null
+        pendingNeedsRefreshRef.current = true
+      }
+      if (res.game_over) {
+        pendingGameOverRef.current = true
+      }
+      return
+    }
+
     if (res.ui_snapshot) {
       setUiSnapshot(res.ui_snapshot)
       setActiveMenu(res.ui_snapshot.active_menu ?? null)
@@ -147,8 +207,38 @@ export function usePlay() {
     setGameOver(res.game_over)
   }
 
+  const advancePaced = useCallback(() => {
+    if (pacedChunks.length > 0) {
+      const [next, ...rest] = pacedChunks
+      appendLines(next, 'smooth')
+      setPacedChunks(rest)
+      if (rest.length === 0 && !pendingMovie) {
+        commitPendingAfterPacing()
+      }
+      return
+    }
+    if (pendingMovie) {
+      const nextMovie = pendingMovie
+      setPendingMovie(null)
+      setMovie(nextMovie)
+      setMovieFrame(0)
+    }
+  }, [pacedChunks, pendingMovie])
+
+  const skipPaced = useCallback(() => {
+    if (pacedChunks.length > 0) {
+      const allRemaining = pacedChunks.flat()
+      appendLines(allRemaining, 'smooth')
+      setPacedChunks([])
+      if (!pendingMovie) {
+        commitPendingAfterPacing()
+      }
+    }
+  }, [pacedChunks, pendingMovie])
+
   async function execCommand(cmd: string, displayCmd?: string) {
-    if (!token || !id || commandPending || gameOver) return
+    if (!token || !id || commandPending || gameOver || isPacing) return
+    clearPacingState()
     setActiveMenu(null)
     setMenuSelections(new Set())
     setMovie(null)
@@ -263,6 +353,9 @@ export function usePlay() {
     setPanelBusy(true)
     try {
       const res = await api.resumeBookmark(token, bookmarkId)
+      clearPacingState()
+      setMovie(null)
+      setMovieFrame(0)
       setLines(res.lines.map(l => ({
         text: l.text,
         kind: l.kind as api.LineKind,
@@ -297,20 +390,45 @@ export function usePlay() {
   }
 
   function closeMovie() {
-    if (movie && movie.narrative_lines.length > 0) {
-      appendLines(
-        movie.narrative_lines.map(l => ({
+    const closedMovie = movie
+    setMovie(null)
+    setMovieFrame(0)
+
+    if (closedMovie && closedMovie.narrative_lines.length > 0) {
+      const postLines: PendingLine[] = closedMovie.narrative_lines
+        .filter(l => l.text.trim())
+        .map(l => ({
           text: l.text,
           kind: l.kind,
           speaker: l.speaker,
           target: l.target,
-        })),
-        'auto',
-      )
+        }))
+      const chunks = closedMovie.paced && postLines.length > 1
+        ? chunkPacedLines(postLines)
+        : (postLines.length > 0 ? [postLines] : [])
+      if (chunks.length > 0) {
+        appendLines(chunks[0], 'auto')
+      }
+      if (chunks.length > 1) {
+        if (pendingSnapshotRef.current) {
+          const snap = pendingSnapshotRef.current
+          pendingSnapshotRef.current = null
+          pendingNeedsRefreshRef.current = false
+          setUiSnapshot(snap)
+          setActiveMenu(snap.active_menu ?? null)
+        } else {
+          refreshSnapshot()
+        }
+        setPacedChunks(chunks.slice(1))
+        return
+      }
     }
-    setMovie(null)
-    setMovieFrame(0)
-    refreshSnapshot()
+
+    if (pendingSnapshotRef.current || pendingNeedsRefreshRef.current || pendingGameOverRef.current) {
+      commitPendingAfterPacing()
+    } else {
+      refreshSnapshot()
+    }
   }
 
   /** A readable echo for a panel pick (e.g. 攻擊 白石魔像) instead of the raw command id. */
@@ -355,7 +473,7 @@ export function usePlay() {
 
   async function send(e: FormEvent) {
     e.preventDefault()
-    if (!token || !id || commandPending || gameOver) return
+    if (!token || !id || commandPending || gameOver || isPacing) return
     let trimmed = input.trim()
     if (!trimmed) {
       if (activeMenu && (activeMenu.max_selections ?? 0) > 0 && menuSelections.size >= (activeMenu.min_selections || 1)) {
@@ -531,7 +649,7 @@ export function usePlay() {
     gameOver,
     documentVisible,
     intervalMs: uiSnapshot?.npc_tick_interval_ms ?? 0,
-    blocked: busy || movie !== null || activeMenu !== null || showMenu || quickPanel !== null || (!uiSnapshot?.autonomous_actor_dialogue && !lines.some(l => l.kind === 'player')),
+    blocked: busy || movie !== null || isPacing || activeMenu !== null || showMenu || quickPanel !== null || (!uiSnapshot?.autonomous_actor_dialogue && !lines.some(l => l.kind === 'player')),
     inputValue: input,
     onTick: applyCommandResponse,
     onTickStatus: handleTickStatus,
@@ -566,6 +684,10 @@ export function usePlay() {
     movie,
     movieFrame,
     setMovieFrame,
+    isPacing,
+    pacedRemainingCount: pacedChunks.length,
+    advancePaced,
+    skipPaced,
     atSuggestions,
     setAtSuggestions,
     bottomRef,

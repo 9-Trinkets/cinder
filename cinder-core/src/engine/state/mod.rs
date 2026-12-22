@@ -134,6 +134,8 @@ pub struct WorldState {
     pub generated_menu_options: HashMap<String, Vec<OpeningMenuOptionDefinition>>,
     pub pending_projector_sequence_id: Option<String>,
     pub pending_projector_narrative_lines: Vec<String>,
+    #[serde(default)]
+    pub pending_paced_reveal: bool,
     pub story_vars: VariableStore,
     #[serde(default)]
     pub stage_started_minutes: BTreeMap<String, u32>,
@@ -342,6 +344,7 @@ impl WorldState {
             generated_menu_options: HashMap::new(),
             pending_projector_sequence_id: None,
             pending_projector_narrative_lines: Vec::new(),
+            pending_paced_reveal: false,
             story_vars: VariableStore::new(content.variables.clone()),
             stage_started_minutes: content
                 .beats
@@ -461,6 +464,17 @@ impl WorldState {
                     .values()
                     .filter(move |actor| !self.actor_is_offstage(content, &actor.id)),
             )
+    }
+
+    /// Returns true if any onstage actor is currently hostile and not defeated.
+    pub fn has_living_hostile_actors(&self, content: &ContentPack) -> bool {
+        let health_stat = &content.settings.combat.health_stat_id;
+        self.onstage_actors(content).any(|actor| {
+            let rel = self.relationship(&actor.id);
+            rel.stance == ActorStance::Hostile
+                && !rel.follows_player
+                && !self.actor_is_defeated(&actor.id, health_stat)
+        })
     }
 
     /// Iterates all actors across static content and runtime spawned actors.

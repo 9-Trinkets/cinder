@@ -78,7 +78,8 @@ pub async fn run_command(
                 }
             }
 
-            let movie = consume_projector_sequence(runtime);
+            let paced = runtime.consume_pending_paced_reveal().unwrap_or(false);
+            let movie = consume_projector_sequence(runtime, paced);
             let ui_snapshot = build_ui_snapshot(runtime, pack_id, transcript_lines)?;
 
             let is_game_over = outcome.phase != GamePhase::Active;
@@ -87,6 +88,7 @@ pub async fn run_command(
                 game_over: is_game_over,
                 movie,
                 ui_snapshot: Some(ui_snapshot),
+                paced,
             };
             let transcript_entries = {
                 let mut entries = Vec::new();
@@ -168,7 +170,8 @@ where
                 outcome.lines.extend(lines);
                 outcome.phase = GamePhase::Active;
             }
-            let movie = consume_projector_sequence(runtime);
+            let paced = runtime.consume_pending_paced_reveal().unwrap_or(false);
+            let movie = consume_projector_sequence(runtime, paced);
             let ui_snapshot = build_ui_snapshot(runtime, pack_id, transcript_lines)?;
             let is_game_over = outcome.phase != GamePhase::Active;
             let response = CommandResponse {
@@ -176,6 +179,7 @@ where
                 game_over: is_game_over,
                 movie,
                 ui_snapshot: Some(ui_snapshot),
+                paced,
             };
             let transcript_entries: Vec<PendingTranscriptEntry> = response
                 .lines

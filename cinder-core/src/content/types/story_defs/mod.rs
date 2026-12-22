@@ -218,6 +218,11 @@ pub struct BeatDefinition {
     /// wait until the movie is closed.
     #[serde(default)]
     pub lines_before_movie: bool,
+    /// Pace this stage's narrative lines (and any transition movie) step-by-step
+    /// behind a Continue prompt in the UI. Only honored when no living hostiles
+    /// are onstage.
+    #[serde(default)]
+    pub paced: bool,
     #[serde(default)]
     pub end_act: bool,
     #[serde(default)]

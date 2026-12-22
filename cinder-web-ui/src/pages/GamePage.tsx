@@ -59,6 +59,10 @@ export default function GamePage() {
     movieFrame,
     setMovieFrame,
     closeMovie,
+    isPacing,
+    pacedRemainingCount,
+    advancePaced,
+    skipPaced,
     showExitConfirm,
     setShowExitConfirm,
     doCreateBookmark,
@@ -70,7 +74,7 @@ export default function GamePage() {
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(0)
 
   const handleTriggerAction = useCallback((action: api.ActionBarAction) => {
-    if (busy || gameOver || (typeof action.cooldown_remaining === 'number' && action.cooldown_remaining > 0)) return
+    if (busy || gameOver || isPacing || (typeof action.cooldown_remaining === 'number' && action.cooldown_remaining > 0)) return
     if (action.id === 'look') {
       setQuickPanel(current => current === 'look' ? null : 'look')
       return
@@ -105,19 +109,35 @@ export default function GamePage() {
       }
     }
     void execCommand(action.id, action.label)
-  }, [busy, gameOver, uiSnapshot, handleSelectPanelOption, setQuickPanel, execCommand])
+  }, [busy, gameOver, isPacing, uiSnapshot, handleSelectPanelOption, setQuickPanel, execCommand])
 
   const handleTakeItem = useCallback((item: api.InventoryItem) => {
-    if (busy || gameOver) return
+    if (busy || gameOver || isPacing) return
     const idOrName = item.id ?? item.label.toLowerCase()
     void execCommand(`take ${idOrName}`)
-  }, [busy, gameOver, execCommand])
+  }, [busy, gameOver, isPacing, execCommand])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (busy || gameOver) return
 
-      const isInputActive = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')
+      const activeTag = document.activeElement?.tagName ?? ''
+      const isInputActive = ['INPUT', 'TEXTAREA'].includes(activeTag)
+      const isButtonActive = activeTag === 'BUTTON'
+
+      // During a safe paced story reveal or pre-movie gate, Enter/Space advances
+      // (unless a specific button already has focus and will handle activation natively)
+      // and action shortcuts are paused so accidental keypresses cannot fire commands.
+      if (isPacing && !showMenu && !showFolio && !showExitConfirm && !movie) {
+        if ((e.key === 'Enter' || e.key === ' ') && !isInputActive && !isButtonActive && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault()
+          advancePaced()
+          return
+        }
+        if (e.key !== 'Escape') {
+          return
+        }
+      }
 
       // Focus input on '/' when not already typing
       if (e.key === '/' && !isInputActive && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -237,6 +257,8 @@ export default function GamePage() {
     showFolio,
     showExitConfirm,
     movie,
+    isPacing,
+    advancePaced,
     showMenu,
     uiSnapshot,
     handleTriggerAction,
@@ -251,12 +273,13 @@ export default function GamePage() {
   ])
 
   useEffect(() => {
-    if (!busy && !gameOver && !quickPanel && !showMenu && !showExitConfirm && !showFolio && !movie) {
+    if (!busy && !gameOver && !isPacing && !quickPanel && !showMenu && !showExitConfirm && !showFolio && !movie) {
       focusInputToEnd()
     }
   }, [
     busy,
     gameOver,
+    isPacing,
     quickPanel,
     showMenu,
     showExitConfirm,
@@ -363,6 +386,33 @@ export default function GamePage() {
           />
 
           <div className="relative border-t border-subtle shrink-0">
+            {isPacing ? (
+              <div className="border-t border-subtle/50 bg-surface/90">
+                <div className="max-w-2xl mx-auto flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    {pacedRemainingCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={skipPaced}
+                        className="text-xs text-muted hover:text-text px-2 py-1 rounded transition-colors cursor-pointer"
+                      >
+                        {t('hud.showAll')}
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={advancePaced}
+                    autoFocus
+                    className="px-4 py-1.5 rounded-md bg-pine text-surface text-sm font-semibold flex items-center gap-2 transition duration-150 hover:brightness-110 active:scale-[0.98] cursor-pointer"
+                  >
+                    <span>{t('hud.continue')}</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <>
             <QuickActionPanel
               panel={quickPanel}
               panelConfig={quickPanel ? findPanelConfig(quickPanel) : undefined}
@@ -423,9 +473,11 @@ export default function GamePage() {
             onTakeItem={handleTakeItem}
             onToggleOverflow={() => setQuickPanel(current => current === 'overflow' ? null : 'overflow')}
           />
+            </>
+            )}
           </div>
 
-          {uiSnapshot?.show_player_input !== false && (
+          {!isPacing && uiSnapshot?.show_player_input !== false && (
           <div className="border-t border-subtle shrink-0 relative">
               {atSuggestions && atSuggestions.length > 0 && (
                 <div role="listbox" aria-label={t('hud.talkTo')} className="absolute bottom-full left-4 right-4 mb-1">

@@ -37,10 +37,80 @@ export function findPanelConfig(
   }
 }
 
-export function extractResponseLines(
-  res: api.CommandResponse,
-): Array<{ text: string; kind: api.LineKind; speaker?: string; target?: string }> {
+export type PendingLine = {
+  text: string
+  kind: api.LineKind
+  speaker?: string
+  target?: string
+}
+
+export function extractResponseLines(res: api.CommandResponse): PendingLine[] {
   return (res.lines ?? [])
     .filter(l => l.text.trim())
     .map(l => ({ text: l.text, kind: l.kind, speaker: l.speaker, target: l.target }))
+}
+
+/**
+ * Splits a safe, author-paced story burst into readable beats so the player
+ * can step through long scenes with "Continue" without text scrolling past
+ * the top of the viewport.
+ */
+export function chunkPacedLines(lines: PendingLine[]): PendingLine[][] {
+  if (lines.length <= 1) return lines.length === 1 ? [lines] : []
+
+  const units: PendingLine[][] = []
+  for (let i = 0; i < lines.length; i++) {
+    const curr = lines[i]
+    const next = lines[i + 1]
+
+    // Keep RoomCard heading + room description paired together.
+    if (curr.kind === 'heading' && next && next.kind === 'narration') {
+      units.push([curr, next])
+      i++
+      continue
+    }
+
+    // Keep a lead-in narration line paired with the speech or note it introduces.
+    if (
+      curr.kind === 'narration' &&
+      next &&
+      (next.kind === 'speech' || next.kind === 'note')
+    ) {
+      units.push([curr, next])
+      i++
+      continue
+    }
+
+    units.push([curr])
+  }
+
+  const chunks: PendingLine[][] = []
+  for (const unit of units) {
+    const isSystemUnit = unit.every(l => l.kind === 'system')
+    if (isSystemUnit && chunks.length > 0) {
+      chunks[chunks.length - 1].push(...unit)
+      continue
+    }
+
+    const prev = chunks[chunks.length - 1]
+    if (prev) {
+      const prevHasCard = prev.some(
+        l => l.kind === 'heading' || l.kind === 'note' || l.kind === 'speech',
+      )
+      const unitHasCard = unit.some(
+        l => l.kind === 'heading' || l.kind === 'note' || l.kind === 'speech',
+      )
+      const prevChars = prev.reduce((sum, l) => sum + l.text.length, 0)
+      const unitChars = unit.reduce((sum, l) => sum + l.text.length, 0)
+
+      if (!prevHasCard && !unitHasCard && prevChars + unitChars <= 320) {
+        prev.push(...unit)
+        continue
+      }
+    }
+
+    chunks.push([...unit])
+  }
+
+  return chunks
 }

@@ -259,6 +259,8 @@ export const en = {
   'hud.other': 'Other',
   'hud.errorReload': 'Something went wrong. Please reload the page.',
   'hud.clickToContinue': 'Click or tap to continue...',
+  'hud.continue': 'Continue',
+  'hud.showAll': 'Show all',
 
   'error.invalidCredentials': 'Invalid username or password.',
   'error.usernameTaken': 'That username is already taken.',
@@ -528,6 +530,8 @@ export const zhTW: Record<MessageKey, string> = {
   'hud.other': '其他',
   'hud.errorReload': '發生錯誤。請重新載入頁面。',
   'hud.clickToContinue': '點擊或輕觸以繼續……',
+  'hud.continue': '繼續',
+  'hud.showAll': '顯示全部',
 
   'error.invalidCredentials': '帳號或密碼不正確。',
   'error.usernameTaken': '這個使用者名稱已經有人使用了。',
