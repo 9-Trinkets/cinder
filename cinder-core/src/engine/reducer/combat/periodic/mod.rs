@@ -57,8 +57,18 @@ pub(in crate::engine::reducer) fn handle_periodic_actor_effect_applied(
         return;
     }
     let player_id = &content.settings.combat.player_actor_id;
-    if state.actor_has_skill(player_id, "drain") && definition.trigger.room_item == "drain-sigil" {
-        crate::engine::reducer::award_actor_skill_sp(state, content, player_id, "drain", 2, lines);
+    if let Some(skill_id) = definition.skill_id.as_deref()
+        && definition.sp_reward > 0
+        && state.actor_has_skill(player_id, skill_id)
+    {
+        crate::engine::reducer::award_actor_skill_sp(
+            state,
+            content,
+            player_id,
+            skill_id,
+            definition.sp_reward,
+            lines,
+        );
     }
     let remaining = state.actor_stat(actor_id, health_stat_id);
     let actor_name = actor_display_name(state, content, actor_id);
@@ -143,15 +153,19 @@ fn resolve_periodic_damage_amount(
 ) -> i32 {
     let PeriodicActorEffect::Damage { amount } = &definition.effect;
     let player_id = &content.settings.combat.player_actor_id;
-    if state.actor_has_skill(player_id, "drain") && definition.trigger.room_item == "drain-sigil" {
-        let drain_lvl = state.actor_skill_level(player_id, "drain");
-        content
-            .skill("drain")
-            .and_then(|s| s.param_value("damage", drain_lvl))
-            .unwrap_or_else(|| crate::engine::skills::drain_damage(drain_lvl) as i64) as i32
-    } else {
-        *amount
+    if let Some(skill_id) = definition.skill_id.as_deref()
+        && state.actor_has_skill(player_id, skill_id)
+    {
+        let level = state.actor_skill_level(player_id, skill_id);
+        let param = definition.damage_param.as_deref().unwrap_or("damage");
+        if let Some(scaled) = content
+            .skill(skill_id)
+            .and_then(|s| s.param_value(param, level))
+        {
+            return scaled as i32;
+        }
     }
+    *amount
 }
 
 fn narrate_periodic_effect_hit(
@@ -225,11 +239,9 @@ fn handle_periodic_actor_defeat(
 }
 
 fn is_boss_actor(content: &ContentPack, actor_id: &str) -> bool {
-    actor_id == "fire-elemental"
-        || content
-            .actor(actor_id)
-            .map(|a| a.tags.iter().any(|t| t == "boss"))
-            .unwrap_or(false)
+    content
+        .actor(actor_id)
+        .is_some_and(|a| a.tags.iter().any(|t| t == "boss"))
 }
 
 fn resolve_exit_direction<'a>(
@@ -257,23 +269,23 @@ fn handle_trigger_depletion(
     is_adjacent: bool,
     lines: &mut NarrativeLines,
 ) {
-    let max_activations = if state
-        .actor_has_skill(&content.settings.combat.player_actor_id, "drain")
-        && definition.trigger.room_item == "drain-sigil"
-        && definition.trigger.max_activations.is_some()
-    {
-        let drain_lvl = state.actor_skill_level(&content.settings.combat.player_actor_id, "drain");
-        content
-            .skill("drain")
-            .and_then(|s| s.param_value("charges", drain_lvl))
-            .map(|c| c as u32)
-            .unwrap_or_else(|| crate::engine::skills::drain_charges(drain_lvl))
-    } else {
-        let Some(max) = definition.trigger.max_activations else {
-            return;
-        };
-        max
+    let Some(base_max) = definition.trigger.max_activations else {
+        return;
     };
+    let player_id = &content.settings.combat.player_actor_id;
+    let max_activations = definition
+        .skill_id
+        .as_deref()
+        .filter(|skill_id| state.actor_has_skill(player_id, skill_id))
+        .and_then(|skill_id| {
+            let level = state.actor_skill_level(player_id, skill_id);
+            let param = definition.charges_param.as_deref().unwrap_or("charges");
+            content
+                .skill(skill_id)
+                .and_then(|s| s.param_value(param, level))
+                .map(|c| c as u32)
+        })
+        .unwrap_or(base_max);
     let key = format!("{room_id}::{}", definition.trigger.room_item);
     let remaining_charges = state
         .inventory

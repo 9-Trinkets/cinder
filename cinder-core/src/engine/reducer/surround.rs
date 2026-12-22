@@ -17,25 +17,33 @@ use crate::engine::reducer::combat::VEC_EMPTY_TAGS;
 /// target_stat + 2*target_level`. The player stat is the *effective* value so
 /// equipped bonuses count.
 fn surround_rule_passes(state: &WorldState, content: &ContentPack, target_actor_id: &str) -> bool {
-    let SurroundRule::Resistance { stat } = &content.settings.surround_rule else {
+    let SurroundRule::Resistance {
+        stat,
+        skill_id,
+        bonus_param,
+        ..
+    } = &content.settings.surround_rule
+    else {
         return true;
     };
     let player_id = &content.settings.combat.player_actor_id;
     let player_stat = state.effective_actor_stat(content, player_id, stat).max(0) as u32;
     let player_level = state.actor_level(player_id);
-    let charm_bonus = if state.actor_has_skill(player_id, "charm") {
-        let charm_level = state.actor_skill_level(player_id, "charm");
-        content
-            .skill("charm")
-            .and_then(|s| s.param_value("charm_bonus", charm_level))
-            .map(|v| v.max(0) as u32)
-            .unwrap_or_else(|| crate::engine::skills::charm_bonus(charm_level))
-    } else {
-        0
-    };
+    let skill_bonus = skill_id
+        .as_deref()
+        .filter(|id| state.actor_has_skill(player_id, id))
+        .and_then(|id| {
+            let level = state.actor_skill_level(player_id, id);
+            let param = bonus_param.as_deref().unwrap_or("charm_bonus");
+            content
+                .skill(id)
+                .and_then(|s| s.param_value(param, level))
+                .map(|v| v.max(0) as u32)
+        })
+        .unwrap_or(0);
     let target_stat = state.actor_stat(target_actor_id, stat).max(0) as u32;
     let target_level = state.actor_level(target_actor_id);
-    player_stat + player_level + charm_bonus >= target_stat + 2 * target_level
+    player_stat + player_level + skill_bonus >= target_stat + 2 * target_level
 }
 
 /// Evaluates encirclement for a candidate room. If all neighboring rooms contain
@@ -196,7 +204,17 @@ fn finalize_surround_conversion(
     lines: &mut NarrativeLines,
 ) {
     let player_id = &content.settings.combat.player_actor_id;
-    crate::engine::reducer::award_actor_skill_sp(state, content, player_id, "charm", 10, lines);
+    if let SurroundRule::Resistance {
+        skill_id: Some(skill_id),
+        sp_reward,
+        ..
+    } = &content.settings.surround_rule
+        && *sp_reward > 0
+    {
+        crate::engine::reducer::award_actor_skill_sp(
+            state, content, player_id, skill_id, *sp_reward, lines,
+        );
+    }
     if follows_player {
         let _ = state.assign_party_order(content, actor_id, "follow".to_string());
     } else {

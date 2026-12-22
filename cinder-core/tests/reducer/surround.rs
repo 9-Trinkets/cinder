@@ -32,7 +32,27 @@ fn surround_test_pack_with_refusal(refusal: Option<&str>) -> ContentPack {
     };
     pack.settings.surround_rule = SurroundRule::Resistance {
         stat: "intelligence".to_string(),
+        skill_id: Some("charm".to_string()),
+        bonus_param: Some("charm_bonus".to_string()),
+        sp_reward: 10,
     };
+    pack.skills
+        .skills
+        .push(cinder_core::content::types::SkillDefinition {
+            id: "charm".to_string(),
+            label: "Charm".to_string(),
+            scaling: Some(cinder_core::content::types::SkillScalingDefinition {
+                parameters: BTreeMap::from([(
+                    "charm_bonus".to_string(),
+                    cinder_core::content::types::SkillParameterScaling {
+                        table: vec![1, 1, 2, 2, 3, 3, 4, 4, 5, 6],
+                        ..Default::default()
+                    },
+                )]),
+                ..Default::default()
+            }),
+            ..Default::default()
+        });
     pack.settings.equipment_slots = ["ring".to_string()].into_iter().collect();
     pack.stats.actor.insert(
         "intelligence".to_string(),

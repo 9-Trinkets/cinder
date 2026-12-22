@@ -19,12 +19,22 @@ pub enum SurroundRule {
     #[default]
     None,
     /// A candidate converts only when the player out-scores it against the
-    /// named stat: `player_stat + player_level >= target_stat + 2*target_level`.
+    /// named stat: `player_stat + player_level + skill_bonus >= target_stat + 2*target_level`.
     /// Player side uses the effective value, so equipped bonuses count.
     Resistance {
         /// Actor stat the gate compares (e.g. the pack's mental stat).
         #[serde(default = "default_resistance_stat")]
         stat: String,
+        /// Optional skill id whose scaling bonus adds to the player's score and
+        /// receives SP on conversion.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        skill_id: Option<String>,
+        /// Skill scaling parameter name supplying the conversion bonus.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        bonus_param: Option<String>,
+        /// Skill proficiency (SP) awarded to `skill_id` on conversion.
+        #[serde(default)]
+        sp_reward: u32,
     },
 }
 
@@ -48,12 +58,21 @@ impl<'de> Deserialize<'de> for SurroundRule {
             mode: String,
             #[serde(default = "default_resistance_stat")]
             stat: String,
+            #[serde(default)]
+            skill_id: Option<String>,
+            #[serde(default)]
+            bonus_param: Option<String>,
+            #[serde(default)]
+            sp_reward: u32,
         }
         match Repr::deserialize(deserializer)? {
             Repr::Plain(plain) => match plain.as_str() {
                 "none" => Ok(SurroundRule::None),
                 "int_and_level" => Ok(SurroundRule::Resistance {
                     stat: default_resistance_stat(),
+                    skill_id: None,
+                    bonus_param: None,
+                    sp_reward: 0,
                 }),
                 other => Err(serde::de::Error::custom(format!(
                     "unknown surround rule '{other}'"
@@ -61,7 +80,12 @@ impl<'de> Deserialize<'de> for SurroundRule {
             },
             Repr::Spec(spec) => match spec.mode.as_str() {
                 "none" => Ok(SurroundRule::None),
-                "resistance" => Ok(SurroundRule::Resistance { stat: spec.stat }),
+                "resistance" => Ok(SurroundRule::Resistance {
+                    stat: spec.stat,
+                    skill_id: spec.skill_id,
+                    bonus_param: spec.bonus_param,
+                    sp_reward: spec.sp_reward,
+                }),
                 other => Err(serde::de::Error::custom(format!(
                     "unknown surround rule mode '{other}'"
                 ))),

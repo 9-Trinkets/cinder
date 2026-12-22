@@ -17,6 +17,18 @@ pub struct PeriodicActorEffectDefinition {
     pub targets: PeriodicActorEffectTargets,
     pub effect: PeriodicActorEffect,
     pub message: String,
+    /// Optional skill id whose level scales damage/charges and receives SP on trigger.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill_id: Option<String>,
+    /// Skill scaling parameter name supplying damage (defaults to `"damage"` when `skill_id` is set).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub damage_param: Option<String>,
+    /// Skill scaling parameter name supplying max trigger charges (defaults to `"charges"` when `skill_id` is set).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charges_param: Option<String>,
+    /// Skill proficiency (SP) awarded to the player when this effect fires.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub sp_reward: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adjacent_message: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -27,6 +39,10 @@ pub struct PeriodicActorEffectDefinition {
     pub adjacent_kill_message: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distant_kill_message: Option<String>,
+}
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]

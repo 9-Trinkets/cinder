@@ -16,6 +16,10 @@
   "periodic_actor_effects": [
     {
       "id": "drain_sigil",
+      "skill_id": "drain",
+      "damage_param": "damage",
+      "charges_param": "charges",
+      "sp_reward": 2,
       "trigger": {
         "room_item": "drain-sigil",
         "max_activations": 5,
@@ -105,6 +109,9 @@
   },
   "surround_rule": {
     "mode": "resistance",
-    "stat": "intelligence"
+    "stat": "intelligence",
+    "skill_id": "charm",
+    "bonus_param": "charm_bonus",
+    "sp_reward": 10
   }
 }
