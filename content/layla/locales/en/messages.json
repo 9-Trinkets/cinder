@@ -299,5 +299,15 @@
     "sigil.bind_release.golem-dark-nw": "A spark of pale gold slips out of the lantern, warm as a mason's hand. It hovers over the place where a dark golem once stood, as if reading a name there: Orin, who cut stone, and was cut for it. Then it rises and is gone.",
     "sigil.bind_release.golem-dark-sw": "A spark slips from the lantern, soft as flour dust in the sun. It circles once, and a name comes with it: Mari, who ran a mill. Then it drifts upward and out into the open air.",
     "sigil.bind_release.golem-pale-ne": "A dark gold spark leaves the lantern, like a lamp seen far down a shaft. Ferid, who dug the deep wells. It dips, as if bowing, and rises out of sight.",
-    "sigil.bind_release.golem-pale-se": "A fine thread of light unspools from the lantern and loops once through the air, the way a shuttle crosses a loom. Hana, who wove. The thread draws tight, and then it is gone."
+    "sigil.bind_release.golem-pale-se": "A fine thread of light unspools from the lantern and loops once through the air, the way a shuttle crosses a loom. Hana, who wove. The thread draws tight, and then it is gone.",
+    "comms.contact.astrid": "We've engaged the enemy at {room_name}. Holding the line.",
+    "comms.contact.einar": "Hostiles approaching at {room_name}. Preparing defenses.",
+    "comms.low_health.astrid": "Taking heavy damage at {room_name}! Our shields are buckling!",
+    "comms.low_health.einar": "Vitals dropping at {room_name}! We're under intense fire!",
+    "comms.ally_down.astrid": "{fallen} is down at {room_name}! Hold fast!",
+    "comms.ally_down.einar": "{fallen} has fallen at {room_name}! Urgent medical assistance needed!",
+    "comms.area_cleared.astrid": "{room_name} is secure. All hostiles neutralized.",
+    "comms.area_cleared.einar": "The fighting has stopped at {room_name}. Area is secure.",
+    "comms.periodic_status.astrid": "Still holding at {room_name}. {enemies_remaining} hostiles remaining.",
+    "comms.periodic_status.einar": "Engagement continues at {room_name}. {enemies_remaining} hostiles left."
 }

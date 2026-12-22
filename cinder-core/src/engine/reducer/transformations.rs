@@ -112,11 +112,7 @@ fn apply_transformation(
         .unwrap_or_else(|| original_name.clone());
 
     state.set_transformation_applied(actor_id, &transformation.id);
-    for skill in &content.skills.skills {
-        if skill.granted_on_awakening {
-            state.grant_actor_skill(actor_id, &skill.id);
-        }
-    }
+    grant_awakening_skills(state, content, actor_id);
 
     if let Some(rename) = &transformation.rename
         && !rename.name.is_empty()
@@ -168,5 +164,13 @@ fn apply_transformation(
 
     for (key, value) in &transformation.story_vars {
         let _ = state.story_vars.set(key, value);
+    }
+}
+
+fn grant_awakening_skills(state: &mut WorldState, content: &ContentPack, actor_id: &str) {
+    for skill in &content.skills.skills {
+        if skill.granted_on_awakening {
+            state.grant_actor_skill(actor_id, &skill.id);
+        }
     }
 }

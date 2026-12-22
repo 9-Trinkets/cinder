@@ -151,6 +151,12 @@ pub const TELEPORT_BASE_MP_COST: u32 = 6;
 /// `skill.summary.*` messages.
 pub fn skill_scalar_summary(content: &ContentPack, skill_id: &str, level: u32) -> String {
     let lvl = level.clamp(1, 10);
+    if let Some(summary) = content
+        .skill(skill_id)
+        .and_then(|skill| skill.format_summary(lvl))
+    {
+        return summary;
+    }
     fn n<T: ToString>(value: T) -> String {
         value.to_string()
     }

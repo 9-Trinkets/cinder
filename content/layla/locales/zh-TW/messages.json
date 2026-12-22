@@ -283,5 +283,15 @@
   "party.order_dismiss_assigned": "你攤開手掌，{actor}像燃盡的餘燼般熄滅，消失了。",
   "party.order_dismiss_refused": "{actor}不是你能遣散的。",
   "party.directive.dismiss.title": "遣散",
-  "party.directive.dismiss.subtitle": "遣散召喚而來的盟友，騰出它的位置。"
+  "party.directive.dismiss.subtitle": "遣散召喚而來的盟友，騰出它的位置。",
+  "comms.contact.astrid": "我們在{room_name}與敵人交戰了。守住防線。",
+  "comms.contact.einar": "敵人正逼近{room_name}，我們正在備戰。",
+  "comms.low_health.astrid": "{room_name}承受重創！盾陣快撐不住了！",
+  "comms.low_health.einar": "{room_name}的傷勢在惡化！我們被火力壓制了！",
+  "comms.ally_down.astrid": "{fallen}在{room_name}倒下了！穩住陣腳！",
+  "comms.ally_down.einar": "{fallen}在{room_name}倒下了！需要緊急救治！",
+  "comms.area_cleared.astrid": "{room_name}已經安全，敵人全數肅清。",
+  "comms.area_cleared.einar": "{room_name}的戰鬥停了，這一帶安全了。",
+  "comms.periodic_status.astrid": "{room_name}仍在堅守，還剩 {enemies_remaining} 名敵人。",
+  "comms.periodic_status.einar": "{room_name}的交戰仍在持續，還剩 {enemies_remaining} 名敵人。"
 }

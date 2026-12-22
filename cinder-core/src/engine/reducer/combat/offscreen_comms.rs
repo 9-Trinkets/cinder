@@ -51,13 +51,6 @@ fn format_milestone_fallback(
     fallen_name: Option<&str>,
     enemies_remaining: usize,
 ) -> String {
-    let persona = if reporter_id == "commander_astrid" || reporter_id == "astrid" {
-        "astrid"
-    } else if reporter_id == "einar" {
-        "einar"
-    } else {
-        "default"
-    };
     let milestone_key = match milestone {
         CommsMilestone::Contact => "contact",
         CommsMilestone::LowHealth => "low_health",
@@ -70,15 +63,28 @@ fn format_milestone_fallback(
         .or_else(|| content.render_message("comms.ally_down.unnamed", &[]))
         .unwrap_or_default();
     let remaining = enemies_remaining.to_string();
+    let replacements = [
+        ("room_name", room_name),
+        ("fallen", fallen.as_str()),
+        ("enemies_remaining", remaining.as_str()),
+    ];
+
+    if let Some(rendered) = content.render_message(
+        &format!("comms.{milestone_key}.{reporter_id}"),
+        &replacements,
+    ) {
+        return rendered;
+    }
+    if let Some(actor) = content.actor(reporter_id) {
+        for alias in &actor.aliases {
+            let alias_key = format!("comms.{milestone_key}.{}", alias.to_ascii_lowercase());
+            if let Some(rendered) = content.render_message(&alias_key, &replacements) {
+                return rendered;
+            }
+        }
+    }
     content
-        .render_message(
-            &format!("comms.{milestone_key}.{persona}"),
-            &[
-                ("room_name", room_name),
-                ("fallen", &fallen),
-                ("enemies_remaining", &remaining),
-            ],
-        )
+        .render_message(&format!("comms.{milestone_key}.default"), &replacements)
         .unwrap_or_default()
 }
 
