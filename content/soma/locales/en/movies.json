@@ -4,34 +4,27 @@
     "title": "Signal Lost",
     "style": "card",
     "card": {
-      "background": "#07090c",
+      "background": "#0c0a0e",
       "text_color": "text",
       "font": "prose",
       "align": "center",
       "ambient": "none",
-      "reveal": "fade",
-      "fade_ms": 1100
+      "reveal": "type",
+      "fade_ms": 1200
     },
     "frames": [
       {
-        "heading": "LOYALTY CHIP // SIGNAL LOST",
-        "text": "Cortical sensory override offline.",
-        "tint": "#12090d",
+        "heading": "Signal Lost",
+        "text": "The cheerful hum behind your temple stops.\nThe cartoon sun flickers out into darkness.\nFor the first time in years, your head is quiet.",
+        "tint": "#140d12",
         "text_color": "rose",
         "ambient": "none",
-        "duration_ms": 2600
+        "wait_for_click": true,
+        "duration_ms": 4000
       },
       {
-        "heading": "...",
-        "text": "Silence.",
-        "tint": "#05070a",
-        "text_color": "muted",
-        "ambient": "none",
-        "duration_ms": 2200
-      },
-      {
-        "heading": "Forty-five minutes later",
-        "text": "The wind burns your skin. The cheerful hum behind your temple is gone.",
+        "heading": "Forty-Five Minutes Later",
+        "text": "Snow drifts across the Signal Clearing.\nThe wind bites straight through your coat.\nYou open your eyes to a cold gray sky.",
         "tint": "#161d26",
         "text_color": "text",
         "ambient": "snow",

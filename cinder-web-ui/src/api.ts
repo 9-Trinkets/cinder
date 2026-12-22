@@ -81,6 +81,7 @@ export interface PlayInfo {
   title: string
   intro_text: string
   intro_lines?: NarrativeLine[]
+  intro_paced?: boolean
   day_number: number
   current_room_name: string
 }

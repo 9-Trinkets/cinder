@@ -434,7 +434,8 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
         .unwrap()
         .expect("loyalty_chip_blackout movie must be queued on shutoff");
     assert_eq!(blackout_movie.id, "loyalty_chip_blackout");
-    assert_eq!(blackout_movie.frames.len(), 3);
+    assert_eq!(blackout_movie.frames.len(), 2);
+    assert!(pack.opening.paced, "Soma opening intro must be paced");
 
     let post_movie_lines = runtime.consume_pending_projector_narrative_lines().unwrap();
     assert!(

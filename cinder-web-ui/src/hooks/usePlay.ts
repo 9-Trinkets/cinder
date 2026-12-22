@@ -28,6 +28,7 @@ export function usePlay() {
     title?: string
     intro_text?: string
     intro_lines?: api.NarrativeLine[]
+    intro_paced?: boolean
   } | null
 
   const [lines, setLines] = useState<Line[]>([])
@@ -581,29 +582,61 @@ export function usePlay() {
     api.fetchTranscript(token, id)
       .then(transcript => {
         if (transcript.length > 0) {
+          const pending: PendingLine[] = transcript
+            .filter(line => line.text.trim())
+            .map(line => ({
+              text: line.text,
+              kind: line.kind,
+              speaker: line.speaker,
+              target: line.target,
+            }))
+          const shouldPaceIntro =
+            Boolean(playState?.intro_paced) &&
+            !pending.some(line => line.kind === 'player') &&
+            pending.length > 1
+          if (shouldPaceIntro) {
+            const chunks = chunkPacedLines(pending)
+            if (chunks.length > 1) {
+              setLines([
+                ...titleEntries,
+                ...chunks[0].map(line => ({ ...line, key: nextKey.current++ })),
+              ])
+              setPacedChunks(chunks.slice(1))
+              setInitializing(false)
+              return false
+            }
+          }
           setLines([
             ...titleEntries,
-            ...transcript.map(t => ({
-              text: t.text,
-              kind: t.kind,
-              speaker: t.speaker,
-              target: t.target,
-              key: nextKey.current++,
-            })),
+            ...pending.map(line => ({ ...line, key: nextKey.current++ })),
           ])
           setInitializing(false)
           return false
         }
         if (playState?.intro_lines && playState.intro_lines.length > 0) {
-          setLines([
-            ...titleEntries,
-            ...playState.intro_lines.map(line => ({
+          const pending: PendingLine[] = playState.intro_lines
+            .filter(line => line.text.trim())
+            .map(line => ({
               text: line.text,
               kind: line.kind,
               speaker: line.speaker,
               target: line.target,
-              key: nextKey.current++,
-            })),
+            }))
+          if (playState.intro_paced && pending.length > 1) {
+            const chunks = chunkPacedLines(pending)
+            if (chunks.length > 1) {
+              setLines([
+                ...titleEntries,
+                ...chunks[0].map(line => ({ ...line, key: nextKey.current++ })),
+              ])
+              setPacedChunks(chunks.slice(1))
+              setInitializing(false)
+              return false
+            }
+          }
+          setLines([
+            ...titleEntries,
+            ...pending.map(line => ({ ...line, key: nextKey.current++ })),
           ])
         } else if (playState?.intro_text) {
           setLines([

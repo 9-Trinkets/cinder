@@ -115,6 +115,7 @@ export default function PackDetailPage() {
           title: play.title,
           intro_text: play.intro_text,
           intro_lines: play.intro_lines,
+          intro_paced: play.intro_paced,
         },
       })
     } catch (err: unknown) {

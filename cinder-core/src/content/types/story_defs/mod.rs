@@ -29,6 +29,10 @@ pub struct OpeningDefinition {
     pub intro_text: String,
     #[serde(default)]
     pub intro_lines: Vec<crate::content::types::messages::PackMessage>,
+    /// Pace the opening intro lines step-by-step behind a Continue prompt when
+    /// a new chronicle starts.
+    #[serde(default)]
+    pub paced: bool,
     /// Cold system-voice lines layered under `intro_text` at session start,
     /// rendered as `NarrativeLineKind::System` (e.g. sigil teaching lines).
     #[serde(default)]

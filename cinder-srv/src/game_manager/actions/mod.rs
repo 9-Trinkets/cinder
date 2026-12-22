@@ -37,7 +37,7 @@ pub async fn create_play(
     player_id: &str,
     pack_id: &str,
     locale: Option<&str>,
-) -> Result<(String, String, String, Vec<NarrativeLine>), String> {
+) -> Result<(String, String, String, Vec<NarrativeLine>, bool), String> {
     let player_id = parse_uuid(player_id, "player id")?;
     let requested = locale
         .map(str::trim)
@@ -51,6 +51,7 @@ pub async fn create_play(
         .map_err(|e| format!("failed to load pack '{pack_id}': {e}"))?;
 
     let title = content.opening.title.clone();
+    let intro_paced = content.opening.paced;
     let locale = content.locale.clone();
     let system_lines = content.opening.system_lines.clone();
 
@@ -129,7 +130,13 @@ pub async fn create_play(
         .await
         .map_err(|e| format!("db commit error: {e}"))?;
 
-    Ok((play_id.to_string(), title, intro_text, intro_lines))
+    Ok((
+        play_id.to_string(),
+        title,
+        intro_text,
+        intro_lines,
+        intro_paced,
+    ))
 }
 
 pub async fn set_locale(
