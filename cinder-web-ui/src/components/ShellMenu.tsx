@@ -6,6 +6,7 @@ import * as api from '../api'
 import type { BookmarkInfo, UiSnapshot } from '../api'
 import type { MenuView } from '../hooks/playUtils'
 import { formatClockLabel, useI18n } from '../i18n'
+import type { MessageKey } from '../i18n/strings'
 
 interface ShellMenuProps {
   ui: UiSnapshot
@@ -29,9 +30,9 @@ interface FlatItem {
   label: string
 }
 
-const CANONICAL_FALLBACK: { id: string; labelKey: string }[] = [
-  { id: 'bookmarks', labelKey: 'bookmark_menu_label' },
-  { id: 'language', labelKey: 'language_menu_label' },
+const CANONICAL_FALLBACK: { id: string; labelKey: string; fallbackKey?: MessageKey }[] = [
+  { id: 'bookmarks', labelKey: 'bookmark_menu_label', fallbackKey: 'hud.bookmarks' },
+  { id: 'language', labelKey: 'language_menu_label', fallbackKey: 'hud.language' },
   { id: 'exit', labelKey: 'exit_label' },
 ]
 
@@ -43,7 +44,10 @@ function isKnownMenuItem(id: string): boolean {
   return id === 'exit' || KNOWN_IDS.has(id) || !!VIEW_ROUTE[id]
 }
 
-function flattenItems(t: UiSnapshot['ui_text']): FlatItem[] {
+function flattenItems(
+  t: UiSnapshot['ui_text'],
+  i18n: (key: MessageKey) => string,
+): FlatItem[] {
   if (t.shell_menu.items.length > 0) {
     return t.shell_menu.items
       .filter(item => isKnownMenuItem(item.id))
@@ -51,7 +55,11 @@ function flattenItems(t: UiSnapshot['ui_text']): FlatItem[] {
   }
 
   return CANONICAL_FALLBACK
-    .map(entry => ({ id: entry.id, label: t[entry.labelKey as keyof typeof t] as string || entry.id }))
+    .map(entry => ({
+      id: entry.id,
+      label: (t[entry.labelKey as keyof typeof t] as string)
+        || (entry.fallbackKey ? i18n(entry.fallbackKey) : entry.id),
+    }))
     .filter(i => isKnownMenuItem(i.id))
 }
 
@@ -73,7 +81,7 @@ export default function ShellMenu({
 }: ShellMenuProps) {
   const { t: i18n } = useI18n()
   const t = ui.ui_text
-  const items = flattenItems(t).filter(item => item.id !== 'quests' || ui.sidebar_sections.includes('quests'))
+  const items = flattenItems(t, i18n).filter(item => item.id !== 'quests' || ui.sidebar_sections.includes('quests'))
 
   if (view === 'rooms') {
     return (
