@@ -9,7 +9,7 @@
       "font": "prose",
       "align": "center",
       "ambient": "none",
-      "reveal": "type",
+      "reveal": "fade",
       "fade_ms": 1200
     },
     "frames": [
