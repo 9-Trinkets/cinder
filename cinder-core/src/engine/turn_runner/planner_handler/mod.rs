@@ -22,7 +22,6 @@ use super::types::{AggregatedTurn, PlannedTurn, RouteEnvelope};
 use crate::content::types::ContentPack;
 use crate::engine::commands::PlayerCommand;
 use crate::engine::events::WorldEvent;
-use crate::engine::scripted::advance_scripted_sequences;
 use crate::engine::state::WorldState;
 
 pub(super) fn build_planned_turn(
@@ -35,6 +34,7 @@ pub(super) fn build_planned_turn(
         events: vec![],
         pending_dialogue: None,
         grounded_dialogue: None,
+        advance_sequences: false,
     };
     let action_advances_turn = if let Some((events, advances_time)) =
         try_resolve_menu_choice(content, planner_state, &aggregated.command.raw_input)
@@ -61,14 +61,10 @@ pub(super) fn build_planned_turn(
             advances_time,
         },
     );
-    // Scripted sequences play one line per advancing action turn, after the
-    // command's own events resolve, even in packs whose player actions do not
-    // advance the wall clock.
-    if action_advances_turn {
-        planned
-            .events
-            .extend(advance_scripted_sequences(content, planner_state));
-    }
+    // Scripted sequences play one line per advancing action turn, evaluated
+    // after the command's own events resolve in the reducer so sequences whose
+    // gates are invalidated (or when the act/game ends) do not fire late.
+    planned.advance_sequences = action_advances_turn;
     (planned, advances_time)
 }
 

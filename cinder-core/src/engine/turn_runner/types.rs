@@ -43,6 +43,8 @@ pub(super) struct PlannedTurn {
     pub(super) events: Vec<WorldEvent>,
     pub(super) pending_dialogue: Option<PendingDialogue>,
     pub(super) grounded_dialogue: Option<DialogueRequest>,
+    #[serde(default)]
+    pub(super) advance_sequences: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

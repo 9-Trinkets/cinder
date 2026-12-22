@@ -23,8 +23,23 @@ pub(crate) fn advance_scripted_sequences(
     content: &ContentPack,
     state: &WorldState,
 ) -> Vec<WorldEvent> {
+    advance_scripted_sequences_for(content, state, None)
+}
+
+/// Like [`advance_scripted_sequences`], optionally restricted to sequence IDs
+/// that were already running before the current turn's command resolved.
+pub(crate) fn advance_scripted_sequences_for(
+    content: &ContentPack,
+    state: &WorldState,
+    allowed_ids: Option<&[String]>,
+) -> Vec<WorldEvent> {
     let mut events = Vec::new();
     for (sequence_id, playhead) in &state.scripted_sequences {
+        if let Some(allowed) = allowed_ids
+            && !allowed.iter().any(|id| id == sequence_id)
+        {
+            continue;
+        }
         if !playhead.running || playhead.finished {
             continue;
         }

@@ -521,6 +521,11 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
         escape.text()
     );
     assert!(
+        !escape.text().contains("PROTOCOL ZERO"),
+        "Protocol Zero klaxon must not speak after Watchtower 7 explodes: {}",
+        escape.text()
+    );
+    assert!(
         runtime.consume_pending_paced_reveal().unwrap(),
         "Chapter 1 ending must be paced"
     );

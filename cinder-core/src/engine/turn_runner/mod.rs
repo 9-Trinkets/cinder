@@ -290,7 +290,32 @@ impl CinderRoleRunner {
             .state
             .lock()
             .map_err(|_| "failed to lock reducer state".to_string())?;
+        let pre_running_sequences: Vec<String> = state
+            .scripted_sequences
+            .iter()
+            .filter(|(_, playhead)| playhead.running && !playhead.finished)
+            .map(|(id, _)| id.clone())
+            .collect();
         let mut reduced = apply_events(&mut state, self.content.as_ref(), &logged_events);
+        if planned.advance_sequences
+            && state.phase == crate::engine::state::GamePhase::Active
+            && !pre_running_sequences.is_empty()
+        {
+            let seq_events = crate::engine::scripted::advance_scripted_sequences_for(
+                self.content.as_ref(),
+                &state,
+                Some(&pre_running_sequences),
+            );
+            if !seq_events.is_empty() {
+                let seq_logged = seq_events
+                    .into_iter()
+                    .map(TimestampedWorldEvent::now)
+                    .collect::<Vec<_>>();
+                let seq_reduced = apply_events(&mut state, self.content.as_ref(), &seq_logged);
+                reduced.lines.0.extend(seq_reduced.lines.0);
+                reduced.phase = seq_reduced.phase;
+            }
+        }
         refresh_conversation_summaries(self.content.as_ref(), self.dialogue.as_ref(), &mut state)?;
         run_pending_commentary_upgrades(
             self.content.as_ref(),
