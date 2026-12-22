@@ -236,18 +236,15 @@ fn update_hazard_durability(
     }
 
     let hits_key = format!("hazard_hits_{room_id}_{item_id}");
-    let legacy_hits_key = format!("wire_hits_{room_id}");
     let current_hits = state
         .story_vars
         .get(&hits_key)
-        .or_else(|| state.story_vars.get(&legacy_hits_key))
         .and_then(|s| s.parse::<u32>().ok())
         .unwrap_or(0)
         + 1;
 
     if current_hits >= hazard.durability {
         state.story_vars.remove(&hits_key);
-        state.story_vars.remove(&legacy_hits_key);
         state.remove_item_from_storage(item_id, ItemStorageTarget::CurrentRoom, room_id);
         if let Some(depleted_key) = &hazard.depleted_message {
             if room_id == state.current_room_id || player_in_overlook_room(state, content) {
@@ -266,11 +263,6 @@ fn update_hazard_durability(
         state
             .story_vars
             .set_unchecked(&hits_key, &current_hits.to_string());
-        if item_id == "barbed_wire_spool" {
-            state
-                .story_vars
-                .set_unchecked(&legacy_hits_key, &current_hits.to_string());
-        }
     }
 }
 

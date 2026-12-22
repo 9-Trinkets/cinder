@@ -671,6 +671,7 @@ fn tracing_trace_mark_awards_trace_sp() {
     pack.items.push(ItemDefinition {
         id: "charm-sigil".to_string(),
         trace_mark: true,
+        placement_skills: vec!["trace".to_string(), "charm".to_string()],
         ..ItemDefinition::default()
     });
     rebuild_test_pack_indexes(&mut pack);

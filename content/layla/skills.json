@@ -432,6 +432,9 @@
       "kind": "spell",
       "target": "anchor",
       "description": "Instantly transports the party back to the armed teleportation anchor.",
+      "unlock_when": [
+        "knows_teleport"
+      ],
       "scaling": {
         "parameters": {
           "anchor_capacity": {
@@ -498,6 +501,7 @@
       "kind": "support",
       "target": "none",
       "description": "Enables remote radio and synaptic dispatches to relay tactical updates and battlefield status across rooms.",
+      "granted_on_awakening": true,
       "scaling": {
         "summary_template": "Telepathic link with awakened allies"
       }
@@ -534,6 +538,9 @@
       "kind": "spell",
       "target": "room",
       "description": "A dark spiral that saps health from enemies who cross it.",
+      "unlock_when": [
+        "knows_drain"
+      ],
       "scaling": {
         "parameters": {
           "damage": {

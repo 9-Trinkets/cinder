@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{ActionDefinition, PartyCombatDecisionRule};
+use super::{ActionDefinition, Condition, PartyCombatDecisionRule};
 
 /// One skill assigned to an actor.
 ///
@@ -219,6 +219,12 @@ pub struct SkillDefinition {
     pub target: Option<SkillTargetMode>,
     #[serde(default)]
     pub description: String,
+    /// Conditions under which the player automatically unlocks/possesses this skill.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unlock_when: Vec<Condition>,
+    /// Whether transforming/awakening an actor grants this skill automatically.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub granted_on_awakening: bool,
     /// Per-skill override for SP level-up thresholds.
     #[serde(default)]
     pub sp_thresholds: Option<Vec<u32>>,
@@ -264,4 +270,8 @@ pub struct SkillsDefinition {
     pub sp_thresholds: Option<Vec<u32>>,
     #[serde(default)]
     pub skills: Vec<SkillDefinition>,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }

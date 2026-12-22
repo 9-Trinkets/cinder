@@ -11,7 +11,11 @@ pub(super) fn plan_teleport_command(
     planned: &mut PlannedTurn,
 ) -> bool {
     let state = context.planner_state;
-    if state.story_vars.get("knows_teleport") != Some("true") {
+    let learned = crate::engine::conditions::all_hold(
+        &action.available.when,
+        &crate::engine::conditions::ConditionContext::new(content, state, context.current_room_id),
+    );
+    if !learned {
         planned.events.push(WorldEvent::ActionRejected {
             message: content
                 .render_message("teleport.not_learned", &[])

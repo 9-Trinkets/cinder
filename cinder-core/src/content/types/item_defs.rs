@@ -93,6 +93,13 @@ pub struct ItemDefinition {
     /// dropped or relocated there by the player.
     #[serde(default)]
     pub trace_mark: bool,
+    /// Skills that receive 1 SP for the player whenever this item is placed in a room.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub placement_skills: Vec<String>,
+    /// Whether placing this item in a room registers a temporary teleport anchor
+    /// (or consumes the mark if placed on a permanent teleport room).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub teleport_anchor: bool,
     /// Whether completing a `actor.surrounded` conversion with this item spends
     /// it: the item is removed from the room where it was just placed and that
     /// placement stops converting further actors. Gives charm sigils their

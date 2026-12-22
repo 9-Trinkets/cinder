@@ -111,22 +111,35 @@ impl WorldState {
             .or_default()
             .extend(story_unlocked_skills);
 
-        if self
-            .story_vars
-            .get("knows_drain")
-            .is_some_and(|v| v == "true")
-        {
-            self.grant_actor_skill(&player_id, "drain");
-        }
-        if self
-            .story_vars
-            .get("knows_teleport")
-            .is_some_and(|v| v == "true")
-        {
-            self.grant_actor_skill(&player_id, "teleport");
+        let condition_unlocked_skills = content
+            .skills
+            .skills
+            .iter()
+            .filter(|skill| {
+                !skill.unlock_when.is_empty()
+                    && crate::engine::conditions::all_hold(
+                        &skill.unlock_when,
+                        &crate::engine::conditions::ConditionContext::new(
+                            content,
+                            self,
+                            &self.current_room_id,
+                        ),
+                    )
+            })
+            .map(|skill| skill.id.clone())
+            .collect::<Vec<_>>();
+        for skill_id in condition_unlocked_skills {
+            self.grant_actor_skill(&player_id, &skill_id);
         }
 
-        // Ensure any awakened actors possess the comms skill
+        // Ensure awakened actors possess any pack-declared awakening skills (e.g. comms)
+        let awakening_skills = content
+            .skills
+            .skills
+            .iter()
+            .filter(|skill| skill.granted_on_awakening)
+            .map(|skill| skill.id.clone())
+            .collect::<Vec<_>>();
         let awakened_ids = self
             .actors
             .transformed_stages
@@ -135,7 +148,9 @@ impl WorldState {
             .collect::<Vec<_>>();
         for actor_id in awakened_ids {
             if self.is_actor_awakened(&actor_id) {
-                self.grant_actor_skill(&actor_id, "comms");
+                for skill_id in &awakening_skills {
+                    self.grant_actor_skill(&actor_id, skill_id);
+                }
             }
         }
 

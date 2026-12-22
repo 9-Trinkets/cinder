@@ -342,6 +342,7 @@ fn build_party_members_includes_comms_skill_for_awakened_member() {
         id: "comms".to_string(),
         label: "Comms".to_string(),
         kind: Some(SkillKind::Support),
+        granted_on_awakening: true,
         ..SkillDefinition::default()
     });
     content

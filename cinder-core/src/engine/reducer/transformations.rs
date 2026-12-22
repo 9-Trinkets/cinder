@@ -112,7 +112,11 @@ fn apply_transformation(
         .unwrap_or_else(|| original_name.clone());
 
     state.set_transformation_applied(actor_id, &transformation.id);
-    state.grant_actor_skill(actor_id, "comms");
+    for skill in &content.skills.skills {
+        if skill.granted_on_awakening {
+            state.grant_actor_skill(actor_id, &skill.id);
+        }
+    }
 
     if let Some(rename) = &transformation.rename
         && !rename.name.is_empty()

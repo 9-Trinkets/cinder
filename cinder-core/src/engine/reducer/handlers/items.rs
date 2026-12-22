@@ -60,18 +60,12 @@ fn handle_room_item_acquired(
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
-    if content.item(item_id).is_some_and(|item| item.trace_mark) {
+    let item = content.item(item_id);
+    if let Some(item_def) = item {
         let player_id = &content.settings.combat.player_actor_id;
-        crate::engine::reducer::award_actor_skill_sp(state, content, player_id, "trace", 1, lines);
-        let secondary_skill = match item_id {
-            "charm-sigil" => Some("charm"),
-            "drain-sigil" => Some("drain"),
-            "teleport-sigil" => Some("teleport"),
-            _ => None,
-        };
-        if let Some(skill) = secondary_skill {
+        for skill_id in &item_def.placement_skills {
             crate::engine::reducer::award_actor_skill_sp(
-                state, content, player_id, skill, 1, lines,
+                state, content, player_id, skill_id, 1, lines,
             );
         }
     }
@@ -79,8 +73,9 @@ fn handle_room_item_acquired(
     {
         push_rendered_message(lines, content, line, voice);
     }
-    if item_id == "teleport-sigil" && !content.is_permanent_teleport_room(room_id) {
-        register_chalk_anchor(state, content, room_id, lines);
+    let is_teleport_anchor = item.is_some_and(|item_def| item_def.teleport_anchor);
+    if is_teleport_anchor && !content.is_permanent_teleport_room(room_id) {
+        register_chalk_anchor(state, content, item_id, room_id, lines);
     }
     // An item appearing in a room can complete a surround or trigger placement.
     trigger_surrounded_hooks(state, content, item_id, room_id, lines);
@@ -92,14 +87,15 @@ fn handle_room_item_acquired(
         room_id,
         lines,
     );
-    if item_id == "teleport-sigil" && content.is_permanent_teleport_room(room_id) {
-        state.remove_item_from_storage("teleport-sigil", ItemStorageTarget::CurrentRoom, room_id);
+    if is_teleport_anchor && content.is_permanent_teleport_room(room_id) {
+        state.remove_item_from_storage(item_id, ItemStorageTarget::CurrentRoom, room_id);
     }
 }
 
 fn register_chalk_anchor(
     state: &mut WorldState,
     content: &ContentPack,
+    item_id: &str,
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
@@ -111,11 +107,7 @@ fn register_chalk_anchor(
         .map(|c| c as usize)
         .unwrap_or_else(|| crate::engine::skills::teleport_anchor_capacity(teleport_level));
     if let Some(evicted_room) = state.add_chalk_anchor(room_id, capacity) {
-        state.remove_item_from_storage(
-            "teleport-sigil",
-            ItemStorageTarget::CurrentRoom,
-            &evicted_room,
-        );
+        state.remove_item_from_storage(item_id, ItemStorageTarget::CurrentRoom, &evicted_room);
         let evicted_title = content
             .room(&evicted_room)
             .map(|r| r.title.as_str())

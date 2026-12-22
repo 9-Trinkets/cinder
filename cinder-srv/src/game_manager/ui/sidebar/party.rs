@@ -70,10 +70,12 @@ pub(crate) fn build_party_members(
                 .get(&actor_id)
                 .cloned()
                 .unwrap_or_default();
-            if cinder_core::engine::reducer::combat::offscreen_comms::actor_can_use_comms(
-                state, &actor_id,
-            ) {
-                skills_set.insert("comms".to_string());
+            if state.is_actor_awakened(&actor_id) {
+                for skill in &content.skills.skills {
+                    if skill.granted_on_awakening {
+                        skills_set.insert(skill.id.clone());
+                    }
+                }
             }
             let skills = skills_set
                 .into_iter()
