@@ -92,7 +92,7 @@ fn handle_room_item_acquired(
     }
 }
 
-fn register_chalk_anchor(
+pub(crate) fn register_chalk_anchor(
     state: &mut WorldState,
     content: &ContentPack,
     item_id: &str,

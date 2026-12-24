@@ -5,7 +5,7 @@ use super::super::handlers::{
     handle_player_dropped_item, handle_player_took_all_items, handle_player_took_item,
     handle_player_used_item,
 };
-use crate::content::types::ItemStorageTarget;
+use crate::content::types::{ContentPack, ItemStorageTarget};
 use crate::engine::events::WorldEvent;
 use crate::engine::state::WorldState;
 
@@ -75,16 +75,18 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             true
         }
         WorldEvent::ChalkAnchorConsumed { room_id } => {
-            handle_chalk_anchor_consumed(&mut *ctx.state, room_id);
+            handle_chalk_anchor_consumed(&mut *ctx.state, ctx.content, room_id);
             true
         }
         _ => false,
     }
 }
 
-fn handle_chalk_anchor_consumed(state: &mut WorldState, room_id: &str) {
+fn handle_chalk_anchor_consumed(state: &mut WorldState, content: &ContentPack, room_id: &str) {
     state.remove_chalk_anchor(room_id);
-    state.remove_item_from_storage("teleport-sigil", ItemStorageTarget::CurrentRoom, room_id);
+    for item in content.items.iter().filter(|item| item.teleport_anchor) {
+        state.remove_item_from_storage(&item.id, ItemStorageTarget::CurrentRoom, room_id);
+    }
 }
 
 pub(super) struct ItemsDispatcher;

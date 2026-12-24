@@ -250,7 +250,10 @@ pub(crate) fn craftable_item_panel_options(
                 })
                 .collect();
 
-            if action.id == "trace" || phrase == "trace" {
+            let crafts_trace_marks = craftables
+                .iter()
+                .any(|item_id| content.item(item_id).is_some_and(|i| i.trace_mark));
+            if crafts_trace_marks {
                 let trace_in_room: Vec<String> = state
                     .loose_room_items(&state.current_room_id)
                     .into_iter()

@@ -72,18 +72,28 @@ pub(super) fn finalize_created_item(
         return;
     }
 
-    if content.item(item_id).is_some_and(|item| item.trace_mark) {
-        crate::engine::reducer::award_actor_skill_sp(
+    let item = content.item(item_id);
+    if let Some(item_def) = item {
+        for skill_id in &item_def.placement_skills {
+            crate::engine::reducer::award_actor_skill_sp(
+                state,
+                content,
+                command_context.actor_id,
+                skill_id,
+                1,
+                lines,
+            );
+        }
+    }
+    let is_teleport_anchor = item.is_some_and(|item_def| item_def.teleport_anchor);
+    if is_teleport_anchor && !content.is_permanent_teleport_room(command_context.room_id) {
+        crate::engine::reducer::handlers::register_chalk_anchor(
             state,
             content,
-            command_context.actor_id,
-            "trace",
-            1,
+            item_id,
+            command_context.room_id,
             lines,
         );
-    }
-    if item_id == "teleport-sigil" {
-        handle_teleport_sigil_placement(state, content, command_context.room_id, lines);
     }
     trigger_surrounded_hooks(state, content, item_id, command_context.room_id, lines);
     trigger_placement_hooks(
@@ -94,9 +104,9 @@ pub(super) fn finalize_created_item(
         command_context.room_id,
         lines,
     );
-    if item_id == "teleport-sigil" && content.is_permanent_teleport_room(command_context.room_id) {
+    if is_teleport_anchor && content.is_permanent_teleport_room(command_context.room_id) {
         state.remove_item_from_storage(
-            "teleport-sigil",
+            item_id,
             ItemStorageTarget::CurrentRoom,
             command_context.room_id,
         );
@@ -122,40 +132,5 @@ fn deduct_created_item_mp(
         state
             .adjust_actor_stat(content, actor_id, "mp", -(mp_cost as i32))
             .unwrap_or_else(|e| eprintln!("[cinder] mp deduct error: {e}"));
-    }
-}
-
-fn handle_teleport_sigil_placement(
-    state: &mut WorldState,
-    content: &ContentPack,
-    room_id: &str,
-    lines: &mut NarrativeLines,
-) {
-    if content.is_permanent_teleport_room(room_id) {
-        return;
-    }
-    let player_id = &content.settings.combat.player_actor_id;
-    let teleport_level = state.actor_skill_level(player_id, "teleport");
-    let capacity = content
-        .skill("teleport")
-        .and_then(|s| s.param_value("anchor_capacity", teleport_level))
-        .map(|c| c as usize)
-        .unwrap_or_else(|| crate::engine::skills::teleport_anchor_capacity(teleport_level));
-    if let Some(evicted_room) = state.add_chalk_anchor(room_id, capacity) {
-        state.remove_item_from_storage(
-            "teleport-sigil",
-            ItemStorageTarget::CurrentRoom,
-            &evicted_room,
-        );
-        let evicted_title = content
-            .room(&evicted_room)
-            .map(|r| r.title.as_str())
-            .unwrap_or(&evicted_room);
-        let anchor_msg = content
-            .render_message("item.anchor_evicted", &[("room", evicted_title)])
-            .unwrap_or_else(|| {
-                format!("The chalk anchor in {evicted_title} fades away as you draw a new one.")
-            });
-        lines.narration(anchor_msg);
     }
 }

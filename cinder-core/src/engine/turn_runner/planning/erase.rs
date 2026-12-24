@@ -57,7 +57,10 @@ pub(super) fn plan_erase_command(
     };
 
     for item_id in &to_erase {
-        if item_id == "teleport-sigil" {
+        if content
+            .item(item_id)
+            .is_some_and(|item| item.teleport_anchor)
+        {
             planned.events.push(WorldEvent::ChalkAnchorConsumed {
                 room_id: context.current_room_id.to_string(),
             });
