@@ -1,10 +1,8 @@
 use rand::Rng;
 
-use crate::content::types::{
-    ActorDefinition, ContentPack, OpeningMenuOptionDefinition, RoomDefinition,
-};
+use crate::content::types::{ActorDefinition, ContentPack, RoomDefinition};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub mod variable_store;
 pub use variable_store::{
@@ -129,8 +127,6 @@ pub struct WorldState {
     pub active_menu_id: Option<String>,
     #[serde(default)]
     pub pending_menu_selections: Vec<String>,
-    #[serde(default)]
-    pub generated_menu_options: HashMap<String, Vec<OpeningMenuOptionDefinition>>,
     pub pending_projector_sequence_id: Option<String>,
     pub pending_projector_narrative_lines: Vec<String>,
     #[serde(default)]
@@ -331,7 +327,6 @@ impl WorldState {
             parties: seeded_parties(content),
             active_menu_id: initial_stage_menu_id(content),
             pending_menu_selections: Vec::new(),
-            generated_menu_options: HashMap::new(),
             pending_projector_sequence_id: None,
             pending_projector_narrative_lines: Vec::new(),
             pending_paced_reveal: false,

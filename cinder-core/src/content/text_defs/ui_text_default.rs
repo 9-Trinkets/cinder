@@ -60,8 +60,6 @@ impl Default for super::ui_text::UiTextDefinition {
             look_group_things: default_look_group_things(),
             look_group_people: default_look_group_people(),
             look_group_party: default_look_group_party(),
-            book_recommender_instructions: default_book_recommender_instructions(),
-            dynamic_menu_context_label: default_dynamic_menu_context_label(),
             room_items_sidebar_label: default_room_items_sidebar_label(),
             minimap_sidebar_label: default_minimap_sidebar_label(),
             minimap_revealed_label: default_minimap_revealed_label(),

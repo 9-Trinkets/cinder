@@ -189,14 +189,6 @@ fn menu_choice_narration(
     let option_lines = menu
         .options
         .iter()
-        .chain(
-            state
-                .generated_menu_options
-                .get(&menu.id)
-                .map(|options| options.iter())
-                .into_iter()
-                .flatten(),
-        )
         .find(|option| option.id == option_id)
         .map(|option| option.narrative_lines.as_slice())
         .unwrap_or_default();

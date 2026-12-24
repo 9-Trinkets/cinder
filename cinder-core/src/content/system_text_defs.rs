@@ -110,8 +110,6 @@ pub struct SystemTextDefinition {
     pub chapter_script_summarizer_system_prompt: String,
     #[serde(default)]
     pub chapter_relationship_summarizer_system_prompt: String,
-    #[serde(default)]
-    pub dynamic_menu_system_prompt: String,
     /// Prompt template rendered (with `{completed_area_name}`,
     /// `{destination_area_name}`, `{party_members}`, `{previous_area_summaries}`,
     /// `{completed_area_transcript}`, `{fallback_text}`) to generate area

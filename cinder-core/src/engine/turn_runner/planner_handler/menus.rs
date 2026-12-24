@@ -1,9 +1,6 @@
 use crate::content::types::ContentPack;
 use crate::engine::events::WorldEvent;
-use crate::engine::menus::{
-    build_menu_choice_events, menu_is_available, resolve_menu_choice,
-    resolve_menu_choice_in_options,
-};
+use crate::engine::menus::{build_menu_choice_events, menu_is_available, resolve_menu_choice};
 use crate::engine::state::{WorldState, render_dynamic_story_text};
 use crate::engine::turn_runner::types::PlannedTurn;
 
@@ -58,12 +55,7 @@ pub(super) fn try_resolve_menu_choice(
                 false,
             ));
         }
-        let option = planner_state
-            .generated_menu_options
-            .get(menu_id)
-            .and_then(|options| resolve_menu_choice_in_options(options, raw_input))
-            .or_else(|| resolve_menu_choice(menu, raw_input));
-        if let Some(option) = option {
+        if let Some(option) = resolve_menu_choice(menu, raw_input) {
             return Some((
                 build_menu_choice_events(content, planner_state, menu, option),
                 true,

@@ -126,10 +126,6 @@ pub struct UiTextDefinition {
     pub look_group_people: String,
     #[serde(default = "default_look_group_party")]
     pub look_group_party: String,
-    #[serde(default = "default_book_recommender_instructions")]
-    pub book_recommender_instructions: String,
-    #[serde(default = "default_dynamic_menu_context_label")]
-    pub dynamic_menu_context_label: String,
     /// Section title for loose items lying in the current room, shown in the
     /// sidebar. Layla calls this "On the ground"; story packs that don't drop
     /// items in rooms can rename or repurpose it.
@@ -352,15 +348,6 @@ pub(super) fn default_look_group_people() -> String {
 
 pub(super) fn default_look_group_party() -> String {
     "Party Members".to_string()
-}
-
-pub(super) fn default_book_recommender_instructions() -> String {
-    "Generate exactly 3 fictional book recommendations. Each option must be a plausible novel title paired with a one-line thematic blurb that fits this specific character and this specific conversation. None of the options should be framed as the correct answer."
-        .to_string()
-}
-
-pub(super) fn default_dynamic_menu_context_label() -> String {
-    "Context".to_string()
 }
 
 pub(super) fn default_room_items_sidebar_label() -> String {

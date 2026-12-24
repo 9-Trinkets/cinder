@@ -66,11 +66,6 @@ pub trait DialogueGenerator: Send + Sync {
         request: &ConversationMemorySummaryRequest,
     ) -> Result<String, String>;
 
-    fn generate_dynamic_menu_options(
-        &self,
-        request: &DynamicMenuRequest,
-    ) -> Result<Vec<DynamicMenuOptionOutput>, String>;
-
     fn generate_transition_commentary(
         &self,
         request: &TransitionCommentaryRequest,

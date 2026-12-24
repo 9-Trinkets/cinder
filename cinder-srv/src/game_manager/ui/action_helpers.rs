@@ -79,7 +79,7 @@ pub(crate) fn append_stage_menu_overflow_actions(
         let Some(menu) = content
             .menus
             .iter()
-            .find(|menu| &menu.stage_id == stage_id && !menu.dynamic && !menu.options.is_empty())
+            .find(|menu| &menu.stage_id == stage_id && !menu.options.is_empty())
         else {
             continue;
         };

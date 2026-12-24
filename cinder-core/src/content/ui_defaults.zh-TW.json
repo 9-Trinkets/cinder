@@ -46,8 +46,6 @@
   "look_group_things": "物品",
   "look_group_people": "人物",
   "look_group_party": "隊伍成員",
-  "book_recommender_instructions": "請產生剛好 3 本虛構書籍的推薦。每個選項都要有一個聽起來可信的小說書名，搭配一句主題簡介，並且必須貼合這個角色與這場對話。不要把任何一個選項描述成正確答案。書名與簡介請使用繁體中文。",
-  "dynamic_menu_context_label": "情境",
   "room_items_sidebar_label": "地上",
   "minimap_sidebar_label": "地圖",
   "minimap_revealed_label": "地圖已揭示",

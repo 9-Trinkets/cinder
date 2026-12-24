@@ -1,8 +1,7 @@
 use super::DialogueGenerator;
 use super::types::{
     ActorTurnActionDecision, ActorTurnActionRequest, ConversationMemorySummaryRequest,
-    DialogueRequest, DynamicMenuOptionOutput, DynamicMenuRequest, MenuIntentDecision,
-    MenuIntentRequest, TransitionCommentaryRequest,
+    DialogueRequest, MenuIntentDecision, MenuIntentRequest, TransitionCommentaryRequest,
 };
 use std::collections::BTreeMap;
 
@@ -109,24 +108,6 @@ impl DialogueGenerator for ScriptedDialogueGenerator {
             .get(&key)
             .cloned()
             .unwrap_or_else(|| "They are still figuring each other out.".to_string()))
-    }
-
-    fn generate_dynamic_menu_options(
-        &self,
-        _request: &DynamicMenuRequest,
-    ) -> Result<Vec<DynamicMenuOptionOutput>, String> {
-        Ok(vec![
-            DynamicMenuOptionOutput {
-                id: "option-1".to_string(),
-                title: "Option One".to_string(),
-                menu_text: "First generated option".to_string(),
-            },
-            DynamicMenuOptionOutput {
-                id: "option-2".to_string(),
-                title: "Option Two".to_string(),
-                menu_text: "Second generated option".to_string(),
-            },
-        ])
     }
 
     fn generate_transition_commentary(

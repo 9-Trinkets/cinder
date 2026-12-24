@@ -1,4 +1,4 @@
-use crate::content::types::{CommandInputMode, SystemTextDefinition, UiTextDefinition};
+use crate::content::types::{CommandInputMode, SystemTextDefinition};
 use crate::engine::commands::TurnAction;
 use crate::engine::state::ConversationMemoryLine;
 use serde::{Deserialize, Serialize};
@@ -235,25 +235,3 @@ pub struct ActorTurnSpeakCandidate {
 }
 
 pub type ActorTurnActionDecision = TurnAction;
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DynamicMenuRequest {
-    pub locale: String,
-    pub system_text: SystemTextDefinition,
-    pub ui_text: UiTextDefinition,
-    pub role_name: String,
-    pub menu_id: String,
-    pub menu_prompt: String,
-    pub intent_guidance: String,
-    pub actor_name: String,
-    pub character_bio: String,
-    pub current_beat_notes: Vec<String>,
-    pub recent_memory: Vec<ConversationMemoryLine>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DynamicMenuOptionOutput {
-    pub id: String,
-    pub title: String,
-    pub menu_text: String,
-}

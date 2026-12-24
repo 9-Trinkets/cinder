@@ -19,10 +19,6 @@ pub struct OpeningMenuDefinition {
     #[serde(default)]
     pub trigger_mode: MenuTriggerMode,
     #[serde(default)]
-    pub dynamic: bool,
-    #[serde(default)]
-    pub generation_role: String,
-    #[serde(default)]
     pub proposal_line: String,
     #[serde(default)]
     pub intent_guidance: String,
