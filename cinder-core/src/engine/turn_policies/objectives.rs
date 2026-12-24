@@ -1,5 +1,5 @@
 use crate::content::types::{
-    ActionDefinition, BeatObjectiveAffordanceTarget, BeatObjectiveCompletionTrigger,
+    BeatObjectiveAffordanceTarget, BeatObjectiveCompletionTrigger,
     BeatObjectiveConditionalGuidanceDefinition, BeatObjectiveDefinition, BeatObjectiveProgressRef,
     ContentPack,
 };
@@ -62,27 +62,6 @@ pub(crate) fn mark_actor_objective_progress_for_speech_event(
         .collect::<Vec<_>>();
     for key in keys {
         state.story_vars.set_unchecked(&key, "true");
-    }
-}
-
-pub(crate) fn apply_command_objective_progress_effects(
-    state: &mut WorldState,
-    action: &ActionDefinition,
-) {
-    for progress in &action.sets_objective_progress {
-        state.story_vars.set_unchecked(
-            &objective_progress_story_var_key(&progress.objective_id, &progress.key),
-            "true",
-        );
-    }
-    for progress in &action.clears_objective_progress {
-        state
-            .story_vars
-            .values_mut()
-            .remove(&objective_progress_story_var_key(
-                &progress.objective_id,
-                &progress.key,
-            ));
     }
 }
 
@@ -295,32 +274,6 @@ pub(crate) fn objective_progress_is_met(
                 &progress.key,
             ))
             .is_some_and(|value| value == "true")
-}
-
-pub(crate) fn objective_progress_label(
-    content: &ContentPack,
-    progress: &BeatObjectiveProgressRef,
-) -> String {
-    content
-        .beat_objectives
-        .objectives
-        .iter()
-        .find(|objective| objective.id == progress.objective_id)
-        .and_then(|objective| {
-            objective
-                .progress
-                .keys
-                .iter()
-                .find(|entry| entry.key == progress.key)
-        })
-        .map(|entry| {
-            if entry.label.trim().is_empty() {
-                entry.key.clone()
-            } else {
-                entry.label.clone()
-            }
-        })
-        .unwrap_or_else(|| progress.key.clone())
 }
 
 fn matching_conditional_guidance<'a>(

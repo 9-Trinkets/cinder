@@ -188,9 +188,6 @@ pub enum WorldEvent {
         owner: String,
         interaction_id: String,
     },
-    CommandObjectiveProgressApplied {
-        command_id: String,
-    },
     ContentEvent {
         event_id: String,
         payload: BTreeMap<String, String>,

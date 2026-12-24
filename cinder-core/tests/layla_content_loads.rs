@@ -802,9 +802,13 @@ fn player_starting_inventory_seeds_from_actor_definition() {
 fn layla_trace_requires_magic_chalk_in_inventory() {
     let pack = load_named_pack("layla", Some("en")).expect("layla loads and validates");
     let trace = pack.action("trace").expect("trace action exists");
-    assert_eq!(
-        trace.available.requires_item.as_deref(),
-        Some("magic-chalk")
+    assert!(
+        trace
+            .available
+            .when
+            .contains(&cinder_core::content::types::Condition::Carries(
+                "magic-chalk".to_string()
+            ))
     );
 
     let mut state = cinder_core::engine::state::WorldState::new(&pack);

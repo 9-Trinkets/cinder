@@ -460,7 +460,9 @@ fn requires_actor_in_room_flag_is_removed() {
 fn action_requiring_item_hides_when_item_not_in_inventory() {
     let mut pack = target_pack();
     let trace = pack.actions.iter_mut().find(|a| a.id == "trace").unwrap();
-    trace.available.requires_item = Some("magic-chalk".to_string());
+    trace.available.when = vec![cinder_core::content::types::Condition::Carries(
+        "magic-chalk".to_string(),
+    )];
     rebuild_test_pack_indexes(&mut pack);
     let trace = pack.action("trace").unwrap();
     let mut state = live_in_lounge(&pack);

@@ -53,6 +53,7 @@ pub fn holds(condition: &Condition, ctx: &ConditionContext<'_>) -> bool {
             .state
             .actor_is_defeated(actor, &ctx.content.settings.combat.health_stat_id),
         Condition::ActorPresent(actor) => actor_is_present(ctx, actor),
+        Condition::InRoom(room) => ctx.room_id == room,
         Condition::FeatureIs { feature, state } => feature_has_state(ctx, feature, state),
         Condition::Not(inner) => !holds(inner, ctx),
         Condition::Any(group) => group.iter().any(|condition| holds(condition, ctx)),

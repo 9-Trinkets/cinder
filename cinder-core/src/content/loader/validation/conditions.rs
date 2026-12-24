@@ -167,6 +167,13 @@ fn check_condition(
                 ));
             }
         }
+        Condition::InRoom(room) => {
+            if !pack.rooms.is_empty() && pack.room(room).is_none() {
+                diagnostics.push(format!(
+                    "{place} requires room '{room}', but no such room exists"
+                ));
+            }
+        }
         Condition::Not(inner) => check_condition(pack, place, inner, diagnostics),
         Condition::Any(group) | Condition::All(group) => {
             for inner in group {

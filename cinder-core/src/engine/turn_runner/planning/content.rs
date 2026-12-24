@@ -1,9 +1,6 @@
 use super::super::types::PlannedTurn;
 use super::PlanningContext;
-use crate::content::types::{
-    ActionDefinition, ActionItemConsumerTarget, ActionItemStorageTarget, ContentPack,
-    ItemStorageTarget,
-};
+use crate::content::types::{ActionDefinition, ContentPack};
 use crate::engine::commands::resolve_actor_reference_input;
 use crate::engine::events::WorldEvent;
 use crate::engine::item_creation::{
@@ -12,13 +9,6 @@ use crate::engine::item_creation::{
 };
 use crate::engine::turn_policies::{command_availability_issue, command_unavailable_message};
 use std::collections::BTreeMap;
-
-fn to_item_storage(storage: ActionItemStorageTarget) -> ItemStorageTarget {
-    match storage {
-        ActionItemStorageTarget::PlayerInventory => ItemStorageTarget::PlayerInventory,
-        ActionItemStorageTarget::CurrentRoom => ItemStorageTarget::CurrentRoom,
-    }
-}
 
 fn content_event_for_command(
     action: &ActionDefinition,
@@ -30,25 +20,6 @@ fn content_event_for_command(
         .map(|ce| ce.id.clone())
         .unwrap_or_else(|| action.id.clone());
     WorldEvent::ContentEvent { event_id, payload }
-}
-
-fn first_actor_in_room(
-    content: &ContentPack,
-    context: &PlanningContext<'_>,
-) -> Option<(String, String)> {
-    context
-        .planner_state
-        .actors(content)
-        .find(|actor| {
-            !context
-                .planner_state
-                .actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
-                && context
-                    .planner_state
-                    .actor_room_id(&actor.id, &actor.room_id)
-                    == context.current_room_id
-        })
-        .map(|actor| (actor.id.clone(), actor.name.clone()))
 }
 
 fn craftable_matches_input(content: &ContentPack, craftable_id: &str, input_val: &str) -> bool {
@@ -178,18 +149,10 @@ pub(super) fn plan_content_command(
             .events
             .push(content_event_for_command(action, payload));
     }
-    if !action.sets_objective_progress.is_empty() || !action.clears_objective_progress.is_empty() {
-        planned
-            .events
-            .push(WorldEvent::CommandObjectiveProgressApplied {
-                command_id: action.id.clone(),
-            });
-    }
 
     if let Some(item_id) = plan.resolved_id {
         append_created_item_events(content, action, item_id, context, planned);
     }
-    append_consumed_item_events(content, action, context, planned);
 
     metadata.advances_time
 }
@@ -255,55 +218,4 @@ fn append_created_item_events(
         item_id,
         storage: item_creation_storage(action),
     });
-}
-
-fn append_consumed_item_events(
-    content: &ContentPack,
-    action: &ActionDefinition,
-    context: &PlanningContext<'_>,
-    planned: &mut PlannedTurn,
-) {
-    if let Some(item_id) = &action.available.consumes_item {
-        let (consumer_id, consumer_name) = resolve_item_consumer(content, action, context);
-        planned.events.push(WorldEvent::ItemConsumed {
-            item_id: item_id.clone(),
-            storage: to_item_storage(action.available.consumes_item_storage.clone()),
-            consumer_id,
-            consumer_name,
-        });
-    }
-    if let Some(item_id) = action.available.consumes_any.iter().find(|id| {
-        context.planner_state.has_item_in_storage(
-            id,
-            to_item_storage(action.available.consumes_any_storage.clone()),
-            context.current_room_id,
-        )
-    }) {
-        let (consumer_id, consumer_name) = resolve_item_consumer(content, action, context);
-        planned.events.push(WorldEvent::ItemConsumed {
-            item_id: item_id.clone(),
-            storage: to_item_storage(action.available.consumes_any_storage.clone()),
-            consumer_id,
-            consumer_name,
-        });
-    }
-}
-
-fn resolve_item_consumer(
-    content: &ContentPack,
-    action: &ActionDefinition,
-    context: &PlanningContext<'_>,
-) -> (Option<String>, Option<String>) {
-    match action.item_consumer {
-        ActionItemConsumerTarget::None => (None, None),
-        ActionItemConsumerTarget::Player => (
-            Some(content.settings.combat.player_actor_id.clone()),
-            Some("You".to_string()),
-        ),
-        ActionItemConsumerTarget::FirstActorInRoom => {
-            let (recipient_id, recipient_name) =
-                first_actor_in_room(content, context).expect("actor should be in room");
-            (Some(recipient_id), Some(recipient_name))
-        }
-    }
 }

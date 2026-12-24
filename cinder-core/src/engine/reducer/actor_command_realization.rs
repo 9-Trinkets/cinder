@@ -8,26 +8,8 @@
 //! and tested in isolation.
 
 use super::actor_commands::ActorCommandContext;
-use crate::content::types::{
-    ActionDefinition, ActionItemStorageTarget, CommandEffect, ContentPack, ItemStorageTarget,
-};
+use crate::content::types::{ActionDefinition, CommandEffect, ContentPack, ItemStorageTarget};
 use crate::engine::state::{ActorStance, WorldState};
-
-/// Whether the command's `requires_item` prerequisite is satisfied.
-fn required_item_present(
-    state: &WorldState,
-    command: &ActionDefinition,
-    context: &ActorCommandContext<'_>,
-) -> bool {
-    let Some(item_id) = &command.available.requires_item else {
-        return true;
-    };
-    let storage = match command.available.requires_item_storage {
-        ActionItemStorageTarget::PlayerInventory => ItemStorageTarget::PlayerInventory,
-        ActionItemStorageTarget::CurrentRoom => ItemStorageTarget::CurrentRoom,
-    };
-    state.has_item_in_storage(item_id, storage, context.room_id)
-}
 
 /// Validates and applies one command effect at realization time.
 trait EffectRealizer: Sync {
@@ -69,9 +51,6 @@ pub(super) fn apply_actor_command_realization_effects(
     command: &ActionDefinition,
     context: &ActorCommandContext<'_>,
 ) -> bool {
-    if !required_item_present(state, command, context) {
-        return false;
-    }
     command
         .effects
         .iter()

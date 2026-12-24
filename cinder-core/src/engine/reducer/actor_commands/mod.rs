@@ -10,7 +10,6 @@ use crate::engine::item_creation::{
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine, WorldState};
-use crate::engine::turn_policies::apply_command_objective_progress_effects;
 use serde_json::json;
 
 use self::creation::{finalize_created_item, resolved_created_item_id};
@@ -86,7 +85,6 @@ pub(in crate::engine::reducer) fn handle_actor_command_used(
         lines.narration(command_text.clone());
     }
     apply_new_command_effects(state, content, command, command_context, &mut lines, outbox);
-    apply_command_objective_progress_effects(state, command);
     apply_command_cooldown(state, content, command, command_context.room_id);
     if let Some(item_id) = created_item_id {
         finalize_created_item(

@@ -1,6 +1,6 @@
 use super::{
-    BeatObjectiveProgressRef, CommandEffect, CommandInputMode, CommandOutcomeMode,
-    CommandTargetMode, Condition, ConsumableKind, ItemStorageTarget, PlayerCommandTargetMode,
+    CommandEffect, CommandInputMode, CommandOutcomeMode, CommandTargetMode, Condition,
+    ConsumableKind, ItemStorageTarget, PlayerCommandTargetMode,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -9,37 +9,14 @@ use std::collections::BTreeMap;
 #[serde(deny_unknown_fields)]
 pub struct ActionAvailability {
     /// Conditions that must all hold for the action to be available, such as
-    /// `warden_defeated`, `!zayd_rescued` or `here:trace_mark`.
+    /// `warden_defeated`, `!zayd_rescued`, `item:magic-chalk`, `room:watchtower_top`,
+    /// or `here:trace_mark`.
     #[serde(default)]
     pub when: Vec<Condition>,
     /// Number of player turns that must elapse after using this action before
     /// it can be used again.
     #[serde(default)]
     pub cooldown_turns: u32,
-    #[serde(default)]
-    pub allowed_rooms: Vec<String>,
-    #[serde(default)]
-    pub available_during: Vec<String>,
-    #[serde(default)]
-    pub required_objective_progress: Vec<BeatObjectiveProgressRef>,
-    #[serde(default)]
-    pub blocked_by_objective_progress: Vec<BeatObjectiveProgressRef>,
-    #[serde(default)]
-    pub requires_item: Option<String>,
-    #[serde(default)]
-    pub requires_item_storage: ActionItemStorageTarget,
-    #[serde(default)]
-    pub requires_any: Vec<String>,
-    #[serde(default)]
-    pub requires_any_storage: ActionItemStorageTarget,
-    #[serde(default)]
-    pub consumes_any: Vec<String>,
-    #[serde(default)]
-    pub consumes_any_storage: ActionItemStorageTarget,
-    #[serde(default)]
-    pub consumes_item: Option<String>,
-    #[serde(default)]
-    pub consumes_item_storage: ActionItemStorageTarget,
     /// Optional conditions whose satisfaction reduces cooldown.
     #[serde(default)]
     pub cooldown_reduction_when: Vec<Condition>,
@@ -275,8 +252,6 @@ pub struct ActionDefinition {
     pub player_command: Option<ActionPlayerCommand>,
     #[serde(default)]
     pub item_creation: Option<ActionItemCreation>,
-    #[serde(default)]
-    pub item_consumer: ActionItemConsumerTarget,
 
     // Availability
     #[serde(default)]
@@ -289,20 +264,6 @@ pub struct ActionDefinition {
     // NPC
     #[serde(default)]
     pub npc: Option<ActionNpc>,
-
-    #[serde(default)]
-    pub sets_objective_progress: Vec<BeatObjectiveProgressRef>,
-    #[serde(default)]
-    pub clears_objective_progress: Vec<BeatObjectiveProgressRef>,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum ActionItemConsumerTarget {
-    #[default]
-    None,
-    Player,
-    FirstActorInRoom,
 }
 
 impl From<ActionItemStorageTarget> for ItemStorageTarget {

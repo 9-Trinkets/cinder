@@ -104,8 +104,8 @@
         "player_enabled": true,
         "available": {
           "cooldown_turns": 2,
-          "allowed_rooms": [
-            "watchtower_top"
+          "when": [
+            "room:watchtower_top"
           ]
         },
         "target_mode": "actor",

@@ -52,20 +52,11 @@ fn is_scripted_action_eligible(
     action: &ActionDefinition,
     npc: &ActionNpc,
     actor: &ActorDefinition,
-    current_room_id: &str,
+    _current_room_id: &str,
     existing: &[ActorAffordanceCandidate],
 ) -> bool {
     if let Some(scope) = &npc.actor_scope
         && !scope.iter().any(|id| id == &actor.id)
-    {
-        return false;
-    }
-    if !action.available.allowed_rooms.is_empty()
-        && !action
-            .available
-            .allowed_rooms
-            .iter()
-            .any(|room| room == current_room_id)
     {
         return false;
     }

@@ -20,6 +20,5 @@ pub(crate) use availability::{
 };
 pub(crate) use objectives::{
     ObjectiveSpeechEvent, actor_objective_guidance_notes, apply_actor_turn_policies,
-    apply_command_objective_progress_effects, clear_inactive_objective_state,
-    mark_actor_objective_progress_for_speech_event,
+    clear_inactive_objective_state, mark_actor_objective_progress_for_speech_event,
 };

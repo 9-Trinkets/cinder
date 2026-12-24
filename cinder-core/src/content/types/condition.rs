@@ -35,6 +35,8 @@ pub enum Condition {
     Defeated(String),
     /// The actor is present in the room being evaluated (alive and onstage).
     ActorPresent(String),
+    /// The room being evaluated matches this room id.
+    InRoom(String),
     /// A feature is in a state. `feature` is a feature id in the room being
     /// considered, or `room/feature` for one somewhere else.
     FeatureIs { feature: String, state: String },
@@ -95,6 +97,9 @@ impl Condition {
             return Self::named(actor, text)
                 .map(|actor| Condition::ActorPresent(actor.to_string()));
         }
+        if let Some(room) = text.strip_prefix("room:") {
+            return Self::named(room, text).map(|room| Condition::InRoom(room.to_string()));
+        }
         if let Some(stage) = text.strip_prefix("stage:") {
             return Self::named(stage, text).map(|stage| {
                 Condition::Path(PathCondition {
@@ -136,6 +141,7 @@ impl Condition {
             Condition::TraceMarkHere => "here:trace_mark".to_string(),
             Condition::Defeated(actor) => format!("defeated:{actor}"),
             Condition::ActorPresent(actor) => format!("present:{actor}"),
+            Condition::InRoom(room) => format!("room:{room}"),
             Condition::FeatureIs { feature, state } => format!("feature:{feature}={state}"),
             Condition::Not(inner) => format!("!{}", inner.to_text()?),
             Condition::Path(_) | Condition::Any(_) | Condition::All(_) => return None,
@@ -194,6 +200,8 @@ mod tests {
             "here:trace_mark",
             "defeated:warden",
             "!defeated:warden",
+            "room:watchtower_top",
+            "!room:watchtower_top",
             "feature:lamp=dim",
             "feature:hall/white-noise=quiet",
             "!feature:lamp=off",

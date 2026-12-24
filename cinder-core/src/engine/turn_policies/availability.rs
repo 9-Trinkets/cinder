@@ -20,23 +20,16 @@ pub enum CommandItemState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CommandAvailabilityIssue {
     MissingSkill,
-    StageInactive,
-    MissingObjectiveProgress(Vec<String>),
-    BlockedByObjectiveProgress(Vec<String>),
     /// One of the action's `when` conditions does not hold.
     ConditionNotMet,
-    /// The current room is not in `allowed_rooms`.
-    RoomRestricted,
+    /// A `when` `item:<id>` condition failed because the player lacks the item.
+    MissingItem(String),
+    /// A `when` `room:<id>` condition failed because the player is in another room.
+    WrongRoom(String),
     /// The action is on cooldown for a number of turns.
     OnCooldown {
         remaining_turns: u32,
     },
-    /// `requires_item` / `consumes_item` / `requires_any` names an item we lack.
-    MissingItem(String),
-    /// `requires_any` / `consumes_any` had no satisfiable candidate.
-    NothingToConsume,
-    /// `item_consumer: first_actor_in_room` but no living actor is present.
-    NoActorToServe,
     /// A command effect needs a specific item state that does not hold.
     ItemState(CommandItemState),
 }
@@ -124,35 +117,20 @@ pub(crate) fn command_unavailable_message(
 ) -> String {
     let verb = action.command.to_ascii_lowercase();
     match issue {
-        CommandAvailabilityIssue::StageInactive
-        | CommandAvailabilityIssue::MissingSkill
-        | CommandAvailabilityIssue::ConditionNotMet => content
-            .render_message("error.command_not_now", &[("verb", verb.as_str())])
-            .unwrap_or_default(),
-        CommandAvailabilityIssue::MissingObjectiveProgress(labels) => {
-            let labels_text = content.join_list(labels);
+        CommandAvailabilityIssue::MissingSkill | CommandAvailabilityIssue::ConditionNotMet => {
             content
-                .render_message(
-                    "error.command_needs_more",
-                    &[("verb", verb.as_str()), ("labels", labels_text.as_str())],
-                )
+                .render_message("error.command_not_now", &[("verb", verb.as_str())])
                 .unwrap_or_default()
         }
-        CommandAvailabilityIssue::BlockedByObjectiveProgress(labels) => {
-            let labels_text = content.join_list(labels);
+        CommandAvailabilityIssue::MissingItem(item_id) => {
+            let label = content.item_label(item_id);
             content
-                .render_message(
-                    "error.command_blocked_by_progress",
-                    &[("verb", verb.as_str()), ("labels", labels_text.as_str())],
-                )
+                .render_message("error.missing_item", &[("label", label)])
                 .unwrap_or_default()
         }
-        CommandAvailabilityIssue::RoomRestricted => {
-            let needed = action
-                .available
-                .allowed_rooms
-                .first()
-                .and_then(|room_id| content.room(room_id))
+        CommandAvailabilityIssue::WrongRoom(room_id) => {
+            let needed = content
+                .room(room_id)
                 .map(|room| room.title.as_str())
                 .unwrap_or("another room");
             let command_lower = action.command.to_lowercase();
@@ -174,18 +152,6 @@ pub(crate) fn command_unavailable_message(
                     format!("That action is recharging. Ready in {remaining_turns} turn(s).")
                 })
         }
-        CommandAvailabilityIssue::MissingItem(item_id) => {
-            let label = content.item_label(item_id);
-            content
-                .render_message("error.missing_item", &[("label", label)])
-                .unwrap_or_default()
-        }
-        CommandAvailabilityIssue::NothingToConsume => content
-            .render_message("error.nothing_to_consume", &[])
-            .unwrap_or_default(),
-        CommandAvailabilityIssue::NoActorToServe => content
-            .render_message("error.no_actor_to_serve", &[])
-            .unwrap_or_default(),
         CommandAvailabilityIssue::ItemState(state) => {
             let item_label = |item_id: &str| {
                 content

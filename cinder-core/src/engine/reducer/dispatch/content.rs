@@ -4,7 +4,6 @@ use super::super::context::ReduceCtx;
 use super::super::handlers::{apply_content_event, handle_actor_command_used_event};
 use crate::engine::events::WorldEvent;
 use crate::engine::state::GamePhase;
-use crate::engine::turn_policies::apply_command_objective_progress_effects;
 
 pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
     match event {
@@ -41,12 +40,6 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
         }
         WorldEvent::ContentEvent { event_id, payload } => {
             apply_content_event(ctx, event_id, payload);
-            true
-        }
-        WorldEvent::CommandObjectiveProgressApplied { command_id } => {
-            if let Some(command) = ctx.content.command(command_id) {
-                apply_command_objective_progress_effects(&mut *ctx.state, command);
-            }
             true
         }
         WorldEvent::StoryVarSet { key, value } => {
