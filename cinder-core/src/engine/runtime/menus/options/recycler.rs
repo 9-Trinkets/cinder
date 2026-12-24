@@ -1,7 +1,42 @@
-use crate::content::types::{FeatureRecyclerDefinition, ItemDefinition, RoomFeatureDefinition};
+use crate::content::types::{
+    Condition, ContentPack, FeatureRecyclerDefinition, ItemDefinition, RoomFeatureDefinition,
+};
 use crate::engine::conditions::{ConditionContext, all_hold};
 use crate::engine::runtime::{CinderRuntime, PanelOption};
 use crate::engine::state::WorldState;
+
+/// Returns true when a static feature interaction is superseded by the dynamic
+/// recycler menu options (either the batch recycle action, a `recycle*` action,
+/// or a per-item interaction gated on carrying a recyclable item/tag).
+pub(crate) fn is_recycler_managed_interaction(
+    content: &ContentPack,
+    feature: &RoomFeatureDefinition,
+    recycler: Option<&FeatureRecyclerDefinition>,
+    interaction_id: &str,
+) -> bool {
+    let batch_id = recycler
+        .map(|r| r.batch_interaction_id.as_str())
+        .unwrap_or("recycle_all");
+    if interaction_id == batch_id || interaction_id.starts_with("recycle") {
+        return true;
+    }
+    let accepted_tags = recycler.map(|r| r.accepted_tags.as_slice()).unwrap_or(&[]);
+    feature
+        .interactions
+        .iter()
+        .find(|i| i.id == interaction_id)
+        .is_some_and(|interaction| {
+            interaction.when.iter().any(|cond| match cond {
+                Condition::Carries(req) => {
+                    accepted_tags.iter().any(|tag| tag == req)
+                        || content
+                            .item(req)
+                            .is_some_and(|item| is_recyclable(item, accepted_tags))
+                }
+                _ => false,
+            })
+        })
+}
 
 pub(crate) fn recycler_panel_options(
     runtime: &CinderRuntime,

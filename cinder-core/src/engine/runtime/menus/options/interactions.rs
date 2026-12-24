@@ -1,4 +1,4 @@
-use super::recycler::recycler_panel_options;
+use super::recycler::{is_recycler_managed_interaction, recycler_panel_options};
 use crate::engine::runtime::{CinderRuntime, PanelOption};
 use crate::engine::state::WorldState;
 
@@ -24,24 +24,27 @@ impl CinderRuntime {
                 .collect();
 
         if !actors {
-            let recycler_feature = self
+            let recycler_features: Vec<_> = self
                 .content
                 .room(&state.current_room_id)
-                .and_then(|r| r.features.iter().find(|f| f.recycler.is_some()));
+                .map(|r| r.features.iter().filter(|f| f.recycler.is_some()).collect())
+                .unwrap_or_default();
 
-            if let Some(feature) = recycler_feature {
-                let burn_prefix = format!("{}:burn_", feature.id);
-                let recycle_prefix = format!("{}:recycle", feature.id);
+            for feature in recycler_features {
+                let feature_prefix = format!("{}:", feature.id);
+                let recycler = feature.recycler.as_ref();
                 options.retain(|opt| {
-                    !opt.id.starts_with(&burn_prefix) && !opt.id.starts_with(&recycle_prefix)
+                    let Some(interaction_id) = opt.id.strip_prefix(&feature_prefix) else {
+                        return true;
+                    };
+                    !is_recycler_managed_interaction(
+                        &self.content,
+                        feature,
+                        recycler,
+                        interaction_id,
+                    )
                 });
-                options.extend(recycler_panel_options(
-                    self,
-                    state,
-                    feature,
-                    feature.recycler.as_ref(),
-                    verb,
-                ));
+                options.extend(recycler_panel_options(self, state, feature, recycler, verb));
             }
         }
 
