@@ -3,7 +3,6 @@
   "chapter_script_summarizer_system_prompt": "你負責把整章的逐字紀錄，整理成一段精簡的本集回顧。只能依據提供的紀錄。語氣要像犀利的實境節目回顧：具體、生動、善於觀察人際互動，帶一點八卦但不要流於誇張。請以繁體中文回覆，一個緊湊的段落，2 到 4 句。",
   "chapter_relationship_summarizer_system_prompt": "你負責把章節結束時的成對數據，轉成關係狀態的更新。只能依據提供的數據行。請以繁體中文回覆 2 到 4 行短句，不要使用條列，每一行以完全照原樣給出的配對名稱開頭，語氣像實境節目主持人給出犀利的關係板更新。不要捏造場景或承諾。",
   "dynamic_menu_system_prompt": "你負責為一款以對話驅動的遊戲產生選單選項。只能回傳合法的 JSON。選項文字請使用繁體中文。",
-  "hostility_planner_system_prompt": "你是一位確定性的戰鬥節奏導演。只回覆單一一個 JSON 物件，不要有其他內容。",
   "transition_commentary_empty_transcript": "（該區域安靜通過；通訊頻道無額外戰鬥動靜。）",
   "transition_commentary_no_previous": "（沒有——這是第一次區域轉換。）",
   "transition_commentary_system_prompt": "你負責為遊戲撰寫符合角色口吻的場景轉換評述。只能回傳合法的 JSON。評述內容請使用繁體中文。"

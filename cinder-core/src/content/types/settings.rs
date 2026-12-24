@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 use super::{
-    AutonomousHostilityMode, CombatSettingsDefinition, ItemDefinition, MessagingChannel,
-    PartyCombatDecisionRule, PartyController, PartyDefinition, ThemeDefinition,
+    CombatSettingsDefinition, ItemDefinition, MessagingChannel, PartyCombatDecisionRule,
+    PartyController, PartyDefinition, ThemeDefinition,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -168,11 +168,6 @@ pub struct ContentSettingsDefinition {
     /// [`SidebarSectionDefinition`]). Omitting a section hides it entirely.
     #[serde(default)]
     pub sidebar: SidebarDefinition,
-    /// How the engine selects autonomous hostile actions from skill definitions.
-    /// `rules` applies them directly; `llm` asks a validated planner to choose
-    /// a subset.
-    #[serde(default)]
-    pub autonomous_hostility_mode: AutonomousHostilityMode,
     /// Actor messaging channels the pack declares (e.g. the handler's private
     /// remote comms). Same-room speech needs no declaration; the implicit
     /// `local` channel is always available.
@@ -252,7 +247,6 @@ impl Default for ContentSettingsDefinition {
             fallback_when: Vec::new(),
             workflow_id: String::default(),
             sidebar: SidebarDefinition::default(),
-            autonomous_hostility_mode: AutonomousHostilityMode::Rules,
             channels: Vec::new(),
             feedback_channel_id: String::default(),
             combat: CombatSettingsDefinition::default(),

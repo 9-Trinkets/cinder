@@ -12,22 +12,19 @@ use std::time::Duration;
 
 use super::DialogueGenerator;
 use super::parsing::{
-    ActorTurnActionParseContext, parse_actor_turn_action, parse_hostility_plan,
-    parse_menu_intent_label,
+    ActorTurnActionParseContext, parse_actor_turn_action, parse_menu_intent_label,
 };
 use super::prompts::{
     actor_turn_decider_system_prompt, build_comms_dispatch_prompt,
     build_transition_commentary_prompt, comms_dispatch_system_prompt,
     conversation_memory_summarizer_system_prompt, dialogue_system_prompt,
-    hostility_planner_system_prompt, menu_intent_system_prompt, sanitize_statement,
-    transition_commentary_system_prompt,
+    menu_intent_system_prompt, sanitize_statement, transition_commentary_system_prompt,
 };
 use super::types::*;
 
 const ACTOR_DIALOGUE_ROLE: &str = "actor_dialogue";
 const MENU_INTENT_CLARIFIER_ROLE: &str = "menu_intent_clarifier";
 const ACTOR_TURN_DECIDER_ROLE: &str = "actor_turn_decider";
-const HOSTILITY_PLANNER_ROLE: &str = "hostility_planner";
 const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarizer";
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
@@ -192,23 +189,6 @@ impl DialogueGenerator for SynapseDialogueGenerator {
                     },
                 )
             },
-        )
-    }
-
-    fn plan_hostility_actions(
-        &self,
-        request: &HostilityPlanRequest,
-    ) -> Result<HostilityPlanDecision, String> {
-        let candidate_ids = request
-            .candidates
-            .iter()
-            .map(|candidate| candidate.actor_id.clone())
-            .collect::<Vec<_>>();
-        self.run_validated_text_role(
-            HOSTILITY_PLANNER_ROLE,
-            self.build_hostility_plan_prompt(request),
-            hostility_planner_system_prompt(request).to_string(),
-            |text| parse_hostility_plan(text, &candidate_ids),
         )
     }
 

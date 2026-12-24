@@ -12,7 +12,6 @@
   "default_language": "en",
   "autonomous_actor_dialogue": false,
   "actor_tick_scope": "current_board",
-  "autonomous_hostility_mode": "rules",
   "channels": [
     {
       "id": "handler-comms",
