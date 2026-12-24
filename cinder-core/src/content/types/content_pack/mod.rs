@@ -32,7 +32,6 @@ pub struct ContentPack {
     pub teleports: TeleportNetworkDefinition,
     pub hooks: BTreeMap<String, Value>,
     pub items: Vec<ItemDefinition>,
-    pub dynamic_items: std::sync::Arc<crate::content::store::DynamicItemRegistry>,
     pub variables: BTreeMap<String, VariableDeclaration>,
     /// Per-actor leveling rules (XP thresholds, stat bonuses, future unlocks).
     pub levels: LevelingDefinition,
@@ -43,7 +42,6 @@ pub struct ContentPack {
     pub messages: BTreeMap<String, PackMessage>,
     pub skills: SkillsDefinition,
     pub waves: WavesDefinition,
-    pub dynamic_drops: std::sync::Arc<super::DynamicDropCatalog>,
     pub room_index: HashMap<String, usize>,
     pub actor_index: HashMap<String, usize>,
     pub action_index: HashMap<String, usize>,

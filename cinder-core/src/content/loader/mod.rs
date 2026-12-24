@@ -10,11 +10,10 @@ use crate::content::loader::index::build_index;
 use crate::content::loader::overlay::read_with_overlay;
 use crate::content::types::{
     ActionsDefinition, ActorDefinition, BeatsDefinition, BehaviorDefinition, ContentPack,
-    ContentSettingsDefinition, DynamicDropCatalog, ItemDefinition, LevelingDefinition,
-    MapDefinition, MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition,
-    OpeningMovieDefinition, PartyDefinition, PresentationDefinition, RoomDefinition,
-    SequencesDefinition, SkillsDefinition, StatsDefinition, TeleportNetworkDefinition,
-    UiTextDefinition, WavesDefinition,
+    ContentSettingsDefinition, ItemDefinition, LevelingDefinition, MapDefinition,
+    MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition, OpeningMovieDefinition,
+    PartyDefinition, PresentationDefinition, RoomDefinition, SequencesDefinition, SkillsDefinition,
+    StatsDefinition, TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -174,10 +173,6 @@ pub fn load_pack_from_dir_with_locale(
     install_skill_behaviors(&skills, &mut actions, &mut settings)?;
     let waves = read_with_overlay::<WavesDefinition>(path, &effective_locale, "waves.json")?
         .unwrap_or_default();
-    let dynamic_drops = std::sync::Arc::new(
-        read_with_overlay::<DynamicDropCatalog>(path, &effective_locale, "dynamic_drops.json")?
-            .unwrap_or_default(),
-    );
 
     let room_index = build_index(&rooms, |room| &room.id);
     let actor_index = build_index(&actors, |actor| &actor.id);
@@ -205,13 +200,11 @@ pub fn load_pack_from_dir_with_locale(
         teleports,
         hooks,
         items,
-        dynamic_items: std::sync::Arc::new(crate::content::store::DynamicItemRegistry::new()),
         variables,
         levels,
         messages,
         skills,
         waves,
-        dynamic_drops,
         room_index,
         actor_index,
         action_index,

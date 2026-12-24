@@ -1,7 +1,7 @@
 use rand::Rng;
 
 use crate::content::types::{
-    ActorDefinition, ContentPack, ItemDefinition, OpeningMenuOptionDefinition, RoomDefinition,
+    ActorDefinition, ContentPack, OpeningMenuOptionDefinition, RoomDefinition,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -176,9 +176,6 @@ pub struct WorldState {
     /// Active wave controllers managing wave-based sieges or attacks. Keyed by controller ID.
     #[serde(default)]
     pub wave_controllers: BTreeMap<String, WaveControllerState>,
-    /// Dynamically generated items that exist in this play session.
-    #[serde(default)]
-    pub dynamic_items: BTreeMap<String, ItemDefinition>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -357,7 +354,6 @@ impl WorldState {
             offscreen_combat_states: BTreeMap::new(),
             hazard_cues_reported: BTreeMap::new(),
             wave_controllers: BTreeMap::new(),
-            dynamic_items: BTreeMap::new(),
         };
         let _ = crate::engine::waves::step_wave_controllers(&mut state, content);
         state

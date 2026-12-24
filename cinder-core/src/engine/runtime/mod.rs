@@ -118,7 +118,6 @@ impl CinderRuntime {
         trace_events: bool,
     ) -> Result<Self, Box<dyn Error>> {
         state.reconcile_authored_actor_skills(&content);
-        sync_dynamic_state_to_content(&content, &state);
 
         let workflow_id = if content.settings.workflow_id.is_empty() {
             "cinder_turn".to_string()
@@ -190,7 +189,6 @@ impl CinderRuntime {
                 state.active_objective_stage_ids.push(initial_id.clone());
             }
         }
-        crate::engine::waves::activation::seed_initial_dynamic_drops(&mut state, &content);
         Ok(Self {
             state: Arc::new(Mutex::new(state)),
             content: Arc::new(content),
@@ -253,25 +251,6 @@ impl CinderRuntime {
             )
         };
         Ok(lines)
-    }
-}
-
-fn sync_dynamic_state_to_content(content: &ContentPack, state: &WorldState) {
-    for item in state.dynamic_items.values() {
-        content.insert_dynamic_item(item.clone());
-    }
-    for key in state.inventory.room_item_stock.keys() {
-        if let Some((_room, item_id)) = key.split_once("::") {
-            let _ = content.item(item_id);
-        }
-    }
-    for item_id in state.inventory.player_inventory.keys() {
-        let _ = content.item(item_id);
-    }
-    for actor_inv in state.inventory.actor_inventories.values() {
-        for item_id in actor_inv.keys() {
-            let _ = content.item(item_id);
-        }
     }
 }
 

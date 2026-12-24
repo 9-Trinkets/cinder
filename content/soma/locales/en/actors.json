@@ -281,7 +281,15 @@
       "mite_bite"
     ],
     "drops": {
-      "slime_mite_husk": 1
+      "mite_husk": {
+        "rolls": 1,
+        "entries": [
+          { "item_id": "slime_mite_husk_sparrow", "weight": 1, "count": 1 },
+          { "item_id": "slime_mite_husk_mitten", "weight": 1, "count": 1 },
+          { "item_id": "slime_mite_husk_whistle", "weight": 1, "count": 1 },
+          { "item_id": "slime_mite_husk_marbles", "weight": 1, "count": 1 }
+        ]
+      }
     },
     "aliases": [
       "sprout",
@@ -320,7 +328,13 @@
       "stalker_claw"
     ],
     "drops": {
-      "slime_stalker_husk": 1
+      "stalker_husk": {
+        "rolls": 1,
+        "entries": [
+          { "item_id": "slime_stalker_husk_ring", "weight": 1, "count": 1 },
+          { "item_id": "slime_stalker_husk_watch", "weight": 1, "count": 1 }
+        ]
+      }
     },
     "aliases": [
       "stalker",

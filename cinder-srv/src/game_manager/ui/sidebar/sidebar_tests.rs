@@ -370,23 +370,26 @@ fn build_party_members_includes_comms_skill_for_awakened_member() {
 }
 
 #[test]
-fn build_current_room_items_groups_dynamic_husks() {
+fn build_current_room_items_groups_husk_variants() {
     let content = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
-    let husk1 = content.generate_dynamic_drop("slime_mite", 1).unwrap();
-    let husk2 = content.generate_dynamic_drop("slime_mite", 2).unwrap();
-    let stalker_husk = content.generate_dynamic_drop("slime_stalker", 1).unwrap();
-    let husk1_id = husk1.id.clone();
-    let husk2_id = husk2.id.clone();
-    let stalker_husk_id = stalker_husk.id.clone();
-    content.insert_dynamic_item(husk1);
-    content.insert_dynamic_item(husk2);
-    content.insert_dynamic_item(stalker_husk);
 
     let mut state = WorldState::new(&content);
     let room_id = state.current_room_id.clone();
-    state.add_item_to_storage(&husk1_id, ItemStorageTarget::CurrentRoom, &room_id);
-    state.add_item_to_storage(&husk2_id, ItemStorageTarget::CurrentRoom, &room_id);
-    state.add_item_to_storage(&stalker_husk_id, ItemStorageTarget::CurrentRoom, &room_id);
+    state.add_item_to_storage(
+        "slime_mite_husk_sparrow",
+        ItemStorageTarget::CurrentRoom,
+        &room_id,
+    );
+    state.add_item_to_storage(
+        "slime_mite_husk_mitten",
+        ItemStorageTarget::CurrentRoom,
+        &room_id,
+    );
+    state.add_item_to_storage(
+        "slime_stalker_husk_ring",
+        ItemStorageTarget::CurrentRoom,
+        &room_id,
+    );
 
     let items = build_current_room_items(&content, &state, &room_id);
     assert_eq!(items.len(), 2);

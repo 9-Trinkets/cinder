@@ -40,7 +40,7 @@ fn soma_pack_loads_and_validates_en() {
     assert_eq!(pack.rooms.len(), 7, "soma: expected 7 rooms");
     assert_eq!(pack.maps.len(), 2, "soma: expected 2 maps");
     assert_eq!(pack.actors.len(), 7, "soma: expected 7 actors");
-    assert_eq!(pack.items.len(), 9, "soma: expected 9 items");
+    assert_eq!(pack.items.len(), 15, "soma: expected 15 items");
     assert_eq!(pack.waves.controllers().len(), 2, "soma: expected 2 waves");
     assert!(pack.sequence("protocol_zero_countdown").is_some());
 }

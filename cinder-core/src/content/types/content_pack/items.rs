@@ -56,48 +56,16 @@ impl ContentPack {
             return Some(item);
         }
         let lower_id = clean_id.to_ascii_lowercase();
-        if lower_id != clean_id {
-            if let Some(item) = self.items.iter().find(|item| item.id == lower_id) {
-                return Some(item);
-            }
-        }
-        if let Some(item) = self.dynamic_items.get(clean_id) {
-            return Some(item);
-        }
         if lower_id != clean_id
-            && let Some(item) = self.dynamic_items.get(&lower_id)
+            && let Some(item) = self.items.iter().find(|item| item.id == lower_id)
         {
             return Some(item);
-        }
-        if let Some(item) = self.dynamic_drops.reconstruct_for_id(clean_id) {
-            self.dynamic_items.insert(item);
-            return self
-                .dynamic_items
-                .get(clean_id)
-                .or_else(|| self.dynamic_items.get(&lower_id));
         }
         None
     }
 
-    /// Generates a uniquely-identified dynamic drop item for `archetype` from this pack's catalog.
-    pub fn generate_dynamic_drop(&self, archetype: &str, index: usize) -> Option<ItemDefinition> {
-        self.dynamic_drops.generate_single(archetype, index)
-    }
-
     pub fn all_items(&self) -> Vec<&ItemDefinition> {
-        let mut all = self.items.iter().collect::<Vec<_>>();
-        all.extend(self.dynamic_items.all());
-        all
-    }
-
-    pub fn insert_dynamic_item(&self, item: ItemDefinition) {
-        self.dynamic_items.insert(item);
-    }
-
-    pub fn insert_dynamic_items(&self, items: impl IntoIterator<Item = ItemDefinition>) {
-        for item in items {
-            self.insert_dynamic_item(item);
-        }
+        self.items.iter().collect()
     }
 
     /// Display label for an item, falling back to the raw id when the item is

@@ -120,6 +120,51 @@
       "corpse",
       "husk",
       "bio_waste",
+      "slime_stalker_husk",
+      "burnable"
+    ]
+  },
+  {
+    "id": "slime_stalker_husk_ring",
+    "label": "Slime Stalker Husk",
+    "aliases": [
+      "slime_stalker_husk",
+      "husk",
+      "stalker husk",
+      "slime stalker husk",
+      "slime husk",
+      "corpse",
+      "wedding ring"
+    ],
+    "description": "A deflated purple slime stalker husk. Glinting against the frost is a tarnished brass wedding ring and a folded family photograph wrapped in coarse wool.",
+    "recycle_xp": 100,
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste",
+      "slime_stalker_husk",
+      "burnable"
+    ]
+  },
+  {
+    "id": "slime_stalker_husk_watch",
+    "label": "Slime Stalker Husk",
+    "aliases": [
+      "slime_stalker_husk",
+      "husk",
+      "stalker husk",
+      "slime stalker husk",
+      "slime husk",
+      "corpse",
+      "pocket watch"
+    ],
+    "description": "A deflated purple slime stalker husk. Tucked inside a charred wool fold is a worn leather pocket watch stopped at four o'clock.",
+    "recycle_xp": 100,
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste",
+      "slime_stalker_husk",
       "burnable"
     ]
   },
@@ -151,6 +196,123 @@
       "corpse",
       "husk",
       "bio_waste",
+      "slime_mite_husk",
+      "burnable"
+    ]
+  },
+  {
+    "id": "slime_mite_husk_sparrow",
+    "label": "Slime Mite Husk",
+    "aliases": [
+      "slime_mite_husk",
+      "husk",
+      "mite husk",
+      "slime mite husk",
+      "corpse",
+      "sparrow toy"
+    ],
+    "description": "A small, rubbery green slime sprout husk. Half-buried beside the frozen goo is a child's hand-carved wooden sparrow toy, its wing chipped.",
+    "recycle_xp": 50,
+    "conditional_recycle_xp": [
+      {
+        "when": [
+          "!mission_0_completed=true"
+        ],
+        "xp": 25
+      }
+    ],
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste",
+      "slime_mite_husk",
+      "burnable"
+    ]
+  },
+  {
+    "id": "slime_mite_husk_mitten",
+    "label": "Slime Mite Husk",
+    "aliases": [
+      "slime_mite_husk",
+      "husk",
+      "mite husk",
+      "slime mite husk",
+      "corpse",
+      "wool mitten"
+    ],
+    "description": "A small, rubbery green slime sprout husk. Tangled in the frost is a hand-knitted wool mitten stitched with bright yellow thread.",
+    "recycle_xp": 50,
+    "conditional_recycle_xp": [
+      {
+        "when": [
+          "!mission_0_completed=true"
+        ],
+        "xp": 25
+      }
+    ],
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste",
+      "slime_mite_husk",
+      "burnable"
+    ]
+  },
+  {
+    "id": "slime_mite_husk_whistle",
+    "label": "Slime Mite Husk",
+    "aliases": [
+      "slime_mite_husk",
+      "husk",
+      "mite husk",
+      "slime mite husk",
+      "corpse",
+      "tin whistle"
+    ],
+    "description": "A small, rubbery green slime sprout husk. Lying half-frozen in the residue is a dented tin whistle tied to a frayed red string.",
+    "recycle_xp": 50,
+    "conditional_recycle_xp": [
+      {
+        "when": [
+          "!mission_0_completed=true"
+        ],
+        "xp": 25
+      }
+    ],
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste",
+      "slime_mite_husk",
+      "burnable"
+    ]
+  },
+  {
+    "id": "slime_mite_husk_marbles",
+    "label": "Slime Mite Husk",
+    "aliases": [
+      "slime_mite_husk",
+      "husk",
+      "mite husk",
+      "slime mite husk",
+      "corpse",
+      "glass marbles"
+    ],
+    "description": "A small, rubbery green slime sprout husk. Caught in the snow beside it is a small drawstring pouch holding two blue glass marbles.",
+    "recycle_xp": 50,
+    "conditional_recycle_xp": [
+      {
+        "when": [
+          "!mission_0_completed=true"
+        ],
+        "xp": 25
+      }
+    ],
+    "tags": [
+      "corpse",
+      "husk",
+      "bio_waste",
+      "slime_mite_husk",
       "burnable"
     ]
   },

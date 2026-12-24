@@ -44,10 +44,6 @@ pub(crate) fn activate_wave(
     }
 
     register_wave_spawns(state, controller_state, &wave);
-
-    if wave_idx == 0 {
-        seed_initial_dynamic_drops(state, content);
-    }
 }
 
 fn register_wave_spawns(
@@ -70,51 +66,5 @@ fn register_wave_spawns(
             dispatched_count: 0,
             stopped: false,
         });
-    }
-}
-
-pub(crate) fn seed_initial_dynamic_drops(state: &mut WorldState, content: &ContentPack) {
-    for template in &content.dynamic_drops.templates {
-        if template.seed_actor_tags.is_empty() && template.seed_actor_ids.is_empty() {
-            continue;
-        }
-        let seeded_key = format!("initial_dynamic_drops_seeded:{}", template.archetype);
-        if state.story_vars.get(&seeded_key).is_some() {
-            continue;
-        }
-
-        let mut actor_ids: Vec<String> = state
-            .onstage_actors(content)
-            .filter(|actor| {
-                template.seed_actor_ids.iter().any(|id| id == &actor.id)
-                    || actor
-                        .tags
-                        .iter()
-                        .any(|tag| template.seed_actor_tags.iter().any(|wanted| wanted == tag))
-            })
-            .map(|actor| actor.id.clone())
-            .collect();
-        actor_ids.sort();
-        if actor_ids.is_empty() {
-            continue;
-        }
-
-        state.story_vars.set_unchecked(&seeded_key, "true");
-        for (idx, actor_id) in actor_ids.into_iter().enumerate() {
-            if let Some(drop_item) = content
-                .dynamic_drops
-                .generate_single(&template.archetype, idx + 1)
-            {
-                let drop_id = drop_item.id.clone();
-                state
-                    .dynamic_items
-                    .insert(drop_id.clone(), drop_item.clone());
-                content.insert_dynamic_item(drop_item);
-                state
-                    .inventory
-                    .actor_inventories
-                    .insert(actor_id, std::collections::HashMap::from([(drop_id, 1)]));
-            }
-        }
     }
 }

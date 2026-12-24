@@ -109,23 +109,6 @@ fn spawn_scheduled_batch(
             SpawnActorOutcome::Success(info) => {
                 active_sched.dispatched_count += 1;
 
-                // Assign unique dynamic drop to this spawned instance if pack declares a template
-                let archetype = &active_sched.schedule.template_id;
-                if let Some(drop_item) = content
-                    .dynamic_drops
-                    .generate_single(archetype, active_sched.dispatched_count)
-                {
-                    let drop_id = drop_item.id.clone();
-                    state
-                        .dynamic_items
-                        .insert(drop_id.clone(), drop_item.clone());
-                    content.insert_dynamic_item(drop_item);
-                    state.inventory.actor_inventories.insert(
-                        info.instance_id.clone(),
-                        std::collections::HashMap::from([(drop_id, 1)]),
-                    );
-                }
-
                 // If controller has repeating cycle stat scaling
                 if let Some(scale) = controller_def.cycle_scale
                     && cycle_count > 0

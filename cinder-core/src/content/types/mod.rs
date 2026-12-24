@@ -92,8 +92,5 @@ pub use item_defs::{
     ItemDefinition, ItemHazardDefinition, ItemKind,
 };
 
-mod dynamic_drop_defs;
-pub use dynamic_drop_defs::{DynamicDropCatalog, DynamicDropTemplate, DynamicDropVariant};
-
 mod skills;
 pub use skills::*;
