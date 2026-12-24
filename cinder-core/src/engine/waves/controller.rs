@@ -282,20 +282,11 @@ fn advance_active_wave(
         return;
     }
 
-    let current_wave_opt = controller_def
+    let Some(current_wave) = controller_def
         .waves
         .get(controller_state.current_wave_index)
         .cloned()
-        .or_else(|| {
-            content
-                .wave(&format!(
-                    "{}_dynamic_{}",
-                    controller_def.id, controller_state.current_wave_index
-                ))
-                .cloned()
-        });
-
-    let Some(current_wave) = current_wave_opt else {
+    else {
         return;
     };
 
@@ -354,16 +345,7 @@ fn advance_cooldown_controller(
 
     let current_wave_opt = controller_def
         .waves
-        .get(controller_state.current_wave_index)
-        .cloned()
-        .or_else(|| {
-            content
-                .wave(&format!(
-                    "{}_dynamic_{}",
-                    controller_def.id, controller_state.current_wave_index
-                ))
-                .cloned()
-        });
+        .get(controller_state.current_wave_index);
 
     let cooldown = current_wave_opt
         .and_then(|w| w.cooldown_seconds)
@@ -394,19 +376,6 @@ fn advance_to_next_wave(
     let next_idx = controller_state.current_wave_index + 1;
     if next_idx < controller_def.waves.len() {
         controller_state.status = WaveControllerStatus::Active;
-        controller_state.current_wave_index = next_idx;
-        controller_state.current_wave_started_at = state.clock.current_time_seconds;
-        activate_wave(
-            state,
-            content,
-            lines,
-            controller_state,
-            controller_def,
-            next_idx,
-        );
-    } else if controller_def.dynamic_expansion {
-        controller_state.status = WaveControllerStatus::Active;
-        controller_state.cycle_count += 1;
         controller_state.current_wave_index = next_idx;
         controller_state.current_wave_started_at = state.clock.current_time_seconds;
         activate_wave(

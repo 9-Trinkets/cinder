@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ActorDefinition, AdvanceEffect, Condition};
+use super::{AdvanceEffect, Condition};
 
 fn default_actor_spawn_batch_size() -> usize {
     1
@@ -32,7 +32,7 @@ pub struct ActorSpawnScheduleDefinition {
 }
 
 /// A discrete wave in a wave controller.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WaveDefinition {
     pub id: String,
     /// Duration of this wave in real-time seconds before advancing to next wave.
@@ -50,23 +50,7 @@ pub struct WaveDefinition {
     pub start_message: Option<String>,
     #[serde(default)]
     pub spawns: Vec<ActorSpawnScheduleDefinition>,
-    #[serde(default)]
-    pub actors: Vec<ActorDefinition>,
 }
-
-impl PartialEq for WaveDefinition {
-    fn eq(&self, other: &Self) -> bool {
-        self.id == other.id
-            && self.duration_seconds == other.duration_seconds
-            && self.cooldown_seconds == other.cooldown_seconds
-            && self.on_start_effects == other.on_start_effects
-            && self.narrative_lines == other.narrative_lines
-            && self.start_message == other.start_message
-            && self.spawns == other.spawns
-    }
-}
-
-impl Eq for WaveDefinition {}
 
 /// A wave controller managing a sequence of waves (e.g. a siege or endless survival).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -106,9 +90,6 @@ pub struct WaveControllerDefinition {
     /// Stat scaling multiplier added per loop cycle (e.g. 0.25).
     #[serde(default)]
     pub cycle_scale: Option<f32>,
-    /// If true, dynamically generates new waves rather than terminating or statically looping.
-    #[serde(default)]
-    pub dynamic_expansion: bool,
 }
 
 /// Top-level definition loaded from `waves.json`.

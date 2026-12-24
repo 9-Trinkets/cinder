@@ -64,20 +64,10 @@ impl ContentPack {
         if let Some(item) = self.dynamic_items.get(clean_id) {
             return Some(item);
         }
-        if lower_id != clean_id {
-            if let Some(item) = self.dynamic_items.get(&lower_id) {
-                return Some(item);
-            }
-        }
-        if let Ok(Some(item)) = self.dynamic_store.get_item("default", clean_id) {
-            self.dynamic_items.insert(item);
-            return self.dynamic_items.get(clean_id);
-        }
-        if lower_id != clean_id {
-            if let Ok(Some(item)) = self.dynamic_store.get_item("default", &lower_id) {
-                self.dynamic_items.insert(item);
-                return self.dynamic_items.get(&lower_id);
-            }
+        if lower_id != clean_id
+            && let Some(item) = self.dynamic_items.get(&lower_id)
+        {
+            return Some(item);
         }
         if let Some(item) = self.dynamic_drops.reconstruct_for_id(clean_id) {
             self.dynamic_items.insert(item);
@@ -95,18 +85,12 @@ impl ContentPack {
     }
 
     pub fn all_items(&self) -> Vec<&ItemDefinition> {
-        if let Ok(store_items) = self.dynamic_store.get_items("default") {
-            for item in store_items {
-                self.dynamic_items.insert(item);
-            }
-        }
         let mut all = self.items.iter().collect::<Vec<_>>();
         all.extend(self.dynamic_items.all());
         all
     }
 
     pub fn insert_dynamic_item(&self, item: ItemDefinition) {
-        let _ = self.dynamic_store.save_item("default", &item);
         self.dynamic_items.insert(item);
     }
 

@@ -111,19 +111,11 @@ fn spawn_scheduled_batch(
 
                 // Assign unique dynamic drop to this spawned instance if pack declares a template
                 let archetype = &active_sched.schedule.template_id;
-                let dynamic_drop = content.prefetch.pop_buffered_item(archetype).or_else(|| {
-                    if content.dynamic_drops.template_for(archetype).is_some() {
-                        content.prefetch.prefetch_items(archetype, 3);
-                        content
-                            .dynamic_drops
-                            .generate_single(archetype, active_sched.dispatched_count)
-                    } else {
-                        None
-                    }
-                });
-                if let Some(drop_item) = dynamic_drop {
+                if let Some(drop_item) = content
+                    .dynamic_drops
+                    .generate_single(archetype, active_sched.dispatched_count)
+                {
                     let drop_id = drop_item.id.clone();
-                    let _ = content.dynamic_store.save_item("default", &drop_item);
                     state
                         .dynamic_items
                         .insert(drop_id.clone(), drop_item.clone());

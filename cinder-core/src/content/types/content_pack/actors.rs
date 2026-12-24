@@ -10,27 +10,11 @@ impl ContentPack {
         if let Some(&i) = self.actor_index.get(clean_id) {
             return Some(&self.actors[i]);
         }
-        if let Some(actor) = self.dynamic_actors.get(clean_id) {
-            return Some(actor);
-        }
         let lower_id = clean_id.to_ascii_lowercase();
-        if lower_id != clean_id {
-            if let Some(&i) = self.actor_index.get(&lower_id) {
-                return Some(&self.actors[i]);
-            }
-            if let Some(actor) = self.dynamic_actors.get(&lower_id) {
-                return Some(actor);
-            }
-        }
-        if let Ok(Some(actor)) = self.dynamic_store.get_actor("default", clean_id) {
-            self.dynamic_actors.insert(actor);
-            return self.dynamic_actors.get(clean_id);
-        }
-        if lower_id != clean_id {
-            if let Ok(Some(actor)) = self.dynamic_store.get_actor("default", &lower_id) {
-                self.dynamic_actors.insert(actor);
-                return self.dynamic_actors.get(&lower_id);
-            }
+        if lower_id != clean_id
+            && let Some(&i) = self.actor_index.get(&lower_id)
+        {
+            return Some(&self.actors[i]);
         }
         clean_id.rsplit_once('-').and_then(|(prefix, suffix)| {
             suffix
@@ -38,50 +22,19 @@ impl ContentPack {
                 .ok()
                 .and_then(|_| self.actor_index.get(prefix))
                 .map(|&i| &self.actors[i])
-                .or_else(|| self.dynamic_actors.get(prefix))
         })
     }
 
     pub fn all_actors(&self) -> Vec<&ActorDefinition> {
-        if let Ok(store_actors) = self.dynamic_store.get_actors("default") {
-            for actor in store_actors {
-                self.dynamic_actors.insert(actor);
-            }
-        }
-        let mut all = self.actors.iter().collect::<Vec<_>>();
-        all.extend(self.dynamic_actors.all());
-        all
-    }
-
-    pub fn insert_dynamic_actor(&self, actor: ActorDefinition) {
-        let _ = self.dynamic_store.save_actor("default", &actor);
-        self.dynamic_actors.insert(actor);
-    }
-
-    pub fn insert_dynamic_actors(&self, actors: impl IntoIterator<Item = ActorDefinition>) {
-        for actor in actors {
-            self.insert_dynamic_actor(actor);
-        }
-    }
-
-    pub fn insert_dynamic_wave(&self, wave: WaveDefinition) {
-        let _ = self.dynamic_store.save_wave("default", &wave);
-        self.dynamic_waves.insert(wave);
+        self.actors.iter().collect()
     }
 
     pub fn wave(&self, id: &str) -> Option<&WaveDefinition> {
         let clean_id = id.trim();
-        if let Some(wave) = self.dynamic_waves.get(clean_id) {
-            return Some(wave);
-        }
         for controller in self.waves.controllers() {
             if let Some(wave) = controller.waves.iter().find(|w| w.id == clean_id) {
                 return Some(wave);
             }
-        }
-        if let Ok(Some(wave)) = self.dynamic_store.get_wave("default", clean_id) {
-            self.dynamic_waves.insert(wave);
-            return self.dynamic_waves.get(clean_id);
         }
         None
     }

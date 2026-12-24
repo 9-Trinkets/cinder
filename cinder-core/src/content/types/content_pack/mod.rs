@@ -32,12 +32,7 @@ pub struct ContentPack {
     pub teleports: TeleportNetworkDefinition,
     pub hooks: BTreeMap<String, Value>,
     pub items: Vec<ItemDefinition>,
-    pub dynamic_store: std::sync::Arc<dyn crate::content::store::DynamicContentStore>,
     pub dynamic_items: std::sync::Arc<crate::content::store::DynamicItemRegistry>,
-    pub dynamic_actors: std::sync::Arc<crate::content::store::DynamicActorRegistry>,
-    pub dynamic_waves: std::sync::Arc<crate::content::store::DynamicWaveRegistry>,
-    pub generator: std::sync::Arc<dyn crate::content::generator::DynamicContentGenerator>,
-    pub prefetch: std::sync::Arc<crate::content::generator::PrefetchBuffer>,
     pub variables: BTreeMap<String, VariableDeclaration>,
     /// Per-actor leveling rules (XP thresholds, stat bonuses, future unlocks).
     pub levels: LevelingDefinition,

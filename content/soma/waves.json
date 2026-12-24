@@ -10,7 +10,6 @@
     "rout_on_stop": true,
     "rout_message": "soma.anomaly_collapsed",
     "repeating": false,
-    "dynamic_expansion": false,
     "initial_delay_seconds": 0,
     "wave_cooldown_seconds": 0,
     "waves": [
@@ -42,7 +41,6 @@
     "rout_on_stop": true,
     "rout_message": "soma.anomaly_collapsed",
     "repeating": false,
-    "dynamic_expansion": false,
     "initial_delay_seconds": 0,
     "wave_cooldown_seconds": 0,
     "waves": [
