@@ -93,7 +93,7 @@
       "polish"
     ],
     "description": "A cheerful yellow tin labeled 'SUPER SPARKLE BOT POLISH & GEARS'. Use it or give it to Pip or Bumble to restore 25 HP! (A dented metal first-aid tin filled with clean gauze, iodine, and heavy pliers.)",
-    "kind": "consumable",
+    "kind": "potion",
     "use_hook": "bot_repair_kit",
     "use_subtitle": "Restore 25 HP",
     "tags": [

@@ -11,7 +11,7 @@ use super::{
 /// How the "actor surrounded" conversion hook decides whether an encircled
 /// non-player actor actually converts. The rule is a pure numeric gate; which
 /// text narrates a refused conversion is the pack's `surround.refused` message.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "snake_case")]
 pub enum SurroundRule {
     /// Every candidate the pack's `actor.surrounded` hook names converts. The
@@ -40,58 +40,6 @@ pub enum SurroundRule {
 
 fn default_resistance_stat() -> String {
     "intelligence".to_string()
-}
-
-impl<'de> Deserialize<'de> for SurroundRule {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Repr {
-            Plain(String),
-            Spec(Spec),
-        }
-        #[derive(Deserialize)]
-        struct Spec {
-            mode: String,
-            #[serde(default = "default_resistance_stat")]
-            stat: String,
-            #[serde(default)]
-            skill_id: Option<String>,
-            #[serde(default)]
-            bonus_param: Option<String>,
-            #[serde(default)]
-            sp_reward: u32,
-        }
-        match Repr::deserialize(deserializer)? {
-            Repr::Plain(plain) => match plain.as_str() {
-                "none" => Ok(SurroundRule::None),
-                "int_and_level" => Ok(SurroundRule::Resistance {
-                    stat: default_resistance_stat(),
-                    skill_id: None,
-                    bonus_param: None,
-                    sp_reward: 0,
-                }),
-                other => Err(serde::de::Error::custom(format!(
-                    "unknown surround rule '{other}'"
-                ))),
-            },
-            Repr::Spec(spec) => match spec.mode.as_str() {
-                "none" => Ok(SurroundRule::None),
-                "resistance" => Ok(SurroundRule::Resistance {
-                    stat: spec.stat,
-                    skill_id: spec.skill_id,
-                    bonus_param: spec.bonus_param,
-                    sp_reward: spec.sp_reward,
-                }),
-                other => Err(serde::de::Error::custom(format!(
-                    "unknown surround rule mode '{other}'"
-                ))),
-            },
-        }
-    }
 }
 
 /// One sidebar section a pack can show. Presence in

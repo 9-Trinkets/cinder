@@ -14,8 +14,8 @@ use crate::content::types::{
     LevelingDefinition, MapDefinition, MovementConfigDefinition, OpeningDefinition,
     OpeningMenuDefinition, OpeningMovieDefinition, PartyDefinition, PresentationDefinition,
     RoomDefinition, SequencesDefinition, SkillsDefinition, SpeechConfigDefinition,
-    SpeechIntentsConfig, StatsDefinition, StoryTriggerDefinition, SupplyDropDefinition,
-    TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
+    SpeechIntentsConfig, StatsDefinition, StoryTriggerDefinition, TeleportNetworkDefinition,
+    UiTextDefinition, WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -153,8 +153,8 @@ pub fn load_pack_from_dir_with_locale(
     let movement =
         read_with_overlay::<MovementConfigDefinition>(path, &effective_locale, "movement.json")?
             .unwrap_or_default();
-    let behavior =
-        read_optional_json::<BehaviorDefinition>(path, "behavior.json")?.unwrap_or_default();
+    let behavior = read_optional_json::<BehaviorDefinition>(path, "behavior.json")?
+        .unwrap_or_else(BehaviorDefinition::default_hostile_hold);
     let speech =
         read_optional_json::<SpeechConfigDefinition>(path, "speech.json")?.unwrap_or_default();
     let teleports = paths
@@ -184,8 +184,6 @@ pub fn load_pack_from_dir_with_locale(
         .unwrap_or_default();
     install_skill_behaviors(&skills, &mut actions, &mut settings)?;
     let waves = read_with_overlay::<WavesDefinition>(path, &effective_locale, "waves.json")?
-        .unwrap_or_default();
-    let supply_drops = read_optional_json::<Vec<SupplyDropDefinition>>(path, "supply_drops.json")?
         .unwrap_or_default();
     let story_triggers =
         read_optional_json::<Vec<StoryTriggerDefinition>>(path, "story_triggers.json")?
@@ -247,7 +245,6 @@ pub fn load_pack_from_dir_with_locale(
         messages,
         skills,
         waves,
-        supply_drops,
         story_triggers,
         dynamic_drops,
         room_index,

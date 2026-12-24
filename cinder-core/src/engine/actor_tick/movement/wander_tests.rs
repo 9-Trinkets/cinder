@@ -97,6 +97,7 @@ fn living_guard_blocks_hostile_target_rule_movement() {
     };
 
     let mut state = WorldState::new(&content);
+    state.current_room_id = "kitchen".to_string();
     state.set_stance(&hostile_id, ActorStance::Hostile);
     state.set_stance(&guard_id, ActorStance::Allied);
     state.set_follows_player(&guard_id, false);
@@ -222,6 +223,7 @@ fn living_guard_blocks_hostile_movement_until_no_longer_defending_room() {
     content.actors[1].room_id = "lounge".to_string();
 
     let mut state = WorldState::new(&content);
+    state.current_room_id = "kitchen".to_string();
     state.set_stance(&hostile_id, ActorStance::Hostile);
     state.set_stance(&guard_id, ActorStance::Allied);
     state.set_follows_player(&guard_id, false);

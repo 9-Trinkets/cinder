@@ -105,8 +105,5 @@ pub use item_defs::{
 mod dynamic_drop_defs;
 pub use dynamic_drop_defs::{DynamicDropCatalog, DynamicDropTemplate, DynamicDropVariant};
 
-mod supply_drop_defs;
-pub use supply_drop_defs::*;
-
 mod skills;
 pub use skills::*;
