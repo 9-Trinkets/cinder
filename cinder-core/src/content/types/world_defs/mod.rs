@@ -1,9 +1,7 @@
 //! World-shape definitions for a content pack, split by concern: movement,
-//! behavior, speech, beat objectives, presentation, rooms, actors, drops, and
-//! stat metadata.
+//! behavior, speech, presentation, rooms, actors, drops, and stat metadata.
 
 mod actor_defs;
-mod beat_objectives;
 mod behavior;
 mod drops;
 mod movement;
@@ -16,13 +14,6 @@ mod teleports;
 pub use actor_defs::{
     ActorDefinition, ActorPromptContext, ActorTransformation, TransformationRename,
     TransformationTrigger,
-};
-pub use beat_objectives::{
-    BeatObjectiveAffordancePriorityDefinition, BeatObjectiveAffordanceTarget,
-    BeatObjectiveCompletionDefinition, BeatObjectiveCompletionTrigger,
-    BeatObjectiveConditionalGuidanceDefinition, BeatObjectiveDefinition,
-    BeatObjectiveGuidanceDefinition, BeatObjectiveProgressDefinition,
-    BeatObjectiveProgressKeyDefinition, BeatObjectivesDefinition,
 };
 pub use behavior::{BehaviorActorDefinition, BehaviorDefinition};
 pub use drops::{DropChanceSpec, DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec};

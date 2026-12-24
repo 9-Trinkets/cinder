@@ -7,9 +7,6 @@ use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::context::ReduceCtx;
 use crate::engine::reducer::tick::advance_house_progress_objectives;
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine, WorldState};
-use crate::engine::turn_policies::{
-    ObjectiveSpeechEvent, mark_actor_objective_progress_for_speech_event,
-};
 use serde_json::json;
 
 /// Applies a channel message: updates the conversation memories that the
@@ -45,12 +42,6 @@ fn handle_targeted_message(
 
     let actor_id = message.speaker_id.as_str();
     let actor_name = message.speaker_name.as_str();
-    mark_actor_objective_progress_for_speech_event(
-        content,
-        state,
-        actor_id,
-        ObjectiveSpeechEvent::ToActor,
-    );
     record_targeted_speech_memory(state, message, recipient_id, recipient_name);
     apply_world_hook_effects(
         state,
@@ -240,12 +231,6 @@ fn handle_broadcast_message(
 ) {
     let actor_id = message.speaker_id.as_str();
     let actor_name = message.speaker_name.as_str();
-    mark_actor_objective_progress_for_speech_event(
-        content,
-        state,
-        actor_id,
-        ObjectiveSpeechEvent::ToRoom,
-    );
     for recipient_id in &message.delivery.recipients {
         state.push_conversation_line(
             actor_id,

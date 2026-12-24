@@ -16,7 +16,6 @@ use crate::engine::narrative::NarrativeLine;
 use crate::engine::reducer::handlers::rendered_message_line;
 use crate::engine::reducer::observation::render_room_observation;
 use crate::engine::state::{GamePhase, VariableScope, WorldState};
-use crate::engine::turn_policies::clear_inactive_objective_state;
 use std::collections::BTreeMap;
 
 pub(crate) fn advance_objective_for_signal(
@@ -235,7 +234,7 @@ fn resolve_stage_movie_id(
 
 fn commit_active_stages(
     state: &mut WorldState,
-    content: &ContentPack,
+    _content: &ContentPack,
     mut next_active_stage_ids: Vec<String>,
     next_stage_started_minutes: BTreeMap<String, u32>,
 ) {
@@ -244,7 +243,6 @@ fn commit_active_stages(
     state.active_objective_stage_ids = next_active_stage_ids;
     state.stage_started_minutes = next_stage_started_minutes;
     state.story_vars.clear_scoped(VariableScope::Stage);
-    clear_inactive_objective_state(content, state);
 }
 
 fn activate_fallback_stage_if_needed(

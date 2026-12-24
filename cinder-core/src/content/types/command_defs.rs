@@ -120,11 +120,3 @@ pub enum ItemConsumerTarget {
     Player,
     FirstActorInRoom,
 }
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-pub struct BeatObjectiveProgressRef {
-    #[serde(default)]
-    pub objective_id: String,
-    #[serde(default)]
-    pub key: String,
-}

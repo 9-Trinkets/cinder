@@ -6,7 +6,6 @@ use crate::engine::menus::render_menu_prompt;
 use crate::engine::state::{
     display_actor_name, render_dynamic_story_text, resolved_actor_prompt_context,
 };
-use crate::engine::turn_policies::actor_objective_guidance_notes;
 use std::error::Error;
 
 impl CinderRuntime {
@@ -191,11 +190,6 @@ impl CinderRuntime {
                         &state,
                         Some(actor.id.as_str()),
                     );
-                    beat_notes.extend(actor_objective_guidance_notes(
-                        self.content.as_ref(),
-                        &state,
-                        actor.id.as_str(),
-                    ));
                     beat_notes.extend(
                         menu.narrative_lines
                             .iter()

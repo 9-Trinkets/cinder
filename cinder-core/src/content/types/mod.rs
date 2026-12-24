@@ -57,13 +57,9 @@ pub use combat_defs::*;
 mod world_defs;
 pub use world_defs::{
     ActorDefinition, ActorMovementRulesDefinition, ActorMovementTargetRuleDefinition,
-    ActorPromptContext, ActorTransformation, BeatObjectiveAffordancePriorityDefinition,
-    BeatObjectiveAffordanceTarget, BeatObjectiveCompletionDefinition,
-    BeatObjectiveCompletionTrigger, BeatObjectiveConditionalGuidanceDefinition,
-    BeatObjectiveDefinition, BeatObjectiveGuidanceDefinition, BeatObjectiveProgressDefinition,
-    BeatObjectiveProgressKeyDefinition, BeatObjectivesDefinition, BehaviorActorDefinition,
-    BehaviorDefinition, DropChanceSpec, DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec,
-    ErrorTextDefinition, FeatureDescription, FeatureRecyclerDefinition, MovementConfigDefinition,
+    ActorPromptContext, ActorTransformation, BehaviorActorDefinition, BehaviorDefinition,
+    DropChanceSpec, DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec, ErrorTextDefinition,
+    FeatureDescription, FeatureRecyclerDefinition, MovementConfigDefinition,
     MovementDefaultsDefinition, MovementOrderDefinition, MovementTargetBehavior,
     PresentationDefinition, PresentationTextDefinition, RoomDefinition, RoomDescriptionOverride,
     RoomExitDefinition, RoomFeatureDefinition, SpeechConfigDefinition, StatDefinition,
@@ -79,9 +75,9 @@ pub use condition::{Condition, PathCondition};
 
 mod command_defs;
 pub use command_defs::{
-    BeatObjectiveProgressRef, CommandEffect, CommandInputMode, CommandOutcomeMode,
-    CommandTargetMode, ContentEventDefinition, ItemConsumerTarget, ItemStorageTarget,
-    PlayerCommandInputMetadata, PlayerCommandMetadata, PlayerCommandTargetMode,
+    CommandEffect, CommandInputMode, CommandOutcomeMode, CommandTargetMode, ContentEventDefinition,
+    ItemConsumerTarget, ItemStorageTarget, PlayerCommandInputMetadata, PlayerCommandMetadata,
+    PlayerCommandTargetMode,
 };
 
 mod action_defs;

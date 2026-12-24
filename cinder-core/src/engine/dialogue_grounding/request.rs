@@ -1,5 +1,5 @@
 use super::notes::{
-    build_current_beat_notes, build_setting_notes, current_stage_and_objective_notes,
+    build_current_beat_notes, build_setting_notes, current_objective_beat_notes,
     viewer_participant_id,
 };
 use crate::content::types::ContentPack;
@@ -56,7 +56,7 @@ pub(crate) fn build_grounded_dialogue_request_for_exchange(
         &[("current_time", state.current_time_label().as_str())],
     );
     let setting_notes = build_setting_notes(content, state, actor, room, &current_time_note);
-    let objective_notes = current_stage_and_objective_notes(content, state, actor_id);
+    let objective_notes = current_objective_beat_notes(content, state, Some(actor_id));
     let current_beat_notes = build_current_beat_notes(
         content,
         room,
@@ -172,7 +172,7 @@ pub(crate) fn build_grounded_dialogue_request_for_room(
         &[("current_time", state.current_time_label().as_str())],
     );
     let setting_notes = build_setting_notes(content, state, actor, room, &current_time_note);
-    let current_beat_notes = current_stage_and_objective_notes(content, state, actor_id);
+    let current_beat_notes = current_objective_beat_notes(content, state, Some(actor_id));
     let prompt_context = resolved_actor_prompt_context(content, state, actor);
     let actor_name = display_actor_name(state, actor);
     let mut response_notes = prompt_context.response_notes.clone();

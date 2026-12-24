@@ -1,6 +1,5 @@
 use crate::content::types::{ActorDefinition, ContentPack, RoomDefinition};
 use crate::engine::state::{WorldState, display_actor_name, render_dynamic_story_text};
-use crate::engine::turn_policies::actor_objective_guidance_notes;
 
 pub(crate) fn viewer_participant_id(content: &ContentPack) -> String {
     format!("viewer:{}", content.opening.id)
@@ -55,16 +54,6 @@ pub(crate) fn current_objective_beat_notes(
         .map(|stage| render_story_text(&stage.beat_note, state))
         .filter(|note| !note.is_empty())
         .collect()
-}
-
-pub(crate) fn current_stage_and_objective_notes(
-    content: &ContentPack,
-    state: &WorldState,
-    actor_id: &str,
-) -> Vec<String> {
-    let mut notes = current_objective_beat_notes(content, state, Some(actor_id));
-    notes.extend(actor_objective_guidance_notes(content, state, actor_id));
-    notes
 }
 
 pub(crate) fn build_setting_notes(

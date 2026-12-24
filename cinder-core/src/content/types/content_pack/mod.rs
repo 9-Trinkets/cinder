@@ -31,7 +31,6 @@ pub struct ContentPack {
     pub speech: SpeechConfigDefinition,
     /// Pack-declared teleport network (permanent platforms, chalk capacity).
     pub teleports: TeleportNetworkDefinition,
-    pub beat_objectives: BeatObjectivesDefinition,
     pub hooks: BTreeMap<String, Value>,
     pub speech_intents: SpeechIntentsConfig,
     pub items: Vec<ItemDefinition>,

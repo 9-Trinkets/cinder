@@ -7,7 +7,6 @@ use crate::engine::dialogue_grounding::{
 use crate::engine::events::WorldEvent;
 use crate::engine::reducer::render_actor_speech_line;
 use crate::engine::state::{WorldState, display_actor_name, render_dynamic_story_text};
-use crate::engine::turn_policies::actor_objective_guidance_notes;
 
 pub(crate) struct PendingMenuDialogue<'a> {
     pub actor_id: &'a str,
@@ -72,12 +71,7 @@ where
                 && pending.actor_id == menu.actor_id
         })
         .collect::<Vec<_>>();
-    let mut objective_notes = current_objective_beat_notes(content, state, Some(pending.actor_id));
-    objective_notes.extend(actor_objective_guidance_notes(
-        content,
-        state,
-        pending.actor_id,
-    ));
+    let objective_notes = current_objective_beat_notes(content, state, Some(pending.actor_id));
     let current_time_note = content.render_template(
         &content.system_text.prompt_time_note,
         &[("current_time", state.current_time_label().as_str())],

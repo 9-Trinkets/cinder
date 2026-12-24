@@ -9,13 +9,12 @@ use crate::content::loader::fs::{LocalizedPaths, read_optional_json};
 use crate::content::loader::index::build_index;
 use crate::content::loader::overlay::read_with_overlay;
 use crate::content::types::{
-    ActionsDefinition, ActorDefinition, BeatObjectivesDefinition, BeatsDefinition,
-    BehaviorDefinition, ContentPack, ContentSettingsDefinition, DynamicDropCatalog, ItemDefinition,
-    LevelingDefinition, MapDefinition, MovementConfigDefinition, OpeningDefinition,
-    OpeningMenuDefinition, OpeningMovieDefinition, PartyDefinition, PresentationDefinition,
-    RoomDefinition, SequencesDefinition, SkillsDefinition, SpeechConfigDefinition,
-    SpeechIntentsConfig, StatsDefinition, TeleportNetworkDefinition, UiTextDefinition,
-    WavesDefinition,
+    ActionsDefinition, ActorDefinition, BeatsDefinition, BehaviorDefinition, ContentPack,
+    ContentSettingsDefinition, DynamicDropCatalog, ItemDefinition, LevelingDefinition,
+    MapDefinition, MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition,
+    OpeningMovieDefinition, PartyDefinition, PresentationDefinition, RoomDefinition,
+    SequencesDefinition, SkillsDefinition, SpeechConfigDefinition, SpeechIntentsConfig,
+    StatsDefinition, TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -160,12 +159,6 @@ pub fn load_pack_from_dir_with_locale(
     let teleports = paths
         .read_optional::<TeleportNetworkDefinition>("teleports.json")?
         .unwrap_or_default();
-    let beat_objectives = read_with_overlay::<BeatObjectivesDefinition>(
-        path,
-        &effective_locale,
-        "beat_objectives.json",
-    )?
-    .unwrap_or_default();
     let hooks =
         read_optional_json::<BTreeMap<String, Value>>(path, "hooks.json")?.unwrap_or_default();
     let speech_intents: SpeechIntentsConfig =
@@ -225,7 +218,6 @@ pub fn load_pack_from_dir_with_locale(
         behavior,
         speech,
         teleports,
-        beat_objectives,
         hooks,
         speech_intents,
         items,

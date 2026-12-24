@@ -19,7 +19,7 @@
     {
       "id": "talk-with-mom",
       "summary": "Tell Mom you're up for a movie night.",
-      "beat_note": "Ellie is deciding whether to say yes to a movie night with her mother.",
+      "beat_note": "Ellie is deciding whether to say yes to a movie night with her mother. This scene is about settling into movie night with Mom. Keep the exchange warm, domestic, and pointed toward actually choosing a movie instead of wandering away from the setup.",
       "update_message": "Tell Mom you're up for a movie night.",
       "advance_signals": [
         "menu_opened:movie-night"
@@ -31,7 +31,7 @@
     {
       "id": "choose-movie",
       "summary": "Pick a movie from Mom's list.",
-      "beat_note": "Mom has offered a few movies, and Ellie needs to pick one.",
+      "beat_note": "Mom has offered a few movies, and Ellie needs to pick one. This scene is about settling into movie night with Mom. Keep the exchange warm, domestic, and pointed toward actually choosing a movie instead of wandering away from the setup.",
       "update_message": "Pick a movie from Mom's list.",
       "advance_signals": [
         "menu_selected:movie-night"
@@ -101,7 +101,7 @@
     {
       "id": "talk-with-dad",
       "summary": "Talk to Dad about a late-night snack.",
-      "beat_note": "Ellie is checking in about a quick late-night snack in the kitchen.",
+      "beat_note": "Ellie is checking in about a quick late-night snack in the kitchen. This kitchen scene is about choosing and sharing a small late-night snack with Dad at the counter. Keep the energy practical and affectionate.",
       "update_message": "Talk to Dad about a late-night snack.",
       "advance_signals": [
         "menu_opened:late-night-snack"
@@ -113,7 +113,7 @@
     {
       "id": "choose-snack",
       "summary": "Pick a late-night snack to make with Dad.",
-      "beat_note": "Ellie has a few quick late-night snack options and needs to pick one.",
+      "beat_note": "Ellie has a few quick late-night snack options and needs to pick one. This kitchen scene is about choosing and sharing a small late-night snack with Dad at the counter. Keep the energy practical and affectionate.",
       "update_message": "Pick a late-night snack to make with Dad.",
       "advance_signals": [
         {
@@ -152,7 +152,7 @@
     {
       "id": "cook-snack",
       "summary": "Enjoy {snack_title} with Dad at the counter.",
-      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share.",
+      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share. This kitchen scene is about choosing and sharing a small late-night snack with Dad at the counter. Keep the energy practical and affectionate.",
       "update_message": "Enjoy {snack_title} with Dad at the counter.",
       "on_advance_effects": [
         {
@@ -171,7 +171,7 @@
     {
       "id": "eat-scallion-noodles",
       "summary": "Enjoy {snack_title} with Dad at the counter.",
-      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share.",
+      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share. This kitchen scene is about choosing and sharing a small late-night snack with Dad at the counter. Keep the energy practical and affectionate.",
       "update_message": "Enjoy {snack_title} with Dad at the counter.",
       "on_advance_effects": [
         {
@@ -197,7 +197,7 @@
     {
       "id": "eat-toast",
       "summary": "Enjoy {snack_title} with Dad at the counter.",
-      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share.",
+      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share. This kitchen scene is about choosing and sharing a small late-night snack with Dad at the counter. Keep the energy practical and affectionate.",
       "update_message": "Enjoy {snack_title} with Dad at the counter.",
       "on_advance_effects": [
         {
@@ -223,7 +223,7 @@
     {
       "id": "eat-tangyuan",
       "summary": "Enjoy {snack_title} with Dad at the counter.",
-      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share.",
+      "beat_note": "Dad made {snack_title} and placed it on the counter for the two of you to share. This kitchen scene is about choosing and sharing a small late-night snack with Dad at the counter. Keep the energy practical and affectionate.",
       "update_message": "Enjoy {snack_title} with Dad at the counter.",
       "on_advance_effects": [
         {

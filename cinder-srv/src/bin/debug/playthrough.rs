@@ -25,11 +25,9 @@
 use cinder_core::engine::state::WorldState;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
-use std::collections::BTreeMap;
 use std::time::Duration;
 
 const DEFAULT_TRANSCRIPT_LIMIT: i64 = 120;
-const RULE_OBJECTIVE_PREFIX: &str = "beat_objective:";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 struct CliArgs {
@@ -202,12 +200,11 @@ fn print_summary(play: &PlayRow, state: &WorldState, transcript: &[TranscriptRow
     );
     println!();
 
-    let objective_vars = collect_objective_story_vars(state);
-    if objective_vars.is_empty() {
-        println!("objective_story_vars: <none>");
+    if state.story_vars.values().is_empty() {
+        println!("story_vars: <none>");
     } else {
-        println!("objective_story_vars:");
-        for (key, value) in objective_vars {
+        println!("story_vars:");
+        for (key, value) in state.story_vars.values() {
             println!("  {key} = {value}");
         }
     }
@@ -227,20 +224,9 @@ fn print_summary(play: &PlayRow, state: &WorldState, transcript: &[TranscriptRow
     }
 }
 
-fn collect_objective_story_vars(state: &WorldState) -> BTreeMap<String, String> {
-    state
-        .story_vars
-        .values()
-        .iter()
-        .filter(|(key, _)| key.starts_with(RULE_OBJECTIVE_PREFIX))
-        .map(|(key, value)| (key.clone(), value.clone()))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{CliArgs, DEFAULT_TRANSCRIPT_LIMIT, collect_objective_story_vars, parse_args};
-    use cinder_core::engine::state::WorldState;
+    use super::{CliArgs, DEFAULT_TRANSCRIPT_LIMIT, parse_args};
 
     #[test]
     fn parse_args_defaults() {
@@ -270,28 +256,5 @@ mod tests {
         assert_eq!(args.player.as_deref(), Some("naush"));
         assert_eq!(args.pack.as_deref(), Some("layla"));
         assert_eq!(args.transcript_limit, 50);
-    }
-
-    #[test]
-    fn collect_objective_story_vars_filters_to_beat_objective_keys() {
-        let content =
-            cinder_core::content::loader::load_named_pack("layla", Some("en")).expect("load layla");
-        let mut state = WorldState::new(&content);
-        state
-            .story_vars
-            .set_unchecked("beat_objective:progress:test:meal", "true");
-        state
-            .story_vars
-            .set_unchecked("cook_recipe", "garlic-noodles");
-
-        let objective_vars = collect_objective_story_vars(&state);
-
-        assert_eq!(objective_vars.len(), 1);
-        assert_eq!(
-            objective_vars
-                .get("beat_objective:progress:test:meal")
-                .map(String::as_str),
-            Some("true")
-        );
     }
 }
