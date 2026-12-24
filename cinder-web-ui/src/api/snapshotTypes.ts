@@ -1,103 +1,3 @@
-const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim()
-const BASE = configuredBase
-  ? configuredBase.replace(/\/+$/, '') + '/api'
-  : '/api'
-
-export function gameTicksWebSocketUrl(
-  playId: string,
-  token: string,
-  intervalMs: number,
-) {
-  const url = new URL(
-    `${BASE}/games/${encodeURIComponent(playId)}/ws`,
-    window.location.origin,
-  )
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  url.searchParams.set('token', token)
-  url.searchParams.set('tick_ms', intervalMs.toString())
-  return url.toString()
-}
-
-async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  })
-  if (!res.ok) {
-    const text = await res.text().catch(() => res.statusText)
-    if (res.status === 401) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('playerId')
-      if (window.location.pathname !== '/login') {
-        window.location.assign('/login')
-      }
-    }
-    throw new Error(text || `HTTP ${res.status}`)
-  }
-  return res.json()
-}
-
-async function reqAuth<T>(
-  path: string,
-  token: string,
-  init?: RequestInit,
-): Promise<T> {
-  return req<T>(path, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...init?.headers,
-    },
-  })
-}
-
-export interface AuthResponse {
-  token: string
-  player_id: string
-}
-
-export function signup(username: string, password: string) {
-  return req<AuthResponse>('/auth/signup', {
-    method: 'POST',
-    body: JSON.stringify({ username, password }),
-  })
-}
-
-export function login(username: string, password: string) {
-  return req<AuthResponse>('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ username, password }),
-  })
-}
-
-export interface PlayInfo {
-  play_id: string
-  pack_id: string
-  created_at: string
-  updated_at: string
-  title: string
-  intro_text: string
-  intro_lines?: NarrativeLine[]
-  intro_paced?: boolean
-  day_number: number
-  current_room_name: string
-}
-
-export function createPlay(token: string, packId: string, locale?: string | null) {
-  return reqAuth<PlayInfo>('/games', token, {
-    method: 'POST',
-    body: JSON.stringify({ pack_id: packId, locale: locale ?? undefined }),
-  })
-}
-
-export function listPlays(token: string, locale?: string | null) {
-  const query = locale ? `?locale=${encodeURIComponent(locale)}` : ''
-  return reqAuth<PlayInfo[]>(`/games${query}`, token)
-}
-
 export interface MovieFrameData {
   text: string
   duration_ms: number
@@ -134,7 +34,15 @@ export interface MovieData {
   paced?: boolean
 }
 
-export type LineKind = 'narration' | 'heading' | 'player' | 'error' | 'system' | 'channel' | 'speech' | 'note'
+export type LineKind =
+  | 'narration'
+  | 'heading'
+  | 'player'
+  | 'error'
+  | 'system'
+  | 'channel'
+  | 'speech'
+  | 'note'
 
 export interface NarrativeLine {
   kind: LineKind
@@ -149,13 +57,6 @@ export interface CommandResponse {
   movie: MovieData | null
   ui_snapshot: UiSnapshot | null
   paced?: boolean
-}
-
-export function runCommand(token: string, playId: string, input: string, display?: string) {
-  return reqAuth<CommandResponse>(`/games/${playId}/command`, token, {
-    method: 'POST',
-    body: JSON.stringify({ input, display }),
-  })
 }
 
 export interface LocaleItem {
@@ -493,112 +394,3 @@ export interface UiSnapshot {
     [key: string]: unknown
   }
 }
-
-export function fetchPlayUi(token: string, playId: string) {
-  return reqAuth<UiSnapshot>(`/games/${playId}/ui`, token)
-}
-
-export function setLocale(token: string, playId: string, locale: string) {
-  return reqAuth<CommandResponse>(`/games/${playId}/locale`, token, {
-    method: 'POST',
-    body: JSON.stringify({ locale }),
-  })
-}
-
-export function continuePlay(token: string, playId: string) {
-  return reqAuth<CommandResponse>(`/games/${playId}/continue`, token, {
-    method: 'POST',
-  })
-}
-
-export function fetchTranscript(token: string, playId: string) {
-  return reqAuth<NarrativeLine[]>(`/games/${playId}/transcript`, token)
-}
-
-export function deletePlay(token: string, playId: string) {
-  return reqAuth<void>(`/games/${playId}`, token, {
-    method: 'DELETE',
-  })
-}
-
-export interface PackInfo {
-  id: string
-  title: string
-  tagline: string
-  description: string
-  theme: ThemeDefinition
-  tags?: string[]
-  default_language: string
-  locale_options: LocaleItem[]
-}
-
-export function listPacks(token: string, locale?: string | null) {
-  const query = locale ? `?locale=${encodeURIComponent(locale)}` : ''
-  return reqAuth<PackInfo[]>(`/packs${query}`, token)
-}
-
-export interface PlayerProfile {
-  player_id: string
-  username: string
-  preferred_locale: string | null
-  locale_options: LocaleItem[]
-}
-
-export function getMe(token: string) {
-  return reqAuth<PlayerProfile>('/me', token)
-}
-
-export function updateMe(token: string, preferredLocale: string | null) {
-  return reqAuth<PlayerProfile>('/me', token, {
-    method: 'PUT',
-    body: JSON.stringify({ preferred_locale: preferredLocale }),
-  })
-}
-
-export interface BookmarkInfo {
-  id: string
-  pack_id: string
-  play_id?: string | null
-  label: string
-  turn_number: number
-  current_room_name: string
-  day_number: number
-  time_label: string
-  created_at: string
-}
-
-export interface ResumeBookmarkResponse {
-  play_id: string
-  snapshot: UiSnapshot
-  lines: NarrativeLine[]
-}
-
-export function listGameBookmarks(token: string, playId: string, locale?: string | null) {
-  const query = locale ? `?locale=${encodeURIComponent(locale)}` : ''
-  return reqAuth<BookmarkInfo[]>(`/games/${playId}/bookmarks${query}`, token)
-}
-
-export function listPackBookmarks(token: string, packId: string, locale?: string | null) {
-  const query = locale ? `?locale=${encodeURIComponent(locale)}` : ''
-  return reqAuth<BookmarkInfo[]>(`/packs/${packId}/bookmarks${query}`, token)
-}
-
-export function createBookmark(token: string, playId: string, label?: string) {
-  return reqAuth<BookmarkInfo>(`/games/${playId}/bookmarks`, token, {
-    method: 'POST',
-    body: JSON.stringify({ label }),
-  })
-}
-
-export function resumeBookmark(token: string, bookmarkId: string) {
-  return reqAuth<ResumeBookmarkResponse>(`/bookmarks/${bookmarkId}/resume`, token, {
-    method: 'POST',
-  })
-}
-
-export function deleteBookmark(token: string, bookmarkId: string) {
-  return reqAuth<void>(`/bookmarks/${bookmarkId}`, token, {
-    method: 'DELETE',
-  })
-}
-
