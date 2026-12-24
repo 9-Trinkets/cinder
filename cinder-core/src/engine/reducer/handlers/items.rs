@@ -47,29 +47,39 @@ pub(crate) fn handle_item_acquired(
             evaluate_item_acquired_triggers(state, content, item_id, lines);
         }
         ItemStorageTarget::CurrentRoom => {
-            handle_room_item_acquired(state, content, item_id, label, &room_id, lines);
+            on_item_placed_in_room(
+                state,
+                content,
+                &content.settings.combat.player_actor_id,
+                item_id,
+                &room_id,
+                Some(label),
+                lines,
+            );
         }
     }
 }
 
-fn handle_room_item_acquired(
+pub(crate) fn on_item_placed_in_room(
     state: &mut WorldState,
     content: &ContentPack,
+    actor_id: &str,
     item_id: &str,
-    label: &str,
     room_id: &str,
+    announce_acquired_label: Option<&str>,
     lines: &mut NarrativeLines,
 ) {
     let item = content.item(item_id);
     if let Some(item_def) = item {
-        let player_id = &content.settings.combat.player_actor_id;
         for skill_id in &item_def.placement_skills {
             crate::engine::reducer::award_actor_skill_sp(
-                state, content, player_id, skill_id, 1, lines,
+                state, content, actor_id, skill_id, 1, lines,
             );
         }
     }
-    if let Some((line, voice)) = render_acquired_line(content, item_id, "item.acquired_room", label)
+    if let Some(label) = announce_acquired_label
+        && let Some((line, voice)) =
+            render_acquired_line(content, item_id, "item.acquired_room", label)
     {
         push_rendered_message(lines, content, line, voice);
     }
@@ -79,20 +89,13 @@ fn handle_room_item_acquired(
     }
     // An item appearing in a room can complete a surround or trigger placement.
     trigger_surrounded_hooks(state, content, item_id, room_id, lines);
-    trigger_placement_hooks(
-        state,
-        content,
-        item_id,
-        &content.settings.combat.player_actor_id,
-        room_id,
-        lines,
-    );
+    trigger_placement_hooks(state, content, item_id, actor_id, room_id, lines);
     if is_teleport_anchor && content.is_permanent_teleport_room(room_id) {
         state.remove_item_from_storage(item_id, ItemStorageTarget::CurrentRoom, room_id);
     }
 }
 
-pub(crate) fn register_chalk_anchor(
+fn register_chalk_anchor(
     state: &mut WorldState,
     content: &ContentPack,
     item_id: &str,

@@ -39,7 +39,7 @@ pub(crate) use feedback::{
 pub(crate) use item_usage::handle_player_used_item;
 pub(super) use items::{
     handle_item_acquired, handle_item_consumed, handle_item_observed, handle_player_dropped_item,
-    handle_player_took_all_items, handle_player_took_item, register_chalk_anchor,
+    handle_player_took_all_items, handle_player_took_item, on_item_placed_in_room,
 };
 pub(super) use lifecycle::{handle_act_ended, handle_turn_started};
 pub(super) use menus::{

@@ -6,7 +6,6 @@ use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::WorldState;
 
 use super::ActorCommandContext;
-use crate::engine::reducer::surround::{trigger_placement_hooks, trigger_surrounded_hooks};
 
 pub(super) fn resolved_created_item_id(
     state: &WorldState,
@@ -68,47 +67,15 @@ pub(super) fn finalize_created_item(
     deduct_created_item_mp(state, content, command_context.actor_id, item_id);
     state.add_item_to_storage(item_id, storage, command_context.room_id);
 
-    if storage != ItemStorageTarget::CurrentRoom {
-        return;
-    }
-
-    let item = content.item(item_id);
-    if let Some(item_def) = item {
-        for skill_id in &item_def.placement_skills {
-            crate::engine::reducer::award_actor_skill_sp(
-                state,
-                content,
-                command_context.actor_id,
-                skill_id,
-                1,
-                lines,
-            );
-        }
-    }
-    let is_teleport_anchor = item.is_some_and(|item_def| item_def.teleport_anchor);
-    if is_teleport_anchor && !content.is_permanent_teleport_room(command_context.room_id) {
-        crate::engine::reducer::handlers::register_chalk_anchor(
+    if storage == ItemStorageTarget::CurrentRoom {
+        crate::engine::reducer::handlers::on_item_placed_in_room(
             state,
             content,
+            command_context.actor_id,
             item_id,
             command_context.room_id,
+            None,
             lines,
-        );
-    }
-    trigger_surrounded_hooks(state, content, item_id, command_context.room_id, lines);
-    trigger_placement_hooks(
-        state,
-        content,
-        item_id,
-        command_context.actor_id,
-        command_context.room_id,
-        lines,
-    );
-    if is_teleport_anchor && content.is_permanent_teleport_room(command_context.room_id) {
-        state.remove_item_from_storage(
-            item_id,
-            ItemStorageTarget::CurrentRoom,
-            command_context.room_id,
         );
     }
 }
