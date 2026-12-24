@@ -108,7 +108,6 @@ pub fn actor_turn_decision_label(decision: &ActorTurnActionDecision) -> String {
             target_room_id,
             target_actor_id,
             feature_id,
-            consumable_id,
             freeform_text,
             ..
         } => {
@@ -118,9 +117,6 @@ pub fn actor_turn_decision_label(decision: &ActorTurnActionDecision) -> String {
             }
             if let Some(target_room_id) = target_room_id {
                 return format!("{label} {target_room_id}");
-            }
-            if let Some(consumable_id) = consumable_id {
-                return format!("{label} {consumable_id}");
             }
             if let Some(feature_id) = feature_id {
                 return format!("{label} {feature_id}");

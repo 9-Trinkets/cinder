@@ -8,13 +8,7 @@
       "scallion oil noodles"
     ],
     "description": "A steaming bowl of thin noodles tossed with crispy fried scallions and rich, savory scallion oil.",
-    "kind": "misc",
-    "consumable": {
-      "kind": "eat",
-      "hunger_recovery": 4,
-      "stamina_recovery": 2
-    },
-    "use_hook": "actor.consumed"
+    "kind": "misc"
   },
   {
     "id": "crispy-egg-toast",
@@ -25,13 +19,7 @@
       "crispy toast"
     ],
     "description": "Golden butter-toasted white bread with a soft-centered fried egg, cracked black pepper, and a dash of sweet soy sauce.",
-    "kind": "misc",
-    "consumable": {
-      "kind": "eat",
-      "hunger_recovery": 4,
-      "stamina_recovery": 2
-    },
-    "use_hook": "actor.consumed"
+    "kind": "misc"
   },
   {
     "id": "sweet-sesame-tangyuan",
@@ -42,12 +30,6 @@
       "sweet tangyuan"
     ],
     "description": "Warm, chewy glutinous rice dumplings filled with sweet, molten black sesame paste, served in sweet ginger broth.",
-    "kind": "misc",
-    "consumable": {
-      "kind": "eat",
-      "hunger_recovery": 4,
-      "stamina_recovery": 2
-    },
-    "use_hook": "actor.consumed"
+    "kind": "misc"
   }
 ]

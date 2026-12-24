@@ -27,7 +27,6 @@
   "actor_turn_speak_room_option_template": "You could speak to {audience_label} by addressing the whole room at once.",
   "actor_turn_hug_option_template": "You could {prompt_verb} {actor_name}.",
   "actor_turn_rest_option_template": "You could {prompt_verb} on the {context_label} to recover a little.",
-  "actor_turn_consume_option_template": "You could {prompt_verb} the {item_label} from the {feature_label}.",
   "actor_turn_inspect_feature_option_template": "You could {prompt_verb} {feature_label} more closely.",
   "actor_turn_inspect_actor_option_template": "You could {prompt_verb} {actor_name} more closely.",
   "actor_turn_act_option_template": "You could do one brief, noticeable in-room action without speaking.",

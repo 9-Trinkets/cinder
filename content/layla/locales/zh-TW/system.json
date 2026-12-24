@@ -6,7 +6,6 @@
   "actor_turn_act_decision_template": "{command} <以第三人稱現在時描述的動作>",
   "actor_turn_act_option_template": "你可以做一個簡短的室內動作。",
   "actor_turn_available_actions_label": "可採取的動作",
-  "actor_turn_consume_option_template": "你可以從{feature_label}{prompt_verb}{item_label}。",
   "actor_turn_decider_system_prompt": "只從提示語的「判定」區段中回覆一個指令。",
   "actor_turn_decision_instruction": "只從這份清單中回覆一個指令。",
   "actor_turn_hug_option_template": "你可以{prompt_verb}{actor_name}。",

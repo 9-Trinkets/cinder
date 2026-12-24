@@ -32,7 +32,6 @@ pub(super) fn plan_targetless_command(
         target_actor_name: None,
         context_label: None,
         feature_id: None,
-        consumable_id: None,
         freeform_text: None,
     });
     if metadata.advances_time {

@@ -259,19 +259,6 @@ export interface MinimapData {
   has_stairs?: boolean
 }
 
-export interface ConsumableInfo {
-  id: string
-  label: string
-  kind: string
-  stock: number
-  is_crafted: boolean
-}
-
-export interface RoomConsumableGroup {
-  feature_label: string
-  items: ConsumableInfo[]
-}
-
 export interface RelationshipPair {
   actor_a: string
   actor_b: string
@@ -341,8 +328,6 @@ export interface UiSnapshot {
   minimap: MinimapData | null
   sidebar_sections: string[]
   current_room_items: InventoryItem[]
-  room_consumables: RoomConsumableGroup[]
-  crafted_consumable_labels: string[]
   relationship_pairs: RelationshipPair[]
   theme: ThemeDefinition
   ui_text: {

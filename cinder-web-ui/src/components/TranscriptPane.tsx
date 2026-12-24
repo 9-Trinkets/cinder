@@ -62,7 +62,6 @@ const TranscriptPane = memo(function TranscriptPane({
   transcriptRef,
   bottomRef,
   onScroll,
-  craftedLabels,
   interactableLabels,
   channelHeaderLabel,
   overlay,
@@ -73,7 +72,6 @@ const TranscriptPane = memo(function TranscriptPane({
   transcriptRef: MutableRefObject<HTMLDivElement | null>
   bottomRef: MutableRefObject<HTMLDivElement | null>
   onScroll: (event: UIEvent<HTMLDivElement>) => void
-  craftedLabels: string[]
   interactableLabels?: string[]
   channelHeaderLabel?: string
   /** Covers the transcript while shown, such as a transition card. */
@@ -146,7 +144,6 @@ const TranscriptPane = memo(function TranscriptPane({
                 title={item.title}
                 body={item.body}
                 searchQuery={searchQuery}
-                craftedLabels={craftedLabels}
                 interactableLabels={interactableLabels}
               />
             ) : (
@@ -154,7 +151,6 @@ const TranscriptPane = memo(function TranscriptPane({
                 key={item.key}
                 line={item.line}
                 searchQuery={searchQuery}
-                craftedLabels={craftedLabels}
                 interactableLabels={interactableLabels}
                 channelHeaderLabel={channelHeaderLabel}
               />

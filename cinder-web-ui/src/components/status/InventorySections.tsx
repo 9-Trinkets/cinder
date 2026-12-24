@@ -135,34 +135,3 @@ export function RoomItemsSection({
     </Section>
   )
 }
-
-export function RoomConsumablesSection({ groups }: { groups: api.RoomConsumableGroup[] }) {
-  const { t } = useI18n()
-  if (groups.length === 0) return null
-
-  return (
-    <Section title={t('hud.available')}>
-      {groups.map((group, gi) => (
-        <div key={gi}>
-          <p className="text-text text-xs font-medium">{group.feature_label}</p>
-          <ul className="space-y-0.5">
-            {group.items.map(item => (
-              <li key={item.id} className="text-text text-xs">
-                •{' '}
-                <span
-                  className={item.is_crafted ? 'font-medium' : undefined}
-                  style={
-                    item.is_crafted ? { color: 'var(--color-crafted-highlight)' } : undefined
-                  }
-                >
-                  {item.label}
-                </span>
-                {item.stock > 1 ? <span className="text-muted ml-1">×{item.stock}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </Section>
-  )
-}

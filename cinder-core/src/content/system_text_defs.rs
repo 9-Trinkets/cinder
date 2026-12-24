@@ -95,8 +95,6 @@ pub struct SystemTextDefinition {
     #[serde(default)]
     pub actor_turn_rest_option_template: String,
     #[serde(default)]
-    pub actor_turn_consume_option_template: String,
-    #[serde(default)]
     pub actor_turn_inspect_feature_option_template: String,
     #[serde(default)]
     pub actor_turn_inspect_actor_option_template: String,

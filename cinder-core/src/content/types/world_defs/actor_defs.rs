@@ -46,8 +46,6 @@ pub struct ActorDefinition {
     pub tags: Vec<String>,
     #[serde(default)]
     pub inspect_text: String,
-    #[serde(default)]
-    pub required_consumable_tags: Vec<String>,
     /// Whether the player can attack this actor. Defaults to false; combat
     /// packs opt their creatures in explicitly.
     #[serde(default)]
@@ -127,7 +125,6 @@ impl Default for ActorDefinition {
             aliases: Vec::new(),
             tags: Vec::new(),
             inspect_text: String::new(),
-            required_consumable_tags: Vec::new(),
             attackable: false,
             drops: BTreeMap::new(),
             initial_equipment: BTreeMap::new(),

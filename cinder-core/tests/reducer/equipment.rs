@@ -85,7 +85,6 @@ fn equipping_an_item_with_equip_hook_converts_surviving_tagged_actors() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     )
@@ -192,7 +191,6 @@ fn converting_tagged_actors_to_neutral_stance_clears_the_ally_label() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -250,7 +248,6 @@ fn equip_and_unequip_change_effective_stats_and_inventory() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -280,7 +277,6 @@ fn equip_and_unequip_change_effective_stats_and_inventory() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -357,7 +353,6 @@ fn equipping_a_second_weapon_replaces_the_first() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -374,7 +369,6 @@ fn equipping_a_second_weapon_replaces_the_first() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -413,7 +407,6 @@ fn cannot_equip_an_item_already_in_its_slot_even_with_spares() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -434,7 +427,6 @@ fn cannot_equip_an_item_already_in_its_slot_even_with_spares() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -470,7 +462,6 @@ fn using_a_potion_consumes_it_and_fires_its_use_hook() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );

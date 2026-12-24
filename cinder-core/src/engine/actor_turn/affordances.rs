@@ -1,4 +1,4 @@
-use crate::content::types::{ActionDefinition, ConsumableKind, ContentPack};
+use crate::content::types::{ActionDefinition, ContentPack};
 use crate::engine::dialogue::ActorTurnAffordanceOption;
 use std::error::Error;
 
@@ -30,21 +30,6 @@ pub(crate) fn require_actor_affordance_for_command_id<'a>(
         .ok_or_else(|| {
             Box::new(std::io::Error::other(format!(
                 "missing actor affordance for command '{command_id}'"
-            ))) as Box<dyn Error>
-        })
-}
-
-pub(crate) fn require_actor_affordance_for_consumable_kind(
-    content: &ContentPack,
-    consumable_kind: ConsumableKind,
-) -> Result<&ActionDefinition, Box<dyn Error>> {
-    content
-        .actions
-        .iter()
-        .find(|action| action.consumable_kind == Some(consumable_kind) && action.npc.is_some())
-        .ok_or_else(|| {
-            Box::new(std::io::Error::other(format!(
-                "missing actor affordance for consumable kind '{consumable_kind:?}'"
             ))) as Box<dyn Error>
         })
 }

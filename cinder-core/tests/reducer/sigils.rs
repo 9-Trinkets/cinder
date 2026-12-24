@@ -178,7 +178,6 @@ fn charm_sigil_converts_all_actors_in_room_and_is_consumed() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -296,7 +295,6 @@ fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: Some("spawn-sigil"),
         },
     );

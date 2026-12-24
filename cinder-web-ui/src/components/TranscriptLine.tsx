@@ -12,7 +12,7 @@ export interface Line {
   target?: string
 }
 
-type SegmentKind = 'plain' | 'match' | 'crafted' | 'interactable'
+type SegmentKind = 'plain' | 'match' | 'interactable'
 
 type TextSegment = {
   text: string
@@ -146,12 +146,10 @@ export function extractOccupantLabels(text: string): string[] {
 export function HighlightedText({
   text,
   query,
-  craftedLabels = [],
   interactableLabels = [],
 }: {
   text: string
   query: string
-  craftedLabels?: string[]
   interactableLabels?: string[]
 }) {
   const occupantLabels = extractOccupantLabels(text)
@@ -159,10 +157,10 @@ export function HighlightedText({
     ? Array.from(new Set([...interactableLabels, ...occupantLabels]))
     : interactableLabels
 
-  const highlights: LabelHighlight[] = [
-    ...craftedLabels.map(label => ({ label, kind: 'crafted' as const })),
-    ...allInteractable.map(label => ({ label, kind: 'interactable' as const })),
-  ]
+  const highlights: LabelHighlight[] = allInteractable.map(label => ({
+    label,
+    kind: 'interactable' as const,
+  }))
   const parts = splitByQuery(text, query).flatMap(part =>
     splitSegmentByLabels(part, highlights),
   )
@@ -172,9 +170,6 @@ export function HighlightedText({
       {parts.map((part, i) => {
         if (part.kind === 'match') {
           return <mark key={i} className="bg-gold/30 text-text rounded px-0.5">{part.text}</mark>
-        }
-        if (part.kind === 'crafted') {
-          return <span key={i} className="font-medium" style={{ color: 'var(--color-crafted-highlight)' }}>{part.text}</span>
         }
         if (part.kind === 'interactable') {
           return <span key={i} className="font-medium" style={{ color: 'var(--color-crafted-highlight)' }}>{part.text}</span>
@@ -252,13 +247,11 @@ export function stripOuterQuotes(text: string): string {
 const TranscriptLine = memo(function TranscriptLine({
   line,
   searchQuery,
-  craftedLabels,
   interactableLabels,
   channelHeaderLabel,
 }: {
   line: Line
   searchQuery?: string
-  craftedLabels?: string[]
   interactableLabels?: string[]
   channelHeaderLabel?: string
 }) {
@@ -278,7 +271,6 @@ const TranscriptLine = memo(function TranscriptLine({
           <HighlightedText
             text={cleanHeading}
             query={searchQuery ?? ''}
-            craftedLabels={[]}
             interactableLabels={[]}
           />
         </h2>
@@ -309,7 +301,6 @@ const TranscriptLine = memo(function TranscriptLine({
           <HighlightedText
             text={stripOuterQuotes(content)}
             query={searchQuery ?? ''}
-            craftedLabels={craftedLabels ?? []}
             interactableLabels={[]}
           />
         </div>
@@ -327,7 +318,6 @@ const TranscriptLine = memo(function TranscriptLine({
           <HighlightedText
             text={rawText}
             query={searchQuery ?? ''}
-            craftedLabels={craftedLabels ?? []}
             interactableLabels={interactableLabels ?? []}
           />
         </span>
@@ -345,7 +335,6 @@ const TranscriptLine = memo(function TranscriptLine({
         <HighlightedText
           text={line.text}
           query={searchQuery ?? ''}
-          craftedLabels={craftedLabels ?? []}
           interactableLabels={interactableLabels ?? []}
         />
       </div>
@@ -359,7 +348,6 @@ const TranscriptLine = memo(function TranscriptLine({
         <HighlightedText
           text={line.text}
           query={searchQuery ?? ''}
-          craftedLabels={craftedLabels ?? []}
           interactableLabels={interactableLabels ?? []}
         />
       </div>
@@ -380,7 +368,6 @@ const TranscriptLine = memo(function TranscriptLine({
           <HighlightedText
             text={stripOuterQuotes(line.text)}
             query={searchQuery ?? ''}
-            craftedLabels={craftedLabels ?? []}
             interactableLabels={[]}
           />
         </div>
@@ -412,7 +399,6 @@ const TranscriptLine = memo(function TranscriptLine({
           <HighlightedText
             text={stripOuterQuotes(speech)}
             query={searchQuery ?? ''}
-            craftedLabels={craftedLabels ?? []}
             interactableLabels={interactableLabels ?? []}
           />
         </div>
@@ -426,7 +412,6 @@ const TranscriptLine = memo(function TranscriptLine({
       <HighlightedText
         text={line.text}
         query={searchQuery ?? ''}
-        craftedLabels={craftedLabels ?? []}
         interactableLabels={interactableLabels ?? []}
       />
     </div>

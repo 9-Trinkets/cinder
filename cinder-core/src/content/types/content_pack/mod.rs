@@ -48,43 +48,6 @@ pub struct ContentPack {
     pub skill_index: HashMap<String, usize>,
 }
 
-/// A consumable item as a feature offers it: the item's own properties, read
-/// from the item catalog.
-#[derive(Debug, Clone, Copy)]
-pub struct ConsumableView<'a> {
-    pub id: &'a str,
-    pub label: &'a str,
-    pub aliases: &'a [String],
-    pub tags: &'a [String],
-    pub kind: ConsumableKind,
-    pub hunger_recovery: u32,
-    pub stamina_recovery: u32,
-}
-
-impl<'a> ConsumableView<'a> {
-    /// The consumable view of `item`, when it is one.
-    pub fn of(item: &'a ItemDefinition) -> Option<Self> {
-        let spec = item.consumable.as_ref()?;
-        Some(Self {
-            id: &item.id,
-            label: &item.label,
-            aliases: &item.aliases,
-            tags: &item.tags,
-            kind: spec.kind,
-            hunger_recovery: spec.hunger_recovery,
-            stamina_recovery: spec.stamina_recovery,
-        })
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct RoomConsumableRef<'a> {
-    pub feature: &'a RoomFeatureDefinition,
-    pub consumable: ConsumableView<'a>,
-    /// How many the feature held when play started.
-    pub initial_stock: u32,
-}
-
 impl ContentPack {
     pub fn skill(&self, id: &str) -> Option<&SkillDefinition> {
         self.skill_index

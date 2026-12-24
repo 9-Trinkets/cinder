@@ -1,7 +1,6 @@
 mod action_helpers;
 mod minimap;
 mod panels;
-mod room;
 mod sidebar;
 pub mod types;
 
@@ -28,7 +27,6 @@ use self::panels::{
     build_overflow_actions, build_panel_options, build_talk_options, build_use_panel_options,
     menu_action,
 };
-use self::room::{build_room_consumables, crafted_consumable_labels};
 use self::sidebar::{
     build_current_room_items, build_equipped_items, build_inventory, build_party_members,
     build_player_skills, build_player_status,
@@ -246,8 +244,6 @@ pub(super) fn build_ui_snapshot(
         current_room_items,
         equipped_items: build_equipped_items(&state, content),
         inventory: build_inventory(runtime, content),
-        room_consumables: build_room_consumables(runtime, content, &current_room_id),
-        crafted_consumable_labels: crafted_consumable_labels(content, &current_room_id),
         relationship_pairs: if show_relationships {
             runtime.relationship_pairs().unwrap_or_default()
         } else {

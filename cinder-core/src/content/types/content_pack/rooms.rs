@@ -1,4 +1,4 @@
-use super::{ConsumableView, ContentPack, RoomConsumableRef};
+use super::ContentPack;
 use crate::content::types::{
     MapDefinition, RoomDefinition, RoomExitDefinition, RoomFeatureDefinition,
     TeleportAnchorDefinition,
@@ -266,46 +266,6 @@ impl ContentPack {
                     .aliases
                     .iter()
                     .any(|alias| alias.eq_ignore_ascii_case(&target))
-        })
-    }
-
-    pub fn room_consumables<'a>(&'a self, room_id: &str) -> Vec<RoomConsumableRef<'a>> {
-        self.room(room_id)
-            .map(|room| {
-                room.features
-                    .iter()
-                    .flat_map(|feature| {
-                        feature.items.iter().filter_map(move |(item_id, stock)| {
-                            let consumable = ConsumableView::of(self.item(item_id)?)?;
-                            Some(RoomConsumableRef {
-                                feature,
-                                consumable,
-                                initial_stock: *stock,
-                            })
-                        })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
-
-    pub fn room_consumable<'a>(
-        &'a self,
-        room_id: &str,
-        feature_id: &str,
-        consumable_id: &str,
-    ) -> Option<RoomConsumableRef<'a>> {
-        self.room(room_id)?.features.iter().find_map(|feature| {
-            if feature.id != feature_id {
-                return None;
-            }
-            let initial_stock = *feature.items.get(consumable_id)?;
-            let consumable = ConsumableView::of(self.item(consumable_id)?)?;
-            Some(RoomConsumableRef {
-                feature,
-                consumable,
-                initial_stock,
-            })
         })
     }
 }

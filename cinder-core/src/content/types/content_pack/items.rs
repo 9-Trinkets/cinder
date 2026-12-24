@@ -1,10 +1,8 @@
 use super::ContentPack;
 use crate::content::types::{
-    ActionDefinition, ActionItemStorageTarget, ActionVerbKind, CommandEffect, Interaction,
-    ItemDefinition, ItemStorageTarget,
+    ActionDefinition, ActionVerbKind, CommandEffect, Interaction, ItemDefinition, ItemStorageTarget,
 };
 use crate::engine::state::WorldState;
-use std::collections::BTreeSet;
 
 impl ContentPack {
     /// Whether player item transfers (taking items) are declaratively enabled
@@ -106,23 +104,5 @@ impl ContentPack {
                         .iter()
                         .any(|alias| alias.eq_ignore_ascii_case(&target)))
         })
-    }
-
-    pub fn crafted_current_room_item_ids(&self) -> BTreeSet<String> {
-        self.actions
-            .iter()
-            .filter(|action| {
-                action
-                    .item_creation
-                    .as_ref()
-                    .is_some_and(|ic| ic.storage == ActionItemStorageTarget::CurrentRoom)
-            })
-            .filter_map(|action| {
-                action
-                    .item_creation
-                    .as_ref()
-                    .map(|ic| ic.creates_item.clone())
-            })
-            .collect()
     }
 }

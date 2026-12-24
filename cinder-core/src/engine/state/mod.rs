@@ -118,7 +118,7 @@ pub struct WorldState {
     #[serde(default)]
     pub feature_integrity: BTreeMap<String, i32>,
     /// Items held by room features, keyed `room::feature::item`.
-    #[serde(default, alias = "feature_consumable_stock")]
+    #[serde(default)]
     pub feature_item_stock: BTreeMap<String, u32>,
     #[serde(flatten)]
     pub relations: RelationshipGraph,

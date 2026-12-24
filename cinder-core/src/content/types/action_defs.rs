@@ -1,6 +1,6 @@
 use super::{
     CommandEffect, CommandInputMode, CommandOutcomeMode, CommandTargetMode, Condition,
-    ConsumableKind, ItemStorageTarget, PlayerCommandTargetMode,
+    ItemStorageTarget, PlayerCommandTargetMode,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -230,8 +230,6 @@ pub struct ActionDefinition {
     pub outcome_mode: CommandOutcomeMode,
     #[serde(default)]
     pub input_mode: CommandInputMode,
-    #[serde(default)]
-    pub consumable_kind: Option<ConsumableKind>,
     #[serde(default)]
     pub effects: Vec<CommandEffect>,
     /// Item this action operates on, when the action has the `DropItem`,

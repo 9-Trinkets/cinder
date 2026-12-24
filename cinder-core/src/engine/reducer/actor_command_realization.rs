@@ -28,7 +28,6 @@ fn realizer(effect: &CommandEffect) -> &'static dyn EffectRealizer {
         CommandEffect::ObserveFeature => &ObserveFeatureRealizer,
         CommandEffect::ObserveActor => &ObserveActorRealizer,
         CommandEffect::UseInteraction => &UseInteractionRealizer,
-        CommandEffect::ConsumeTargetedConsumable => &ConsumeTargetedConsumableRealizer,
         CommandEffect::DropItem => &DropItemRealizer,
         CommandEffect::PickUpItem => &PickUpItemRealizer,
         CommandEffect::EquipItem => &EquipItemRealizer,
@@ -116,29 +115,6 @@ impl EffectRealizer for UseInteractionRealizer {
     ) -> bool {
         // Interactions are chosen by the player from the Talk and Do panels.
         false
-    }
-}
-
-struct ConsumeTargetedConsumableRealizer;
-
-impl EffectRealizer for ConsumeTargetedConsumableRealizer {
-    fn realize(
-        &self,
-        state: &mut WorldState,
-        _content: &ContentPack,
-        _command: &ActionDefinition,
-        context: &ActorCommandContext<'_>,
-    ) -> bool {
-        let (Some(feature_id), Some(consumable_id)) = (context.feature_id, context.consumable_id)
-        else {
-            return false;
-        };
-        state.remove_feature_item(context.room_id, feature_id, consumable_id)
-            || state.remove_item_from_storage(
-                consumable_id,
-                ItemStorageTarget::CurrentRoom,
-                context.room_id,
-            )
     }
 }
 

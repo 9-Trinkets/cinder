@@ -52,7 +52,6 @@ fn emit_actor_command(
         target_actor_name: Some(target_name),
         context_label: None,
         feature_id: None,
-        consumable_id: None,
         freeform_text: None,
     });
     if advances_time {

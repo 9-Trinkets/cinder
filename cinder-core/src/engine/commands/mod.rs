@@ -23,7 +23,6 @@ pub enum TurnAction {
         target_room_id: Option<String>,
         target_actor_id: Option<String>,
         feature_id: Option<String>,
-        consumable_id: Option<String>,
         context_label: Option<String>,
         freeform_text: Option<String>,
     },

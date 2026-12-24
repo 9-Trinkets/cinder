@@ -65,7 +65,6 @@ pub enum WorldEvent {
         target_actor_name: Option<String>,
         context_label: Option<String>,
         feature_id: Option<String>,
-        consumable_id: Option<String>,
         freeform_text: Option<String>,
     },
     ActorObservedRoom {

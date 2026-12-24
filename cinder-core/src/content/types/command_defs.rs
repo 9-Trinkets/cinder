@@ -23,7 +23,6 @@ pub enum CommandEffect {
     MoveActor,
     ObserveFeature,
     ObserveActor,
-    ConsumeTargetedConsumable,
     RememberInRoom,
     RememberWithTargetActor,
     FollowActor,
@@ -53,7 +52,6 @@ pub enum CommandTargetMode {
     Actor,
     ActorOptional,
     Feature,
-    Consumable,
     ContextLabel,
 }
 

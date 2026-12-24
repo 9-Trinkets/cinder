@@ -17,7 +17,6 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             target_actor_name,
             context_label,
             feature_id,
-            consumable_id,
             freeform_text,
         } => {
             handle_actor_command_used_event(
@@ -32,7 +31,6 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
                     target_actor_name: target_actor_name.as_deref(),
                     context_label: context_label.as_deref(),
                     feature_id: feature_id.as_deref(),
-                    consumable_id: consumable_id.as_deref(),
                     freeform_text: freeform_text.as_deref(),
                 },
             );

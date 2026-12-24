@@ -198,7 +198,6 @@ fn try_apply_consumable_to_npc(
 ) -> bool {
     let is_consumable = !item.use_hook.is_empty()
         && (item.kind == crate::content::types::ItemKind::Potion
-            || item.consumable.is_some()
             || item
                 .tags
                 .iter()

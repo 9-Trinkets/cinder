@@ -144,7 +144,6 @@ fn trace_marker(state: &mut WorldState, pack: &ContentPack) -> ReducerOutput {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     )
@@ -208,7 +207,6 @@ fn conversion_narration_follows_the_flag_placement() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     )
@@ -283,7 +281,6 @@ fn creating_an_item_in_a_room_can_complete_a_surround() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     )
@@ -449,7 +446,6 @@ fn equipping_a_focus_ring_widens_resistance_range() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );
@@ -658,7 +654,6 @@ fn surround_removes_all_surrounding_sigils_on_success() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );

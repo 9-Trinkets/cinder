@@ -17,7 +17,6 @@ pub fn quiet_room_action_decision(
                 target_room_id,
                 target_actor_id,
                 feature_id,
-                consumable_id,
                 context_label,
                 input_mode: CommandInputMode::FreeformText,
             } => Some(ActorTurnActionDecision::Command {
@@ -25,7 +24,6 @@ pub fn quiet_room_action_decision(
                 target_room_id: target_room_id.clone(),
                 target_actor_id: target_actor_id.clone(),
                 feature_id: feature_id.clone(),
-                consumable_id: consumable_id.clone(),
                 context_label: context_label.clone(),
                 freeform_text: Some(text.to_string()),
             }),

@@ -170,21 +170,6 @@ pub struct MinimapData {
 }
 
 #[derive(Clone, Serialize)]
-pub struct ConsumableInfo {
-    pub id: String,
-    pub label: String,
-    pub kind: String,
-    pub stock: u32,
-    pub is_crafted: bool,
-}
-
-#[derive(Clone, Serialize)]
-pub struct RoomConsumableGroup {
-    pub feature_label: String,
-    pub items: Vec<ConsumableInfo>,
-}
-
-#[derive(Clone, Serialize)]
 pub struct ActionBarAction {
     pub id: String,
     pub label: String,
@@ -368,8 +353,6 @@ pub struct UiSnapshot {
     pub sidebar_sections: Vec<String>,
     /// Loose items lying in the current room (dropped there).
     pub current_room_items: Vec<InventoryItem>,
-    pub room_consumables: Vec<RoomConsumableGroup>,
-    pub crafted_consumable_labels: Vec<String>,
     pub relationship_pairs: Vec<RelationshipPair>,
     pub theme: ThemeDefinition,
 }

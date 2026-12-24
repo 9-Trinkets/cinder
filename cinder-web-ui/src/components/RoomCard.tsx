@@ -6,7 +6,6 @@ export interface RoomCardProps {
   title: string
   body?: string
   searchQuery?: string
-  craftedLabels?: string[]
   interactableLabels?: string[]
 }
 
@@ -14,7 +13,6 @@ export const RoomCard = memo(function RoomCard({
   title,
   body,
   searchQuery,
-  craftedLabels,
   interactableLabels,
 }: RoomCardProps) {
   const { t } = useI18n()
@@ -32,7 +30,6 @@ export const RoomCard = memo(function RoomCard({
           <HighlightedText
             text={cleanTitle}
             query={searchQuery ?? ''}
-            craftedLabels={[]}
             interactableLabels={[]}
           />
         </h2>
@@ -44,7 +41,6 @@ export const RoomCard = memo(function RoomCard({
           <HighlightedText
             text={body}
             query={searchQuery ?? ''}
-            craftedLabels={craftedLabels ?? []}
             interactableLabels={interactableLabels ?? []}
           />
         </div>

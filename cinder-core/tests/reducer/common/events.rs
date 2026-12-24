@@ -13,7 +13,6 @@ pub struct ActorCommandInput<'a> {
     pub target_actor_name: Option<&'a str>,
     pub context_label: Option<&'a str>,
     pub feature_id: Option<&'a str>,
-    pub consumable_id: Option<&'a str>,
     pub freeform_text: Option<&'a str>,
 }
 
@@ -36,7 +35,6 @@ pub fn drive_actor_command(
             target_actor_name: input.target_actor_name.map(str::to_string),
             context_label: input.context_label.map(str::to_string),
             feature_id: input.feature_id.map(str::to_string),
-            consumable_id: input.consumable_id.map(str::to_string),
             freeform_text: input.freeform_text.map(str::to_string),
         })],
     )

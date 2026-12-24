@@ -37,7 +37,6 @@ fn attack_input(
         target_actor_name,
         context_label: None,
         feature_id: None,
-        consumable_id: None,
         freeform_text: None,
     }
 }

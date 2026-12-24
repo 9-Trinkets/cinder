@@ -1,8 +1,6 @@
 mod creation;
 
-use crate::content::types::{
-    ActionDefinition, CommandEffect, CommandInputMode, CommandTargetMode, ContentPack,
-};
+use crate::content::types::{ActionDefinition, CommandEffect, CommandInputMode, ContentPack};
 use crate::engine::events::WorldEvent;
 use crate::engine::hooks::apply_world_hook_effects;
 use crate::engine::item_creation::{
@@ -28,7 +26,6 @@ pub(in crate::engine::reducer) struct ActorCommandContext<'a> {
     pub(in crate::engine::reducer) target_actor_name: Option<&'a str>,
     pub(in crate::engine::reducer) context_label: Option<&'a str>,
     pub(in crate::engine::reducer) feature_id: Option<&'a str>,
-    pub(in crate::engine::reducer) consumable_id: Option<&'a str>,
     pub(in crate::engine::reducer) freeform_text: Option<&'a str>,
 }
 
@@ -213,19 +210,10 @@ pub(in crate::engine::reducer) fn apply_actor_command_effects(
         ("target_actor_id", context.target_actor_id),
         ("context_label", context.context_label),
         ("feature_id", context.feature_id),
-        ("consumable_id", context.consumable_id),
     ] {
         if let Some(value) = value {
             input[key] = json!(value);
         }
-    }
-    if command.target_mode == CommandTargetMode::Consumable
-        && let (Some(feature_id), Some(consumable_id)) = (context.feature_id, context.consumable_id)
-        && let Some(consumable) =
-            content.room_consumable(context.room_id, feature_id, consumable_id)
-    {
-        input["hunger_recovery"] = json!(consumable.consumable.hunger_recovery);
-        input["stamina_recovery"] = json!(consumable.consumable.stamina_recovery);
     }
     apply_world_hook_effects(state, content, &command.hook_id, input)
         .unwrap_or_else(|error| eprintln!("[cinder] hook warning (command): {error}"));
@@ -280,15 +268,6 @@ pub(in crate::engine::reducer) fn resolve_actor_command_labels(
     content: &ContentPack,
     context: &ActorCommandContext<'_>,
 ) -> Option<(String, String)> {
-    if let (Some(feature_id), Some(consumable_id)) = (context.feature_id, context.consumable_id)
-        && let Some(consumable) =
-            content.room_consumable(context.room_id, feature_id, consumable_id)
-    {
-        return Some((
-            consumable.consumable.label.to_string(),
-            consumable.feature.label.clone(),
-        ));
-    }
     Some((
         String::new(),
         context

@@ -73,7 +73,6 @@
   "actor_turn_speak_room_option_template": "你可以直接對{audience_label}說話，一次對整個房間開口。",
   "actor_turn_hug_option_template": "你可以{prompt_verb}{actor_name}。",
   "actor_turn_rest_option_template": "你可以在{context_label}{prompt_verb}一下，讓自己回一口氣。",
-  "actor_turn_consume_option_template": "你可以{prompt_verb}{feature_label}上的{item_label}。",
   "actor_turn_inspect_feature_option_template": "你可以更仔細地{prompt_verb}{feature_label}。",
   "actor_turn_inspect_actor_option_template": "你可以更仔細地{prompt_verb}{actor_name}。",
   "actor_turn_act_option_template": "你可以做一個短短的、看得見的房間內動作，不用說話。",

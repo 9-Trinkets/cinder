@@ -146,13 +146,13 @@ impl CinderRuntime {
         &self,
         room_id: &str,
         feature_id: &str,
-        consumable_id: &str,
+        item_id: &str,
     ) -> Result<u32, Box<dyn Error>> {
         let state = self
             .state
             .lock()
-            .map_err(|_| "failed to lock runtime state for consumable stock")?;
-        Ok(state.feature_item_count(room_id, feature_id, consumable_id))
+            .map_err(|_| "failed to lock runtime state for feature item count")?;
+        Ok(state.feature_item_count(room_id, feature_id, item_id))
     }
 
     pub fn active_stage_ids(&self) -> Result<Vec<String>, Box<dyn Error>> {

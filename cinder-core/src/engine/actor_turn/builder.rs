@@ -4,7 +4,7 @@ use crate::content::types::{
 use crate::engine::actor_tick::decide_movement;
 use crate::engine::dialogue::{
     ActorTurnActionRequest, ActorTurnAffordanceTarget, ActorTurnCommandInvocation,
-    ActorTurnConsumeCandidate, ActorTurnSpeakCandidate, build_actor_turn_affordance_option,
+    ActorTurnSpeakCandidate, build_actor_turn_affordance_option,
 };
 use crate::engine::dialogue_grounding::{
     current_objective_beat_notes, latest_other_person_message, recent_exchange_memory,
@@ -17,15 +17,11 @@ use serde::{Deserialize, Serialize};
 use std::error::Error;
 use std::sync::Arc;
 
-use super::affordances::{
-    ActorAffordanceCandidate, require_actor_affordance_for_command_id,
-    require_actor_affordance_for_consumable_kind,
-};
+use super::affordances::{ActorAffordanceCandidate, require_actor_affordance_for_command_id};
 use super::context::{
     ActorTurnInspectActorCandidate, ActorTurnInspectFeatureCandidate, SpeakCandidateContext,
-    actors_in_room_except, available_consume_candidates, inspect_actor_candidates,
-    inspect_feature_candidates, preferred_hunger_recovery_consume_item_id, recovery_context_label,
-    reply_pending_from_candidate,
+    actors_in_room_except, inspect_actor_candidates, inspect_feature_candidates,
+    recovery_context_label, reply_pending_from_candidate,
 };
 use super::dialogue::{actor_turn_setting_notes, recent_actor_turn_memory};
 use super::movement::{
@@ -88,8 +84,6 @@ pub fn build_actor_turn(
     });
     let actor_stats = state.actor_stats_snapshot(&actor.id);
     let rest_context = recovery_context_label(content.as_ref(), &current_room_id);
-    let consume_candidates =
-        available_consume_candidates(content.as_ref(), state, actor, &current_room_id);
     let inspect_feature_cands =
         inspect_feature_candidates(content.as_ref(), state, actor, &current_room_id);
     let inspect_actor_cands = inspect_actor_candidates(state, actor, &talk_candidate_contexts);
@@ -99,20 +93,6 @@ pub fn build_actor_turn(
         &actor.id,
         &MovementSuppressionContext {
             rest_available: rest_context.is_some(),
-            eat_option_count: consume_candidates
-                .iter()
-                .filter(|candidate| candidate.kind == crate::content::types::ConsumableKind::Eat)
-                .count(),
-            drink_option_count: consume_candidates
-                .iter()
-                .filter(|candidate| candidate.kind == crate::content::types::ConsumableKind::Drink)
-                .count(),
-            consume_option_count: consume_candidates
-                .iter()
-                .filter(|candidate| {
-                    candidate.kind == crate::content::types::ConsumableKind::Consume
-                })
-                .count(),
         },
     )?;
     let move_target = (!hide_move)
@@ -182,7 +162,6 @@ pub fn build_actor_turn(
             .as_ref()
             .and_then(|target| target.actor_name.as_deref()),
         rest_context.as_deref(),
-        &consume_candidates,
         &inspect_feature_cands,
         &inspect_actor_cands,
     );
@@ -191,7 +170,6 @@ pub fn build_actor_turn(
         actor,
         &current_room_id,
         &speak_candidates,
-        &consume_candidates,
         &inspect_feature_cands,
         &mut affordance_candidates,
     );
@@ -230,34 +208,6 @@ pub fn build_actor_turn(
         },
         behavior_examples: actor.prompt_context.behavior_examples.clone(),
         actor_stats,
-        has_rest_affordance: rest_context.is_some(),
-        has_hunger_recovery_consumable: consume_candidates
-            .iter()
-            .any(|candidate| candidate.hunger_recovery > 0),
-        has_food_consumable: consume_candidates
-            .iter()
-            .any(|candidate| candidate.kind == crate::content::types::ConsumableKind::Eat),
-        has_cook_affordance: affordances.iter().any(|affordance| {
-            matches!(
-                &affordance.option.invocation,
-                ActorTurnCommandInvocation::Command {
-                    command_id, ..
-                } if command_id == "cook" || command_id == "brew"
-            )
-        }),
-        cooking_needed: state
-            .story_vars
-            .get("cooking_needed")
-            .map(|v| v == "true")
-            .unwrap_or(false),
-        food_stock: consume_candidates
-            .iter()
-            .filter(|c| c.kind == crate::content::types::ConsumableKind::Eat)
-            .count(),
-        actor_count: state.combat.actor_stats.len(),
-        consume_target_item_id: preferred_hunger_recovery_consume_item_id(&consume_candidates),
-        move_target_room_id: move_option.as_ref().map(|(room_id, _)| room_id.clone()),
-        move_target_room_title: move_option.as_ref().map(|(_, title)| title.clone()),
         move_target_actor_name: move_target
             .as_ref()
             .and_then(|target| target.actor_name.clone()),
@@ -331,7 +281,6 @@ fn collect_standard_affordance_candidates(
     move_option: Option<&(String, String)>,
     move_target_actor_name: Option<&str>,
     rest_context: Option<&str>,
-    consume_candidates: &[ActorTurnConsumeCandidate],
     inspect_feature_cands: &[ActorTurnInspectFeatureCandidate],
     inspect_actor_cands: &[ActorTurnInspectActorCandidate],
 ) -> Vec<ActorAffordanceCandidate> {
@@ -362,22 +311,6 @@ fn collect_standard_affordance_candidates(
             ActorTurnAffordanceTarget::Rest { context_label },
             &mut out,
         );
-    }
-    for candidate in consume_candidates {
-        if let Ok(action) = require_actor_affordance_for_consumable_kind(content, candidate.kind) {
-            push_affordance_candidate(
-                content,
-                action,
-                None,
-                ActorTurnAffordanceTarget::Consume {
-                    item_id: &candidate.item_id,
-                    item_label: &candidate.item_label,
-                    feature_label: &candidate.feature_label,
-                    kind: candidate.kind,
-                },
-                &mut out,
-            );
-        }
     }
     collect_inspect_and_act_affordances(
         content,

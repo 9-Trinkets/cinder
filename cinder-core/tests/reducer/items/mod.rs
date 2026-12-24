@@ -25,7 +25,6 @@ fn command(
         target_actor_name: None,
         context_label: None,
         feature_id: None,
-        consumable_id: None,
         freeform_text,
     }
 }

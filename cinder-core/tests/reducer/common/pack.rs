@@ -251,7 +251,6 @@ pub fn test_actor(id: &str, name: &str, room_id: &str) -> ActorDefinition {
         aliases: vec![],
         tags: vec![],
         inspect_text: format!("{name} looks thoughtful."),
-        required_consumable_tags: vec![],
         attackable: false,
         drops: BTreeMap::new(),
         xp_drop: 0,

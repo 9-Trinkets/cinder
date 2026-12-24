@@ -68,7 +68,6 @@
   "/actor_turn_speak_room_option_template": "你可以對{audience_label}整群人說話。",
   "/actor_turn_hug_option_template": "你可以{prompt_verb}{actor_name}。",
   "/actor_turn_rest_option_template": "你可以{prompt_verb}在{context_label}上，稍微恢復一點。",
-  "/actor_turn_consume_option_template": "你可以從{feature_label}{prompt_verb}{item_label}。",
   "/actor_turn_inspect_feature_option_template": "你可以更仔細地{prompt_verb}{feature_label}。",
   "/actor_turn_inspect_actor_option_template": "你可以更仔細地{prompt_verb}{actor_name}。",
   "/actor_turn_act_option_template": "你可以做一個簡短的室內動作。",

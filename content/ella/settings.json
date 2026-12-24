@@ -20,7 +20,6 @@
       { "id": "equipped" },
       { "id": "inventory" },
       { "id": "room_items" },
-      { "id": "room_consumables" },
       { "id": "secrets" },
       { "id": "quests" }
     ]

@@ -1,6 +1,4 @@
-use crate::content::types::{
-    CommandInputMode, ConsumableKind, SystemTextDefinition, UiTextDefinition,
-};
+use crate::content::types::{CommandInputMode, SystemTextDefinition, UiTextDefinition};
 use crate::engine::commands::TurnAction;
 use crate::engine::state::ConversationMemoryLine;
 use serde::{Deserialize, Serialize};
@@ -117,16 +115,6 @@ pub struct ActorTurnActionRequest {
     pub subtext_notes: Vec<String>,
     pub behavior_examples: Vec<String>,
     pub actor_stats: BTreeMap<String, i32>,
-    pub has_rest_affordance: bool,
-    pub has_hunger_recovery_consumable: bool,
-    pub has_food_consumable: bool,
-    pub has_cook_affordance: bool,
-    pub cooking_needed: bool,
-    pub food_stock: usize,
-    pub actor_count: usize,
-    pub consume_target_item_id: Option<String>,
-    pub move_target_room_id: Option<String>,
-    pub move_target_room_title: Option<String>,
     pub move_target_actor_name: Option<String>,
     pub move_target_social_note: Option<String>,
     pub affordances: Vec<ActorTurnAffordanceOption>,
@@ -153,7 +141,6 @@ pub enum ActorTurnCommandInvocation {
         target_room_id: Option<String>,
         target_actor_id: Option<String>,
         feature_id: Option<String>,
-        consumable_id: Option<String>,
         context_label: Option<String>,
         input_mode: CommandInputMode,
     },
@@ -181,12 +168,6 @@ pub enum ActorTurnAffordanceTarget<'a> {
     Rest {
         context_label: &'a str,
     },
-    Consume {
-        item_id: &'a str,
-        item_label: &'a str,
-        feature_label: &'a str,
-        kind: ConsumableKind,
-    },
     InspectFeature {
         feature_id: &'a str,
         feature_label: &'a str,
@@ -209,7 +190,6 @@ impl ActorTurnCommandInvocation {
                 target_room_id,
                 target_actor_id,
                 feature_id,
-                consumable_id,
                 context_label,
                 input_mode,
             } => {
@@ -233,7 +213,6 @@ impl ActorTurnCommandInvocation {
                     target_room_id,
                     target_actor_id,
                     feature_id,
-                    consumable_id,
                     context_label,
                     freeform_text,
                 }
@@ -253,15 +232,6 @@ pub struct ActorTurnSpeakCandidate {
     pub recent_summary: Option<String>,
     pub recent_memory: Vec<ConversationMemoryLine>,
     pub latest_message: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ActorTurnConsumeCandidate {
-    pub item_id: String,
-    pub item_label: String,
-    pub feature_label: String,
-    pub kind: ConsumableKind,
-    pub hunger_recovery: u32,
 }
 
 pub type ActorTurnActionDecision = TurnAction;

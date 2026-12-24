@@ -51,7 +51,6 @@ fn attack_goblin(state: &mut WorldState, pack: &ContentPack) {
             target_actor_name: Some("goblin"),
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         },
     );

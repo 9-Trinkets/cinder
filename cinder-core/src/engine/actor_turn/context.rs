@@ -1,5 +1,4 @@
-use crate::content::types::{ActorDefinition, ConsumableKind, ConsumableView, ContentPack};
-use crate::engine::dialogue::ActorTurnConsumeCandidate;
+use crate::content::types::{ActorDefinition, ContentPack};
 use crate::engine::state::WorldState;
 
 #[derive(Debug, Clone)]
@@ -43,58 +42,6 @@ pub(crate) fn reply_pending_from_candidate(
         .is_some_and(|pending| {
             pending.speaker_id == candidate_id && pending.listener_id == actor_id
         })
-}
-
-pub(crate) fn available_consume_candidates(
-    content: &ContentPack,
-    state: &WorldState,
-    actor: &ActorDefinition,
-    current_room_id: &str,
-) -> Vec<ActorTurnConsumeCandidate> {
-    content
-        .room_consumables(current_room_id)
-        .into_iter()
-        .filter(|candidate| {
-            state.feature_item_count(
-                current_room_id,
-                &candidate.feature.id,
-                &candidate.consumable.id,
-            ) > 0
-                || state.has_item_in_storage(
-                    &candidate.consumable.id,
-                    crate::content::types::ItemStorageTarget::CurrentRoom,
-                    current_room_id,
-                )
-        })
-        .filter(|candidate| consumable_matches_actor_requirements(actor, candidate.consumable))
-        .map(|candidate| ActorTurnConsumeCandidate {
-            item_id: candidate.consumable.id.to_string(),
-            item_label: candidate.consumable.label.to_string(),
-            feature_label: candidate.feature.label.clone(),
-            kind: candidate.consumable.kind,
-            hunger_recovery: candidate.consumable.hunger_recovery,
-        })
-        .collect()
-}
-
-pub(crate) fn preferred_hunger_recovery_consume_item_id(
-    consume_candidates: &[ActorTurnConsumeCandidate],
-) -> Option<String> {
-    consume_candidates
-        .iter()
-        .filter(|candidate| candidate.hunger_recovery > 0)
-        .max_by_key(|candidate| {
-            (
-                candidate.hunger_recovery,
-                match candidate.kind {
-                    ConsumableKind::Eat => 2,
-                    ConsumableKind::Drink => 1,
-                    ConsumableKind::Consume => 0,
-                    ConsumableKind::VideoClip => 0,
-                },
-            )
-        })
-        .map(|candidate| candidate.item_id.clone())
 }
 
 pub(crate) fn recovery_context_label(
@@ -151,17 +98,4 @@ pub(crate) fn inspect_actor_candidates(
             actor_name: candidate.actor.name.clone(),
         })
         .collect()
-}
-
-fn consumable_matches_actor_requirements(
-    actor: &ActorDefinition,
-    consumable: ConsumableView<'_>,
-) -> bool {
-    actor.required_consumable_tags.is_empty()
-        || actor.required_consumable_tags.iter().all(|tag| {
-            consumable
-                .tags
-                .iter()
-                .any(|consumable_tag| consumable_tag == tag)
-        })
 }

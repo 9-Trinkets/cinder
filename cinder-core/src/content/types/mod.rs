@@ -84,12 +84,12 @@ pub use action_defs::{
 };
 
 mod content_pack;
-pub use content_pack::{ConsumableView, ContentPack, RoomConsumableRef};
+pub use content_pack::ContentPack;
 
 mod item_defs;
 pub use item_defs::{
-    ConditionalRecycleXp, ConsumableKind, ConsumableSpec, HazardTargets, HazardTriggerMode,
-    ItemDefinition, ItemHazardDefinition, ItemKind,
+    ConditionalRecycleXp, HazardTargets, HazardTriggerMode, ItemDefinition, ItemHazardDefinition,
+    ItemKind,
 };
 
 mod skills;

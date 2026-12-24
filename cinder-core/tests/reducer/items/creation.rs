@@ -64,7 +64,6 @@ fn actor_commands_can_create_room_items_from_story_vars() {
             target_actor_name: None,
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         })],
     );
@@ -119,7 +118,6 @@ fn actor_commands_can_create_target_derived_items_from_content_templates() {
             target_actor_name: Some(ACTOR_B_NAME.to_string()),
             context_label: None,
             feature_id: None,
-            consumable_id: None,
             freeform_text: None,
         })],
     );

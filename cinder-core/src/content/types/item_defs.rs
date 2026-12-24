@@ -29,26 +29,6 @@ impl ItemKind {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum ConsumableKind {
-    Eat,
-    Drink,
-    Consume,
-    VideoClip,
-}
-
-/// What using up an item does. An item with this is a consumable: it is eaten,
-/// drunk, consumed or watched where it is, and is not carried off.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct ConsumableSpec {
-    pub kind: ConsumableKind,
-    #[serde(default)]
-    pub hunger_recovery: u32,
-    #[serde(default)]
-    pub stamina_recovery: u32,
-}
-
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ItemDefinition {
     pub id: String,
@@ -130,15 +110,12 @@ pub struct ItemDefinition {
     /// same group to the current room.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub exclusive_group: String,
-    /// Present for items that are used up in place (food, drink, clips).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub consumable: Option<ConsumableSpec>,
     /// Names a group this item is listed under (for example `journal`). The pack
     /// gives the group its heading in `ui_text.item_groups`; an item with no
     /// group is listed with the rest of what is carried.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub group: String,
-    /// Free tags, matched against an actor's `required_consumable_tags`.
+    /// Free-form tags on the item (e.g. `"consumable"`, `"heal"`, `"repair"`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
     /// Optional custom label shown when offering the item in the use panel (e.g. "Tune Sniper Rifle").
@@ -265,7 +242,7 @@ impl ItemDefinition {
     }
 
     pub fn is_takeable(&self) -> bool {
-        !self.trace_mark && self.consumable.is_none()
+        !self.trace_mark
     }
 }
 

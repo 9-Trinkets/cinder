@@ -64,9 +64,6 @@ pub fn run_actor_turn(
 #[derive(Debug, Clone, Default)]
 pub(crate) struct MovementSuppressionContext {
     pub(crate) rest_available: bool,
-    pub(crate) eat_option_count: usize,
-    pub(crate) drink_option_count: usize,
-    pub(crate) consume_option_count: usize,
 }
 
 /// The single gate for "can this actor move right now": an active stage-lock, being
@@ -109,18 +106,6 @@ pub(crate) fn is_actor_movement_locked(
                 "rest": {
                     "available": suppression.rest_available,
                     "option_count": usize::from(suppression.rest_available),
-                },
-                "eat": {
-                    "available": suppression.eat_option_count > 0,
-                    "option_count": suppression.eat_option_count,
-                },
-                "drink": {
-                    "available": suppression.drink_option_count > 0,
-                    "option_count": suppression.drink_option_count,
-                },
-                "consume": {
-                    "available": suppression.consume_option_count > 0,
-                    "option_count": suppression.consume_option_count,
                 },
             },
         }),

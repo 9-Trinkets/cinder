@@ -277,10 +277,7 @@ pub(super) fn render_objective(content: &ContentPack, state: &WorldState) -> Str
 }
 
 /// The line listing what a feature holds, shown when the feature is inspected.
-/// An item counts as available when the feature holds some, or when a consumable
-/// that belongs to the feature (it is listed with a count of zero) is lying in
-/// the room, as a dish that has just been cooked is. Items a stage has put on
-/// the feature since the start are listed too.
+/// Items placed on the feature by initial definition or stage effects are listed.
 pub(super) fn render_feature_items_line(
     content: &ContentPack,
     state: &WorldState,
@@ -291,17 +288,7 @@ pub(super) fn render_feature_items_line(
     let mut available = feature
         .items
         .keys()
-        .filter(|item_id| {
-            state.feature_item_count(room_id, feature_id, item_id) > 0
-                || content
-                    .item(item_id)
-                    .is_some_and(|item| item.consumable.is_some())
-                    && state.has_item_in_storage(
-                        item_id,
-                        crate::content::types::ItemStorageTarget::CurrentRoom,
-                        room_id,
-                    )
-        })
+        .filter(|item_id| state.feature_item_count(room_id, feature_id, item_id) > 0)
         .map(|item_id| content.item_label(item_id).to_string())
         .collect::<Vec<_>>();
     available.extend(

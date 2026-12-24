@@ -2,7 +2,6 @@
 
 use super::super::common::*;
 use super::item;
-use cinder_core::content::types::{ConsumableKind, ConsumableSpec};
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::state::WorldState;
@@ -90,18 +89,14 @@ fn an_item_returned_by_a_swap_goes_back_to_its_feature() {
 }
 
 #[test]
-fn consumables_are_used_in_place_and_cannot_be_taken() {
+fn trace_marks_cannot_be_taken() {
     let mut pack = reducer_test_pack();
-    let mut tea = item("tea", "iced tea", "Cold tea.");
-    tea.consumable = Some(ConsumableSpec {
-        kind: ConsumableKind::Drink,
-        hunger_recovery: 0,
-        stamina_recovery: 2,
-    });
-    pack.items = vec![tea, item("ring", "warden ring", "A warm ring.")];
+    let mut chalk = item("chalk-mark", "chalk mark", "A chalk sigil.");
+    chalk.trace_mark = true;
+    pack.items = vec![chalk, item("ring", "warden ring", "A warm ring.")];
     pack.rooms[0].features[0]
         .items
-        .extend([("tea".to_string(), 3), ("ring".to_string(), 1)]);
+        .extend([("chalk-mark".to_string(), 1), ("ring".to_string(), 1)]);
     rebuild_test_pack_indexes(&mut pack);
     let state = WorldState::new(&pack);
 
@@ -111,7 +106,6 @@ fn consumables_are_used_in_place_and_cannot_be_taken() {
         vec![(SOFA_ID.to_string(), "ring".to_string(), 1)],
         "only the ring can be carried off"
     );
-    assert_eq!(pack.room_consumables(LOUNGE_ID).len(), 1);
 }
 
 #[test]
@@ -123,19 +117,4 @@ fn feature_stock_can_be_added_to_and_removed_from() {
     assert!(state.remove_feature_item(LOUNGE_ID, SOFA_ID, "ring"));
     assert_eq!(state.feature_item_count(LOUNGE_ID, SOFA_ID, "ring"), 2);
     assert!(!state.remove_feature_item(LOUNGE_ID, SOFA_ID, "missing"));
-}
-
-#[test]
-fn a_saved_game_from_before_the_rename_still_loads_its_stock() {
-    let pack = pack_with_a_ring_on_the_sofa();
-    let state = WorldState::new(&pack);
-    let mut json: serde_json::Value = serde_json::to_value(&state).expect("serializes");
-    let stock = json
-        .as_object_mut()
-        .expect("object")
-        .remove("feature_item_stock")
-        .expect("field");
-    json["feature_consumable_stock"] = stock;
-    let loaded: WorldState = serde_json::from_value(json).expect("old saves still load");
-    assert_eq!(loaded.feature_item_count(LOUNGE_ID, SOFA_ID, "ring"), 1);
 }

@@ -13,8 +13,8 @@ use super::builder::ActorTurnRealizationContext;
 use super::dialogue::{actor_action_dialogue, actor_room_speak_dialogue, actor_to_actor_dialogue};
 use super::movement::planned_move_target_room_id;
 use super::targeting::{
-    resolve_command_consumable_fields, resolve_inspect_actor_name, resolve_target_actor_name,
-    validate_command_target_contract, validate_observe_feature_command,
+    resolve_inspect_actor_name, resolve_target_actor_name, validate_command_target_contract,
+    validate_observe_feature_command,
 };
 use std::error::Error;
 
@@ -42,7 +42,6 @@ pub fn realize_actor_turn_action(
             target_room_id,
             target_actor_id,
             feature_id,
-            consumable_id,
             context_label,
             freeform_text,
         } => realize_command_action(
@@ -55,7 +54,6 @@ pub fn realize_actor_turn_action(
                 target_room_id,
                 target_actor_id,
                 feature_id,
-                consumable_id,
                 context_label,
                 freeform_text,
             },
@@ -75,7 +73,6 @@ struct CommandDecisionFields {
     target_room_id: Option<String>,
     target_actor_id: Option<String>,
     feature_id: Option<String>,
-    consumable_id: Option<String>,
     context_label: Option<String>,
     freeform_text: Option<String>,
 }
@@ -124,7 +121,6 @@ fn realize_planned_move_action(
         target_actor_name: None,
         context_label: None,
         feature_id: None,
-        consumable_id: None,
         freeform_text: None,
     }])
 }
@@ -182,7 +178,6 @@ fn realize_command_action(
         fields.target_actor_id.as_deref(),
         fields.context_label.as_deref(),
         fields.feature_id.as_deref(),
-        fields.consumable_id.as_deref(),
     )?;
     if command.has_effect(CommandEffect::MoveActor) {
         let Some(target_room_id) = fields.target_room_id else {
@@ -205,16 +200,6 @@ fn realize_command_action(
     if command.target_mode == CommandTargetMode::Feature {
         validate_observe_feature_command(realization_context, fields.feature_id.as_deref())?;
     }
-    let (feature_id, consumable_id) = if command.target_mode == CommandTargetMode::Consumable {
-        resolve_command_consumable_fields(
-            content,
-            &realization_context.current_room_id,
-            fields.feature_id,
-            fields.consumable_id,
-        )?
-    } else {
-        (fields.feature_id, fields.consumable_id)
-    };
     Ok(vec![WorldEvent::ActorCommandUsed {
         actor_id: actor.id.clone(),
         actor_name: actor.name.clone(),
@@ -224,8 +209,7 @@ fn realize_command_action(
         target_actor_id: fields.target_actor_id,
         target_actor_name,
         context_label: fields.context_label,
-        feature_id,
-        consumable_id,
+        feature_id: fields.feature_id,
         freeform_text,
     }])
 }

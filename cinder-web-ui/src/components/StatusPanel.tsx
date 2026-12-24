@@ -13,7 +13,6 @@ import {
 import {
   EquippedSection,
   InventorySection,
-  RoomConsumablesSection,
   RoomItemsSection,
 } from './status/InventorySections'
 import { QuestsSection } from './status/QuestsSection'
@@ -90,7 +89,6 @@ export default function StatusPanel({
         onTakeItem={onTakeItem}
       />
     ),
-    room_consumables: () => <RoomConsumablesSection groups={uiSnapshot.room_consumables} />,
     secrets: () =>
       uiSnapshot.secrets_total > 0 ? (
         <Section title={t('hud.secretsFound')}>

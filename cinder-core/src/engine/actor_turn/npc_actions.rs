@@ -2,8 +2,7 @@ use crate::content::types::{
     ActionDefinition, ActionNpc, ActorDefinition, CommandTargetMode, ContentPack,
 };
 use crate::engine::dialogue::{
-    ActorTurnAffordanceTarget, ActorTurnConsumeCandidate, ActorTurnSpeakCandidate,
-    build_actor_turn_affordance_option,
+    ActorTurnAffordanceTarget, ActorTurnSpeakCandidate, build_actor_turn_affordance_option,
 };
 
 use super::affordances::ActorAffordanceCandidate;
@@ -14,7 +13,6 @@ pub(crate) fn extend_with_scripted_npc_actions(
     actor: &ActorDefinition,
     current_room_id: &str,
     speak_candidates: &[ActorTurnSpeakCandidate],
-    consume_candidates: &[ActorTurnConsumeCandidate],
     inspect_feature_cands: &[ActorTurnInspectFeatureCandidate],
     affordance_candidates: &mut Vec<ActorAffordanceCandidate>,
 ) {
@@ -41,7 +39,6 @@ pub(crate) fn extend_with_scripted_npc_actions(
             action,
             npc,
             speak_candidates,
-            consume_candidates,
             inspect_feature_cands,
             affordance_candidates,
         );
@@ -70,7 +67,6 @@ fn append_scripted_action_candidates(
     action: &ActionDefinition,
     npc: &ActionNpc,
     speak_candidates: &[ActorTurnSpeakCandidate],
-    consume_candidates: &[ActorTurnConsumeCandidate],
     inspect_feature_cands: &[ActorTurnInspectFeatureCandidate],
     out: &mut Vec<ActorAffordanceCandidate>,
 ) {
@@ -107,28 +103,6 @@ fn append_scripted_action_candidates(
                         actor_name: &candidate.actor_name,
                     },
                 )
-            }));
-        }
-        CommandTargetMode::Consumable => {
-            out.extend(consume_candidates.iter().filter_map(|candidate| {
-                if action
-                    .consumable_kind
-                    .is_some_and(|kind| kind != candidate.kind)
-                {
-                    return None;
-                }
-                Some(build_candidate(
-                    content,
-                    action,
-                    npc,
-                    None,
-                    ActorTurnAffordanceTarget::Consume {
-                        item_id: &candidate.item_id,
-                        item_label: &candidate.item_label,
-                        feature_label: &candidate.feature_label,
-                        kind: candidate.kind,
-                    },
-                ))
             }));
         }
         CommandTargetMode::Feature => {

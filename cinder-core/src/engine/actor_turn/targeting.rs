@@ -1,5 +1,5 @@
 use super::builder::ActorTurnRealizationContext;
-use crate::content::types::{ActionDefinition, CommandTargetMode, ContentPack};
+use crate::content::types::{ActionDefinition, CommandTargetMode};
 use std::error::Error;
 
 pub(crate) fn resolve_target_actor_name(
@@ -28,11 +28,10 @@ pub(crate) fn validate_command_target_contract(
     target_actor_id: Option<&str>,
     context_label: Option<&str>,
     feature_id: Option<&str>,
-    consumable_id: Option<&str>,
 ) -> Result<(), Box<dyn Error>> {
     match action.target_mode {
         CommandTargetMode::None => {
-            let has_target = [target_room_id, target_actor_id, feature_id, consumable_id]
+            let has_target = [target_room_id, target_actor_id, feature_id]
                 .iter()
                 .any(Option::is_some);
             if has_target {
@@ -47,9 +46,6 @@ pub(crate) fn validate_command_target_contract(
         CommandTargetMode::Actor => require_target(target_actor_id.is_some(), &action.id, "actor"),
         CommandTargetMode::ActorOptional => Ok(()),
         CommandTargetMode::Feature => require_target(feature_id.is_some(), &action.id, "feature"),
-        CommandTargetMode::Consumable => {
-            require_target(consumable_id.is_some(), &action.id, "consumable")
-        }
         CommandTargetMode::ContextLabel => require_target(
             context_label.is_some_and(|label| !label.trim().is_empty()),
             &action.id,
@@ -85,41 +81,6 @@ pub(crate) fn resolve_inspect_actor_name(
                 "missing inspect candidate '{target_actor_id}'"
             ))) as Box<dyn Error>
         })
-}
-
-pub(crate) fn resolve_command_consumable_fields(
-    content: &ContentPack,
-    current_room_id: &str,
-    feature_id: Option<String>,
-    consumable_id: Option<String>,
-) -> Result<(Option<String>, Option<String>), Box<dyn Error>> {
-    let Some(consumable_id) = consumable_id else {
-        return Ok((feature_id, None));
-    };
-    if let Some(feature_id) = feature_id {
-        if content
-            .room_consumable(current_room_id, &feature_id, &consumable_id)
-            .is_some()
-        {
-            return Ok((Some(feature_id), Some(consumable_id)));
-        }
-        return Err(Box::new(std::io::Error::other(format!(
-            "missing consumable '{consumable_id}' at feature '{feature_id}' in room '{current_room_id}'"
-        ))));
-    }
-    let Some(consumable) = content
-        .room_consumables(current_room_id)
-        .into_iter()
-        .find(|candidate| candidate.consumable.id == consumable_id)
-    else {
-        return Err(Box::new(std::io::Error::other(format!(
-            "missing consume candidate '{consumable_id}' in room '{current_room_id}'"
-        ))));
-    };
-    Ok((
-        Some(consumable.feature.id.clone()),
-        Some(consumable.consumable.id.to_string()),
-    ))
 }
 
 pub(crate) fn validate_observe_feature_command(

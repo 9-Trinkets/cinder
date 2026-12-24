@@ -27,7 +27,6 @@ fn actor_action_is_injected_into_roommate_recent_memory() {
         target_actor_name: None,
         context_label: None,
         feature_id: None,
-        consumable_id: None,
         freeform_text: Some("sits on the couch".to_string()),
     })];
 
@@ -60,7 +59,6 @@ fn hug_increases_attraction_and_safety_for_the_pair() {
         target_actor_name: Some(ACTOR_C_NAME.to_string()),
         context_label: None,
         feature_id: None,
-        consumable_id: None,
         freeform_text: None,
     })];
 
@@ -135,7 +133,6 @@ fn rest_recovers_stamina() {
         target_actor_name: None,
         context_label: Some(SOFA_LABEL.to_string()),
         feature_id: None,
-        consumable_id: None,
         freeform_text: None,
     })];
 
@@ -267,7 +264,6 @@ fn offscreen_move_command_shows_arrival_when_actor_enters_current_room() {
         target_actor_name: None,
         context_label: None,
         feature_id: None,
-        consumable_id: None,
         freeform_text: None,
     })];
 
