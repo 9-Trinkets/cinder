@@ -1,12 +1,11 @@
 use crate::content::types::{ContentPack, ItemStorageTarget, PackMessageVoice};
+use crate::engine::hook_ids;
+use crate::engine::hooks::apply_narrating_world_hook_effects;
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::command_effects::{trigger_placement_hooks, trigger_surrounded_hooks};
 use crate::engine::reducer::context::ReduceCtx;
-use crate::engine::reducer::story_triggers::{
-    evaluate_item_acquired_triggers, evaluate_item_observed_triggers,
-};
-use crate::engine::state::WorldState;
+use crate::engine::state::{GamePhase, WorldState};
 
 use super::feedback::{push_message, push_rendered_message};
 
@@ -44,7 +43,7 @@ pub(crate) fn handle_item_acquired(
                 content,
                 "item_acquired",
             ));
-            evaluate_item_acquired_triggers(state, content, item_id, lines);
+            fire_item_hook(state, content, hook_ids::ITEM_ACQUIRED, item_id, lines);
         }
         ItemStorageTarget::CurrentRoom => {
             on_item_placed_in_room(
@@ -212,7 +211,7 @@ pub(crate) fn handle_player_took_item(
             content,
             "item_acquired",
         ));
-        evaluate_item_acquired_triggers(state, content, item_id, lines);
+        fire_item_hook(state, content, hook_ids::ITEM_ACQUIRED, item_id, lines);
     }
 }
 
@@ -251,7 +250,7 @@ pub(crate) fn handle_player_took_all_items(
                     content,
                     "item_acquired",
                 ));
-                evaluate_item_acquired_triggers(state, content, item_id, lines);
+                fire_item_hook(state, content, hook_ids::ITEM_ACQUIRED, item_id, lines);
             }
         }
         if actually_taken > 0 {
@@ -377,5 +376,34 @@ pub(crate) fn handle_item_observed(ctx: &mut ReduceCtx<'_>, item_id: &str) {
         content,
         &format!("item_observed:{item_id}"),
     ));
-    evaluate_item_observed_triggers(state, content, item_id, lines);
+    fire_item_hook(state, content, hook_ids::ITEM_OBSERVED, item_id, lines);
+}
+
+fn fire_item_hook(
+    state: &mut WorldState,
+    content: &ContentPack,
+    hook_id: &str,
+    item_id: &str,
+    lines: &mut NarrativeLines,
+) {
+    if state.phase != GamePhase::Active || content.hook(hook_id).is_none() {
+        return;
+    }
+    let tags: Vec<String> = content
+        .item(item_id)
+        .map(|item| item.tags.clone())
+        .unwrap_or_default();
+    if let Err(error) = apply_narrating_world_hook_effects(
+        state,
+        content,
+        hook_id,
+        serde_json::json!({
+            "item_id": item_id,
+            "tags": tags,
+            "story_vars": state.story_vars.values(),
+        }),
+        lines,
+    ) {
+        eprintln!("[cinder] hook warning ({hook_id}): {error}");
+    }
 }

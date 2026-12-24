@@ -10,4 +10,7 @@ pub const ACTOR_TIME_ADVANCED: &str = "actor.time_advanced";
 pub const ACTOR_SURROUNDED: &str = "actor.surrounded";
 pub const ACTOR_DEFEATED: &str = "actor.defeated";
 pub const ACTOR_SKILL_USED: &str = "actor.skill_used";
+pub const ITEM_OBSERVED: &str = "item.observed";
+pub const ITEM_ACQUIRED: &str = "item.acquired";
+pub const TURN_SETTLED: &str = "turn.settled";
 pub const STATE_NOTES: &str = "actor.state_notes";

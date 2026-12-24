@@ -12,7 +12,6 @@ mod observation;
 mod perception;
 mod protection;
 pub mod skills;
-mod story_triggers;
 mod summaries;
 mod surround;
 mod tick;
@@ -86,7 +85,7 @@ pub fn apply_events(
     {
         combat::evaluate_offscreen_combat_dispatches(state, content, &mut lines);
     }
-    story_triggers::evaluate_story_triggers(state, content, &mut lines);
+    fire_turn_settled_hook(state, content, &mut lines);
     // Transformation triggers are evaluated once the whole batch has settled, so
     // a stage keyed on a story variable or stat applies in the same turn the
     // condition became true, whether or not the actor auto-equipped anything.
@@ -99,5 +98,55 @@ pub fn apply_events(
     ReducerOutput {
         lines,
         phase: state.phase.clone(),
+    }
+}
+
+fn fire_turn_settled_hook(
+    state: &mut WorldState,
+    content: &ContentPack,
+    lines: &mut NarrativeLines,
+) {
+    if state.phase != GamePhase::Active
+        || content
+            .hook(crate::engine::hook_ids::TURN_SETTLED)
+            .is_none()
+    {
+        return;
+    }
+    let room_id = state.current_room_id.clone();
+    let health_stat = &content.settings.combat.health_stat_id;
+    let no_hostiles_in_room = state.living_hostiles_in_room(content, &room_id).is_empty();
+    let mut actors_in_room = Vec::new();
+    let mut actor_hp_percent = serde_json::Map::new();
+    for actor in &content.actors {
+        let hp = state.actor_stat(&actor.id, health_stat);
+        if hp > 0
+            && !state.actor_is_offstage(content, &actor.id)
+            && state.actor_current_room_id(content, &actor.id) == room_id
+        {
+            actors_in_room.push(actor.id.clone());
+            let max_hp = actor.initial_stats.get(health_stat).copied().unwrap_or(25);
+            let pct = if max_hp > 0 {
+                (hp as u64 * 100) / (max_hp as u64)
+            } else {
+                100
+            };
+            actor_hp_percent.insert(actor.id.clone(), serde_json::json!(pct));
+        }
+    }
+    if let Err(error) = crate::engine::hooks::apply_narrating_world_hook_effects(
+        state,
+        content,
+        crate::engine::hook_ids::TURN_SETTLED,
+        serde_json::json!({
+            "current_room_id": room_id,
+            "story_vars": state.story_vars.values(),
+            "no_hostiles_in_room": no_hostiles_in_room,
+            "actors_in_room": actors_in_room,
+            "actor_hp_percent": actor_hp_percent,
+        }),
+        lines,
+    ) {
+        eprintln!("[cinder] hook warning (turn.settled): {error}");
     }
 }

@@ -57,57 +57,13 @@ impl Condition {
         let text = text.trim();
         if let Some(rest) = text.strip_prefix('!') {
             let inner = Self::parse(rest)?;
-            return Ok(match inner {
-                Condition::Not(_) => return Err(format!("condition '{text}' negates twice")),
-                other => Condition::Not(Box::new(other)),
-            });
-        }
-        if let Some(item) = text.strip_prefix("item:") {
-            return Self::named(item, text).map(|item| Condition::Carries(item.to_string()));
-        }
-        if let Some(item) = text.strip_prefix("here:") {
-            return if item == "trace_mark" {
-                Ok(Condition::TraceMarkHere)
-            } else {
-                Self::named(item, text).map(|item| Condition::ItemHere(item.to_string()))
+            return match inner {
+                Condition::Not(_) => Err(format!("condition '{text}' negates twice")),
+                other => Ok(Condition::Not(Box::new(other))),
             };
         }
-        if let Some(rest) = text.strip_prefix("feature:") {
-            let (feature, state) = rest
-                .split_once('=')
-                .ok_or_else(|| format!("'{text}' needs a state, as feature:lamp=dim"))?;
-            let feature = feature.trim();
-            let valid_feature = !feature.is_empty()
-                && feature.split('/').count() <= 2
-                && feature
-                    .split('/')
-                    .all(|part| Self::named(part, text).is_ok());
-            if !valid_feature || Self::named(state, text).is_err() {
-                return Err(format!("'{text}' is not a condition"));
-            }
-            return Ok(Condition::FeatureIs {
-                feature: feature.to_string(),
-                state: state.trim().to_string(),
-            });
-        }
-        if let Some(actor) = text.strip_prefix("defeated:") {
-            return Self::named(actor, text).map(|actor| Condition::Defeated(actor.to_string()));
-        }
-        if let Some(actor) = text.strip_prefix("present:") {
-            return Self::named(actor, text)
-                .map(|actor| Condition::ActorPresent(actor.to_string()));
-        }
-        if let Some(room) = text.strip_prefix("room:") {
-            return Self::named(room, text).map(|room| Condition::InRoom(room.to_string()));
-        }
-        if let Some(stage) = text.strip_prefix("stage:") {
-            return Self::named(stage, text).map(|stage| {
-                Condition::Path(PathCondition {
-                    path: "active_stage_ids".to_string(),
-                    operator: "array_contains".to_string(),
-                    value: serde_json::Value::String(stage.to_string()),
-                })
-            });
+        if let Some((prefix, value)) = text.split_once(':') {
+            return Self::parse_prefixed(prefix, value, text);
         }
         if let Some((name, value)) = text.split_once('=') {
             return Self::named(name, text).map(|name| Condition::StoryVarIs {
@@ -116,6 +72,49 @@ impl Condition {
             });
         }
         Self::named(text, text).map(|name| Condition::StoryVar(name.to_string()))
+    }
+
+    fn parse_prefixed(prefix: &str, value: &str, whole: &str) -> Result<Self, String> {
+        match prefix {
+            "item" => Self::named(value, whole).map(|item| Condition::Carries(item.to_string())),
+            "here" if value == "trace_mark" => Ok(Condition::TraceMarkHere),
+            "here" => Self::named(value, whole).map(|item| Condition::ItemHere(item.to_string())),
+            "feature" => Self::parse_feature(value, whole),
+            "defeated" => {
+                Self::named(value, whole).map(|actor| Condition::Defeated(actor.to_string()))
+            }
+            "present" => {
+                Self::named(value, whole).map(|actor| Condition::ActorPresent(actor.to_string()))
+            }
+            "room" => Self::named(value, whole).map(|room| Condition::InRoom(room.to_string())),
+            "stage" => Self::named(value, whole).map(|stage| {
+                Condition::Path(PathCondition {
+                    path: "active_stage_ids".to_string(),
+                    operator: "array_contains".to_string(),
+                    value: serde_json::Value::String(stage.to_string()),
+                })
+            }),
+            _ => Err(format!("'{whole}' is not a condition")),
+        }
+    }
+
+    fn parse_feature(rest: &str, whole: &str) -> Result<Self, String> {
+        let (feature, state) = rest
+            .split_once('=')
+            .ok_or_else(|| format!("'{whole}' needs a state, as feature:lamp=dim"))?;
+        let feature = feature.trim();
+        let valid_feature = !feature.is_empty()
+            && feature.split('/').count() <= 2
+            && feature
+                .split('/')
+                .all(|part| Self::named(part, whole).is_ok());
+        if !valid_feature || Self::named(state, whole).is_err() {
+            return Err(format!("'{whole}' is not a condition"));
+        }
+        Ok(Condition::FeatureIs {
+            feature: feature.to_string(),
+            state: state.trim().to_string(),
+        })
     }
 
     fn named<'a>(name: &'a str, whole: &str) -> Result<&'a str, String> {

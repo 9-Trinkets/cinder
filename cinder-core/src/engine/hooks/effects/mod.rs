@@ -65,8 +65,14 @@ pub(crate) enum WorldHookEffect {
         following_player: bool,
         room_id: String,
     },
-    /// Sets a story variable (e.g. a flag marking a boss as defeated).
-    SetStoryVar { key: String, value: String },
+    /// Sets a story variable (e.g. a flag marking a boss as defeated) and
+    /// optionally narrates pack-authored message keys afterward.
+    SetStoryVar {
+        key: String,
+        value: String,
+        #[serde(default)]
+        messages: Vec<String>,
+    },
     /// Grants a declared skill to an actor. Omitted actor id targets the player.
     GrantSkill {
         skill_id: String,
@@ -289,8 +295,12 @@ impl WorldHookEffect {
                     lines,
                 );
             }
-            WorldHookEffect::SetStoryVar { key, value } => {
-                self.apply_set_story_var(state, content, key, value, lines);
+            WorldHookEffect::SetStoryVar {
+                key,
+                value,
+                messages,
+            } => {
+                self.apply_set_story_var(state, content, key, value, messages, lines);
             }
             WorldHookEffect::AcquireItem {
                 item_id,

@@ -1,7 +1,7 @@
 use super::{ActorSpeechEffect, WorldHookEffect};
 use crate::content::types::ContentPack;
 use crate::engine::narrative::{NarrativeLines, PendingCommentaryUpgrade};
-use crate::engine::reducer::handlers::push_rendered_message;
+use crate::engine::reducer::handlers::{push_rendered_message, rendered_message_line};
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine, WorldState};
 use serde_json::Value;
 
@@ -12,6 +12,7 @@ impl WorldHookEffect {
         content: &ContentPack,
         key: &str,
         value: &str,
+        messages: &[String],
         lines: Option<&mut NarrativeLines>,
     ) {
         state.story_vars.set_unchecked(key, value);
@@ -21,6 +22,9 @@ impl WorldHookEffect {
                     state, content, key,
                 ),
             );
+            for msg_key in messages {
+                crate::engine::reducer::handlers::push_message(lines, content, msg_key, &[]);
+            }
         }
     }
 
@@ -81,10 +85,11 @@ impl WorldHookEffect {
         };
         let replacements: Vec<(&str, &str)> =
             vars.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        let Some(line) = content.render_message(key, &replacements) else {
+        let Some(rendered) = rendered_message_line(content, key, &replacements) else {
             return;
         };
-        push_rendered_message(lines, content, line.clone(), content.message_voice(key));
+        let line = rendered.text.clone();
+        lines.0.push(rendered);
         if generate_commentary {
             let from_room_id = input
                 .get("from_room_id")

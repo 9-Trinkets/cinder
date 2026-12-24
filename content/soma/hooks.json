@@ -148,5 +148,205 @@
     "input_overlay": {
       "rules": []
     }
+  },
+  "item.observed": {
+    "rule": "effect_table",
+    "rule_config": {
+      "cases_path": "rules",
+      "next_on_match": "next",
+      "next_on_default": "complete",
+      "default_payload_template": {
+        "effects": []
+      }
+    },
+    "input_overlay": {
+      "rules": [
+        {
+          "conditions": [
+            {
+              "path": "story_vars.clue_husk_found",
+              "operator": "not_exists"
+            },
+            {
+              "path": "story_vars.soma_awakened",
+              "operator": "not_exists"
+            },
+            {
+              "path": "tags",
+              "operator": "array_contains_any",
+              "value": [
+                "husk"
+              ]
+            }
+          ],
+          "payload_template": {
+            "kind": "set_story_var",
+            "key": "clue_husk_found",
+            "value": "true",
+            "messages": [
+              "soma.crack_husk_megaphone"
+            ]
+          }
+        },
+        {
+          "conditions": [
+            {
+              "path": "story_vars.shelter_investigated",
+              "operator": "not_exists"
+            },
+            {
+              "path": "tags",
+              "operator": "array_contains_any",
+              "value": [
+                "diary"
+              ]
+            }
+          ],
+          "payload_template": {
+            "kind": "set_story_var",
+            "key": "shelter_investigated",
+            "value": "true"
+          }
+        },
+        {
+          "conditions": [
+            {
+              "path": "story_vars.shelter_investigated",
+              "operator": "not_exists"
+            },
+            {
+              "path": "tags",
+              "operator": "array_contains_any",
+              "value": [
+                "diary"
+              ]
+            }
+          ],
+          "payload_template": {
+            "kind": "set_story_var",
+            "key": "clue_diary_found",
+            "value": "true"
+          }
+        }
+      ]
+    }
+  },
+  "item.acquired": {
+    "rule": "effect_table",
+    "rule_config": {
+      "cases_path": "rules",
+      "next_on_match": "next",
+      "next_on_default": "complete",
+      "default_payload_template": {
+        "effects": []
+      }
+    },
+    "input_overlay": {
+      "rules": [
+        {
+          "conditions": [
+            {
+              "path": "story_vars.shelter_investigated",
+              "operator": "not_exists"
+            },
+            {
+              "path": "tags",
+              "operator": "array_contains_any",
+              "value": [
+                "diary"
+              ]
+            }
+          ],
+          "payload_template": {
+            "kind": "set_story_var",
+            "key": "shelter_investigated",
+            "value": "true"
+          }
+        },
+        {
+          "conditions": [
+            {
+              "path": "story_vars.shelter_investigated",
+              "operator": "not_exists"
+            },
+            {
+              "path": "tags",
+              "operator": "array_contains_any",
+              "value": [
+                "diary"
+              ]
+            }
+          ],
+          "payload_template": {
+            "kind": "set_story_var",
+            "key": "clue_diary_found",
+            "value": "true"
+          }
+        }
+      ]
+    }
+  },
+  "turn.settled": {
+    "rule": "effect_table",
+    "rule_config": {
+      "cases_path": "rules",
+      "next_on_match": "next",
+      "next_on_default": "complete",
+      "default_payload_template": {
+        "effects": []
+      }
+    },
+    "input_overlay": {
+      "rules": [
+        {
+          "conditions": [
+            {
+              "path": "story_vars.clue_bot_found",
+              "operator": "not_exists"
+            },
+            {
+              "path": "story_vars.soma_awakened",
+              "operator": "not_exists"
+            },
+            {
+              "path": "no_hostiles_in_room",
+              "operator": "equal",
+              "value": true
+            },
+            {
+              "path": "actors_in_room",
+              "operator": "array_contains_any",
+              "value": [
+                "bot_pip"
+              ]
+            },
+            {
+              "path": "actors_in_room",
+              "operator": "array_contains_any",
+              "value": [
+                "bot_bumble"
+              ]
+            },
+            {
+              "path": "actor_hp_percent.bot_bumble",
+              "operator": "less_than",
+              "value": 51
+            }
+          ],
+          "payload_template": {
+            "kind": "set_story_var",
+            "key": "clue_bot_found",
+            "value": "true",
+            "messages": [
+              "soma.clue_bot_intro",
+              "soma.clue_bot_pip_speech",
+              "soma.clue_bot_bumble_intro",
+              "soma.clue_bot_bumble_speech",
+              "soma.clue_bot_soma_reaction"
+            ]
+          }
+        }
+      ]
+    }
   }
 }

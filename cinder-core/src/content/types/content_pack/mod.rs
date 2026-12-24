@@ -51,7 +51,6 @@ pub struct ContentPack {
     pub messages: BTreeMap<String, PackMessage>,
     pub skills: SkillsDefinition,
     pub waves: WavesDefinition,
-    pub story_triggers: Vec<super::StoryTriggerDefinition>,
     pub dynamic_drops: std::sync::Arc<super::DynamicDropCatalog>,
     pub room_index: HashMap<String, usize>,
     pub actor_index: HashMap<String, usize>,

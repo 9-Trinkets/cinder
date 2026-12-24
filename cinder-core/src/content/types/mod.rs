@@ -39,11 +39,11 @@ pub use speech::{SpeechIntentEffect, SpeechIntentLabel, SpeechIntentsConfig};
 
 mod story_defs;
 pub use story_defs::{
-    ActorHealthThreshold, ActorRelocationDefinition, AdvanceEffect, AdvanceSignal, BeatDefinition,
-    BeatsDefinition, ItemEventFilter, MenuTriggerMode, MovieCardDefinition, MovieStyle,
-    OpeningDefinition, OpeningMenuDefinition, OpeningMenuOptionDefinition, OpeningMovieDefinition,
-    OpeningMovieFrameDefinition, OpeningPromptContext, ProtectionRuleDefinition, SpeechTopicSignal,
-    StageAssignmentDefinition, StoryTriggerDefinition, SurvivorRewardDefinition,
+    ActorRelocationDefinition, AdvanceEffect, AdvanceSignal, BeatDefinition, BeatsDefinition,
+    MenuTriggerMode, MovieCardDefinition, MovieStyle, OpeningDefinition, OpeningMenuDefinition,
+    OpeningMenuOptionDefinition, OpeningMovieDefinition, OpeningMovieFrameDefinition,
+    OpeningPromptContext, ProtectionRuleDefinition, SpeechTopicSignal, StageAssignmentDefinition,
+    SurvivorRewardDefinition,
 };
 
 mod wave_defs;
