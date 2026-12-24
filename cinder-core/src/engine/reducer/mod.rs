@@ -18,7 +18,7 @@ mod tick;
 pub mod transformations;
 
 pub(crate) use self::handlers::handler_attributed_line;
-pub(crate) use self::observation::render_actor_speech_line;
+pub(crate) use self::observation::{render_actor_speech_line, render_story_text};
 pub use self::skills::award_actor_skill_sp;
 
 use self::context::ReduceCtx;

@@ -1,5 +1,5 @@
 use super::{ContentValidator, Diagnostics};
-use crate::content::types::{AdvanceEffect, AdvanceSignal, Condition, ContentPack};
+use crate::content::types::{AdvanceSignal, Condition, ContentPack, WorldEffect};
 
 /// Checks every condition in the pack, wherever it is written: a condition that
 /// names a feature state must name a feature that has that state, and every
@@ -252,7 +252,7 @@ fn check_interactions(
             ));
         }
         for effect in &interaction.effects {
-            let AdvanceEffect::SetFeatureState { feature, state } = effect else {
+            let WorldEffect::SetFeatureState { feature, state } = effect else {
                 continue;
             };
             let valid = if feature.is_empty() {
@@ -365,7 +365,7 @@ mod tests {
             label: "Blaze".to_string(),
             when: Vec::new(),
             lines: Vec::new(),
-            effects: vec![AdvanceEffect::SetFeatureState {
+            effects: vec![WorldEffect::SetFeatureState {
                 feature: String::new(),
                 state: "bright".to_string(),
             }],

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{AdvanceEffect, Condition};
+use super::{Condition, WorldEffect};
 
 fn default_actor_spawn_batch_size() -> usize {
     1
@@ -43,7 +43,7 @@ pub struct WaveDefinition {
     #[serde(default, alias = "cooldown_minutes")]
     pub cooldown_seconds: Option<u32>,
     #[serde(default)]
-    pub on_start_effects: Vec<AdvanceEffect>,
+    pub on_start_effects: Vec<WorldEffect>,
     #[serde(default)]
     pub narrative_lines: Vec<String>,
     #[serde(default)]

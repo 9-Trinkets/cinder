@@ -320,16 +320,7 @@ fn narrate_feature_damage(
         } else {
             lines.narration(format!("CRUNCH! The {} is destroyed!", feature.label));
         }
-        for effect in &feature.on_destroyed {
-            if let Err(err) = crate::engine::reducer::beat_advance::apply_stage_effect(
-                state,
-                content,
-                effect,
-                &mut lines.0,
-            ) {
-                eprintln!("[cinder] feature on_destroyed effect error: {err}");
-            }
-        }
+        crate::engine::effects::apply_stage_effects(state, content, &feature.on_destroyed, lines);
     }
 }
 

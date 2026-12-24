@@ -1,5 +1,4 @@
 use super::super::actor_commands::ActorCommandContext;
-use super::super::beat_advance;
 use super::super::context::ReduceCtx;
 use super::super::handlers::{apply_content_event, handle_actor_command_used_event};
 use crate::engine::events::WorldEvent;
@@ -54,14 +53,12 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             true
         }
         WorldEvent::StageEffectApplied { effect } => {
-            let mut effect_lines = Vec::new();
-            beat_advance::apply_stage_effects(
+            crate::engine::effects::apply_stage_effects(
                 &mut *ctx.state,
                 ctx.content,
                 std::slice::from_ref(effect),
-                &mut effect_lines,
+                &mut *ctx.lines,
             );
-            ctx.lines.extend_lines(effect_lines);
             true
         }
         WorldEvent::ScriptedSequenceStepPlayed {

@@ -144,7 +144,7 @@ pub struct RoomFeatureDefinition {
     pub shared_integrity_feature: String,
     /// Effects executed when this feature's integrity drops to 0.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub on_destroyed: Vec<super::super::AdvanceEffect>,
+    pub on_destroyed: Vec<super::super::WorldEffect>,
     /// Optional recycler configuration if this feature accepts items for recycling/incineration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recycler: Option<FeatureRecyclerDefinition>,

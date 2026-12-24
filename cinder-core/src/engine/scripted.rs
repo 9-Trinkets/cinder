@@ -8,7 +8,7 @@
 //! any beat-triggered exchange are replayable from the event log.
 
 use crate::content::types::{
-    AdvanceEffect, ContentPack, LOCAL_CHANNEL_ID, MessagingChannel, ScriptedLine, ScriptedSequence,
+    ContentPack, LOCAL_CHANNEL_ID, MessagingChannel, ScriptedLine, ScriptedSequence, WorldEffect,
 };
 use crate::engine::events::{TimestampedWorldEvent, WorldEvent};
 use crate::engine::messaging::ChannelAudience;
@@ -196,7 +196,7 @@ fn completion_effect_events(sequence: &ScriptedSequence) -> Vec<WorldEvent> {
         .completion_effects
         .iter()
         .flat_map(|effect| match effect {
-            AdvanceEffect::AdjustActorStat {
+            WorldEffect::AdjustActorStat {
                 actor_id,
                 stat,
                 delta,
@@ -205,7 +205,7 @@ fn completion_effect_events(sequence: &ScriptedSequence) -> Vec<WorldEvent> {
                 stat: stat.clone(),
                 delta: *delta,
             }],
-            AdvanceEffect::AdjustPairStat {
+            WorldEffect::AdjustPairStat {
                 participant_a_id,
                 participant_b_id,
                 stat,
@@ -216,28 +216,17 @@ fn completion_effect_events(sequence: &ScriptedSequence) -> Vec<WorldEvent> {
                 stat: stat.clone(),
                 delta: *delta,
             }],
-            AdvanceEffect::SetStoryVar { key, value } => vec![WorldEvent::StoryVarSet {
+            WorldEffect::SetStoryVar {
+                key,
+                value,
+                messages,
+            } if messages.is_empty() => vec![WorldEvent::StoryVarSet {
                 key: key.clone(),
                 value: value.clone(),
             }],
-            AdvanceEffect::GrantItem { .. }
-            | AdvanceEffect::RemoveItem { .. }
-            | AdvanceEffect::AwardXp { .. }
-            | AdvanceEffect::SetFollowsPlayer { .. }
-            | AdvanceEffect::SetPartyOrder { .. }
-            | AdvanceEffect::QueueSequence { .. }
-            | AdvanceEffect::SetFeatureState { .. }
-            | AdvanceEffect::AdjustFeatureIntegrity { .. }
-            | AdvanceEffect::SetFeatureItems { .. }
-            | AdvanceEffect::ConsumeItem { .. }
-            | AdvanceEffect::RunHook { .. }
-            | AdvanceEffect::EmitSignal { .. }
-            | AdvanceEffect::ActivateStage { .. }
-            | AdvanceEffect::ResolveSurvivorRewards { .. } => {
-                vec![WorldEvent::StageEffectApplied {
-                    effect: effect.clone(),
-                }]
-            }
+            _ => vec![WorldEvent::StageEffectApplied {
+                effect: effect.clone(),
+            }],
         })
         .collect()
 }

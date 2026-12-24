@@ -195,7 +195,7 @@ pub enum WorldEvent {
         relationship: crate::engine::state::ActorRelationship,
     },
     StageEffectApplied {
-        effect: crate::content::types::AdvanceEffect,
+        effect: crate::content::types::WorldEffect,
     },
     /// A hostile actor strikes a living member of the player's party in its
     /// room. The reducer selects the target and resolves mechanics from stats.

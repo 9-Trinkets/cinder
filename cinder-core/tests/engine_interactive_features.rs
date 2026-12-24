@@ -3,8 +3,8 @@
 
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::content::types::{
-    AdvanceEffect, Condition, ContentPack, FeatureDescription, Interaction, PanelDataSource,
-    RoomFeatureDefinition,
+    Condition, ContentPack, FeatureDescription, Interaction, PanelDataSource,
+    RoomFeatureDefinition, WorldEffect,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
@@ -16,8 +16,8 @@ fn feature_is(feature: &str, state: &str) -> Condition {
     }
 }
 
-fn set_state(state: &str) -> AdvanceEffect {
-    AdvanceEffect::SetFeatureState {
+fn set_state(state: &str) -> WorldEffect {
+    WorldEffect::SetFeatureState {
         feature: String::new(),
         state: state.to_string(),
     }
@@ -265,10 +265,10 @@ fn an_interaction_that_needs_an_item_is_offered_for_that_item() {
         label: "Mend the lamp".to_string(),
         when: vec![Condition::Carries("test-bulb".to_string())],
         effects: vec![
-            AdvanceEffect::EmitSignal {
+            WorldEffect::EmitSignal {
                 signal: "lamp_mended".to_string(),
             },
-            AdvanceEffect::ConsumeItem {
+            WorldEffect::ConsumeItem {
                 item_id: "test-bulb".to_string(),
             },
         ],
@@ -304,7 +304,7 @@ fn an_interaction_can_restock_a_shelf() {
             interactions: vec![Interaction {
                 id: "restock".to_string(),
                 label: "Restock the shelf".to_string(),
-                effects: vec![AdvanceEffect::SetFeatureItems {
+                effects: vec![WorldEffect::SetFeatureItems {
                     feature: "playroom/test-shelf".to_string(),
                     items: [("book-owl".to_string(), 1)].into_iter().collect(),
                 }],

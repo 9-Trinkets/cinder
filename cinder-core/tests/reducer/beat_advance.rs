@@ -1,6 +1,6 @@
 use super::common::*;
 use cinder_core::content::types::{
-    AdvanceEffect, AdvanceSignal, BeatDefinition, BeatsDefinition, ItemDefinition,
+    AdvanceSignal, BeatDefinition, BeatsDefinition, ItemDefinition, WorldEffect,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
@@ -25,7 +25,7 @@ fn terminal_completion_rewards_apply_once_and_signal_can_override_default_succes
                     next_stage_ids: Some(vec![]),
                 }],
                 next_stage_ids: vec!["wrong-branch".to_string()],
-                completion_effects: vec![AdvanceEffect::GrantItem {
+                completion_effects: vec![WorldEffect::GrantItem {
                     item_id: "quest-token".to_string(),
                     count: 1,
                     message: String::new(),
@@ -74,7 +74,7 @@ fn terminal_completion_grant_item_honors_count_and_still_applies_once() {
                     next_stage_ids: Some(vec![]),
                 }],
                 next_stage_ids: vec!["wrong-branch".to_string()],
-                completion_effects: vec![AdvanceEffect::GrantItem {
+                completion_effects: vec![WorldEffect::GrantItem {
                     item_id: "ration".to_string(),
                     count: 3,
                     message: String::new(),

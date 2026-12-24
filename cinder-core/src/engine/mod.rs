@@ -8,6 +8,7 @@ pub mod conditions;
 pub mod conversation_memory;
 pub mod dialogue;
 pub mod dialogue_grounding;
+pub(crate) mod effects;
 pub mod events;
 pub mod hook_ids;
 pub mod hooks;
@@ -31,7 +32,6 @@ pub mod turn_policies;
 pub mod turn_runner;
 pub mod waves;
 pub mod workflows;
-pub(crate) mod world_mutation;
 
 /// Shared synthetic content packs for tests and integrations (e.g. the
 /// `tests/` suite). Deliberately public so integration tests can build the

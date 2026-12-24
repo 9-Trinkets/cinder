@@ -36,10 +36,11 @@ pub use map_defs::{MapDefinition, MapRoomDefinition};
 
 mod story_defs;
 pub use story_defs::{
-    ActorRelocationDefinition, AdvanceEffect, AdvanceSignal, BeatDefinition, BeatsDefinition,
+    ActorRelocationDefinition, ActorSpeechEffect, AdvanceSignal, BeatDefinition, BeatsDefinition,
     MenuTriggerMode, MovieCardDefinition, MovieStyle, OpeningDefinition, OpeningMenuDefinition,
     OpeningMenuOptionDefinition, OpeningMovieDefinition, OpeningMovieFrameDefinition,
-    OpeningPromptContext, ProtectionRuleDefinition, SpeechTopicSignal, SurvivorRewardDefinition,
+    OpeningPromptContext, ProtectionRuleDefinition, SetStanceByTagEffect, SpeechTopicSignal,
+    SurvivorRewardDefinition, WorldEffect,
 };
 
 mod wave_defs;

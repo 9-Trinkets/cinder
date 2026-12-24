@@ -1,10 +1,10 @@
-use crate::content::types::AdvanceEffect;
 use crate::content::types::ContentPack;
+use crate::content::types::WorldEffect;
+use crate::engine::effects::apply_stage_effects;
 use crate::engine::events::ObservationMode;
 use crate::engine::interactions::{find_interaction, interaction_used_var};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
-use crate::engine::reducer::beat_advance::apply_stage_effects;
 use crate::engine::reducer::context::ReduceCtx;
 use crate::engine::reducer::observation::{
     render_feature_items_line, render_room_observation, render_story_text,
@@ -276,21 +276,21 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
         .cloned()
         .map(|effect| match (effect, owner_feature) {
             (
-                AdvanceEffect::RemoveItem {
+                WorldEffect::RemoveItem {
                     item_id: _,
                     count,
                     message,
                 },
                 _,
-            ) if specific_item_id.is_some() => AdvanceEffect::RemoveItem {
+            ) if specific_item_id.is_some() => WorldEffect::RemoveItem {
                 item_id: specific_item_id.unwrap().to_string(),
                 count,
                 message,
             },
-            (AdvanceEffect::SetFeatureState { feature, state }, Some(owner_feature))
+            (WorldEffect::SetFeatureState { feature, state }, Some(owner_feature))
                 if feature.is_empty() =>
             {
-                AdvanceEffect::SetFeatureState {
+                WorldEffect::SetFeatureState {
                     feature: owner_feature.to_string(),
                     state,
                 }
@@ -298,9 +298,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
             (effect, _) => effect,
         })
         .collect();
-    let mut effect_lines = Vec::new();
-    apply_stage_effects(state, content, &effects, &mut effect_lines);
-    lines.extend_lines(effect_lines);
+    apply_stage_effects(state, content, &effects, lines);
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,

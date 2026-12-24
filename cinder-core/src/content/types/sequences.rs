@@ -4,7 +4,7 @@
 //! exchange — Layla waking and the handler checking in over comms — but the
 //! mechanism is generic so a beat or hook can queue any sequence.
 
-use super::{AdvanceEffect, Condition};
+use super::{Condition, WorldEffect};
 use serde::{Deserialize, Serialize};
 
 /// One scripted line in a sequence.
@@ -43,7 +43,7 @@ pub struct ScriptedSequence {
     pub steps: Vec<ScriptedLine>,
     /// Deterministic state changes emitted after the final line.
     #[serde(default)]
-    pub completion_effects: Vec<AdvanceEffect>,
+    pub completion_effects: Vec<WorldEffect>,
 }
 
 /// The complete set of a pack's scripted sequences, loaded from

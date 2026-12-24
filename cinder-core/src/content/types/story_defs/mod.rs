@@ -1,7 +1,7 @@
 mod effects;
 mod presentation;
 
-pub use effects::{AdvanceEffect, AdvanceSignal};
+pub use effects::{ActorSpeechEffect, AdvanceSignal, SetStanceByTagEffect, WorldEffect};
 pub use presentation::{
     ActorRelocationDefinition, MenuTriggerMode, MovieCardDefinition, MovieStyle,
     OpeningMenuDefinition, OpeningMenuOptionDefinition, OpeningMovieDefinition,
@@ -123,7 +123,7 @@ pub struct BeatDefinition {
     /// completes. Unlike `on_advance_effects`, these also work on terminal
     /// quest stages with no successor.
     #[serde(default)]
-    pub completion_effects: Vec<AdvanceEffect>,
+    pub completion_effects: Vec<WorldEffect>,
     #[serde(default)]
     pub next_chapter_preview: String,
     #[serde(default)]
@@ -157,7 +157,7 @@ pub struct BeatDefinition {
     #[serde(default)]
     pub next_stage_ids: Vec<String>,
     #[serde(default)]
-    pub on_advance_effects: Vec<AdvanceEffect>,
+    pub on_advance_effects: Vec<WorldEffect>,
     #[serde(default)]
     pub open_menu: String,
     #[serde(default)]

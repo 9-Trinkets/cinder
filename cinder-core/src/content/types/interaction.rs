@@ -2,7 +2,7 @@
 //! feature. Saying something to a person, turning a lamp down, unlocking a gate
 //! and operating a valve are all interactions.
 
-use super::{AdvanceEffect, Condition};
+use super::{Condition, WorldEffect};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,7 +24,7 @@ pub struct Interaction {
     /// What choosing it changes. A `set_feature_state` with no `feature` acts on
     /// the feature that owns the interaction.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub effects: Vec<AdvanceEffect>,
+    pub effects: Vec<WorldEffect>,
     /// Offered again after use. Defaults to once only.
     #[serde(default)]
     pub repeatable: bool,

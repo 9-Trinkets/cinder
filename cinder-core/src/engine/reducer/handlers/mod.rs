@@ -53,7 +53,6 @@ pub(super) use observation::{
     handle_actor_observed_feature, handle_actor_observed_room, handle_current_room_observed,
     handle_feature_observed, handle_interaction_used,
 };
-pub(super) use party::{
-    handle_item_transferred, handle_party_order_assigned, handle_player_followed_actor,
-};
+pub(crate) use party::handle_item_transferred;
+pub(super) use party::{handle_party_order_assigned, handle_player_followed_actor};
 pub(super) use speech::handle_channel_message;

@@ -1072,7 +1072,7 @@ fn layla_shipped_pack_invariants_and_wiring() {
     ));
     assert!(matches!(
         opening_sequence.completion_effects.as_slice(),
-        [cinder_core::content::types::AdvanceEffect::SetStoryVar { key, value }]
+        [cinder_core::content::types::WorldEffect::SetStoryVar { key, value, .. }]
             if key == "handler_introduced" && value == "true"
     ));
 }

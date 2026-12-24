@@ -1,7 +1,5 @@
-mod effects;
-use effects::WorldHookEffect;
-
-use crate::content::types::ContentPack;
+use crate::content::types::{ContentPack, WorldEffect};
+use crate::engine::effects::{EffectContext, apply_world_effects_strict};
 use crate::engine::hook_ids;
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::neuron::evaluate_symbolic_value;
@@ -138,13 +136,10 @@ fn apply_hook_effects(
     content: &ContentPack,
     hook_id: &str,
     input: Value,
-    mut lines: Option<&mut NarrativeLines>,
+    lines: Option<&mut NarrativeLines>,
 ) -> Result<(), String> {
-    let effects = evaluate_hook_effects::<WorldHookEffect>(content, hook_id, input.clone())?;
-    for effect in effects {
-        effect.apply(state, content, &input, lines.as_deref_mut())?;
-    }
-    Ok(())
+    let effects = evaluate_hook_effects::<WorldEffect>(content, hook_id, input.clone())?;
+    apply_world_effects_strict(state, content, &effects, EffectContext::hook(&input), lines)
 }
 
 fn actor_stats_input(state: &WorldState, actor_id: &str) -> Value {

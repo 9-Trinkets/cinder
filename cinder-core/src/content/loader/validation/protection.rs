@@ -1,6 +1,6 @@
 use super::{ContentValidator, Diagnostics};
 use crate::content::types::{
-    AdvanceEffect, BeatDefinition, ContentPack, ProtectionRuleDefinition, SurvivorRewardDefinition,
+    BeatDefinition, ContentPack, ProtectionRuleDefinition, SurvivorRewardDefinition, WorldEffect,
 };
 
 /// Validates beat-stage transitions, spawn schedules, on-advance/completion
@@ -116,20 +116,20 @@ fn validate_protection_messages(
 fn validate_stage_effects(
     pack: &ContentPack,
     stage_id: &str,
-    effects: &[AdvanceEffect],
+    effects: &[WorldEffect],
     diagnostics: &mut Diagnostics,
 ) {
     for effect in effects {
         match effect {
-            AdvanceEffect::GrantItem {
+            WorldEffect::GrantItem {
                 item_id, message, ..
             }
-            | AdvanceEffect::RemoveItem {
+            | WorldEffect::RemoveItem {
                 item_id, message, ..
             } => {
                 validate_reward_reference(pack, stage_id, item_id, message, diagnostics);
             }
-            AdvanceEffect::ResolveSurvivorRewards {
+            WorldEffect::ResolveSurvivorRewards {
                 rewards,
                 all_survived_message,
                 ..
@@ -142,10 +142,10 @@ fn validate_stage_effects(
                     diagnostics,
                 );
             }
-            AdvanceEffect::ConsumeItem { item_id } => {
+            WorldEffect::ConsumeItem { item_id } | WorldEffect::AcquireItem { item_id, .. } => {
                 validate_reward_reference(pack, stage_id, item_id, "", diagnostics);
             }
-            AdvanceEffect::SetFeatureItems { feature, items } => {
+            WorldEffect::SetFeatureItems { feature, items } => {
                 let named = feature
                     .split_once('/')
                     .and_then(|(room_id, feature_id)| {
@@ -165,18 +165,7 @@ fn validate_stage_effects(
                     validate_reward_reference(pack, stage_id, item_id, "", diagnostics);
                 }
             }
-            AdvanceEffect::AdjustActorStat { .. }
-            | AdvanceEffect::AdjustPairStat { .. }
-            | AdvanceEffect::AwardXp { .. }
-            | AdvanceEffect::RunHook { .. }
-            | AdvanceEffect::EmitSignal { .. }
-            | AdvanceEffect::ActivateStage { .. }
-            | AdvanceEffect::SetStoryVar { .. }
-            | AdvanceEffect::SetFollowsPlayer { .. }
-            | AdvanceEffect::SetPartyOrder { .. }
-            | AdvanceEffect::SetFeatureState { .. }
-            | AdvanceEffect::AdjustFeatureIntegrity { .. }
-            | AdvanceEffect::QueueSequence { .. } => {}
+            _ => {}
         }
     }
 }

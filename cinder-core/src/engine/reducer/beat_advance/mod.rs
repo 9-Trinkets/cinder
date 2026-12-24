@@ -1,13 +1,12 @@
 #[cfg(test)]
 mod advance_tests;
-mod effects;
 mod signals;
 
-pub(crate) use effects::{apply_stage_effect, apply_stage_effects};
 pub(crate) use signals::time_reached_signals;
 
 use self::signals::{advance_signal_matches, fallback_stage_to_activate};
 use crate::content::types::{BeatDefinition, ContentPack};
+use crate::engine::effects::apply_stage_effects_into as apply_stage_effects;
 use crate::engine::events::ObservationMode;
 use crate::engine::narrative::NarrativeLine;
 use crate::engine::reducer::handlers::rendered_message_line;

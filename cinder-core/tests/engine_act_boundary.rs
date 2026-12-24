@@ -4,8 +4,8 @@
 
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::content::types::{
-    ActorRelocationDefinition, AdvanceEffect, AdvanceSignal, BeatDefinition, Interaction,
-    RoomFeatureDefinition,
+    ActorRelocationDefinition, AdvanceSignal, BeatDefinition, Interaction, RoomFeatureDefinition,
+    WorldEffect,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{GamePhase, VariableDeclaration, WorldState};
@@ -38,11 +38,11 @@ fn runtime() -> CinderRuntime {
                 id: "finish".to_string(),
                 label: "Finish the act".to_string(),
                 effects: vec![
-                    AdvanceEffect::SetFeatureState {
+                    WorldEffect::SetFeatureState {
                         feature: String::new(),
                         state: "off".to_string(),
                     },
-                    AdvanceEffect::EmitSignal {
+                    WorldEffect::EmitSignal {
                         signal: "finish-act".to_string(),
                     },
                 ],

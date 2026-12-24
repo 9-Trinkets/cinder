@@ -28,14 +28,7 @@ pub(crate) fn activate_wave(
         .set_unchecked(&wave_var, &(wave_idx + 1).to_string());
 
     // Apply on-start effects
-    for effect in &wave.on_start_effects {
-        let _ = crate::engine::reducer::beat_advance::apply_stage_effect(
-            state,
-            content,
-            effect,
-            &mut lines.0,
-        );
-    }
+    crate::engine::effects::apply_stage_effects(state, content, &wave.on_start_effects, lines);
 
     // Emit narrative lines
     for line in &wave.narrative_lines {
