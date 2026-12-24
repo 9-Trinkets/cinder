@@ -67,18 +67,6 @@ pub struct SystemTextDefinition {
     #[serde(default)]
     pub chapter_relationship_summary_prompt_template: String,
     #[serde(default)]
-    pub direct_speech_intent_no_current_beat: String,
-    #[serde(default)]
-    pub direct_speech_intent_no_subtext: String,
-    #[serde(default)]
-    pub direct_speech_intent_no_recent_memory: String,
-    #[serde(default)]
-    pub direct_speech_intent_no_reply: String,
-    #[serde(default)]
-    pub direct_speech_intent_prompt_template: String,
-    #[serde(default)]
-    pub direct_speech_intent_system_prompt: String,
-    #[serde(default)]
     pub actor_turn_prompt_recent_memory_note: String,
     #[serde(default)]
     pub actor_turn_relationship_status_label: String,
@@ -124,8 +112,6 @@ pub struct SystemTextDefinition {
     pub chapter_script_summarizer_system_prompt: String,
     #[serde(default)]
     pub chapter_relationship_summarizer_system_prompt: String,
-    #[serde(default)]
-    pub stage_assignment_system_prompt: String,
     #[serde(default)]
     pub dynamic_menu_system_prompt: String,
     #[serde(default)]

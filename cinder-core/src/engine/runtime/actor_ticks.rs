@@ -32,7 +32,7 @@ impl CinderRuntime {
                 lines: Vec::new(),
             });
         }
-        let outcome = match self.run_actor_turns() {
+        let mut outcome = match self.run_actor_turns() {
             Ok((phase, lines)) => TurnOutcome { phase, lines },
             Err(error) => {
                 if let Some(actor_tick_error) = error.downcast_ref::<ActorTickError>() {
@@ -52,7 +52,6 @@ impl CinderRuntime {
                 }
             }
         };
-        let mut outcome = self.apply_stage_assignments(outcome)?;
         match outcome.phase {
             GamePhase::ActEnded | GamePhase::GameEnded => {
                 let ended_text = &self.content.presentation.presentation_text.act_ended;

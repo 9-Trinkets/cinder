@@ -1,10 +1,9 @@
 use super::{
     ActorTurnActionRequest, ActorTurnAffordanceOption, ActorTurnAffordanceTarget,
     ActorTurnCommandInvocation, ActorTurnSpeakCandidate, CommsDispatchRequest,
-    ConversationMemorySummaryRequest, DialogueRequest, DirectSpeechIntentRequest,
-    MenuIntentRequest, StageAssignmentRequest, TransitionCommentaryRequest,
+    ConversationMemorySummaryRequest, DialogueRequest, MenuIntentRequest,
+    TransitionCommentaryRequest,
 };
-use crate::content::types::SpeechIntentLabel;
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine};
 
 pub(crate) fn build_scene_brief_dialogue_prompt(request: &DialogueRequest) -> String {
@@ -196,123 +195,12 @@ pub(crate) fn build_transition_commentary_prompt(request: &TransitionCommentaryR
     )
 }
 
-pub(crate) fn build_direct_speech_intent_prompt(
-    request: &DirectSpeechIntentRequest,
-    intents: &[SpeechIntentLabel],
-) -> String {
-    let text = &request.system_text;
-    let other_person_message = request
-        .other_person_message
-        .as_deref()
-        .filter(|message| !message.trim().is_empty())
-        .map(|message| format!("- {}", sanitize_statement(message)))
-        .unwrap_or_else(|| format!("- {}", text.direct_speech_intent_no_reply));
-    let available_intents = if intents.is_empty() {
-        String::new()
-    } else {
-        intents
-            .iter()
-            .map(|label| format!("  - {}: {}", label.label, label.description))
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
-    let template = &text.direct_speech_intent_prompt_template;
-    render_prompt_template(
-        template,
-        &[
-            ("actor_name", request.actor_name.as_str()),
-            ("other_person_name", request.other_person_name.as_str()),
-            (
-                "current_beat",
-                &format_bullets(
-                    &request.current_beat_notes,
-                    &text.direct_speech_intent_no_current_beat,
-                ),
-            ),
-            (
-                "subtext",
-                &format_bullets(
-                    &request.subtext_notes,
-                    &text.direct_speech_intent_no_subtext,
-                ),
-            ),
-            (
-                "recent_memory",
-                &format_memory(
-                    &request.recent_memory,
-                    &text.direct_speech_intent_no_recent_memory,
-                    Some(&request.actor_name),
-                ),
-            ),
-            ("other_person_message", &other_person_message),
-            ("spoken_line", &sanitize_statement(&request.spoken_line)),
-            ("available_intents", &available_intents),
-        ],
-    )
-}
-
-pub(crate) fn build_stage_assignment_prompt(request: &StageAssignmentRequest) -> String {
-    let candidate_lines = request
-        .candidates
-        .iter()
-        .map(|candidate| {
-            let actor_stats = format_stat_map(&candidate.actor_stats);
-            let pair_stats = format_stat_map(&candidate.pair_stats_with_initiator);
-            format!(
-                "- actor_id: {actor_id}\n  name: {actor_name}\n  current_room: {current_room_title}\n  actor_stats: {actor_stats}\n  pair_stats_with_{initiator_actor_id}: {pair_stats}",
-                actor_id = candidate.actor_id,
-                actor_name = candidate.actor_name,
-                current_room_title = candidate.current_room_title,
-                actor_stats = actor_stats,
-                initiator_actor_id = request.initiator_actor_id,
-                pair_stats = pair_stats,
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-
-    let anchored_lines = request
-        .anchored_room_assignments
-        .iter()
-        .map(|(actor_id, room_id)| {
-            format!("- actor_id: {actor_id} -> {room_id}", room_id = room_id)
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    let anchored_section = if anchored_lines.is_empty() {
-        String::new()
-    } else {
-        format!("Already placed actors (do not score or move them):\n{anchored_lines}\n\n")
-    };
-
-    format!(
-        "You are deciding how to split a stage's characters between two possible room outcomes.\n\nStage: {stage_id}\nSelection: {selection_label}\nInitiator: {initiator_actor_name}\nSelected room: {selected_room_title}\nRemaining room: {remaining_room_title}\n\nCurrent beat notes:\n{beat_note}\n\nContent-specific instructions:\n{prompt_instructions}\n\n{anchored_section}For each candidate below, assign an integer selection_score from 0 to 100 for how likely they are to join {initiator_actor_name} in {selected_room_title} for this stage split right now.\nUse only the candidate's stats, their pair stats with the initiator, and the content instructions above. Higher score means more likely to join the selected room.\n\nReturn JSON in exactly this shape:\n{{\"assignments\":[{{\"actor_id\":\"...\",\"selection_score\":72,\"rationale\":\"short reason\"}}]}}\n\nCandidates:\n{candidate_lines}\n",
-        stage_id = request.stage_id,
-        selection_label = request.selection_label,
-        initiator_actor_name = request.initiator_actor_name,
-        selected_room_title = request.selected_room_title,
-        remaining_room_title = request.remaining_room_title,
-        beat_note = if request.beat_note.trim().is_empty() {
-            "(none)"
-        } else {
-            request.beat_note.trim()
-        },
-        prompt_instructions = if request.prompt_instructions.trim().is_empty() {
-            "(none)"
-        } else {
-            request.prompt_instructions.trim()
-        },
-        anchored_section = anchored_section,
-        candidate_lines = candidate_lines,
-    )
-}
-
 mod actor_turn;
 mod hostility;
 pub(crate) use actor_turn::{
     actor_turn_decider_system_prompt, conversation_memory_summarizer_system_prompt,
-    dialogue_system_prompt, direct_speech_intent_system_prompt, menu_intent_system_prompt,
-    sanitize_statement, transition_commentary_system_prompt,
+    dialogue_system_prompt, menu_intent_system_prompt, sanitize_statement,
+    transition_commentary_system_prompt,
 };
 pub(crate) use actor_turn::{build_actor_turn_action_prompt, build_actor_turn_affordance_option};
 pub(crate) use hostility::{build_hostility_plan_prompt, hostility_planner_system_prompt};
@@ -335,17 +223,6 @@ pub(super) fn format_bullets(lines: &[String], empty_message: &str) -> String {
         .map(|line| format!("- {}", sanitize_statement(line)))
         .collect::<Vec<_>>()
         .join("\n")
-}
-
-fn format_stat_map(stats: &std::collections::BTreeMap<String, i32>) -> String {
-    if stats.is_empty() {
-        return "(none)".to_string();
-    }
-    stats
-        .iter()
-        .map(|(key, value)| format!("{key}={value}"))
-        .collect::<Vec<_>>()
-        .join(", ")
 }
 
 pub(crate) fn format_memory(

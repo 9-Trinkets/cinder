@@ -10,13 +10,11 @@ pub use self::synapse::SynapseDialogueGenerator;
 
 pub use scripted::ScriptedDialogueGenerator;
 
-use crate::content::types::SpeechIntentLabel;
-
 pub(crate) use self::prompts::build_actor_turn_affordance_option;
 use self::prompts::{
     actor_turn_decider_system_prompt, build_actor_turn_action_prompt,
-    build_conversation_memory_summary_prompt, build_direct_speech_intent_prompt,
-    build_hostility_plan_prompt, build_menu_intent_prompt, build_scene_brief_dialogue_prompt,
+    build_conversation_memory_summary_prompt, build_hostility_plan_prompt,
+    build_menu_intent_prompt, build_scene_brief_dialogue_prompt,
 };
 
 pub fn render_actor_turn_decider_prompt(request: &ActorTurnActionRequest) -> String {
@@ -51,14 +49,6 @@ pub trait DialogueGenerator: Send + Sync {
         build_conversation_memory_summary_prompt(request)
     }
 
-    fn build_direct_speech_intent_prompt(
-        &self,
-        request: &DirectSpeechIntentRequest,
-        intents: &[SpeechIntentLabel],
-    ) -> String {
-        build_direct_speech_intent_prompt(request, intents)
-    }
-
     fn trace_metadata(&self, _role_name: &str) -> serde_json::Value {
         serde_json::Value::Null
     }
@@ -85,21 +75,10 @@ pub trait DialogueGenerator: Send + Sync {
         request: &ConversationMemorySummaryRequest,
     ) -> Result<String, String>;
 
-    fn extract_direct_speech_intent(
-        &self,
-        request: &DirectSpeechIntentRequest,
-        intents: &[SpeechIntentLabel],
-    ) -> Result<DirectSpeechIntentDecision, String>;
-
     fn generate_dynamic_menu_options(
         &self,
         request: &DynamicMenuRequest,
     ) -> Result<Vec<DynamicMenuOptionOutput>, String>;
-
-    fn assign_stage_participants(
-        &self,
-        request: &StageAssignmentRequest,
-    ) -> Result<StageAssignment, String>;
 
     fn generate_transition_commentary(
         &self,

@@ -5,7 +5,7 @@ use super::render_prompt_template;
 use super::{
     ActorTurnActionRequest, ActorTurnAffordanceOption, ActorTurnAffordanceTarget,
     ActorTurnCommandInvocation, ActorTurnSpeakCandidate, ConversationMemorySummaryRequest,
-    DialogueRequest, DirectSpeechIntentRequest, MenuIntentRequest, TransitionCommentaryRequest,
+    DialogueRequest, MenuIntentRequest, TransitionCommentaryRequest,
 };
 use crate::content::types::{ActionDefinition, CommandInputMode, SystemTextDefinition};
 
@@ -347,13 +347,6 @@ pub(crate) fn conversation_memory_summarizer_system_prompt(
     request
         .system_text
         .conversation_memory_summarizer_system_prompt
-        .as_str()
-}
-
-pub(crate) fn direct_speech_intent_system_prompt(request: &DirectSpeechIntentRequest) -> &str {
-    request
-        .system_text
-        .direct_speech_intent_system_prompt
         .as_str()
 }
 

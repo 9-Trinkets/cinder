@@ -1,12 +1,12 @@
 use super::builder::ActorTurnTargetContext;
 use super::context::{SpeakCandidateContext, actors_in_room_except};
 use crate::content::types::{ActorDefinition, ContentPack};
-use crate::engine::dialogue::{DialogueGenerator, DialogueRequest, DirectSpeechIntentRequest};
+use crate::engine::dialogue::{DialogueGenerator, DialogueRequest};
 use crate::engine::dialogue_grounding::{
     build_grounded_dialogue_request_for_exchange, build_grounded_dialogue_request_for_room,
     extract_gift_tags, latest_other_person_message, resolve_gift_item_id,
 };
-use crate::engine::events::{WorldEvent, apply_speech_intent_effects};
+use crate::engine::events::WorldEvent;
 use crate::engine::messaging::ChannelMessage;
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine, WorldState};
 use std::error::Error;
@@ -94,56 +94,6 @@ pub(crate) fn actor_to_actor_dialogue(
     )?;
     let text = generate_traced(dialogue, &request, emit_trace)?;
     let (clean_text, gift_tags) = extract_gift_tags(&text);
-    let attraction_request = DirectSpeechIntentRequest {
-        locale: request.locale.clone(),
-        system_text: request.system_text.clone(),
-        actor_id: request.actor_id.clone(),
-        actor_name: request.actor_name.clone(),
-        other_person_id: request.other_person_id.clone(),
-        other_person_name: request.other_person_name.clone(),
-        current_beat_notes: request.current_beat_notes.clone(),
-        subtext_notes: request.subtext_notes.clone(),
-        recent_memory: request.recent_memory.clone(),
-        other_person_message: request.other_person_message.clone(),
-        target_person_message: request.other_person_message.clone(),
-        spoken_line: clean_text.clone(),
-    };
-    let intents = &content.speech_intents.intents;
-    let attraction_prompt =
-        dialogue.build_direct_speech_intent_prompt(&attraction_request, intents);
-    let attraction_backend = dialogue.trace_metadata("direct_speech_intent");
-    emit_trace(
-        "direct_speech_intent",
-        "model.request",
-        serde_json::json!({
-            "role": "direct_speech_intent",
-            "actor_id": attraction_request.actor_id.clone(),
-            "actor_name": attraction_request.actor_name.clone(),
-            "other_person_id": attraction_request.other_person_id.clone(),
-            "other_person_name": attraction_request.other_person_name.clone(),
-            "intent_request": attraction_request.clone(),
-            "prompt": attraction_prompt,
-            "backend": attraction_backend.clone(),
-        }),
-    )
-    .map_err(|error| -> Box<dyn Error> { Box::new(std::io::Error::other(error)) })?;
-    let decision = dialogue
-        .extract_direct_speech_intent(&attraction_request, intents)
-        .map_err(|error| -> Box<dyn Error> { Box::new(std::io::Error::other(error)) })?;
-    emit_trace(
-        "direct_speech_intent",
-        "model.response",
-        serde_json::json!({
-            "role": "direct_speech_intent",
-            "actor_id": attraction_request.actor_id.clone(),
-            "actor_name": attraction_request.actor_name.clone(),
-            "other_person_id": attraction_request.other_person_id.clone(),
-            "other_person_name": attraction_request.other_person_name.clone(),
-            "decision": decision.0,
-            "backend": attraction_backend,
-        }),
-    )
-    .map_err(|error| -> Box<dyn Error> { Box::new(std::io::Error::other(error)) })?;
     let actor_id = actor.id.clone();
     let other_person_id = target.actor_id.clone();
     let mut events = vec![WorldEvent::ChannelMessage {
@@ -175,12 +125,6 @@ pub(crate) fn actor_to_actor_dialogue(
             .map_err(|error| -> Box<dyn Error> { Box::new(std::io::Error::other(error)) })?;
         }
     }
-    events.extend(apply_speech_intent_effects(
-        content,
-        &decision,
-        &actor_id,
-        &other_person_id,
-    ));
     Ok(events)
 }
 

@@ -231,7 +231,7 @@ impl CinderRuntime {
     }
 
     pub fn run_turn(&self, raw_input: &str) -> Result<TurnOutcome, Box<dyn Error>> {
-        let outcome = turn_runner::run_turn(
+        let mut outcome = turn_runner::run_turn(
             Arc::clone(&self.content),
             Arc::clone(&self.dialogue),
             Arc::clone(&self.state),
@@ -240,7 +240,6 @@ impl CinderRuntime {
             &self.trace_dir,
             raw_input,
         )?;
-        let mut outcome = self.apply_stage_assignments(outcome)?;
         match outcome.phase {
             GamePhase::ActEnded | GamePhase::GameEnded => {
                 let ended_text = &self.content.presentation.presentation_text.act_ended;
@@ -347,9 +346,6 @@ mod menus;
 mod queries;
 mod quest_queries;
 mod relationships;
-mod stage_assignment;
-#[cfg(test)]
-mod stage_assignment_fixtures;
 mod stats_trace;
 
 pub use self::relationships::RelationshipPair;

@@ -66,80 +66,6 @@ pub struct SurvivorRewardDefinition {
     pub message: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StageAssignmentDefinition {
-    #[serde(default)]
-    pub selection_label: String,
-    #[serde(default)]
-    pub prompt_instructions: String,
-    #[serde(default)]
-    pub initiator_actor_id: String,
-    #[serde(default)]
-    pub selected_room_id: String,
-    #[serde(default)]
-    pub remaining_room_id: String,
-    #[serde(default)]
-    pub selected_room_story_var: String,
-    #[serde(default)]
-    pub remaining_room_story_var: String,
-    #[serde(default)]
-    pub selected_host_story_var: String,
-    #[serde(default)]
-    pub remaining_host_story_var: String,
-    #[serde(default = "default_stage_assignment_max_selected")]
-    pub max_selected_actors: usize,
-    #[serde(default = "default_stage_assignment_min_selected")]
-    pub min_selected_actors: usize,
-    #[serde(default = "default_stage_assignment_score_threshold")]
-    pub score_threshold: i32,
-    #[serde(default)]
-    pub initiator_line_template: String,
-    #[serde(default)]
-    pub selected_line_template: String,
-    #[serde(default)]
-    pub remaining_line_template: String,
-    #[serde(default)]
-    pub group_story_var_key: String,
-    #[serde(default)]
-    pub remaining_group_story_var_key: String,
-}
-
-impl Default for StageAssignmentDefinition {
-    fn default() -> Self {
-        Self {
-            selection_label: String::new(),
-            prompt_instructions: String::new(),
-            initiator_actor_id: String::new(),
-            selected_room_id: String::new(),
-            remaining_room_id: String::new(),
-            selected_room_story_var: String::new(),
-            remaining_room_story_var: String::new(),
-            selected_host_story_var: String::new(),
-            remaining_host_story_var: String::new(),
-            max_selected_actors: default_stage_assignment_max_selected(),
-            min_selected_actors: default_stage_assignment_min_selected(),
-            score_threshold: default_stage_assignment_score_threshold(),
-            initiator_line_template: String::new(),
-            selected_line_template: String::new(),
-            remaining_line_template: String::new(),
-            group_story_var_key: String::new(),
-            remaining_group_story_var_key: String::new(),
-        }
-    }
-}
-
-fn default_stage_assignment_max_selected() -> usize {
-    2
-}
-
-fn default_stage_assignment_min_selected() -> usize {
-    1
-}
-
-fn default_stage_assignment_score_threshold() -> i32 {
-    50
-}
-
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct BeatsDefinition {
     #[serde(default)]
@@ -235,8 +161,6 @@ pub struct BeatDefinition {
     pub next_stage_ids: Vec<String>,
     #[serde(default)]
     pub on_advance_effects: Vec<AdvanceEffect>,
-    #[serde(default)]
-    pub stage_assignment: Option<StageAssignmentDefinition>,
     #[serde(default)]
     pub open_menu: String,
     #[serde(default)]

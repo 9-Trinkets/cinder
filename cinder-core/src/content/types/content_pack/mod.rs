@@ -28,11 +28,9 @@ pub struct ContentPack {
     pub actions: Vec<ActionDefinition>,
     pub movement: MovementConfigDefinition,
     pub behavior: BehaviorDefinition,
-    pub speech: SpeechConfigDefinition,
     /// Pack-declared teleport network (permanent platforms, chalk capacity).
     pub teleports: TeleportNetworkDefinition,
     pub hooks: BTreeMap<String, Value>,
-    pub speech_intents: SpeechIntentsConfig,
     pub items: Vec<ItemDefinition>,
     pub dynamic_store: std::sync::Arc<dyn crate::content::store::DynamicContentStore>,
     pub dynamic_items: std::sync::Arc<crate::content::store::DynamicItemRegistry>,

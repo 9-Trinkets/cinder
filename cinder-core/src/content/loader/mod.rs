@@ -13,8 +13,8 @@ use crate::content::types::{
     ContentSettingsDefinition, DynamicDropCatalog, ItemDefinition, LevelingDefinition,
     MapDefinition, MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition,
     OpeningMovieDefinition, PartyDefinition, PresentationDefinition, RoomDefinition,
-    SequencesDefinition, SkillsDefinition, SpeechConfigDefinition, SpeechIntentsConfig,
-    StatsDefinition, TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
+    SequencesDefinition, SkillsDefinition, StatsDefinition, TeleportNetworkDefinition,
+    UiTextDefinition, WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -154,15 +154,11 @@ pub fn load_pack_from_dir_with_locale(
             .unwrap_or_default();
     let behavior = read_optional_json::<BehaviorDefinition>(path, "behavior.json")?
         .unwrap_or_else(BehaviorDefinition::default_hostile_hold);
-    let speech =
-        read_optional_json::<SpeechConfigDefinition>(path, "speech.json")?.unwrap_or_default();
     let teleports = paths
         .read_optional::<TeleportNetworkDefinition>("teleports.json")?
         .unwrap_or_default();
     let hooks =
         read_optional_json::<BTreeMap<String, Value>>(path, "hooks.json")?.unwrap_or_default();
-    let speech_intents: SpeechIntentsConfig =
-        read_optional_json::<SpeechIntentsConfig>(path, "intents.json")?.unwrap_or_default();
     let items: Vec<ItemDefinition> =
         read_with_overlay::<Vec<ItemDefinition>>(path, &effective_locale, "items.json")?
             .unwrap_or_default();
@@ -216,10 +212,8 @@ pub fn load_pack_from_dir_with_locale(
         actions,
         movement,
         behavior,
-        speech,
         teleports,
         hooks,
-        speech_intents,
         items,
         dynamic_store: std::sync::Arc::new(
             crate::content::store::InMemoryDynamicContentStore::new(),

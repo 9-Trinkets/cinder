@@ -1,12 +1,9 @@
 use super::DialogueGenerator;
 use super::types::{
     ActorTurnActionDecision, ActorTurnActionRequest, ConversationMemorySummaryRequest,
-    DialogueRequest, DirectSpeechIntentDecision, DirectSpeechIntentRequest,
-    DynamicMenuOptionOutput, DynamicMenuRequest, HostilityPlanDecision, HostilityPlanRequest,
-    MenuIntentDecision, MenuIntentRequest, StageAssignment, StageAssignmentRequest,
-    TransitionCommentaryRequest,
+    DialogueRequest, DynamicMenuOptionOutput, DynamicMenuRequest, HostilityPlanDecision,
+    HostilityPlanRequest, MenuIntentDecision, MenuIntentRequest, TransitionCommentaryRequest,
 };
-use crate::content::types::SpeechIntentLabel;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Default)]
@@ -15,8 +12,6 @@ pub struct ScriptedDialogueGenerator {
     menu_intents: BTreeMap<String, MenuIntentDecision>,
     actor_turn_actions: BTreeMap<String, ActorTurnActionDecision>,
     memory_summaries: BTreeMap<String, String>,
-    attraction_intents: BTreeMap<String, DirectSpeechIntentDecision>,
-    stage_assignments: BTreeMap<String, StageAssignment>,
     transition_commentaries: BTreeMap<String, Vec<String>>,
     comms_dispatches: BTreeMap<String, String>,
     requests: std::sync::Arc<std::sync::Mutex<Vec<DialogueRequest>>>,
@@ -30,12 +25,6 @@ impl ScriptedDialogueGenerator {
 
     pub fn with_reply(mut self, actor_id: &str, reply: &str) -> Self {
         self.replies.insert(actor_id.to_string(), reply.to_string());
-        self
-    }
-
-    pub fn with_stage_assignment(mut self, stage_id: &str, assignment: StageAssignment) -> Self {
-        self.stage_assignments
-            .insert(stage_id.to_string(), assignment);
         self
     }
 
@@ -145,36 +134,6 @@ impl DialogueGenerator for ScriptedDialogueGenerator {
                 menu_text: "Second generated option".to_string(),
             },
         ])
-    }
-
-    fn extract_direct_speech_intent(
-        &self,
-        request: &DirectSpeechIntentRequest,
-        _intents: &[SpeechIntentLabel],
-    ) -> Result<DirectSpeechIntentDecision, String> {
-        Ok(self
-            .attraction_intents
-            .get(&format!(
-                "{}::{}",
-                request.actor_id, request.other_person_id
-            ))
-            .cloned()
-            .unwrap_or(DirectSpeechIntentDecision("NONE".to_string())))
-    }
-
-    fn assign_stage_participants(
-        &self,
-        request: &StageAssignmentRequest,
-    ) -> Result<StageAssignment, String> {
-        self.stage_assignments
-            .get(&request.stage_id)
-            .cloned()
-            .ok_or_else(|| {
-                format!(
-                    "missing scripted stage assignment for '{}'",
-                    request.stage_id
-                )
-            })
     }
 
     fn generate_transition_commentary(

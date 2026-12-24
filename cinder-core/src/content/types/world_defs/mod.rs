@@ -7,7 +7,6 @@ mod drops;
 mod movement;
 mod presentation;
 mod rooms;
-mod speech;
 mod stats;
 mod teleports;
 
@@ -26,6 +25,5 @@ pub use rooms::{
     FeatureDescription, FeatureRecyclerDefinition, RoomDefinition, RoomDescriptionOverride,
     RoomExitDefinition, RoomFeatureDefinition,
 };
-pub use speech::SpeechConfigDefinition;
 pub use stats::{StatDefinition, StatsDefinition};
 pub use teleports::{TeleportAnchorDefinition, TeleportNetworkDefinition};

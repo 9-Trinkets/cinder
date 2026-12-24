@@ -106,25 +106,6 @@ pub struct CommsDispatchRequest {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DirectSpeechIntentRequest {
-    pub locale: String,
-    pub system_text: SystemTextDefinition,
-    pub actor_id: String,
-    pub actor_name: String,
-    pub other_person_id: String,
-    pub other_person_name: String,
-    pub current_beat_notes: Vec<String>,
-    pub subtext_notes: Vec<String>,
-    pub recent_memory: Vec<ConversationMemoryLine>,
-    pub other_person_message: Option<String>,
-    pub target_person_message: Option<String>,
-    pub spoken_line: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Eq, PartialEq)]
-pub struct DirectSpeechIntentDecision(pub String);
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActorTurnActionRequest {
     pub actor_id: String,
     pub actor_name: String,
@@ -305,46 +286,6 @@ pub struct DynamicMenuOptionOutput {
     pub id: String,
     pub title: String,
     pub menu_text: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StageAssignmentRequest {
-    pub locale: String,
-    pub system_text: SystemTextDefinition,
-    pub stage_id: String,
-    pub selection_label: String,
-    pub prompt_instructions: String,
-    pub initiator_actor_id: String,
-    pub initiator_actor_name: String,
-    pub selected_room_id: String,
-    pub selected_room_title: String,
-    pub remaining_room_id: String,
-    pub remaining_room_title: String,
-    pub beat_note: String,
-    pub anchored_room_assignments: BTreeMap<String, String>,
-    pub candidates: Vec<StageAssignmentCandidate>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StageAssignmentCandidate {
-    pub actor_id: String,
-    pub actor_name: String,
-    pub current_room_id: String,
-    pub current_room_title: String,
-    pub actor_stats: BTreeMap<String, i32>,
-    pub pair_stats_with_initiator: BTreeMap<String, i32>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StageAssignment {
-    pub assignments: Vec<StageAssignmentScore>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StageAssignmentScore {
-    pub actor_id: String,
-    pub selection_score: i32,
-    pub rationale: String,
 }
 
 /// Grounded snapshot handed to the LLM hostility planner on a background tick.

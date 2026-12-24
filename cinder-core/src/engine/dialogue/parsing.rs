@@ -1,6 +1,5 @@
 use super::{
-    ActorTurnActionDecision, ActorTurnAffordanceOption, DirectSpeechIntentDecision,
-    HostilityPlanDecision, MenuIntentDecision,
+    ActorTurnActionDecision, ActorTurnAffordanceOption, HostilityPlanDecision, MenuIntentDecision,
 };
 use serde_json::Value;
 
@@ -24,16 +23,6 @@ pub(super) fn parse_menu_intent_label(label: &str) -> Result<MenuIntentDecision,
             label.trim()
         )),
     }
-}
-
-pub(super) fn parse_direct_speech_intent_label(
-    label: &str,
-) -> Result<DirectSpeechIntentDecision, String> {
-    let trimmed = label.trim().to_ascii_uppercase();
-    if trimmed.is_empty() {
-        return Err("direct speech intent backend returned empty label".to_string());
-    }
-    Ok(DirectSpeechIntentDecision(trimmed))
 }
 
 pub(super) fn parse_actor_turn_action(

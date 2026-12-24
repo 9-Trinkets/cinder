@@ -34,16 +34,12 @@ pub use leveling::{LevelDefinition, LevelTable, LevelingDefinition};
 mod map_defs;
 pub use map_defs::{MapDefinition, MapRoomDefinition};
 
-mod speech;
-pub use speech::{SpeechIntentEffect, SpeechIntentLabel, SpeechIntentsConfig};
-
 mod story_defs;
 pub use story_defs::{
     ActorRelocationDefinition, AdvanceEffect, AdvanceSignal, BeatDefinition, BeatsDefinition,
     MenuTriggerMode, MovieCardDefinition, MovieStyle, OpeningDefinition, OpeningMenuDefinition,
     OpeningMenuOptionDefinition, OpeningMovieDefinition, OpeningMovieFrameDefinition,
-    OpeningPromptContext, ProtectionRuleDefinition, SpeechTopicSignal, StageAssignmentDefinition,
-    SurvivorRewardDefinition,
+    OpeningPromptContext, ProtectionRuleDefinition, SpeechTopicSignal, SurvivorRewardDefinition,
 };
 
 mod wave_defs;
@@ -62,8 +58,8 @@ pub use world_defs::{
     FeatureDescription, FeatureRecyclerDefinition, MovementConfigDefinition,
     MovementDefaultsDefinition, MovementOrderDefinition, MovementTargetBehavior,
     PresentationDefinition, PresentationTextDefinition, RoomDefinition, RoomDescriptionOverride,
-    RoomExitDefinition, RoomFeatureDefinition, SpeechConfigDefinition, StatDefinition,
-    StatsDefinition, TeleportAnchorDefinition, TeleportNetworkDefinition, TransformationRename,
+    RoomExitDefinition, RoomFeatureDefinition, StatDefinition, StatsDefinition,
+    TeleportAnchorDefinition, TeleportNetworkDefinition, TransformationRename,
     TransformationTrigger,
 };
 

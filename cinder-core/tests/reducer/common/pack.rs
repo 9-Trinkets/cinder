@@ -41,7 +41,6 @@ pub fn reducer_test_pack() -> ContentPack {
     pack.menus.clear();
     pack.movies.clear();
     pack.items.clear();
-    pack.speech_intents = Default::default();
     pack.presentation = reducer_test_presentation();
     pack.rooms = vec![
         RoomDefinition {

@@ -410,7 +410,7 @@ fn collect_social_affordances(
                 out,
             );
         }
-        if speak_candidates.len() >= content.speech.room_min_audience {
+        if speak_candidates.len() >= 2 {
             push_affordance_candidate(
                 content,
                 action,

@@ -3,7 +3,6 @@ pub(crate) mod transition;
 
 use self::errors::format_role_execution_error;
 use self::transition::parse_transition_commentary_response;
-use crate::content::types::SpeechIntentLabel;
 use crate::engine::neuron::{
     NeuronRoleService, RoleExecutionError, RoleExecutionResponse, RoleMetadata, WorkflowDefinition,
 };
@@ -13,15 +12,15 @@ use std::time::Duration;
 
 use super::DialogueGenerator;
 use super::parsing::{
-    ActorTurnActionParseContext, parse_actor_turn_action, parse_direct_speech_intent_label,
-    parse_hostility_plan, parse_menu_intent_label,
+    ActorTurnActionParseContext, parse_actor_turn_action, parse_hostility_plan,
+    parse_menu_intent_label,
 };
 use super::prompts::{
-    actor_turn_decider_system_prompt, build_comms_dispatch_prompt, build_stage_assignment_prompt,
+    actor_turn_decider_system_prompt, build_comms_dispatch_prompt,
     build_transition_commentary_prompt, comms_dispatch_system_prompt,
     conversation_memory_summarizer_system_prompt, dialogue_system_prompt,
-    direct_speech_intent_system_prompt, hostility_planner_system_prompt, menu_intent_system_prompt,
-    sanitize_statement, transition_commentary_system_prompt,
+    hostility_planner_system_prompt, menu_intent_system_prompt, sanitize_statement,
+    transition_commentary_system_prompt,
 };
 use super::types::*;
 
@@ -30,8 +29,6 @@ const MENU_INTENT_CLARIFIER_ROLE: &str = "menu_intent_clarifier";
 const ACTOR_TURN_DECIDER_ROLE: &str = "actor_turn_decider";
 const HOSTILITY_PLANNER_ROLE: &str = "hostility_planner";
 const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarizer";
-const DIRECT_SPEECH_ATTRACTION_INTENT_ROLE: &str = "direct_speech_intent";
-const STAGE_ASSIGNMENT_ROLE: &str = "stage_assignment";
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
 const VALIDATED_ROLE_MAX_ATTEMPTS: usize = 4;
@@ -228,51 +225,6 @@ impl DialogueGenerator for SynapseDialogueGenerator {
         )
         .map(|text| sanitize_statement(&text))
         .map_err(|error| format!("conversation summary failed for '{key}': {error}"))
-    }
-
-    fn extract_direct_speech_intent(
-        &self,
-        request: &DirectSpeechIntentRequest,
-        intents: &[SpeechIntentLabel],
-    ) -> Result<DirectSpeechIntentDecision, String> {
-        let response = self.run_text_role(
-            DIRECT_SPEECH_ATTRACTION_INTENT_ROLE,
-            self.build_direct_speech_intent_prompt(request, intents),
-            direct_speech_intent_system_prompt(request).to_string(),
-        )?;
-        parse_direct_speech_intent_label(&response)
-    }
-
-    fn assign_stage_participants(
-        &self,
-        request: &StageAssignmentRequest,
-    ) -> Result<StageAssignment, String> {
-        self.run_validated_text_role(
-            STAGE_ASSIGNMENT_ROLE,
-            build_stage_assignment_prompt(request),
-            request.system_text.stage_assignment_system_prompt.clone(),
-            |text| {
-                let parsed: StageAssignment = serde_json::from_str(text.trim())
-                    .map_err(|error| format!("failed to parse stage assignment: {error}"))?;
-                if parsed.assignments.len() != request.candidates.len() {
-                    return Err(format!(
-                        "expected {} assignments, got {}",
-                        request.candidates.len(),
-                        parsed.assignments.len()
-                    ));
-                }
-                for assignment in &parsed.assignments {
-                    if !request
-                        .candidates
-                        .iter()
-                        .any(|candidate| candidate.actor_id == assignment.actor_id)
-                    {
-                        return Err(format!("unknown actor_id '{}'", assignment.actor_id));
-                    }
-                }
-                Ok(parsed)
-            },
-        )
     }
 
     fn generate_dynamic_menu_options(
