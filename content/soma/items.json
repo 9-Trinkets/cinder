@@ -65,15 +65,15 @@
     "hazard": {
       "damage": 30,
       "aoe": true,
-      "durability": 1,
+      "charges": 1,
       "verb": "arm",
       "ui_subtitle": "Deploy perimeter trap",
       "arm_message": "soma.mine_armed",
       "trigger_message": "soma.mine_detonated",
       "ambient_trigger_message": "soma.mine_ambient",
       "aoe_blast_message": "soma.mine_aoe_blast",
-      "remote_echo_message": "soma.mine_remote_echo",
-      "remote_watchtower_message": "soma.mine_remote_watchtower"
+      "distant_message": "soma.mine_remote_echo",
+      "overlook_message": "soma.mine_remote_watchtower"
     },
     "tags": [
       "trap",

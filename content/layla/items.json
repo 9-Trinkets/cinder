@@ -30,7 +30,20 @@
       "trace",
       "drain"
     ],
-    "mp_cost": 2
+    "mp_cost": 2,
+    "hazard": {
+      "trigger": "on_tick",
+      "targets": "hostile_living",
+      "damage": 2,
+      "charges": 5,
+      "skill_id": "drain",
+      "damage_param": "damage",
+      "charges_param": "charges",
+      "sp_reward": 2,
+      "trigger_message": "combat.actor_drained",
+      "depleted_message": "combat.drain_sigil_spent",
+      "cue_prefix": "combat.drain_sigil"
+    }
   },
   {
     "id": "drain-scroll",

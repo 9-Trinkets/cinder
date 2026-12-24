@@ -252,7 +252,7 @@ impl CinderRuntime {
                 .map(TimestampedWorldEvent::now),
         );
         logged_events.extend(
-            crate::engine::actor_tick::plan_periodic_effect_events(self.content.as_ref(), &state)
+            crate::engine::actor_tick::plan_room_hazard_events(self.content.as_ref(), &state)
                 .into_iter()
                 .map(TimestampedWorldEvent::now),
         );

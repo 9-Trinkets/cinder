@@ -10,7 +10,7 @@ pub use messages::{PackMessage, PackMessageVoice};
 
 mod settings;
 pub use settings::{
-    BulkTakeGroupDefinition, ContentSettingsDefinition, SidebarDefinition,
+    ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, SidebarDefinition,
     SidebarSectionDefinition, SurroundRule,
 };
 pub(super) use settings::{default_actor_targeted_speech, default_stat_default_value};
@@ -53,8 +53,6 @@ mod theme;
 pub use theme::ThemeDefinition;
 mod combat_defs;
 pub use combat_defs::*;
-mod actor_tick_defs;
-pub use actor_tick_defs::*;
 
 mod world_defs;
 pub use world_defs::{
@@ -98,8 +96,8 @@ pub use content_pack::{ConsumableView, ContentPack, RoomConsumableRef};
 
 mod item_defs;
 pub use item_defs::{
-    ConditionalRecycleXp, ConsumableKind, ConsumableSpec, ItemDefinition, ItemHazardDefinition,
-    ItemKind,
+    ConditionalRecycleXp, ConsumableKind, ConsumableSpec, HazardTargets, HazardTriggerMode,
+    ItemDefinition, ItemHazardDefinition, ItemKind,
 };
 
 mod dynamic_drop_defs;

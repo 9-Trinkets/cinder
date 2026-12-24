@@ -2,7 +2,6 @@ use super::super::context::ReduceCtx;
 use crate::content::types::ContentPack;
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::{advance_objective_for_signal, time_reached_signals};
-use crate::engine::reducer::movement::tick_lingering_room_hazards;
 use crate::engine::reducer::tick::{
     advance_actor_stats_on_tick, advance_house_progress_objectives,
     advance_stat_threshold_objectives, increment_shared_room_safety,
@@ -26,7 +25,6 @@ pub(crate) fn handle_turn_started(
 
     advance_world_clock_and_objectives(state, content, suppressed_actor_stats, lines);
     tick_invisibility_expiry(state, content, lines);
-    tick_lingering_room_hazards(state, content, lines);
     // Strike policy is external (tick workflows, rules or LLM); the reducer
     // only resolves declared HostileStrike events.
 }

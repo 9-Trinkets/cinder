@@ -13,26 +13,6 @@
   "autonomous_actor_dialogue": false,
   "actor_tick_scope": "current_board",
   "autonomous_hostility_mode": "rules",
-  "periodic_actor_effects": [
-    {
-      "id": "drain_sigil",
-      "skill_id": "drain",
-      "damage_param": "damage",
-      "charges_param": "charges",
-      "sp_reward": 2,
-      "trigger": {
-        "room_item": "drain-sigil",
-        "max_activations": 5,
-        "deplete_message": "combat.drain_sigil_spent"
-      },
-      "targets": "hostile_living",
-      "effect": {
-        "kind": "damage",
-        "amount": 2
-      },
-      "message": "combat.actor_drained"
-    }
-  ],
   "channels": [
     {
       "id": "handler-comms",

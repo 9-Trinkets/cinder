@@ -13,9 +13,7 @@ use std::error::Error;
 use std::fmt;
 
 pub(crate) use movement::{decide_movement, plan_wander_moves};
-pub(crate) use periodic_effects::{
-    plan_periodic_effect_events, target_matches as periodic_effect_target_matches,
-};
+pub(crate) use periodic_effects::{hazard_target_matches, plan_room_hazard_events};
 pub(crate) use workflow::{peek_conversational_speaker, run_actor_tick};
 
 #[derive(Debug, Clone)]

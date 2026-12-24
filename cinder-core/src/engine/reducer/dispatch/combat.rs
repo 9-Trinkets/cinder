@@ -1,8 +1,8 @@
-use super::super::combat::handle_periodic_actor_effect_applied;
 use super::super::context::ReduceCtx;
 use super::super::handlers::{
     handle_hostile_heal, handle_hostile_strike, handle_pair_stat_adjusted,
 };
+use super::super::movement::handle_room_hazard_triggered;
 use crate::engine::events::WorldEvent;
 
 pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
@@ -57,11 +57,8 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             handle_hostile_heal(ctx, actor_id, target_id, *amount, message);
             true
         }
-        WorldEvent::PeriodicActorEffectApplied {
-            actor_id,
-            effect_id,
-        } => {
-            handle_periodic_actor_effect_applied(ctx, actor_id, effect_id);
+        WorldEvent::RoomHazardTriggered { actor_id, item_id } => {
+            handle_room_hazard_triggered(ctx, actor_id, item_id);
             true
         }
         _ => false,

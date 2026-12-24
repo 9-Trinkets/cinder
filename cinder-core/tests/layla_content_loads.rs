@@ -971,8 +971,15 @@ fn layla_shipped_pack_invariants_and_wiring() {
             .map(|map| map.id.as_str()),
         Some("the-commoners")
     );
-    assert_eq!(pack.settings.periodic_actor_effects.len(), 1);
-    assert_eq!(pack.settings.periodic_actor_effects[0].id, "drain_sigil");
+    let drain_hazard = pack
+        .item("drain-sigil")
+        .and_then(|item| item.hazard.as_ref())
+        .expect("drain-sigil carries on_tick hazard");
+    assert_eq!(
+        drain_hazard.trigger,
+        cinder_core::content::types::HazardTriggerMode::OnTick
+    );
+    assert_eq!(drain_hazard.charges, Some(5));
     assert_eq!(
         pack.actor("fire-elemental").unwrap().initial_inventory,
         std::collections::BTreeMap::from([("spawn-scroll".to_string(), DropSpec::Always(1))])

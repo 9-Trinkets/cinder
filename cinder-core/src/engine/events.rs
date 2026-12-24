@@ -212,12 +212,12 @@ pub enum WorldEvent {
         amount: i32,
         message: String,
     },
-    /// A content-configured periodic actor effect applies. The reducer looks
-    /// up the effect by id, revalidates its trigger and target, and resolves
-    /// the generic mechanics.
-    PeriodicActorEffectApplied {
+    /// A room hazard item (`trigger: on_tick`) applies to an actor sharing its
+    /// room. The reducer looks up the item's hazard spec, revalidates its
+    /// target and room presence, and resolves damage, cues, and charge depletion.
+    RoomHazardTriggered {
         actor_id: String,
-        effect_id: String,
+        item_id: String,
     },
     /// Commits that one step of a content-driven scripted conversation
     /// sequence played. The planner emits this alongside the step's content

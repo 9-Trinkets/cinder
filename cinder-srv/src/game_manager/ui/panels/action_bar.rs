@@ -350,7 +350,10 @@ pub(crate) fn build_use_panel_options(
                     ),
                     None,
                 )
-            } else if let Some(hazard) = item.and_then(|i| i.hazard.as_ref()) {
+            } else if let Some(hazard) = item
+                .and_then(|i| i.hazard.as_ref())
+                .filter(|h| h.trigger == cinder_core::content::types::HazardTriggerMode::OnEnter)
+            {
                 let verb = hazard.verb.as_deref().unwrap_or("use");
                 command = format!("{verb} {item_id}");
                 let title = format!("{} {}", title_case(verb), title_case(label));

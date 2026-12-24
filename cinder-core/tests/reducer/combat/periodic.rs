@@ -1,26 +1,68 @@
 use super::super::common::*;
 use cinder_core::content::types::{
-    CombatSettingsDefinition, DropSpec, ItemDefinition, ItemStorageTarget, LevelDefinition,
-    PackMessage, PeriodicActorEffect, PeriodicActorEffectDefinition, PeriodicActorEffectTargets,
-    PeriodicActorEffectTrigger, RoomDefinition, RoomExitDefinition,
+    CombatSettingsDefinition, DropSpec, HazardTargets, HazardTriggerMode, ItemDefinition,
+    ItemHazardDefinition, ItemStorageTarget, LevelDefinition, PackMessage, RoomDefinition,
+    RoomExitDefinition,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::state::{ActorStance, GamePhase, WorldState};
 use std::collections::BTreeMap;
 
-fn periodic_damage_definition() -> PeriodicActorEffectDefinition {
-    PeriodicActorEffectDefinition {
-        id: "room_hazard".to_string(),
-        trigger: PeriodicActorEffectTrigger {
-            room_item: "drain-sigil".to_string(),
-            ..PeriodicActorEffectTrigger::default()
-        },
-        targets: PeriodicActorEffectTargets::HostileLiving,
-        effect: PeriodicActorEffect::Damage { amount: 2 },
-        message: "combat.room_hazard".to_string(),
-        ..PeriodicActorEffectDefinition::default()
+fn drain_sigil_hazard() -> ItemHazardDefinition {
+    ItemHazardDefinition {
+        trigger: HazardTriggerMode::OnTick,
+        targets: HazardTargets::HostileLiving,
+        damage: 2,
+        trigger_message: Some("combat.room_hazard".to_string()),
+        cue_prefix: Some("combat.room_hazard".to_string()),
+        ..ItemHazardDefinition::default()
     }
+}
+
+fn drain_sigil_item(hazard: ItemHazardDefinition) -> ItemDefinition {
+    ItemDefinition {
+        id: "drain-sigil".to_string(),
+        label: "drain sigil".to_string(),
+        hazard: Some(hazard),
+        ..ItemDefinition::default()
+    }
+}
+
+fn trigger_drain(actor_id: &str) -> TimestampedWorldEvent {
+    TimestampedWorldEvent::now(WorldEvent::RoomHazardTriggered {
+        actor_id: actor_id.to_string(),
+        item_id: "drain-sigil".to_string(),
+    })
+}
+
+fn add_cellar_room(pack: &mut cinder_core::content::types::ContentPack) {
+    pack.rooms.push(RoomDefinition {
+        items: Default::default(),
+        id: "cellar".to_string(),
+        title: "Cellar".to_string(),
+        summary: String::new(),
+        inspect_text: String::new(),
+        allow_rest: false,
+        overlook: false,
+        floor: None,
+        features: vec![],
+        exits: vec![RoomExitDefinition {
+            room_id: KITCHEN_ID.to_string(),
+            label: "Kitchen".to_string(),
+            aliases: vec![],
+            menu_label: None,
+            when: Vec::new(),
+        }],
+        descriptions: vec![],
+    });
+    pack.rooms[1].exits.push(RoomExitDefinition {
+        room_id: "cellar".to_string(),
+        label: "Cellar".to_string(),
+        aliases: vec![],
+        menu_label: None,
+        when: Vec::new(),
+    });
 }
 
 #[test]
@@ -31,7 +73,7 @@ fn configured_periodic_damage_affects_only_matching_actors() {
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![periodic_damage_definition()];
+    pack.items.push(drain_sigil_item(drain_sigil_hazard()));
     pack.messages.insert(
         "combat.room_hazard".to_string(),
         PackMessage::Narration("{actor} loses {damage}; {remaining} remains.".to_string()),
@@ -50,17 +92,11 @@ fn configured_periodic_damage_affects_only_matching_actors() {
     state.set_stance("quiet", ActorStance::Hostile);
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID);
 
-    let events = [
-        TimestampedWorldEvent::now(WorldEvent::PeriodicActorEffectApplied {
-            actor_id: "goblin".to_string(),
-            effect_id: "room_hazard".to_string(),
-        }),
-        TimestampedWorldEvent::now(WorldEvent::PeriodicActorEffectApplied {
-            actor_id: "quiet".to_string(),
-            effect_id: "room_hazard".to_string(),
-        }),
-    ];
-    let output = apply_events(&mut state, &pack, &events);
+    let output = apply_events(
+        &mut state,
+        &pack,
+        &[trigger_drain("goblin"), trigger_drain("quiet")],
+    );
 
     assert_eq!(state.actor_stat("goblin", "stamina"), 3);
     assert_eq!(state.actor_stat("quiet", "stamina"), 5);
@@ -70,11 +106,7 @@ fn configured_periodic_damage_affects_only_matching_actors() {
 #[test]
 fn periodic_damage_at_zero_uses_normal_defeat_drop_and_xp_path() {
     let mut pack = reducer_test_pack();
-    pack.items.push(ItemDefinition {
-        id: "drain-sigil".to_string(),
-        label: "drain sigil".to_string(),
-        ..ItemDefinition::default()
-    });
+    pack.items.push(drain_sigil_item(drain_sigil_hazard()));
     pack.items.push(ItemDefinition {
         id: "herb-salve".to_string(),
         label: "herb salve".to_string(),
@@ -85,7 +117,6 @@ fn periodic_damage_at_zero_uses_normal_defeat_drop_and_xp_path() {
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![periodic_damage_definition()];
     pack.messages.insert(
         "combat.room_hazard".to_string(),
         PackMessage::Narration(String::new()),
@@ -115,13 +146,7 @@ fn periodic_damage_at_zero_uses_normal_defeat_drop_and_xp_path() {
     state.set_stance("goblin", ActorStance::Hostile);
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID);
 
-    let events = [TimestampedWorldEvent::now(
-        WorldEvent::PeriodicActorEffectApplied {
-            actor_id: "goblin".to_string(),
-            effect_id: "room_hazard".to_string(),
-        },
-    )];
-    apply_events(&mut state, &pack, &events);
+    apply_events(&mut state, &pack, &[trigger_drain("goblin")]);
 
     assert!(state.actor_is_defeated("goblin", "stamina"));
     assert_eq!(
@@ -143,30 +168,16 @@ fn periodic_damage_uses_player_defeat_path_for_the_player_actor() {
     let mut pack = reducer_test_pack();
     pack.settings.combat.player_actor_id = ACTOR_A_ID.to_string();
     pack.settings.combat.health_stat_id = "stamina".to_string();
-    let mut effect = periodic_damage_definition();
-    effect.targets = PeriodicActorEffectTargets::AnyLiving;
-    effect.effect = PeriodicActorEffect::Damage { amount: 99 };
-    pack.settings.periodic_actor_effects = vec![effect];
-    pack.items.push(ItemDefinition {
-        id: "drain-sigil".to_string(),
-        label: "drain sigil".to_string(),
-        ..ItemDefinition::default()
-    });
+    let mut hazard = drain_sigil_hazard();
+    hazard.targets = HazardTargets::AnyLiving;
+    hazard.damage = 99;
+    pack.items.push(drain_sigil_item(hazard));
     rebuild_test_pack_indexes(&mut pack);
 
     let mut state = WorldState::new(&pack);
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID);
 
-    let output = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: ACTOR_A_ID.to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    let output = apply_events(&mut state, &pack, &[trigger_drain(ACTOR_A_ID)]);
 
     assert_eq!(state.phase, GamePhase::GameEnded);
     assert_eq!(output.phase, GamePhase::GameEnded);
@@ -180,7 +191,7 @@ fn drain_damage_bypasses_physical_resistance() {
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![periodic_damage_definition()];
+    pack.items.push(drain_sigil_item(drain_sigil_hazard()));
     pack.messages.insert(
         "combat.room_hazard".to_string(),
         PackMessage::Narration("{actor} loses {damage}; {remaining} remains.".to_string()),
@@ -196,16 +207,7 @@ fn drain_damage_bypasses_physical_resistance() {
     state.set_stance("elemental", ActorStance::Hostile);
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID);
 
-    apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "elemental".to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    apply_events(&mut state, &pack, &[trigger_drain("elemental")]);
 
     assert_eq!(
         state.actor_stat("elemental", "stamina"),
@@ -217,17 +219,12 @@ fn drain_damage_bypasses_physical_resistance() {
 #[test]
 fn adjacent_room_emits_ambient_cue_and_suppresses_raw_damage_numbers() {
     let mut pack = reducer_test_pack();
-    pack.items.push(ItemDefinition {
-        id: "drain-sigil".to_string(),
-        label: "drain sigil".to_string(),
-        ..ItemDefinition::default()
-    });
+    pack.items.push(drain_sigil_item(drain_sigil_hazard()));
     pack.settings.combat = CombatSettingsDefinition {
         player_actor_id: ACTOR_A_ID.to_string(),
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![periodic_damage_definition()];
     pack.messages.insert(
         "combat.room_hazard".to_string(),
         PackMessage::Narration("{actor} loses {damage}; {remaining} remains.".to_string()),
@@ -248,16 +245,7 @@ fn adjacent_room_emits_ambient_cue_and_suppresses_raw_damage_numbers() {
     state.set_stance("goblin", ActorStance::Hostile);
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, KITCHEN_ID);
 
-    let output = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "goblin".to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    let output = apply_events(&mut state, &pack, &[trigger_drain("goblin")]);
 
     assert_eq!(state.actor_stat("goblin", "stamina"), 8);
     let text = output
@@ -279,17 +267,12 @@ fn adjacent_room_emits_ambient_cue_and_suppresses_raw_damage_numbers() {
 #[test]
 fn multiple_triggers_in_same_adjacent_room_deduplicate_ambient_cue() {
     let mut pack = reducer_test_pack();
-    pack.items.push(ItemDefinition {
-        id: "drain-sigil".to_string(),
-        label: "drain sigil".to_string(),
-        ..ItemDefinition::default()
-    });
+    pack.items.push(drain_sigil_item(drain_sigil_hazard()));
     pack.settings.combat = CombatSettingsDefinition {
         player_actor_id: ACTOR_A_ID.to_string(),
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![periodic_damage_definition()];
     pack.messages.insert(
         "combat.room_hazard_adjacent".to_string(),
         PackMessage::Narration(
@@ -313,16 +296,7 @@ fn multiple_triggers_in_same_adjacent_room_deduplicate_ambient_cue() {
     let output = apply_events(
         &mut state,
         &pack,
-        &[
-            TimestampedWorldEvent::now(WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "g1".to_string(),
-                effect_id: "room_hazard".to_string(),
-            }),
-            TimestampedWorldEvent::now(WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "g2".to_string(),
-                effect_id: "room_hazard".to_string(),
-            }),
-        ],
+        &[trigger_drain("g1"), trigger_drain("g2")],
     );
 
     assert_eq!(state.actor_stat("g1", "stamina"), 8);
@@ -342,45 +316,13 @@ fn multiple_triggers_in_same_adjacent_room_deduplicate_ambient_cue() {
 #[test]
 fn boss_triggers_emit_boss_cues_for_adjacent_and_distant_rooms() {
     let mut pack = reducer_test_pack();
-    pack.items.push(ItemDefinition {
-        id: "drain-sigil".to_string(),
-        label: "drain sigil".to_string(),
-        ..ItemDefinition::default()
-    });
-    // Add distant room "cellar" connected only to KITCHEN
-    pack.rooms.push(RoomDefinition {
-        items: Default::default(),
-        id: "cellar".to_string(),
-        title: "Cellar".to_string(),
-        summary: String::new(),
-        inspect_text: String::new(),
-        allow_rest: false,
-        overlook: false,
-        floor: None,
-        features: vec![],
-        exits: vec![RoomExitDefinition {
-            room_id: KITCHEN_ID.to_string(),
-            label: "Kitchen".to_string(),
-            aliases: vec![],
-            menu_label: None,
-            when: Vec::new(),
-        }],
-        descriptions: vec![],
-    });
-    // Connect KITCHEN to cellar as well
-    pack.rooms[1].exits.push(RoomExitDefinition {
-        room_id: "cellar".to_string(),
-        label: "Cellar".to_string(),
-        aliases: vec![],
-        menu_label: None,
-        when: Vec::new(),
-    });
+    pack.items.push(drain_sigil_item(drain_sigil_hazard()));
+    add_cellar_room(&mut pack);
     pack.settings.combat = CombatSettingsDefinition {
         player_actor_id: ACTOR_A_ID.to_string(),
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![periodic_damage_definition()];
     pack.messages.insert(
         "combat.room_hazard_adjacent_boss".to_string(),
         PackMessage::Narration(
@@ -408,16 +350,7 @@ fn boss_triggers_emit_boss_cues_for_adjacent_and_distant_rooms() {
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, "cellar");
 
     // 1. Adjacent boss trigger
-    let output1 = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "fire-elemental".to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    let output1 = apply_events(&mut state, &pack, &[trigger_drain("fire-elemental")]);
     let text1 = output1
         .lines
         .iter()
@@ -435,16 +368,7 @@ fn boss_triggers_emit_boss_cues_for_adjacent_and_distant_rooms() {
         .actors
         .actor_room_overrides
         .insert("fire-elemental".to_string(), "cellar".to_string());
-    let output2 = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "fire-elemental".to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    let output2 = apply_events(&mut state, &pack, &[trigger_drain("fire-elemental")]);
     let text2 = output2
         .lines
         .iter()
@@ -460,47 +384,15 @@ fn boss_triggers_emit_boss_cues_for_adjacent_and_distant_rooms() {
 #[test]
 fn distant_minion_is_silent_but_depletion_emits_distant_cue() {
     let mut pack = reducer_test_pack();
-    pack.items.push(ItemDefinition {
-        id: "drain-sigil".to_string(),
-        label: "drain sigil".to_string(),
-        ..ItemDefinition::default()
-    });
-    pack.rooms.push(RoomDefinition {
-        items: Default::default(),
-        id: "cellar".to_string(),
-        title: "Cellar".to_string(),
-        summary: String::new(),
-        inspect_text: String::new(),
-        allow_rest: false,
-        overlook: false,
-        floor: None,
-        features: vec![],
-        exits: vec![RoomExitDefinition {
-            room_id: KITCHEN_ID.to_string(),
-            label: "Kitchen".to_string(),
-            aliases: vec![],
-            menu_label: None,
-            when: Vec::new(),
-        }],
-        descriptions: vec![],
-    });
-    pack.rooms[1].exits.push(RoomExitDefinition {
-        room_id: "cellar".to_string(),
-        label: "Cellar".to_string(),
-        aliases: vec![],
-        menu_label: None,
-        when: Vec::new(),
-    });
+    let mut hazard = drain_sigil_hazard();
+    hazard.charges = Some(2);
+    pack.items.push(drain_sigil_item(hazard));
+    add_cellar_room(&mut pack);
     pack.settings.combat = CombatSettingsDefinition {
         player_actor_id: ACTOR_A_ID.to_string(),
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    let mut effect = periodic_damage_definition();
-    effect.trigger.max_activations = Some(2);
-    effect.trigger.deplete_distant_message =
-        Some("combat.room_hazard_distant_depleted".to_string());
-    pack.settings.periodic_actor_effects = vec![effect];
     pack.messages.insert(
         "combat.room_hazard".to_string(),
         PackMessage::Narration("goblin loses 2".to_string()),
@@ -521,35 +413,15 @@ fn distant_minion_is_silent_but_depletion_emits_distant_cue() {
     state.set_stance("goblin", ActorStance::Hostile);
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, "cellar");
 
-    // First activation (charge 2 -> 1): distant minion should be completely silent!
-    let output1 = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "goblin".to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    let output1 = apply_events(&mut state, &pack, &[trigger_drain("goblin")]);
     assert!(
         output1.lines.is_empty(),
         "Distant minion damage should be silent, got: {:?}",
         output1.lines
     );
 
-    // Second activation (charge 1 -> 0): depleted! Should emit distant depletion cue
     state.clock.turn_number += 1;
-    let output2 = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "goblin".to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    let output2 = apply_events(&mut state, &pack, &[trigger_drain("goblin")]);
     let text2 = output2
         .lines
         .iter()
@@ -567,43 +439,13 @@ fn distant_minion_is_silent_but_depletion_emits_distant_cue() {
 #[test]
 fn offscreen_kills_emit_anonymous_kill_cues_and_deduplicate() {
     let mut pack = reducer_test_pack();
-    pack.items.push(ItemDefinition {
-        id: "drain-sigil".to_string(),
-        label: "drain sigil".to_string(),
-        ..ItemDefinition::default()
-    });
-    pack.rooms.push(RoomDefinition {
-        items: Default::default(),
-        id: "cellar".to_string(),
-        title: "Cellar".to_string(),
-        summary: String::new(),
-        inspect_text: String::new(),
-        allow_rest: false,
-        overlook: false,
-        floor: None,
-        features: vec![],
-        exits: vec![RoomExitDefinition {
-            room_id: KITCHEN_ID.to_string(),
-            label: "Kitchen".to_string(),
-            aliases: vec![],
-            menu_label: None,
-            when: Vec::new(),
-        }],
-        descriptions: vec![],
-    });
-    pack.rooms[1].exits.push(RoomExitDefinition {
-        room_id: "cellar".to_string(),
-        label: "Cellar".to_string(),
-        aliases: vec![],
-        menu_label: None,
-        when: Vec::new(),
-    });
+    pack.items.push(drain_sigil_item(drain_sigil_hazard()));
+    add_cellar_room(&mut pack);
     pack.settings.combat = CombatSettingsDefinition {
         player_actor_id: ACTOR_A_ID.to_string(),
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![periodic_damage_definition()];
     pack.messages.insert(
         "combat.room_hazard_adjacent_kill".to_string(),
         PackMessage::Narration(
@@ -616,12 +458,10 @@ fn offscreen_kills_emit_anonymous_kill_cues_and_deduplicate() {
             "Far across the halls, a distant chalk spiral runs silent as something in {room} crumbles to dust.".to_string(),
         ),
     );
-    // Two goblins in kitchen at 2 HP each
     let mut g1 = test_actor("g1", "goblin one", KITCHEN_ID);
     g1.initial_stats = BTreeMap::from([("stamina".to_string(), 2)]);
     let mut g2 = test_actor("g2", "goblin two", KITCHEN_ID);
     g2.initial_stats = BTreeMap::from([("stamina".to_string(), 2)]);
-    // One goblin in cellar at 2 HP
     let mut g3 = test_actor("g3", "goblin three", "cellar");
     g3.initial_stats = BTreeMap::from([("stamina".to_string(), 2)]);
 
@@ -638,20 +478,10 @@ fn offscreen_kills_emit_anonymous_kill_cues_and_deduplicate() {
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, KITCHEN_ID);
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, "cellar");
 
-    // Both g1 and g2 die in adjacent kitchen in the same turn
     let output1 = apply_events(
         &mut state,
         &pack,
-        &[
-            TimestampedWorldEvent::now(WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "g1".to_string(),
-                effect_id: "room_hazard".to_string(),
-            }),
-            TimestampedWorldEvent::now(WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "g2".to_string(),
-                effect_id: "room_hazard".to_string(),
-            }),
-        ],
+        &[trigger_drain("g1"), trigger_drain("g2")],
     );
 
     assert_eq!(state.actor_stat("g1", "stamina"), 0);
@@ -673,21 +503,10 @@ fn offscreen_kills_emit_anonymous_kill_cues_and_deduplicate() {
         "Unexpected cue: {}",
         kill_lines[0].text
     );
-    // Verify no mob name or count is leaked
     assert!(!kill_lines[0].text.contains("g1") && !kill_lines[0].text.contains("goblin"));
 
-    // Now test distant kill in cellar
     state.clock.turn_number += 1;
-    let output2 = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "g3".to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    let output2 = apply_events(&mut state, &pack, &[trigger_drain("g3")]);
     assert_eq!(state.actor_stat("g3", "stamina"), 0);
     let distant_kills: Vec<_> = output2
         .lines
@@ -705,12 +524,12 @@ fn offscreen_kills_emit_anonymous_kill_cues_and_deduplicate() {
 #[test]
 fn exit_direction_phrase_uses_clean_direction_and_bare_room_title() {
     let mut pack = reducer_test_pack();
+    pack.items.push(drain_sigil_item(drain_sigil_hazard()));
     pack.settings.combat = CombatSettingsDefinition {
         player_actor_id: ACTOR_A_ID.to_string(),
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![periodic_damage_definition()];
     pack.messages.insert(
         "combat.room_hazard_adjacent_kill".to_string(),
         PackMessage::Narration(
@@ -718,14 +537,12 @@ fn exit_direction_phrase_uses_clean_direction_and_bare_room_title() {
         ),
     );
 
-    // Set exit label to clean cardinal direction
-    if let Some(lounge) = pack.rooms.iter_mut().find(|r| r.id == LOUNGE_ID) {
-        if let Some(exit) = lounge.exits.iter_mut().find(|e| e.room_id == KITCHEN_ID) {
-            exit.label = "Southwest".to_string();
-            exit.menu_label = Some("Southwest to Courtyard Center".to_string());
-        }
+    if let Some(lounge) = pack.rooms.iter_mut().find(|r| r.id == LOUNGE_ID)
+        && let Some(exit) = lounge.exits.iter_mut().find(|e| e.room_id == KITCHEN_ID)
+    {
+        exit.label = "Southwest".to_string();
+        exit.menu_label = Some("Southwest to Courtyard Center".to_string());
     }
-    // Set kitchen title to bare name without leading article
     if let Some(kitchen) = pack.rooms.iter_mut().find(|r| r.id == KITCHEN_ID) {
         kitchen.title = "Frost Courtyard".to_string();
     }
@@ -740,16 +557,7 @@ fn exit_direction_phrase_uses_clean_direction_and_bare_room_title() {
     state.set_stance("g1", ActorStance::Hostile);
     state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, KITCHEN_ID);
 
-    let output = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(
-            WorldEvent::PeriodicActorEffectApplied {
-                actor_id: "g1".to_string(),
-                effect_id: "room_hazard".to_string(),
-            },
-        )],
-    );
+    let output = apply_events(&mut state, &pack, &[trigger_drain("g1")]);
 
     let kill_lines: Vec<_> = output
         .lines

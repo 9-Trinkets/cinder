@@ -3,10 +3,19 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 use super::{
-    ActorTickScope, AutonomousHostilityMode, CombatSettingsDefinition, ItemDefinition,
-    MessagingChannel, PartyCombatDecisionRule, PartyController, PartyDefinition,
-    PeriodicActorEffectDefinition, ThemeDefinition,
+    AutonomousHostilityMode, CombatSettingsDefinition, ItemDefinition, MessagingChannel,
+    PartyCombatDecisionRule, PartyController, PartyDefinition, ThemeDefinition,
 };
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActorTickScope {
+    /// Tick only actors on the connected room graph containing the player.
+    #[default]
+    CurrentBoard,
+    /// Tick actors regardless of which disconnected room graph they occupy.
+    AllRooms,
+}
 
 /// How the "actor surrounded" conversion hook decides whether an encircled
 /// non-player actor actually converts. The rule is a pure numeric gate; which
@@ -167,9 +176,6 @@ pub struct ContentSettingsDefinition {
     /// a subset.
     #[serde(default)]
     pub autonomous_hostility_mode: AutonomousHostilityMode,
-    /// Content-authored actor effects evaluated after each background tick.
-    #[serde(default)]
-    pub periodic_actor_effects: Vec<PeriodicActorEffectDefinition>,
     /// Actor messaging channels the pack declares (e.g. the handler's private
     /// remote comms). Same-room speech needs no declaration; the implicit
     /// `local` channel is always available.
@@ -251,7 +257,6 @@ impl Default for ContentSettingsDefinition {
             workflow_id: String::default(),
             sidebar: SidebarDefinition::default(),
             autonomous_hostility_mode: AutonomousHostilityMode::Rules,
-            periodic_actor_effects: Vec::new(),
             channels: Vec::new(),
             feedback_channel_id: String::default(),
             combat: CombatSettingsDefinition::default(),

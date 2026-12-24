@@ -14,9 +14,6 @@ pub struct Inventory {
     /// Remaining activations of charged room items, room id → item id → charges.
     #[serde(default)]
     pub room_item_charges: BTreeMap<String, u32>,
-    /// Remaining turns of active lingering room hazards, keyed `room_id::item_id`.
-    #[serde(default)]
-    pub lingering_room_hazards: BTreeMap<String, u32>,
     /// Per-actor inventory (non-player actors), actor id → item id → count.
     #[serde(default)]
     pub actor_inventories: BTreeMap<String, HashMap<String, u32>>,
@@ -37,7 +34,6 @@ impl Inventory {
                 .unwrap_or_default(),
             room_item_stock: seeded_room_item_stock(content),
             room_item_charges: BTreeMap::new(),
-            lingering_room_hazards: BTreeMap::new(),
             actor_inventories: seeded_actor_inventories(content),
             actor_equipment: seeded_actor_equipment(content),
             equipment: player

@@ -2,7 +2,6 @@ mod attacks;
 mod defeat;
 mod intercept;
 pub mod offscreen_comms;
-mod periodic;
 
 use crate::content::types::ContentPack;
 use crate::engine::state::WorldState;
@@ -14,7 +13,6 @@ pub use defeat::apply_actor_xp_award;
 pub(super) use defeat::{defeat_actor, defeat_player_if_dead};
 pub(super) use intercept::apply_leader_intercept;
 pub use offscreen_comms::evaluate_offscreen_combat_dispatches;
-pub(super) use periodic::handle_periodic_actor_effect_applied;
 
 pub(super) fn actor_display_name(
     state: &WorldState,

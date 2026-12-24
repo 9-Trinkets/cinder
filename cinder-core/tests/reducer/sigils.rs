@@ -1,9 +1,8 @@
 use super::common::*;
 use cinder_core::content::types::{
     ActionDefinition, ActionItemCreation, ActionItemStorageTarget, ActorSkillAssignment,
-    CombatSettingsDefinition, CommandTargetMode, ItemDefinition, ItemStorageTarget, PackMessage,
-    PeriodicActorEffect, PeriodicActorEffectDefinition, PeriodicActorEffectTargets,
-    PeriodicActorEffectTrigger, StatDefinition,
+    CombatSettingsDefinition, CommandTargetMode, HazardTargets, HazardTriggerMode, ItemDefinition,
+    ItemHazardDefinition, ItemStorageTarget, PackMessage, StatDefinition,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
@@ -11,26 +10,28 @@ use cinder_core::engine::state::{ActorStance, WorldState};
 use serde_json::json;
 use std::collections::BTreeMap;
 
-fn drain_effect(max_activations: Option<u32>) -> PeriodicActorEffectDefinition {
-    PeriodicActorEffectDefinition {
-        id: "room_hazard".to_string(),
-        trigger: PeriodicActorEffectTrigger {
-            room_item: "drain-sigil".to_string(),
-            max_activations,
-            deplete_message: Some("combat.room_hazard_spent".to_string()),
-            ..PeriodicActorEffectTrigger::default()
-        },
-        targets: PeriodicActorEffectTargets::HostileLiving,
-        effect: PeriodicActorEffect::Damage { amount: 2 },
-        message: "combat.room_hazard".to_string(),
-        ..PeriodicActorEffectDefinition::default()
+fn drain_sigil_item(charges: Option<u32>) -> ItemDefinition {
+    ItemDefinition {
+        id: "drain-sigil".to_string(),
+        label: "drain sigil".to_string(),
+        hazard: Some(ItemHazardDefinition {
+            trigger: HazardTriggerMode::OnTick,
+            targets: HazardTargets::HostileLiving,
+            damage: 2,
+            charges,
+            trigger_message: Some("combat.room_hazard".to_string()),
+            depleted_message: Some("combat.room_hazard_spent".to_string()),
+            cue_prefix: Some("combat.room_hazard".to_string()),
+            ..ItemHazardDefinition::default()
+        }),
+        ..ItemDefinition::default()
     }
 }
 
 fn drain_application(actor_id: &str) -> TimestampedWorldEvent {
-    TimestampedWorldEvent::now(WorldEvent::PeriodicActorEffectApplied {
+    TimestampedWorldEvent::now(WorldEvent::RoomHazardTriggered {
         actor_id: actor_id.to_string(),
-        effect_id: "room_hazard".to_string(),
+        item_id: "drain-sigil".to_string(),
     })
 }
 
@@ -42,7 +43,7 @@ fn drain_sigil_has_fixed_activations_and_fades_when_spent() {
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![drain_effect(Some(5))];
+    pack.items.push(drain_sigil_item(Some(5)));
     pack.messages.insert(
         "combat.room_hazard".to_string(),
         PackMessage::Narration("{actor} loses {damage}; {remaining} remains.".to_string()),
@@ -94,7 +95,7 @@ fn drain_sigil_without_a_charge_limit_never_fades() {
         health_stat_id: "stamina".to_string(),
         ..CombatSettingsDefinition::default()
     };
-    pack.settings.periodic_actor_effects = vec![drain_effect(None)];
+    pack.items.push(drain_sigil_item(None));
     pack.messages.insert(
         "combat.room_hazard".to_string(),
         PackMessage::Narration("{actor} loses {damage}; {remaining} remains.".to_string()),

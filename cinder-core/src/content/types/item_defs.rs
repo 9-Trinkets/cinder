@@ -168,67 +168,90 @@ pub struct ConditionalRecycleXp {
     pub xp: u32,
 }
 
-/// Specification for deployable traps, barriers, or hazards placed in a room.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ItemHazardDefinition {
-    /// Damage dealt to hostiles when triggered.
-    #[serde(default)]
-    pub damage: i32,
-    /// Whether triggering hits all hostiles in the room (AoE) or just the triggering actor.
-    #[serde(default)]
-    pub aoe: bool,
-    /// Number of hits before the hazard item is consumed (default 1 for single-use mines).
-    #[serde(default = "default_durability")]
-    pub durability: u32,
-    /// Lingering duration in turns (e.g. 4 for fire patch).
-    #[serde(default)]
-    pub linger_turns: Option<u32>,
-    /// UI command verb: "arm", "deploy", "throw" (defaults to "use").
-    #[serde(default)]
-    pub verb: Option<String>,
-    /// UI subtitle shown in action bar / menus.
-    #[serde(default)]
-    pub ui_subtitle: Option<String>,
-    /// Message key or template when deployed/armed in room.
-    #[serde(default)]
-    pub arm_message: Option<String>,
-    /// Message key or template when triggered by an entering hostile.
-    #[serde(default)]
-    pub trigger_message: Option<String>,
-    /// Message key or template when triggered with ambient hostiles already present.
-    #[serde(default)]
-    pub ambient_trigger_message: Option<String>,
-    /// Message key or template when AoE blast hits multiple hostiles.
-    #[serde(default)]
-    pub aoe_blast_message: Option<String>,
-    /// Message key or template when echo is heard remotely.
-    #[serde(default)]
-    pub remote_echo_message: Option<String>,
-    /// Message key or template when seen remotely from high vantage point (e.g. watchtower).
-    #[serde(default)]
-    pub remote_watchtower_message: Option<String>,
-    /// Damage dealt to hostiles entering/standing in lingering hazard per turn.
-    #[serde(default)]
-    pub linger_damage: Option<i32>,
-    /// Message key or template when a lingering hazard damages hostiles in the player's room.
-    #[serde(default)]
-    pub linger_tick_message: Option<String>,
-    /// Message key or template when a lingering hazard damages hostiles visible from an overlook room.
-    #[serde(default)]
-    pub linger_tick_overlook_message: Option<String>,
-    /// Message key or template when a lingering hazard expires in the player's room.
-    #[serde(default)]
-    pub linger_expire_message: Option<String>,
-    /// Message key or template when a lingering hazard expires visible from an overlook room.
-    #[serde(default)]
-    pub linger_expire_overlook_message: Option<String>,
-    /// Message key or template when durability is exhausted / broken.
-    #[serde(default)]
-    pub depleted_message: Option<String>,
+/// When a room hazard item fires.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HazardTriggerMode {
+    /// Fires when a matching actor enters the room (or on deploy if matching actors are present).
+    #[default]
+    OnEnter,
+    /// Fires on each background actor tick for matching actors sharing the room.
+    OnTick,
 }
 
-fn default_durability() -> u32 {
-    1
+/// Which actors a room hazard affects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HazardTargets {
+    #[default]
+    HostileLiving,
+    AlliedLiving,
+    AnyLiving,
+}
+
+/// Unified specification for room hazards: deployable traps (`on_enter`) and
+/// periodic room effects (`on_tick`) placed in a room as items.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ItemHazardDefinition {
+    /// When the hazard triggers: `on_enter` (default) or `on_tick`.
+    #[serde(default)]
+    pub trigger: HazardTriggerMode,
+    /// Which actors are affected (defaults to `hostile_living`).
+    #[serde(default)]
+    pub targets: HazardTargets,
+    /// Base damage dealt when triggered.
+    #[serde(default)]
+    pub damage: i32,
+    /// Whether `on_enter` hits all matching actors in the room (AoE) or only the triggering actor.
+    #[serde(default)]
+    pub aoe: bool,
+    /// Number of activations before the hazard item is consumed (`None` = unlimited).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charges: Option<u32>,
+    /// Optional skill id whose level scales damage/charges and receives SP on trigger.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill_id: Option<String>,
+    /// Skill scaling parameter name supplying damage (defaults to `"damage"` when `skill_id` is set).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub damage_param: Option<String>,
+    /// Skill scaling parameter name supplying max charges (defaults to `"charges"` when `skill_id` is set).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charges_param: Option<String>,
+    /// Skill proficiency (SP) awarded to the player when this hazard fires.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub sp_reward: u32,
+    /// UI command verb when deployed from inventory: "arm", "deploy", etc. (defaults to "use").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verb: Option<String>,
+    /// UI subtitle shown in action bar / menus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ui_subtitle: Option<String>,
+    /// Message key or template when deployed/armed in a room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arm_message: Option<String>,
+    /// Message key or template when triggered in the player's room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger_message: Option<String>,
+    /// Message key or template when triggered on deploy with hostiles already present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ambient_trigger_message: Option<String>,
+    /// Message key or template when an AoE blast hits multiple targets.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aoe_blast_message: Option<String>,
+    /// Message key or template when seen remotely from an overlook room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overlook_message: Option<String>,
+    /// Message key or template when heard/felt remotely from a distant room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub distant_message: Option<String>,
+    /// Message key or template when charges are exhausted in the player's room.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depleted_message: Option<String>,
+    /// Optional message key prefix for offscreen spatial cues (`{prefix}_adjacent`,
+    /// `{prefix}_adjacent_kill`, `{prefix}_adjacent_boss`, `{prefix}_adjacent_depleted`,
+    /// `{prefix}_distant_kill`, `{prefix}_distant_boss`, `{prefix}_distant_depleted`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cue_prefix: Option<String>,
 }
 
 impl ItemDefinition {

@@ -169,11 +169,11 @@ pub struct WorldState {
     /// Runtime tracking for autonomous remote comms dispatches during offscreen party combat.
     #[serde(default)]
     pub offscreen_combat_states: BTreeMap<String, OffscreenCombatState>,
-    /// Tracks periodic effect ambient cues emitted in the current turn to prevent
+    /// Tracks offscreen room hazard cues emitted in the current turn to prevent
     /// duplicate audio/visual lines when multiple actors trigger in the same room.
-    /// Key: `{room_id}::{effect_id}` or `{room_id}::{effect_id}::boss`, Value: turn_number.
+    /// Key: `{room_id}::{item_id}` (or `::boss` / `::kill`), Value: turn_number.
     #[serde(default)]
-    pub periodic_effects_reported: BTreeMap<String, u32>,
+    pub hazard_cues_reported: BTreeMap<String, u32>,
     /// Active wave controllers managing wave-based sieges or attacks. Keyed by controller ID.
     #[serde(default)]
     pub wave_controllers: BTreeMap<String, WaveControllerState>,
@@ -362,7 +362,7 @@ impl WorldState {
             chalk_anchors: Vec::new(),
             protection_rule_states: BTreeMap::new(),
             offscreen_combat_states: BTreeMap::new(),
-            periodic_effects_reported: BTreeMap::new(),
+            hazard_cues_reported: BTreeMap::new(),
             wave_controllers: BTreeMap::new(),
             dynamic_items: BTreeMap::new(),
             dynamic_actors: BTreeMap::new(),
