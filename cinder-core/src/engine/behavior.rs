@@ -1,31 +1,19 @@
-//! Content-driven movement hold decisions during a background tick.
-//!
-//! Movement holds are declared in `behavior.json` as neuron `effect_table`
-//! rules evaluated against a shared actor/world input JSON:
-//!
-//! - `hold`: yields `{ "kind": "hold" }` when the actor must stay put
-//!   (blocking movement); an empty result means it is free to move.
-//!
-//! Attacks and support are authored as autonomous uses in `skills.json`.
-//! Movement destination and cadence remain in `movement.json`.
+//! Actor combat-hold and autonomous skill-rule evaluation during background ticks.
 
-use crate::content::types::{BehaviorActorDefinition, ContentPack};
+use crate::content::types::ContentPack;
 use crate::engine::combat_targets::select_hostile_target;
 use crate::engine::neuron::evaluate_symbolic_value;
 use crate::engine::state::{ActorStance, WorldState};
 use serde_json::{Value, json};
 
-/// The actor/world context every behavior rule is evaluated against. Keeping a
-/// single shared shape means pack authors can express all conditions over the
-/// same fields, and adding context here automatically enriches every rule.
-pub(crate) fn build_input(content: &ContentPack, state: &WorldState, actor_id: &str) -> Value {
+fn build_input(content: &ContentPack, state: &WorldState, actor_id: &str) -> Value {
     let stance = state.stance(actor_id);
     let hp = state.actor_stat(actor_id, &content.settings.combat.health_stat_id);
     let default_room_id = content
         .actor(actor_id)
-        .map(|actor| actor.room_id.clone())
-        .unwrap_or_default();
-    let room_id = state.actor_room_id(actor_id, &default_room_id);
+        .map(|actor| actor.room_id.as_str())
+        .unwrap_or("");
+    let room_id = state.actor_room_id(actor_id, default_room_id);
     let current_time_minutes = state.clock.current_time_minutes;
     let cooldown_elapsed = state
         .combat
@@ -52,57 +40,8 @@ pub(crate) fn build_input(content: &ContentPack, state: &WorldState, actor_id: &
     })
 }
 
-/// Resolve the effective behavior rules for an actor: per-actor overrides on
-/// top of the pack-wide defaults. Fields left unset inherit the default.
-fn resolved_behavior(content: &ContentPack, actor_id: &str) -> BehaviorActorDefinition {
-    content
-        .behavior
-        .actors
-        .get(actor_id)
-        .cloned()
-        .unwrap_or_default()
-        .resolved_with_default(&content.behavior.defaults)
-}
-
-enum Decision {
-    Yes,
-    No,
-}
-
-/// Evaluate one `effect_table` rule and report whether it produced at least
-/// one effect whose `kind` matches. Any error (malformed rule, eval failure)
-/// is treated as `No`, matching the non-striking/non-holding default so a bad
-/// content edit degrades safely instead of crashing the tick.
-fn rule_decides(
-    rule: &Option<Value>,
-    field: &str,
-    content: &ContentPack,
-    state: &WorldState,
-    actor_id: &str,
-) -> Decision {
-    let Some(config) = rule.as_ref() else {
-        return Decision::No;
-    };
-    let input = build_input(content, state, actor_id);
-    let payload = match evaluate_symbolic_value(config, &input) {
-        Ok(payload) => payload,
-        Err(_) => return Decision::No,
-    };
-    let effects = payload
-        .get("effects")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    if effects
-        .iter()
-        .any(|effect| effect.get("kind").and_then(Value::as_str) == Some(field))
-    {
-        Decision::Yes
-    } else {
-        Decision::No
-    }
-}
-
+/// Evaluates an autonomous skill `effect_table` rule and reports whether it
+/// emitted an effect of kind `effect_kind`.
 pub(crate) fn skill_rule_emits(
     rule: &Value,
     effect_kind: &str,
@@ -110,18 +49,32 @@ pub(crate) fn skill_rule_emits(
     state: &WorldState,
     actor_id: &str,
 ) -> bool {
-    matches!(
-        rule_decides(&Some(rule.clone()), effect_kind, content, state, actor_id),
-        Decision::Yes
-    )
+    let input = build_input(content, state, actor_id);
+    let Ok(payload) = evaluate_symbolic_value(rule, &input) else {
+        return false;
+    };
+    payload
+        .get("effects")
+        .and_then(Value::as_array)
+        .is_some_and(|effects| {
+            effects
+                .iter()
+                .any(|effect| effect.get("kind").and_then(Value::as_str) == Some(effect_kind))
+        })
 }
 
-/// Must this actor hold still (blocked from moving) this tick? Decided by the
-/// pack's `hold` rule in `behavior.json`.
+/// Living hostile actors currently engaged in the player's room hold still
+/// instead of wandering away mid-fight.
 pub(crate) fn should_hold(content: &ContentPack, state: &WorldState, actor_id: &str) -> bool {
-    let behavior = resolved_behavior(content, actor_id);
-    matches!(
-        rule_decides(&behavior.hold, "hold", content, state, actor_id),
-        Decision::Yes
-    )
+    if state.stance(actor_id) != ActorStance::Hostile {
+        return false;
+    }
+    if state.actor_stat(actor_id, &content.settings.combat.health_stat_id) <= 0 {
+        return false;
+    }
+    let default_room_id = content
+        .actor(actor_id)
+        .map(|actor| actor.room_id.as_str())
+        .unwrap_or("");
+    state.actor_room_id(actor_id, default_room_id) == state.current_room_id
 }

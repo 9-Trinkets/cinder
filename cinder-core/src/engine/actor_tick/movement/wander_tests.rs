@@ -32,25 +32,6 @@ fn engaged_hostile_does_not_wander_away_from_player_room() {
         cadence_ticks: 1,
         ..Default::default()
     });
-    content.behavior.defaults.hold = Some(serde_json::json!({
-        "rule": "effect_table",
-        "rule_config": {
-            "cases_path": "rules",
-            "next_on_match": "continue",
-            "next_on_default": "continue",
-            "default_payload_template": { "effects": [] }
-        },
-        "input_overlay": {
-            "rules": [{
-                "conditions": [
-                    { "path": "actor.stance", "operator": "equal", "value": "hostile" },
-                    { "path": "actor.alive", "operator": "equal", "value": true },
-                    { "path": "world.in_player_room", "operator": "equal", "value": true }
-                ],
-                "payload_template": { "kind": "hold" }
-            }]
-        }
-    }));
     let mut state = WorldState::new(&content);
     state.current_room_id = "lounge".to_string();
     state.set_stance(&engaged_id, ActorStance::Hostile);

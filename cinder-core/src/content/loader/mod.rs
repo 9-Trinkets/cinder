@@ -9,11 +9,11 @@ use crate::content::loader::fs::{LocalizedPaths, read_optional_json};
 use crate::content::loader::index::build_index;
 use crate::content::loader::overlay::read_with_overlay;
 use crate::content::types::{
-    ActionsDefinition, ActorDefinition, BeatsDefinition, BehaviorDefinition, ContentPack,
-    ContentSettingsDefinition, ItemDefinition, LevelingDefinition, MapDefinition,
-    MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition, OpeningMovieDefinition,
-    PartyDefinition, PresentationDefinition, RoomDefinition, SequencesDefinition, SkillsDefinition,
-    StatsDefinition, TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
+    ActionsDefinition, ActorDefinition, BeatsDefinition, ContentPack, ContentSettingsDefinition,
+    ItemDefinition, LevelingDefinition, MapDefinition, MovementConfigDefinition, OpeningDefinition,
+    OpeningMenuDefinition, OpeningMovieDefinition, PartyDefinition, PresentationDefinition,
+    RoomDefinition, SequencesDefinition, SkillsDefinition, StatsDefinition,
+    TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -151,8 +151,6 @@ pub fn load_pack_from_dir_with_locale(
     let movement =
         read_with_overlay::<MovementConfigDefinition>(path, &effective_locale, "movement.json")?
             .unwrap_or_default();
-    let behavior = read_optional_json::<BehaviorDefinition>(path, "behavior.json")?
-        .unwrap_or_else(BehaviorDefinition::default_hostile_hold);
     let teleports = paths
         .read_optional::<TeleportNetworkDefinition>("teleports.json")?
         .unwrap_or_default();
@@ -196,7 +194,6 @@ pub fn load_pack_from_dir_with_locale(
         stats,
         actions,
         movement,
-        behavior,
         teleports,
         hooks,
         items,
@@ -338,15 +335,11 @@ mod shipped_pack_load_tests {
     use super::*;
 
     #[test]
-    fn shipped_packs_load_behavior_and_movement() {
-        for pack in ["ella", "isla", "layla"] {
+    fn shipped_packs_load_rooms_and_actors() {
+        for pack in ["ella", "isla", "layla", "soma"] {
             let dir = pack_dir(pack);
             let loaded = load_pack_from_dir_with_locale(&dir, Some("en"))
                 .unwrap_or_else(|e| panic!("pack {pack} failed to load: {e}"));
-            assert!(
-                loaded.behavior.defaults.hold.is_some(),
-                "{pack}: hold default absent"
-            );
             assert!(!loaded.rooms.is_empty(), "{pack}: rooms absent");
             assert!(!loaded.actors.is_empty(), "{pack}: actors absent");
         }

@@ -27,7 +27,6 @@ pub struct ContentPack {
     pub stats: StatsDefinition,
     pub actions: Vec<ActionDefinition>,
     pub movement: MovementConfigDefinition,
-    pub behavior: BehaviorDefinition,
     /// Pack-declared teleport network (permanent platforms, chalk capacity).
     pub teleports: TeleportNetworkDefinition,
     pub hooks: BTreeMap<String, Value>,

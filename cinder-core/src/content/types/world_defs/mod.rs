@@ -2,7 +2,6 @@
 //! behavior, speech, presentation, rooms, actors, drops, and stat metadata.
 
 mod actor_defs;
-mod behavior;
 mod drops;
 mod movement;
 mod presentation;
@@ -14,7 +13,6 @@ pub use actor_defs::{
     ActorDefinition, ActorPromptContext, ActorTransformation, TransformationRename,
     TransformationTrigger,
 };
-pub use behavior::{BehaviorActorDefinition, BehaviorDefinition};
 pub use drops::{DropChanceSpec, DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec};
 pub use movement::{
     ActorMovementRulesDefinition, ActorMovementTargetRuleDefinition, MovementConfigDefinition,
