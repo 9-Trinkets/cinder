@@ -32,6 +32,17 @@ impl ContentPack {
             .into()
     }
 
+    /// Renders a pack message key if defined, otherwise treats the input itself
+    /// as a `{placeholder}` template.
+    pub fn render_message_or_template(
+        &self,
+        key_or_template: &str,
+        replacements: &[(&str, &str)],
+    ) -> String {
+        self.render_message(key_or_template, replacements)
+            .unwrap_or_else(|| self.render_template(key_or_template, replacements))
+    }
+
     /// Player-facing name of a stat (`stat.<id>` message), falling back to the
     /// raw id for packs that do not define one.
     pub fn stat_label(&self, stat_id: &str) -> String {

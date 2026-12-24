@@ -72,19 +72,7 @@ pub(in crate::engine::reducer) fn handle_periodic_actor_effect_applied(
     }
     let remaining = state.actor_stat(actor_id, health_stat_id);
     let actor_name = actor_display_name(state, content, actor_id);
-    let is_current_room = room_id == state.current_room_id;
-    let is_adjacent = !is_current_room
-        && content
-            .adjacent_room_ids(&state.current_room_id)
-            .iter()
-            .any(|r| r == &room_id);
-    let room_title = content
-        .room(&room_id)
-        .map(|r| r.title.as_str())
-        .unwrap_or(&room_id);
-    let exit_direction = is_adjacent
-        .then(|| resolve_exit_direction(content, &state.current_room_id, &room_id))
-        .flatten();
+    let perception = crate::engine::reducer::perception::perceive_room(state, content, &room_id);
 
     narrate_periodic_effect_hit(
         state,
@@ -97,10 +85,10 @@ pub(in crate::engine::reducer) fn handle_periodic_actor_effect_applied(
             damage: actual_amount,
             remaining,
             room_id: &room_id,
-            room_title,
-            exit_direction,
-            is_current_room,
-            is_adjacent,
+            room_title: perception.room_title,
+            exit_direction: perception.exit_direction,
+            is_current_room: perception.is_current_room,
+            is_adjacent: perception.is_adjacent,
         },
         lines,
     );
@@ -112,10 +100,10 @@ pub(in crate::engine::reducer) fn handle_periodic_actor_effect_applied(
             definition,
             actor_id,
             &room_id,
-            room_title,
-            exit_direction,
-            is_current_room,
-            is_adjacent,
+            perception.room_title,
+            perception.exit_direction,
+            perception.is_current_room,
+            perception.is_adjacent,
             lines,
         );
     }
@@ -125,10 +113,10 @@ pub(in crate::engine::reducer) fn handle_periodic_actor_effect_applied(
         content,
         definition,
         &room_id,
-        room_title,
-        exit_direction,
-        is_current_room,
-        is_adjacent,
+        perception.room_title,
+        perception.exit_direction,
+        perception.is_current_room,
+        perception.is_adjacent,
         lines,
     );
 }
@@ -242,19 +230,6 @@ fn is_boss_actor(content: &ContentPack, actor_id: &str) -> bool {
     content
         .actor(actor_id)
         .is_some_and(|a| a.tags.iter().any(|t| t == "boss"))
-}
-
-fn resolve_exit_direction<'a>(
-    content: &'a ContentPack,
-    from_room_id: &str,
-    to_room_id: &str,
-) -> Option<&'a str> {
-    content
-        .room(from_room_id)?
-        .exits
-        .iter()
-        .find(|e| e.room_id == to_room_id)
-        .map(|e| e.label.as_str())
 }
 
 #[allow(clippy::too_many_arguments)]

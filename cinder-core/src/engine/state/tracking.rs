@@ -78,6 +78,30 @@ impl WorldState {
         self.actor_room_id(actor_id, &actor.room_id) == room_id
     }
 
+    /// Whether `actor_id` is currently hostile to the player.
+    pub fn is_hostile_actor(&self, content: &ContentPack, actor_id: &str) -> bool {
+        let stance = self.stance(actor_id);
+        stance == ActorStance::Hostile
+            || (stance != ActorStance::Allied
+                && self
+                    .actor(content, actor_id)
+                    .is_some_and(|a| a.tags.iter().any(|t| t == "enemy" || t == "alien")))
+    }
+
+    /// IDs of all living, onstage hostile actors currently in `room_id`.
+    pub fn living_hostiles_in_room(&self, content: &ContentPack, room_id: &str) -> Vec<String> {
+        let health_stat = &content.settings.combat.health_stat_id;
+        self.actors(content)
+            .filter(|actor| {
+                !self.actor_is_defeated(&actor.id, health_stat)
+                    && !self.actor_is_offstage(content, &actor.id)
+                    && self.actor_room_id(&actor.id, &actor.room_id) == room_id
+                    && self.is_hostile_actor(content, &actor.id)
+            })
+            .map(|actor| actor.id.clone())
+            .collect()
+    }
+
     /// Whether an actor is currently locked in a cell or cage and unable to
     /// move, be converted by charm encirclement, or follow the player.
     pub fn actor_is_imprisoned(&self, content: &ContentPack, actor_id: &str) -> bool {

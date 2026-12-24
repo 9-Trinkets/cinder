@@ -9,6 +9,7 @@ mod equipment;
 pub(crate) mod handlers;
 mod movement;
 mod observation;
+mod perception;
 mod protection;
 pub mod skills;
 mod story_triggers;

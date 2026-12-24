@@ -1,6 +1,61 @@
-use crate::content::types::{ContentPack, ItemHazardDefinition, ItemStorageTarget};
+use crate::content::types::{ContentPack, ItemDefinition, ItemHazardDefinition, ItemStorageTarget};
 use crate::engine::narrative::NarrativeLines;
-use crate::engine::state::{ActorStance, WorldState};
+use crate::engine::reducer::beat_advance::advance_objective_for_signal;
+use crate::engine::reducer::perception::perceive_room;
+use crate::engine::state::{WorldState, room_item_key};
+
+/// Deploys a hazard item from player use: either activates a timed lingering
+/// hazard in the room or places a triggered loose hazard item on the floor.
+pub(crate) fn deploy_hazard_item(
+    state: &mut WorldState,
+    content: &ContentPack,
+    item: &ItemDefinition,
+    hazard: &ItemHazardDefinition,
+    lines: &mut NarrativeLines,
+) {
+    let current_room_id = state.current_room_id.clone();
+    let room_title = content
+        .room(&current_room_id)
+        .map(|r| r.title.as_str())
+        .unwrap_or(&current_room_id);
+
+    if let Some(arm_msg) = &hazard.arm_message {
+        lines.narration(content.render_message_or_template(
+            arm_msg,
+            &[("item", &item.label), ("room_title", room_title)],
+        ));
+    }
+
+    let hostiles_in_room = state.living_hostiles_in_room(content, &current_room_id);
+    if let Some(linger) = hazard.linger_turns {
+        let key = room_item_key(&current_room_id, &item.id);
+        state.inventory.lingering_room_hazards.insert(key, linger);
+        apply_hazard_damage(
+            state,
+            content,
+            &hostiles_in_room,
+            hazard.damage,
+            &current_room_id,
+            lines,
+        );
+    } else {
+        state.add_item_to_storage(&item.id, ItemStorageTarget::CurrentRoom, &current_room_id);
+        if !hostiles_in_room.is_empty() {
+            trigger_room_defenses(state, content, None, &current_room_id, lines);
+        }
+    }
+
+    lines.extend_lines(advance_objective_for_signal(
+        state,
+        content,
+        &format!("item_used:{}", item.id),
+    ));
+    lines.extend_lines(advance_objective_for_signal(
+        state,
+        content,
+        &format!("item_used_kind:{}", item.kind.as_str()),
+    ));
+}
 
 pub(crate) fn trigger_room_defenses(
     state: &mut WorldState,
@@ -9,47 +64,75 @@ pub(crate) fn trigger_room_defenses(
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
-    if let Some(actor_id) = triggering_actor_id {
-        if !is_hostile_actor(state, content, actor_id) {
-            return;
-        }
+    if let Some(actor_id) = triggering_actor_id
+        && !state.is_hostile_actor(content, actor_id)
+    {
+        return;
     }
     trigger_loose_hazards(state, content, triggering_actor_id, room_id, lines);
     trigger_lingering_hazards(state, content, triggering_actor_id, room_id, lines);
 }
 
-fn is_hostile_actor(state: &WorldState, content: &ContentPack, actor_id: &str) -> bool {
-    state
-        .actor(content, actor_id)
-        .map(|a| a.tags.iter().any(|t| t == "enemy" || t == "alien"))
-        .unwrap_or(false)
-        || state.stance(actor_id) == ActorStance::Hostile
-}
+/// Advances all active timed lingering room hazards by one turn, damaging
+/// hostiles present in each room and expiring completed hazards.
+pub(crate) fn tick_lingering_room_hazards(
+    state: &mut WorldState,
+    content: &ContentPack,
+    lines: &mut NarrativeLines,
+) {
+    let entries: Vec<(String, u32)> = state
+        .inventory
+        .lingering_room_hazards
+        .iter()
+        .map(|(k, v)| (k.clone(), *v))
+        .collect();
+    if entries.is_empty() {
+        return;
+    }
 
-fn hostiles_in_room(state: &WorldState, content: &ContentPack, room_id: &str) -> Vec<String> {
-    let health_stat = &content.settings.combat.health_stat_id;
-    state
-        .actors(content)
-        .filter(|actor| {
-            !state.actor_is_defeated(&actor.id, health_stat)
-                && !state.actor_is_offstage(content, &actor.id)
-                && state.actor_room_id(&actor.id, &actor.room_id) == room_id
-                && (actor.tags.iter().any(|t| t == "enemy" || t == "alien")
-                    || state.stance(&actor.id) == ActorStance::Hostile)
-        })
-        .map(|actor| actor.id.clone())
-        .collect()
-}
+    for (key, duration) in entries {
+        let Some((room_id, item_id)) = key.split_once("::") else {
+            state.inventory.lingering_room_hazards.remove(&key);
+            continue;
+        };
+        let hazard = content.item(item_id).and_then(|item| item.hazard.as_ref());
+        let perception = perceive_room(state, content, room_id);
+        let hostiles = state.living_hostiles_in_room(content, room_id);
 
-fn render_hazard_msg(content: &ContentPack, msg_or_key: &str, params: &[(&str, &str)]) -> String {
-    if let Some(rendered) = content.render_message(msg_or_key, params) {
-        rendered
-    } else {
-        let mut text = msg_or_key.to_string();
-        for (k, v) in params {
-            text = text.replace(&format!("{{{k}}}"), v);
+        if !hostiles.is_empty() {
+            let count_str = hostiles.len().to_string();
+            narrate_sightline_event(
+                content,
+                perception.is_current_room,
+                perception.is_overlook,
+                hazard.and_then(|h| h.linger_tick_message.as_deref()),
+                hazard.and_then(|h| h.linger_tick_overlook_message.as_deref()),
+                &[("room_title", perception.room_title), ("count", &count_str)],
+                lines,
+            );
+            let damage = hazard
+                .and_then(|h| h.linger_damage.or(Some(h.damage)))
+                .unwrap_or(8);
+            apply_hazard_damage(state, content, &hostiles, damage, room_id, lines);
         }
-        text
+
+        if duration <= 1 {
+            state.inventory.lingering_room_hazards.remove(&key);
+            narrate_sightline_event(
+                content,
+                perception.is_current_room,
+                perception.is_overlook,
+                hazard.and_then(|h| h.linger_expire_message.as_deref()),
+                hazard.and_then(|h| h.linger_expire_overlook_message.as_deref()),
+                &[("room_title", perception.room_title)],
+                lines,
+            );
+        } else {
+            state
+                .inventory
+                .lingering_room_hazards
+                .insert(key, duration - 1);
+        }
     }
 }
 
@@ -60,20 +143,12 @@ fn trigger_loose_hazards(
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
-    let loose_items: Vec<(String, u32)> = state
-        .loose_room_items(room_id)
-        .iter()
-        .map(|(id, count)| (id.clone(), *count))
-        .collect();
-
+    let loose_items: Vec<(String, u32)> = state.loose_room_items(room_id);
     for (item_id, count) in loose_items {
         if count == 0 {
             continue;
         }
-        let Some(item_def) = content.item(&item_id) else {
-            continue;
-        };
-        let Some(hazard) = &item_def.hazard else {
+        let Some(hazard) = content.item(&item_id).and_then(|i| i.hazard.as_ref()) else {
             continue;
         };
         trigger_loose_hazard(
@@ -102,38 +177,25 @@ fn trigger_loose_hazard(
         return;
     }
 
+    let perception = perceive_room(state, content, room_id);
     narrate_hazard_activation(state, content, hazard, triggering_actor_id, room_id, lines);
-
-    let room_title = content
-        .room(room_id)
-        .map(|r| r.title.as_str())
-        .unwrap_or(room_id);
 
     if hazard.aoe
         && targets.len() > 1
-        && (room_id == state.current_room_id || player_in_overlook_room(state, content))
+        && perception.has_sightline()
+        && let Some(aoe_key) = &hazard.aoe_blast_message
     {
-        if let Some(aoe_key) = &hazard.aoe_blast_message {
-            let msg = render_hazard_msg(
-                content,
-                aoe_key,
-                &[
-                    ("count", &targets.len().to_string()),
-                    ("room_title", room_title),
-                ],
-            );
-            lines.narration(msg);
-        }
+        lines.narration(content.render_message_or_template(
+            aoe_key,
+            &[
+                ("count", &targets.len().to_string()),
+                ("room_title", perception.room_title),
+            ],
+        ));
     }
 
     apply_hazard_damage(state, content, &targets, hazard.damage, room_id, lines);
     update_hazard_durability(state, content, item_id, hazard, room_id, lines);
-}
-
-fn player_in_overlook_room(state: &WorldState, content: &ContentPack) -> bool {
-    content
-        .room(&state.current_room_id)
-        .is_some_and(|room| room.overlook)
 }
 
 fn resolve_hazard_targets(
@@ -144,11 +206,11 @@ fn resolve_hazard_targets(
     room_id: &str,
 ) -> Vec<String> {
     if is_aoe {
-        hostiles_in_room(state, content, room_id)
+        state.living_hostiles_in_room(content, room_id)
     } else if let Some(actor_id) = triggering_actor_id {
         vec![actor_id.to_string()]
     } else {
-        hostiles_in_room(state, content, room_id)
+        state.living_hostiles_in_room(content, room_id)
     }
 }
 
@@ -160,47 +222,53 @@ fn narrate_hazard_activation(
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
-    let room_title = content
-        .room(room_id)
-        .map(|r| r.title.as_str())
-        .unwrap_or(room_id);
+    let perception = perceive_room(state, content, room_id);
     let actor_name = triggering_actor_id
         .map(|id| super::super::combat::actor_display_name(state, content, id))
         .unwrap_or_default();
+    let params = [
+        ("actor_name", actor_name.as_str()),
+        ("room_title", perception.room_title),
+    ];
 
-    if room_id == state.current_room_id {
+    let msg_key = if perception.is_current_room {
         if triggering_actor_id.is_some() {
-            if let Some(trigger_key) = &hazard.trigger_message {
-                lines.narration(render_hazard_msg(
-                    content,
-                    trigger_key,
-                    &[("actor_name", &actor_name), ("room_title", room_title)],
-                ));
-            }
-        } else if let Some(ambient_key) = hazard
-            .ambient_trigger_message
-            .as_ref()
-            .or(hazard.trigger_message.as_ref())
-        {
-            lines.narration(render_hazard_msg(
-                content,
-                ambient_key,
-                &[("actor_name", &actor_name), ("room_title", room_title)],
-            ));
+            hazard.trigger_message.as_deref()
+        } else {
+            hazard
+                .ambient_trigger_message
+                .as_deref()
+                .or(hazard.trigger_message.as_deref())
         }
-    } else if player_in_overlook_room(state, content) && hazard.remote_watchtower_message.is_some()
-    {
-        lines.narration(render_hazard_msg(
-            content,
-            hazard.remote_watchtower_message.as_deref().unwrap(),
-            &[("actor_name", &actor_name), ("room_title", room_title)],
-        ));
-    } else if let Some(echo_key) = &hazard.remote_echo_message {
-        lines.narration(render_hazard_msg(
-            content,
-            echo_key,
-            &[("actor_name", &actor_name), ("room_title", room_title)],
-        ));
+    } else if perception.is_overlook && hazard.remote_watchtower_message.is_some() {
+        hazard.remote_watchtower_message.as_deref()
+    } else {
+        hazard.remote_echo_message.as_deref()
+    };
+
+    if let Some(key) = msg_key {
+        lines.narration(content.render_message_or_template(key, &params));
+    }
+}
+
+fn narrate_sightline_event(
+    content: &ContentPack,
+    in_room: bool,
+    in_overlook: bool,
+    local_key: Option<&str>,
+    overlook_key: Option<&str>,
+    replacements: &[(&str, &str)],
+    lines: &mut NarrativeLines,
+) {
+    let key = if in_room {
+        local_key
+    } else if in_overlook {
+        overlook_key
+    } else {
+        None
+    };
+    if let Some(key) = key {
+        lines.narration(content.render_message_or_template(key, replacements));
     }
 }
 
@@ -215,8 +283,7 @@ fn apply_hazard_damage(
     let health_stat = &content.settings.combat.health_stat_id;
     for target_id in targets {
         let _ = state.adjust_actor_stat(content, target_id, health_stat, -damage);
-        let remaining_hp = state.actor_stat(target_id, health_stat);
-        if remaining_hp <= 0 {
+        if state.actor_stat(target_id, health_stat) <= 0 {
             super::super::combat::defeat_actor(state, content, target_id, room_id, lines);
         }
     }
@@ -235,34 +302,28 @@ fn update_hazard_durability(
         return;
     }
 
-    let hits_key = format!("hazard_hits_{room_id}_{item_id}");
-    let current_hits = state
-        .story_vars
-        .get(&hits_key)
-        .and_then(|s| s.parse::<u32>().ok())
-        .unwrap_or(0)
-        + 1;
+    let key = room_item_key(room_id, item_id);
+    let remaining = state
+        .inventory
+        .room_item_charges
+        .get(&key)
+        .copied()
+        .unwrap_or(hazard.durability);
 
-    if current_hits >= hazard.durability {
-        state.story_vars.remove(&hits_key);
+    if remaining <= 1 {
+        state.inventory.room_item_charges.remove(&key);
         state.remove_item_from_storage(item_id, ItemStorageTarget::CurrentRoom, room_id);
-        if let Some(depleted_key) = &hazard.depleted_message {
-            if room_id == state.current_room_id || player_in_overlook_room(state, content) {
-                let room_title = content
-                    .room(room_id)
-                    .map(|r| r.title.as_str())
-                    .unwrap_or(room_id);
-                lines.narration(render_hazard_msg(
-                    content,
-                    depleted_key,
-                    &[("room_title", room_title)],
-                ));
-            }
+        let perception = perceive_room(state, content, room_id);
+        if perception.has_sightline()
+            && let Some(depleted_key) = &hazard.depleted_message
+        {
+            lines.narration(content.render_message_or_template(
+                depleted_key,
+                &[("room_title", perception.room_title)],
+            ));
         }
     } else {
-        state
-            .story_vars
-            .set_unchecked(&hits_key, &current_hits.to_string());
+        state.inventory.room_item_charges.insert(key, remaining - 1);
     }
 }
 
@@ -273,32 +334,27 @@ fn trigger_lingering_hazards(
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
-    let fire_key = format!("fire_patch_{room_id}");
-    let _duration: u32 = match state.story_vars.get(&fire_key).and_then(|s| s.parse().ok()) {
-        Some(d) if d > 0 => d,
-        _ => return,
-    };
-
-    let Some(hazard_item) = content
-        .items
+    let prefix = format!("{room_id}::");
+    let active_item_ids: Vec<String> = state
+        .inventory
+        .lingering_room_hazards
         .iter()
-        .find(|i| i.hazard.as_ref().and_then(|h| h.linger_turns).is_some())
-    else {
-        return;
-    };
-    let Some(hazard) = &hazard_item.hazard else {
-        return;
-    };
+        .filter(|(k, duration)| **duration > 0 && k.starts_with(&prefix))
+        .map(|(k, _)| k[prefix.len()..].to_string())
+        .collect();
 
-    let targets = resolve_hazard_targets(state, content, false, triggering_actor_id, room_id);
-    if targets.is_empty() {
-        return;
+    for item_id in active_item_ids {
+        let Some(hazard) = content.item(&item_id).and_then(|i| i.hazard.as_ref()) else {
+            continue;
+        };
+        let targets = resolve_hazard_targets(state, content, false, triggering_actor_id, room_id);
+        if targets.is_empty() {
+            continue;
+        }
+        for target_id in &targets {
+            narrate_hazard_activation(state, content, hazard, Some(target_id), room_id, lines);
+        }
+        let damage = hazard.linger_damage.unwrap_or(hazard.damage);
+        apply_hazard_damage(state, content, &targets, damage, room_id, lines);
     }
-
-    for target_id in &targets {
-        narrate_hazard_activation(state, content, hazard, Some(target_id), room_id, lines);
-    }
-
-    let damage = hazard.linger_damage.unwrap_or(hazard.damage);
-    apply_hazard_damage(state, content, &targets, damage, room_id, lines);
 }

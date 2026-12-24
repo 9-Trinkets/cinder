@@ -1,11 +1,9 @@
-use std::collections::BTreeSet;
-
 use crate::content::types::{ActorHealthThreshold, ContentPack, StoryTriggerDefinition};
 use crate::engine::conditions::{ConditionContext, all_hold};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::handlers::push_message;
-use crate::engine::state::{ActorStance, GamePhase, WorldState};
+use crate::engine::state::{GamePhase, WorldState};
 
 pub fn evaluate_story_triggers(
     state: &mut WorldState,
@@ -128,7 +126,9 @@ fn trigger_conditions_met(
     }
 
     if trigger.no_hostiles_in_room
-        && has_living_hostiles_in_room(state, content, player_room, health_stat)
+        && !state
+            .living_hostiles_in_room(content, player_room)
+            .is_empty()
     {
         return false;
     }
@@ -148,27 +148,6 @@ fn actor_below_health_threshold(
     let hp = state.actor_stat(&threshold.actor_id, health_stat);
     let max_hp = actor.initial_stats.get(health_stat).copied().unwrap_or(25);
     hp > 0 && (hp as u64 * 100) <= (max_hp as u64 * threshold.max_percent as u64)
-}
-
-fn has_living_hostiles_in_room(
-    state: &WorldState,
-    content: &ContentPack,
-    room_id: &str,
-    health_stat: &str,
-) -> bool {
-    content
-        .actors
-        .iter()
-        .chain(state.actors.spawned_actors.values())
-        .map(|a| a.id.clone())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .any(|id| {
-            state.stance(&id) == ActorStance::Hostile
-                && state.actor_stat(&id, health_stat) > 0
-                && !state.actor_is_offstage(content, &id)
-                && state.actor_current_room_id(content, &id) == room_id
-        })
 }
 
 fn apply_trigger_outcomes(

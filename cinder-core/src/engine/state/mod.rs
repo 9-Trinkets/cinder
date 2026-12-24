@@ -362,6 +362,7 @@ impl WorldState {
                     .unwrap_or_default(),
                 room_item_stock: seeded_room_item_stock(content),
                 room_item_charges: BTreeMap::new(),
+                lingering_room_hazards: BTreeMap::new(),
                 actor_inventories: seeded_actor_inventories(content),
                 actor_equipment: seeded_actor_equipment(content),
                 equipment: content

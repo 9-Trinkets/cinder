@@ -1,5 +1,5 @@
 mod hazards;
-pub(crate) use hazards::trigger_room_defenses;
+pub(crate) use hazards::{deploy_hazard_item, tick_lingering_room_hazards, trigger_room_defenses};
 
 use crate::content::types::ContentPack;
 use crate::engine::events::ObservationMode;

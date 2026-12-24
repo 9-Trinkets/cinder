@@ -1,8 +1,9 @@
-use crate::content::types::{ContentPack, ItemDefinition, ItemHazardDefinition, ItemStorageTarget};
+use crate::content::types::ContentPack;
 use crate::engine::events::ObservationMode;
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
-use crate::engine::state::{ActorStance, WorldState};
+use crate::engine::reducer::movement::deploy_hazard_item;
+use crate::engine::state::WorldState;
 
 /// Consumes an item from player inventory in response to generic `use` / `eat` command,
 /// fires its use_hook, narrating the effect and emitting signals.
@@ -93,97 +94,5 @@ pub(crate) fn handle_player_used_item(
             lines,
             Some(room_entry_line_start),
         );
-    }
-}
-
-fn deploy_hazard_item(
-    state: &mut WorldState,
-    content: &ContentPack,
-    item: &ItemDefinition,
-    hazard: &ItemHazardDefinition,
-    lines: &mut NarrativeLines,
-) {
-    let current_room_id = state.current_room_id.clone();
-    let room_title = content
-        .room(&current_room_id)
-        .map(|r| r.title.as_str())
-        .unwrap_or(&current_room_id);
-
-    if let Some(arm_msg) = &hazard.arm_message {
-        let msg = render_hazard_msg(
-            content,
-            arm_msg,
-            &[("item", &item.label), ("room_title", room_title)],
-        );
-        lines.narration(msg);
-    }
-
-    let health_stat = &content.settings.combat.health_stat_id;
-    let hostiles_in_room: Vec<String> = state
-        .actors(content)
-        .filter(|actor| {
-            !state.actor_is_defeated(&actor.id, health_stat)
-                && !state.actor_is_offstage(content, &actor.id)
-                && state.actor_room_id(&actor.id, &actor.room_id) == current_room_id
-                && (actor.tags.iter().any(|t| t == "enemy" || t == "alien")
-                    || state.stance(&actor.id) == ActorStance::Hostile)
-        })
-        .map(|a| a.id.clone())
-        .collect();
-
-    if let Some(linger) = hazard.linger_turns {
-        let fire_var = format!("fire_patch_{current_room_id}");
-        state
-            .story_vars
-            .set_unchecked(&fire_var, &linger.to_string());
-
-        for target_id in &hostiles_in_room {
-            let _ = state.adjust_actor_stat(content, target_id, health_stat, -hazard.damage);
-            let remaining_hp = state.actor_stat(target_id, health_stat);
-            if remaining_hp <= 0 {
-                super::super::combat::defeat_actor(
-                    state,
-                    content,
-                    target_id,
-                    &current_room_id,
-                    lines,
-                );
-            }
-        }
-    } else {
-        state.add_item_to_storage(&item.id, ItemStorageTarget::CurrentRoom, &current_room_id);
-
-        if !hostiles_in_room.is_empty() {
-            super::super::movement::trigger_room_defenses(
-                state,
-                content,
-                None,
-                &current_room_id,
-                lines,
-            );
-        }
-    }
-
-    lines.extend_lines(advance_objective_for_signal(
-        state,
-        content,
-        &format!("item_used:{}", item.id),
-    ));
-    lines.extend_lines(advance_objective_for_signal(
-        state,
-        content,
-        &format!("item_used_kind:{}", item.kind.as_str()),
-    ));
-}
-
-fn render_hazard_msg(content: &ContentPack, msg_or_key: &str, params: &[(&str, &str)]) -> String {
-    if let Some(rendered) = content.render_message(msg_or_key, params) {
-        rendered
-    } else {
-        let mut text = msg_or_key.to_string();
-        for (k, v) in params {
-            text = text.replace(&format!("{{{k}}}"), v);
-        }
-        text
     }
 }
