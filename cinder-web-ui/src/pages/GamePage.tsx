@@ -25,18 +25,18 @@ function canAutoSelectSingleOption(
   if (options.length !== 1 || options[0].disabled || panelConfig?.layout === 'list') {
     return false
   }
-  const isInteraction =
+  const dataSource = panelConfig?.data_source
+  const isExplicitChoicePanel =
     actionId === 'interact' ||
     panel === 'interact' ||
     actionId === 'do' ||
     panel === 'do' ||
-    panelConfig?.data_source === 'feature_interactions' ||
-    panelConfig?.data_source === 'actor_interactions'
+    dataSource === 'feature_interactions' ||
+    dataSource === 'actor_interactions' ||
+    dataSource === 'craftable_items'
   return (
-    !isInteraction &&
+    !isExplicitChoicePanel &&
     actionId !== 'give' &&
-    actionId !== 'trace' &&
-    panel !== 'trace' &&
     actionId !== 'drop' &&
     panel !== 'drop'
   )

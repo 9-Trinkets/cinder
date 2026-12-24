@@ -165,10 +165,7 @@ export function useGameKeyboard({
             handleTriggerAction(targetAction)
           }
         } else if (!hasExplicitShortcuts) {
-          const roomItems = (uiSnapshot?.current_room_items ?? []).filter(item => {
-            const itemId = (item.id ?? item.label).toLowerCase()
-            return !itemId.includes('sigil') && !item.label.toLowerCase().includes('sigil')
-          })
+          const roomItems = uiSnapshot?.current_room_items ?? []
           const idx = num - 1
           const itemIdx = idx - actions.length
           if (itemIdx >= 0 && itemIdx < roomItems.length) {

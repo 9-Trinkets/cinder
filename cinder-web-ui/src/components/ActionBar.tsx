@@ -3,16 +3,19 @@ import * as api from '../api'
 import { titleize } from '../utils/text'
 import { useI18n } from '../i18n'
 
-export function getActionMeta(actionId: string, label: string): { borderClass: string; textClass: string; bgClass: string } {
-  const id = actionId.toLowerCase()
-  const lbl = label.toLowerCase()
+export function getActionMeta(
+  action: Pick<api.ActionBarAction, 'id' | 'label' | 'panel_config'>,
+): { borderClass: string; textClass: string; bgClass: string } {
+  const id = action.id.toLowerCase()
+  const lbl = action.label.toLowerCase()
+  const dataSource = action.panel_config?.data_source
   if (id === 'menu') {
     return { borderClass: 'border-pine hover:border-foam', textClass: 'text-foam font-semibold', bgClass: 'bg-pine/20 hover:bg-pine/30' }
   }
   if (id.includes('look') || lbl.includes('look')) {
     return { borderClass: 'border-iris/40 hover:border-iris', textClass: 'text-iris', bgClass: 'bg-iris/10 hover:bg-iris/20' }
   }
-  if (id.includes('move') || lbl.includes('move')) {
+  if (id.includes('move') || lbl.includes('move') || dataSource === 'exits') {
     return { borderClass: 'border-pine/40 hover:border-pine', textClass: 'text-foam', bgClass: 'bg-pine/10 hover:bg-pine/20' }
   }
   if (id.includes('attack') || lbl.includes('attack') || id.includes('strike')) {
@@ -21,7 +24,7 @@ export function getActionMeta(actionId: string, label: string): { borderClass: s
   if (id.includes('speak') || lbl.includes('talk') || id.includes('talk')) {
     return { borderClass: 'border-rose/40 hover:border-rose', textClass: 'text-rose', bgClass: 'bg-rose/10 hover:bg-rose/20' }
   }
-  if (id.includes('trace') || lbl.includes('trace') || id.includes('sigil')) {
+  if (dataSource === 'craftable_items') {
     return { borderClass: 'border-gold/40 hover:border-gold', textClass: 'text-gold font-medium', bgClass: 'bg-gold/10 hover:bg-gold/20' }
   }
   if (id.includes('take') || lbl.includes('take') || id.includes('item') || id.includes('equip')) {
@@ -30,7 +33,7 @@ export function getActionMeta(actionId: string, label: string): { borderClass: s
   if (id.includes('give') || lbl.includes('give')) {
     return { borderClass: 'border-pine/40 hover:border-pine', textClass: 'text-foam', bgClass: 'bg-pine/10 hover:bg-pine/20' }
   }
-  if (id.includes('follow') || lbl.includes('follow')) {
+  if (id.includes('follow') || lbl.includes('follow') || dataSource === 'follow_actors') {
     return { borderClass: 'border-pine/40 hover:border-pine', textClass: 'text-foam', bgClass: 'bg-pine/10 hover:bg-pine/20' }
   }
   return { borderClass: 'border-subtle hover:border-text/40', textClass: 'text-text', bgClass: 'bg-overlay hover:bg-highlight-low' }
@@ -61,7 +64,7 @@ export const ActionBar = memo(function ActionBar({
       <div className="max-w-2xl mx-auto flex flex-wrap items-center gap-1.5 px-4 py-2">
         {actions.map((action, idx) => {
           const isCooldown = typeof action.cooldown_remaining === 'number' && action.cooldown_remaining > 0
-          const meta = getActionMeta(action.id, action.label)
+          const meta = getActionMeta(action)
           // A shortcut of 0 means "none" (the number keys are for the bar's own actions).
           const shortcutNum = action.shortcut === 0 ? undefined : (action.shortcut ?? (idx < 9 ? idx + 1 : undefined))
           const label = titleize(action.label)
