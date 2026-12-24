@@ -46,68 +46,76 @@ pub fn holds(condition: &Condition, ctx: &ConditionContext<'_>) -> bool {
     match condition {
         Condition::StoryVar(name) => story_var_is_truthy(ctx.state, name),
         Condition::StoryVarIs { name, value } => ctx.state.story_vars.get(name) == Some(value),
-        Condition::Carries(item) => {
-            ctx.state.has_item(item)
-                || ctx.state.has_item_equipped(item)
-                || ctx
-                    .state
-                    .inventory
-                    .player_inventory
-                    .iter()
-                    .any(|(id, count)| {
-                        *count > 0
-                            && ctx
-                                .content
-                                .item(id)
-                                .is_some_and(|def| def.tags.iter().any(|t| t == item))
-                    })
-        }
-        Condition::ItemHere(item) => {
-            ctx.state
-                .has_item_in_storage(item, ItemStorageTarget::CurrentRoom, ctx.room_id)
-                || ctx
-                    .state
-                    .loose_room_items(ctx.room_id)
-                    .into_iter()
-                    .any(|(id, count)| {
-                        count > 0
-                            && ctx
-                                .content
-                                .item(&id)
-                                .is_some_and(|def| def.tags.iter().any(|t| t == item))
-                    })
-        }
-        Condition::TraceMarkHere => {
-            ctx.state
-                .loose_room_items(ctx.room_id)
-                .into_iter()
-                .any(|(item_id, count)| {
-                    count > 0 && ctx.content.item(&item_id).is_some_and(|i| i.trace_mark)
-                })
-        }
+        Condition::Carries(item) => carries_item_or_tag(ctx, item),
+        Condition::ItemHere(item) => room_has_item_or_tag(ctx, item),
+        Condition::TraceMarkHere => room_has_trace_mark(ctx),
         Condition::Defeated(actor) => ctx
             .state
             .actor_is_defeated(actor, &ctx.content.settings.combat.health_stat_id),
-        Condition::ActorPresent(actor) => {
-            let health_stat = &ctx.content.settings.combat.health_stat_id;
-            ctx.state.actor_is_in_room(ctx.content, actor, ctx.room_id)
-                && !ctx.state.actor_is_defeated(actor, health_stat)
-                && !ctx.state.actor_is_offstage(ctx.content, actor)
-        }
-        Condition::FeatureIs { feature, state } => {
-            let (room, feature) = feature
-                .split_once('/')
-                .unwrap_or((ctx.room_id, feature.as_str()));
-            ctx.state
-                .feature_state(ctx.content, room, feature)
-                .as_deref()
-                == Some(state.as_str())
-        }
+        Condition::ActorPresent(actor) => actor_is_present(ctx, actor),
+        Condition::FeatureIs { feature, state } => feature_has_state(ctx, feature, state),
         Condition::Not(inner) => !holds(inner, ctx),
         Condition::Any(group) => group.iter().any(|condition| holds(condition, ctx)),
         Condition::All(group) => all_hold(group, ctx),
         Condition::Path(path) => path_holds(path, &world_view(ctx.state)),
     }
+}
+
+fn carries_item_or_tag(ctx: &ConditionContext<'_>, item: &str) -> bool {
+    ctx.state.has_item(item)
+        || ctx.state.has_item_equipped(item)
+        || ctx
+            .state
+            .inventory
+            .player_inventory
+            .iter()
+            .any(|(id, count)| {
+                *count > 0
+                    && ctx
+                        .content
+                        .item(id)
+                        .is_some_and(|def| def.tags.iter().any(|t| t == item))
+            })
+}
+
+fn room_has_item_or_tag(ctx: &ConditionContext<'_>, item: &str) -> bool {
+    ctx.state
+        .has_item_in_storage(item, ItemStorageTarget::CurrentRoom, ctx.room_id)
+        || ctx
+            .state
+            .loose_room_items(ctx.room_id)
+            .into_iter()
+            .any(|(id, count)| {
+                count > 0
+                    && ctx
+                        .content
+                        .item(&id)
+                        .is_some_and(|def| def.tags.iter().any(|t| t == item))
+            })
+}
+
+fn room_has_trace_mark(ctx: &ConditionContext<'_>) -> bool {
+    ctx.state
+        .loose_room_items(ctx.room_id)
+        .into_iter()
+        .any(|(item_id, count)| {
+            count > 0 && ctx.content.item(&item_id).is_some_and(|i| i.trace_mark)
+        })
+}
+
+fn actor_is_present(ctx: &ConditionContext<'_>, actor: &str) -> bool {
+    let health_stat = &ctx.content.settings.combat.health_stat_id;
+    ctx.state.actor_is_in_room(ctx.content, actor, ctx.room_id)
+        && !ctx.state.actor_is_defeated(actor, health_stat)
+        && !ctx.state.actor_is_offstage(ctx.content, actor)
+}
+
+fn feature_has_state(ctx: &ConditionContext<'_>, feature: &str, state: &str) -> bool {
+    let (room, feature) = feature.split_once('/').unwrap_or((ctx.room_id, feature));
+    ctx.state
+        .feature_state(ctx.content, room, feature)
+        .as_deref()
+        == Some(state)
 }
 
 /// The state of the world as JSON, for conditions written as paths.

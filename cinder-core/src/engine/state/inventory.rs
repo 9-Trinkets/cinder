@@ -28,6 +28,25 @@ pub struct Inventory {
     pub equipment: BTreeMap<String, String>,
 }
 
+impl Inventory {
+    pub(super) fn from_content(content: &crate::content::types::ContentPack) -> Self {
+        let player = content.actor(&content.settings.combat.player_actor_id);
+        Self {
+            player_inventory: player
+                .map(|actor| seeding::resolve_inventory_specs(&actor.initial_inventory))
+                .unwrap_or_default(),
+            room_item_stock: seeded_room_item_stock(content),
+            room_item_charges: BTreeMap::new(),
+            lingering_room_hazards: BTreeMap::new(),
+            actor_inventories: seeded_actor_inventories(content),
+            actor_equipment: seeded_actor_equipment(content),
+            equipment: player
+                .map(|actor| actor.initial_equipment.clone())
+                .unwrap_or_default(),
+        }
+    }
+}
+
 pub fn room_item_key(room_id: &str, item_id: &str) -> String {
     format!("{room_id}::{item_id}")
 }

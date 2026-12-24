@@ -355,21 +355,7 @@ impl WorldState {
             player_recent_room_ids: vec![start_room_id.clone()],
             transcript: Vec::new(),
             last_transcript_line: None,
-            inventory: Inventory {
-                player_inventory: content
-                    .actor(&content.settings.combat.player_actor_id)
-                    .map(|actor| seeding::resolve_inventory_specs(&actor.initial_inventory))
-                    .unwrap_or_default(),
-                room_item_stock: seeded_room_item_stock(content),
-                room_item_charges: BTreeMap::new(),
-                lingering_room_hazards: BTreeMap::new(),
-                actor_inventories: seeded_actor_inventories(content),
-                actor_equipment: seeded_actor_equipment(content),
-                equipment: content
-                    .actor(&content.settings.combat.player_actor_id)
-                    .map(|actor| actor.initial_equipment.clone())
-                    .unwrap_or_default(),
-            },
+            inventory: Inventory::from_content(content),
             scripted_sequences,
             transition_summaries: BTreeMap::new(),
             spawn_counter: 0,

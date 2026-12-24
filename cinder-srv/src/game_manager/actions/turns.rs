@@ -90,47 +90,48 @@ pub async fn run_command(
                 ui_snapshot: Some(ui_snapshot),
                 paced,
             };
-            let transcript_entries = {
-                let mut entries = Vec::new();
-                if let Some(text) = &transcript_text {
-                    entries.push(PendingTranscriptEntry {
-                        role: "player".to_string(),
-                        text: text.clone(),
-                        speaker: None,
-                        target: None,
-                    });
-                }
-                for line in &narrative {
-                    let trimmed = line.text.trim();
-                    if !trimmed.is_empty() {
-                        entries.push(PendingTranscriptEntry {
-                            role: narrative_role(&line.kind).to_string(),
-                            text: trimmed.to_string(),
-                            speaker: line.speaker.clone(),
-                            target: line.target.clone(),
-                        });
-                    }
-                }
-                if let Some(movie) = &response.movie {
-                    for line in &movie.narrative_lines {
-                        let trimmed = line.text.trim();
-                        if !trimmed.is_empty() {
-                            entries.push(PendingTranscriptEntry {
-                                role: narrative_role(&line.kind).to_string(),
-                                text: trimmed.to_string(),
-                                speaker: line.speaker.clone(),
-                                target: line.target.clone(),
-                            });
-                        }
-                    }
-                }
-                entries
-            };
+            let transcript_entries = build_transcript_entries(
+                transcript_text.as_deref(),
+                &narrative,
+                response
+                    .movie
+                    .as_ref()
+                    .map(|m| m.narrative_lines.as_slice())
+                    .unwrap_or(&[]),
+            );
 
             Ok((response, transcript_entries))
         },
     )
     .await
+}
+
+fn build_transcript_entries(
+    player_echo: Option<&str>,
+    narrative: &[cinder_core::engine::narrative::NarrativeLine],
+    movie_lines: &[cinder_core::engine::narrative::NarrativeLine],
+) -> Vec<PendingTranscriptEntry> {
+    let mut entries = Vec::new();
+    if let Some(text) = player_echo {
+        entries.push(PendingTranscriptEntry {
+            role: "player".to_string(),
+            text: text.to_string(),
+            speaker: None,
+            target: None,
+        });
+    }
+    for line in narrative.iter().chain(movie_lines.iter()) {
+        let trimmed = line.text.trim();
+        if !trimmed.is_empty() {
+            entries.push(PendingTranscriptEntry {
+                role: narrative_role(&line.kind).to_string(),
+                text: trimmed.to_string(),
+                speaker: line.speaker.clone(),
+                target: line.target.clone(),
+            });
+        }
+    }
+    entries
 }
 
 pub async fn run_realtime_tick(
