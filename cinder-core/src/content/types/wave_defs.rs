@@ -52,10 +52,25 @@ pub struct WaveDefinition {
     pub spawns: Vec<ActorSpawnScheduleDefinition>,
 }
 
+/// Time base used by a [`WaveControllerDefinition`] for delays, intervals,
+/// durations, and cooldowns.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WaveClock {
+    /// Real-time seconds (`state.clock.current_time_seconds`, default).
+    #[default]
+    Seconds,
+    /// In-world turn minutes (`state.clock.current_time_minutes`).
+    Minutes,
+}
+
 /// A wave controller managing a sequence of waves (e.g. a siege or endless survival).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WaveControllerDefinition {
     pub id: String,
+    /// Clock unit for delays, intervals, durations, and cooldowns.
+    #[serde(default)]
+    pub clock: WaveClock,
     /// Conditions that must be met for this wave controller to start.
     /// If empty and start_signal is None, starts at game creation.
     #[serde(default)]

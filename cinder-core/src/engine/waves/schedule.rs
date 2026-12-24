@@ -29,9 +29,7 @@ pub(crate) fn dispatch_active_schedules(
         }
 
         let interval = active_sched.schedule.interval_seconds.max(1);
-        let elapsed = state
-            .clock
-            .current_time_seconds
+        let elapsed = super::controller::controller_now(state, controller_def)
             .saturating_sub(active_sched.started_at_seconds);
         let due_batches = (elapsed / interval) as usize + 1;
         let due_count = active_sched
@@ -61,6 +59,9 @@ fn handle_lane_stop(
     active_sched: &mut ActiveScheduleState,
 ) {
     active_sched.stopped = true;
+    if !active_sched.schedule.rout_on_stop {
+        return;
+    }
     let routed_key = format!("spawn_schedule_routed:{}", active_sched.id);
     if !crate::engine::turn_policies::story_var_is_truthy(state, &routed_key) {
         state.story_vars.set_unchecked(&routed_key, "true");

@@ -732,17 +732,6 @@
       "id": "frost_wolf_dispatch",
       "summary": "",
       "beat_note": "House Frost-Wolf dispatches ten northern squads of three soldiers at ten-minute intervals.",
-      "actor_spawn_schedule": {
-        "template_id": "frost_wolf_raider",
-        "room_id": "frost_wolf_throne",
-        "batch_size": 3,
-        "interval_minutes": 10,
-        "total_count": 30,
-        "stop_story_var": "frost_wolf_lane_stopped",
-        "rout_on_stop": true,
-        "rout_message": "siege.frost_wolf_rout",
-        "party_order": "deploy courtyard_center"
-      },
       "advance_signals": [
         "stage_elapsed:90"
       ],
@@ -752,17 +741,6 @@
       "id": "iron_ram_dispatch",
       "summary": "",
       "beat_note": "House Iron-Ram dispatches ten southeast squads of three soldiers at ten-minute intervals.",
-      "actor_spawn_schedule": {
-        "template_id": "iron_ram_mauler",
-        "room_id": "iron_ram_throne",
-        "batch_size": 3,
-        "interval_minutes": 10,
-        "total_count": 30,
-        "stop_story_var": "iron_ram_lane_stopped",
-        "rout_on_stop": true,
-        "rout_message": "siege.iron_ram_rout",
-        "party_order": "deploy courtyard_center"
-      },
       "advance_signals": [
         "stage_elapsed:90"
       ],
@@ -772,17 +750,6 @@
       "id": "frost_leopard_dispatch",
       "summary": "",
       "beat_note": "House Frost-Leopard dispatches ten southwest squads of three soldiers at ten-minute intervals.",
-      "actor_spawn_schedule": {
-        "template_id": "frost_leopard_hunter",
-        "room_id": "frost_leopard_throne",
-        "batch_size": 3,
-        "interval_minutes": 10,
-        "total_count": 30,
-        "stop_story_var": "frost_leopard_lane_stopped",
-        "rout_on_stop": true,
-        "rout_message": "siege.frost_leopard_rout",
-        "party_order": "deploy courtyard_center"
-      },
       "advance_signals": [
         "stage_elapsed:90"
       ],
@@ -792,16 +759,6 @@
       "id": "frost_wolf_leader_march",
       "summary": "",
       "beat_note": "Lord Vane leaves the Howling Dais during the final wave and marches toward the courtyard center.",
-      "actor_spawn_schedule": {
-        "template_id": "lord_vane",
-        "room_id": "frost_wolf_throne",
-        "batch_size": 1,
-        "interval_minutes": 10,
-        "total_count": 1,
-        "stop_story_var": "frost_wolf_lane_stopped",
-        "rout_on_stop": false,
-        "party_order": "deploy courtyard_center"
-      },
       "advance_signals": [],
       "next_stage_ids": []
     },
@@ -809,16 +766,6 @@
       "id": "iron_ram_leader_march",
       "summary": "",
       "beat_note": "Warmaster Torin leaves the Anvil Throne during the final wave and marches toward the courtyard center.",
-      "actor_spawn_schedule": {
-        "template_id": "warmaster_torin",
-        "room_id": "iron_ram_throne",
-        "batch_size": 1,
-        "interval_minutes": 10,
-        "total_count": 1,
-        "stop_story_var": "iron_ram_lane_stopped",
-        "rout_on_stop": false,
-        "party_order": "deploy courtyard_center"
-      },
       "advance_signals": [],
       "next_stage_ids": []
     },
@@ -826,16 +773,6 @@
       "id": "frost_leopard_leader_march",
       "summary": "",
       "beat_note": "Lady Sylvan leaves the Opal Throne during the final wave and marches toward the courtyard center.",
-      "actor_spawn_schedule": {
-        "template_id": "lady_sylvan",
-        "room_id": "frost_leopard_throne",
-        "batch_size": 1,
-        "interval_minutes": 10,
-        "total_count": 1,
-        "stop_story_var": "frost_leopard_lane_stopped",
-        "rout_on_stop": false,
-        "party_order": "deploy courtyard_center"
-      },
       "advance_signals": [],
       "next_stage_ids": []
     },

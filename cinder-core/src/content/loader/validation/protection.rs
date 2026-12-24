@@ -13,7 +13,6 @@ impl ContentValidator for ProtectionRulesValidator {
             validate_stage_transitions(pack, stage, diagnostics);
             validate_stage_effects(pack, &stage.id, &stage.on_advance_effects, diagnostics);
             validate_stage_effects(pack, &stage.id, &stage.completion_effects, diagnostics);
-            validate_actor_spawn_schedule(pack, stage, diagnostics);
             if let Some(rule) = &stage.protection_rule {
                 validate_protection_rule(pack, stage, rule, diagnostics);
             }
@@ -44,28 +43,6 @@ fn validate_stage_transitions(
                 stage.id, next_stage_id
             ));
         }
-    }
-}
-
-fn validate_actor_spawn_schedule(
-    pack: &ContentPack,
-    stage: &BeatDefinition,
-    diagnostics: &mut Diagnostics,
-) {
-    let Some(schedule) = &stage.actor_spawn_schedule else {
-        return;
-    };
-    if schedule.rout_on_stop && schedule.stop_story_var.is_empty() {
-        diagnostics.push(format!(
-            "stage '{}' routed spawn schedule requires stop_story_var",
-            stage.id
-        ));
-    }
-    if !schedule.rout_message.is_empty() && !pack.messages.contains_key(&schedule.rout_message) {
-        diagnostics.push(format!(
-            "stage '{}' spawn schedule references unknown rout message '{}'",
-            stage.id, schedule.rout_message
-        ));
     }
 }
 

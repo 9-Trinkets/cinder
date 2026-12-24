@@ -1,1 +1,155 @@
-[]
+[
+  {
+    "id": "frost_wolf_dispatch",
+    "clock": "minutes",
+    "start_conditions": [
+      "stage:frost_wolf_dispatch"
+    ],
+    "waves": [
+      {
+        "id": "frost_wolf_dispatch",
+        "spawns": [
+          {
+            "id": "frost_wolf_dispatch",
+            "template_id": "frost_wolf_raider",
+            "room_id": "frost_wolf_throne",
+            "batch_size": 3,
+            "interval_minutes": 10,
+            "total_count": 30,
+            "stop_story_var": "frost_wolf_lane_stopped",
+            "rout_on_stop": true,
+            "rout_message": "siege.frost_wolf_rout",
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "iron_ram_dispatch",
+    "clock": "minutes",
+    "start_conditions": [
+      "stage:iron_ram_dispatch"
+    ],
+    "waves": [
+      {
+        "id": "iron_ram_dispatch",
+        "spawns": [
+          {
+            "id": "iron_ram_dispatch",
+            "template_id": "iron_ram_mauler",
+            "room_id": "iron_ram_throne",
+            "batch_size": 3,
+            "interval_minutes": 10,
+            "total_count": 30,
+            "stop_story_var": "iron_ram_lane_stopped",
+            "rout_on_stop": true,
+            "rout_message": "siege.iron_ram_rout",
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "frost_leopard_dispatch",
+    "clock": "minutes",
+    "start_conditions": [
+      "stage:frost_leopard_dispatch"
+    ],
+    "waves": [
+      {
+        "id": "frost_leopard_dispatch",
+        "spawns": [
+          {
+            "id": "frost_leopard_dispatch",
+            "template_id": "frost_leopard_hunter",
+            "room_id": "frost_leopard_throne",
+            "batch_size": 3,
+            "interval_minutes": 10,
+            "total_count": 30,
+            "stop_story_var": "frost_leopard_lane_stopped",
+            "rout_on_stop": true,
+            "rout_message": "siege.frost_leopard_rout",
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "frost_wolf_leader_march",
+    "clock": "minutes",
+    "start_conditions": [
+      "stage:frost_wolf_leader_march"
+    ],
+    "waves": [
+      {
+        "id": "frost_wolf_leader_march",
+        "spawns": [
+          {
+            "id": "frost_wolf_leader_march",
+            "template_id": "lord_vane",
+            "room_id": "frost_wolf_throne",
+            "batch_size": 1,
+            "interval_minutes": 10,
+            "total_count": 1,
+            "stop_story_var": "frost_wolf_lane_stopped",
+            "rout_on_stop": false,
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "iron_ram_leader_march",
+    "clock": "minutes",
+    "start_conditions": [
+      "stage:iron_ram_leader_march"
+    ],
+    "waves": [
+      {
+        "id": "iron_ram_leader_march",
+        "spawns": [
+          {
+            "id": "iron_ram_leader_march",
+            "template_id": "warmaster_torin",
+            "room_id": "iron_ram_throne",
+            "batch_size": 1,
+            "interval_minutes": 10,
+            "total_count": 1,
+            "stop_story_var": "iron_ram_lane_stopped",
+            "rout_on_stop": false,
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "frost_leopard_leader_march",
+    "clock": "minutes",
+    "start_conditions": [
+      "stage:frost_leopard_leader_march"
+    ],
+    "waves": [
+      {
+        "id": "frost_leopard_leader_march",
+        "spawns": [
+          {
+            "id": "frost_leopard_leader_march",
+            "template_id": "lady_sylvan",
+            "room_id": "frost_leopard_throne",
+            "batch_size": 1,
+            "interval_minutes": 10,
+            "total_count": 1,
+            "stop_story_var": "frost_leopard_lane_stopped",
+            "rout_on_stop": false,
+            "party_order": "deploy courtyard_center"
+          }
+        ]
+      }
+    ]
+  }
+]

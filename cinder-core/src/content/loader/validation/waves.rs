@@ -31,6 +31,20 @@ impl ContentValidator for WavesValidator {
                             controller.id, wave.id, schedule.room_id
                         ));
                     }
+                    if schedule.rout_on_stop && schedule.stop_story_var.is_empty() {
+                        diagnostics.push(format!(
+                            "wave controller '{}' wave '{}' routed spawn schedule requires stop_story_var",
+                            controller.id, wave.id
+                        ));
+                    }
+                    if !schedule.rout_message.is_empty()
+                        && !pack.messages.contains_key(&schedule.rout_message)
+                    {
+                        diagnostics.push(format!(
+                            "wave controller '{}' wave '{}' spawn schedule references unknown rout message '{}'",
+                            controller.id, wave.id, schedule.rout_message
+                        ));
+                    }
                 }
             }
         }

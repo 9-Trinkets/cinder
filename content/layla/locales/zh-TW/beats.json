@@ -729,17 +729,6 @@
       "summary": ""
     },
     {
-      "actor_spawn_schedule": {
-        "batch_size": 3,
-        "interval_minutes": 10,
-        "party_order": "deploy courtyard_center",
-        "room_id": "frost_wolf_throne",
-        "rout_message": "siege.frost_wolf_rout",
-        "rout_on_stop": true,
-        "stop_story_var": "frost_wolf_lane_stopped",
-        "template_id": "frost_wolf_raider",
-        "total_count": 30
-      },
       "advance_signals": [
         "stage_elapsed:90"
       ],
@@ -749,17 +738,6 @@
       "summary": ""
     },
     {
-      "actor_spawn_schedule": {
-        "batch_size": 3,
-        "interval_minutes": 10,
-        "party_order": "deploy courtyard_center",
-        "room_id": "iron_ram_throne",
-        "rout_message": "siege.iron_ram_rout",
-        "rout_on_stop": true,
-        "stop_story_var": "iron_ram_lane_stopped",
-        "template_id": "iron_ram_mauler",
-        "total_count": 30
-      },
       "advance_signals": [
         "stage_elapsed:90"
       ],
@@ -769,17 +747,6 @@
       "summary": ""
     },
     {
-      "actor_spawn_schedule": {
-        "batch_size": 3,
-        "interval_minutes": 10,
-        "party_order": "deploy courtyard_center",
-        "room_id": "frost_leopard_throne",
-        "rout_message": "siege.frost_leopard_rout",
-        "rout_on_stop": true,
-        "stop_story_var": "frost_leopard_lane_stopped",
-        "template_id": "frost_leopard_hunter",
-        "total_count": 30
-      },
       "advance_signals": [
         "stage_elapsed:90"
       ],
@@ -789,16 +756,6 @@
       "summary": ""
     },
     {
-      "actor_spawn_schedule": {
-        "batch_size": 1,
-        "interval_minutes": 10,
-        "party_order": "deploy courtyard_center",
-        "room_id": "frost_wolf_throne",
-        "rout_on_stop": false,
-        "stop_story_var": "frost_wolf_lane_stopped",
-        "template_id": "lord_vane",
-        "total_count": 1
-      },
       "advance_signals": [],
       "beat_note": "范恩領主在最後一波時離開嚎嘯高台，向中庭中央進軍。",
       "id": "frost_wolf_leader_march",
@@ -806,16 +763,6 @@
       "summary": ""
     },
     {
-      "actor_spawn_schedule": {
-        "batch_size": 1,
-        "interval_minutes": 10,
-        "party_order": "deploy courtyard_center",
-        "room_id": "iron_ram_throne",
-        "rout_on_stop": false,
-        "stop_story_var": "iron_ram_lane_stopped",
-        "template_id": "warmaster_torin",
-        "total_count": 1
-      },
       "advance_signals": [],
       "beat_note": "托林戰帥在最後一波時離開鐵砧王座，向中庭中央進軍。",
       "id": "iron_ram_leader_march",
@@ -823,16 +770,6 @@
       "summary": ""
     },
     {
-      "actor_spawn_schedule": {
-        "batch_size": 1,
-        "interval_minutes": 10,
-        "party_order": "deploy courtyard_center",
-        "room_id": "frost_leopard_throne",
-        "rout_on_stop": false,
-        "stop_story_var": "frost_leopard_lane_stopped",
-        "template_id": "lady_sylvan",
-        "total_count": 1
-      },
       "advance_signals": [],
       "beat_note": "希爾文夫人在最後一波時離開蛋白石王座，向中庭中央進軍。",
       "id": "frost_leopard_leader_march",

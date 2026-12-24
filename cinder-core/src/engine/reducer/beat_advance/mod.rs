@@ -2,14 +2,11 @@
 mod advance_tests;
 mod effects;
 mod signals;
-mod spawns;
 
 pub(crate) use effects::{apply_stage_effect, apply_stage_effects};
 pub(crate) use signals::time_reached_signals;
-pub(crate) use spawns::route_stopped_spawn_schedules;
 
 use self::signals::{advance_signal_matches, fallback_stage_to_activate};
-use self::spawns::{dispatch_actor_spawns_for_stage, dispatch_due_actor_spawns};
 use crate::content::types::{BeatDefinition, ContentPack};
 use crate::engine::events::ObservationMode;
 use crate::engine::narrative::NarrativeLine;
@@ -23,7 +20,6 @@ pub(crate) fn advance_objective_for_signal(
     content: &ContentPack,
     signal: &str,
 ) -> Vec<NarrativeLine> {
-    dispatch_due_actor_spawns(state, content);
     let mut messages = crate::engine::waves::step_wave_controllers(state, content);
     let mut next_active_stage_ids = Vec::with_capacity(state.active_objective_stage_ids.len());
     let mut next_stage_started_minutes = BTreeMap::new();
@@ -158,8 +154,6 @@ fn transition_to_next_stage(
     {
         messages.extend(observation.0);
     }
-
-    dispatch_actor_spawns_for_stage(state, content, next_stage, 0);
 
     let movie_id = resolve_stage_movie_id(state, content, next_stage);
     state.clock.current_time_minutes += next_stage.elapsed_minutes;

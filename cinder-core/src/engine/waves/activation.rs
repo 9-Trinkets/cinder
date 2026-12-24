@@ -14,10 +14,12 @@ pub(crate) fn activate_wave(
         return;
     };
 
-    // Record stage started minutes for compatibility with clock queries
+    // Record stage started minutes for compatibility with clock queries without
+    // clobbering an existing stage start timestamp.
     state
         .stage_started_minutes
-        .insert(wave.id.clone(), state.clock.current_time_minutes);
+        .entry(wave.id.clone())
+        .or_insert(state.clock.current_time_minutes);
 
     // Record story var for wave progression
     let wave_var = format!("{}_wave", content.settings.title.to_lowercase());
@@ -51,6 +53,7 @@ fn register_wave_spawns(
     controller_state: &mut WaveControllerState,
     wave: &WaveDefinition,
 ) {
+    let started_at = controller_state.current_wave_started_at;
     for spawn_def in &wave.spawns {
         let schedule_id = spawn_def
             .id
@@ -58,11 +61,12 @@ fn register_wave_spawns(
             .unwrap_or_else(|| spawn_def.template_id.clone());
         state
             .stage_started_minutes
-            .insert(schedule_id.clone(), state.clock.current_time_minutes);
+            .entry(schedule_id.clone())
+            .or_insert(state.clock.current_time_minutes);
         controller_state.active_schedules.push(ActiveScheduleState {
             id: schedule_id,
             schedule: spawn_def.clone(),
-            started_at_seconds: state.clock.current_time_seconds,
+            started_at_seconds: started_at,
             dispatched_count: 0,
             stopped: false,
         });

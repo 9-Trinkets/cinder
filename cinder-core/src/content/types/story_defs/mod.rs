@@ -8,7 +8,6 @@ pub use presentation::{
     OpeningMovieFrameDefinition,
 };
 
-pub use super::wave_defs::ActorSpawnScheduleDefinition;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -129,8 +128,6 @@ pub struct BeatDefinition {
     pub next_chapter_preview: String,
     #[serde(default)]
     pub actor_relocations: Vec<ActorRelocationDefinition>,
-    #[serde(default)]
-    pub actor_spawn_schedule: Option<ActorSpawnScheduleDefinition>,
     #[serde(default)]
     pub protection_rule: Option<ProtectionRuleDefinition>,
     #[serde(default)]

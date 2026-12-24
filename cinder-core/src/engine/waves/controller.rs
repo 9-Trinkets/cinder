@@ -1,10 +1,37 @@
-use crate::content::types::{Condition, ContentPack, WaveControllerDefinition};
+use crate::content::types::{Condition, ContentPack, WaveClock, WaveControllerDefinition};
 use crate::engine::conditions::{ConditionContext, all_hold};
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::{ActorStance, WaveControllerState, WaveControllerStatus, WorldState};
 use crate::engine::turn_policies::story_var_is_truthy;
 use crate::engine::waves::activation::activate_wave;
 use crate::engine::waves::schedule::dispatch_active_schedules;
+
+pub(crate) fn controller_now(state: &WorldState, controller_def: &WaveControllerDefinition) -> u32 {
+    match controller_def.clock {
+        WaveClock::Seconds => state.clock.current_time_seconds,
+        WaveClock::Minutes => state.clock.current_time_minutes,
+    }
+}
+
+fn initial_controller_timestamp(
+    state: &WorldState,
+    controller_def: &WaveControllerDefinition,
+) -> u32 {
+    let now = controller_now(state, controller_def);
+    if controller_def.clock == WaveClock::Minutes {
+        for cond in &controller_def.start_conditions {
+            if let Condition::Path(path) = cond
+                && path.path == "active_stage_ids"
+                && path.operator == "array_contains"
+                && let Some(stage_id) = path.value.as_str()
+                && let Some(&started_at) = state.stage_started_minutes.get(stage_id)
+            {
+                return started_at;
+            }
+        }
+    }
+    now
+}
 
 fn conditions_hold(state: &WorldState, content: &ContentPack, conditions: &[Condition]) -> bool {
     all_hold(
@@ -47,7 +74,7 @@ fn start_pending_controllers(
             continue;
         }
 
-        let now = state.clock.current_time_seconds;
+        let now = initial_controller_timestamp(state, controller_def);
         let is_delayed = controller_def.initial_delay_seconds > 0;
         let status = if is_delayed {
             WaveControllerStatus::Delayed
@@ -210,12 +237,13 @@ fn advance_delayed_controller(
         return;
     }
 
+    let now = controller_now(state, controller_def);
     let delay_until = controller_state
         .started_at_seconds
         .saturating_add(controller_def.initial_delay_seconds);
-    if state.clock.current_time_seconds >= delay_until {
+    if now >= delay_until {
         controller_state.status = WaveControllerStatus::Active;
-        controller_state.current_wave_started_at = state.clock.current_time_seconds;
+        controller_state.current_wave_started_at = now;
         activate_wave(state, content, lines, controller_state, controller_def, 0);
     }
 }
@@ -223,13 +251,12 @@ fn advance_delayed_controller(
 fn wave_completed(
     state: &WorldState,
     content: &ContentPack,
+    controller_def: &WaveControllerDefinition,
     controller_state: &WaveControllerState,
     current_wave: &crate::content::types::WaveDefinition,
 ) -> bool {
     if current_wave.duration_seconds > 0 {
-        let elapsed = state
-            .clock
-            .current_time_seconds
+        let elapsed = controller_now(state, controller_def)
             .saturating_sub(controller_state.current_wave_started_at);
         return elapsed >= current_wave.duration_seconds;
     }
@@ -290,7 +317,13 @@ fn advance_active_wave(
         return;
     };
 
-    if !wave_completed(state, content, controller_state, &current_wave) {
+    if !wave_completed(
+        state,
+        content,
+        controller_def,
+        controller_state,
+        &current_wave,
+    ) {
         return;
     }
 
@@ -318,7 +351,7 @@ fn advance_active_wave(
 
     if cooldown > 0 {
         controller_state.status = WaveControllerStatus::Cooldown;
-        controller_state.current_wave_started_at = state.clock.current_time_seconds;
+        controller_state.current_wave_started_at = controller_now(state, controller_def);
         state
             .story_vars
             .set_unchecked(&format!("{pack_prefix}_wave_phase"), "cooldown");
@@ -351,9 +384,7 @@ fn advance_cooldown_controller(
         .and_then(|w| w.cooldown_seconds)
         .unwrap_or(controller_def.wave_cooldown_seconds);
 
-    let elapsed = state
-        .clock
-        .current_time_seconds
+    let elapsed = controller_now(state, controller_def)
         .saturating_sub(controller_state.current_wave_started_at);
 
     if elapsed >= cooldown {
@@ -373,11 +404,12 @@ fn advance_to_next_wave(
         .story_vars
         .set_unchecked(&format!("{pack_prefix}_wave_phase"), "active");
 
+    let now = controller_now(state, controller_def);
     let next_idx = controller_state.current_wave_index + 1;
     if next_idx < controller_def.waves.len() {
         controller_state.status = WaveControllerStatus::Active;
         controller_state.current_wave_index = next_idx;
-        controller_state.current_wave_started_at = state.clock.current_time_seconds;
+        controller_state.current_wave_started_at = now;
         activate_wave(
             state,
             content,
@@ -390,7 +422,7 @@ fn advance_to_next_wave(
         controller_state.status = WaveControllerStatus::Active;
         controller_state.cycle_count += 1;
         controller_state.current_wave_index = 0;
-        controller_state.current_wave_started_at = state.clock.current_time_seconds;
+        controller_state.current_wave_started_at = now;
         activate_wave(state, content, lines, controller_state, controller_def, 0);
     } else {
         controller_state.status = WaveControllerStatus::Completed;
