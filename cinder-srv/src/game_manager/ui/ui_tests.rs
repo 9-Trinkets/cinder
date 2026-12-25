@@ -297,6 +297,16 @@ fn ella_minimap_is_fully_revealed_and_action_bar_dynamic_label() {
         .find(|a| a.id == "do")
         .expect("do action present");
     assert_eq!(do_action.shortcut, Some(5));
+    assert_eq!(
+        do_action.direct_command.as_deref(),
+        Some("do prep-counter:eat-snack")
+    );
+    assert!(
+        !snapshot_served
+            .sidebar_actions
+            .iter()
+            .any(|id| id == "take")
+    );
 }
 
 #[test]
@@ -510,6 +520,10 @@ fn soma_inventory_multiple_items_snapshot_and_panels() {
         .find(|i| i.id.as_deref() == Some("solar_spark_mine"))
         .expect("solar spark mine in inventory");
     assert_eq!(mine.count, 3);
+    assert_eq!(mine.use_command.as_deref(), Some("arm solar_spark_mine"));
+    assert!(snapshot.sidebar_actions.iter().any(|id| id == "take"));
+    assert!(snapshot.sidebar_actions.iter().any(|id| id == "use"));
+    assert!(snapshot.sidebar_actions.iter().any(|id| id == "equipment"));
 
     let kit = snapshot
         .inventory

@@ -88,13 +88,17 @@ export interface MenuOptionItem {
   menu_text: string
 }
 
+export type ActionTone = 'neutral' | 'observe' | 'move' | 'combat' | 'social' | 'craft' | 'item'
+
 export interface ActionBarAction {
   id: string
   label: string
+  tone?: ActionTone
   panel?: string
   panel_config?: PanelConfigData
   shortcut?: number
   cooldown_remaining?: number
+  direct_command?: string
 }
 
 export interface PanelConfigData {
@@ -134,6 +138,7 @@ export interface OverflowAction {
   id: string
   label: string
   group: string
+  group_label?: string
   usage: string
   panel?: string
   panel_config?: PanelConfigData
@@ -161,6 +166,9 @@ export interface InventoryItem {
   /** Set for loose room items or inventory items so the UI can dispatch commands. */
   id?: string
   usable?: boolean
+  equippable?: boolean
+  use_command?: string
+  use_label?: string
   /** Heading of the item group this item is listed under, e.g. "Journal". */
   group?: string
   items?: InventoryItem[]
@@ -313,6 +321,7 @@ export interface UiSnapshot {
   show_clock?: boolean
   action_bar_actions: ActionBarAction[]
   overflow_actions: OverflowAction[]
+  sidebar_actions?: string[]
   look_options: LookOptionData[]
   interactable_labels: string[]
   talk_options: MenuOptionItem[]

@@ -115,6 +115,10 @@ export default function GamePage() {
       ) {
         return
       }
+      if (action.direct_command) {
+        void execCommand(action.direct_command, action.label)
+        return
+      }
       if (action.id === 'look') {
         setQuickPanel(current => (current === 'look' ? null : 'look'))
         return
@@ -420,6 +424,7 @@ export default function GamePage() {
             <FolioPanel
               uiSnapshot={uiSnapshot}
               onTakeItem={itemId => void execCommand(`take ${itemId}`)}
+              onCommand={(cmd, display) => void execCommand(cmd, display)}
               onOpenPanel={setQuickPanel}
             />
           </aside>
@@ -450,6 +455,10 @@ export default function GamePage() {
           <FolioPanel
             uiSnapshot={uiSnapshot}
             onTakeItem={itemId => void execCommand(`take ${itemId}`)}
+            onCommand={(cmd, display) => {
+              setShowFolio(false)
+              void execCommand(cmd, display)
+            }}
             onOpenPanel={panel => {
               setShowFolio(false)
               setQuickPanel(panel)

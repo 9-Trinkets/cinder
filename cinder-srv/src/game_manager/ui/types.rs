@@ -1,4 +1,6 @@
-use cinder_core::content::types::{PanelDataSource, SkillKind, ThemeDefinition, UiTextDefinition};
+use cinder_core::content::types::{
+    ActionTone, PanelDataSource, SkillKind, ThemeDefinition, UiTextDefinition,
+};
 use cinder_core::engine::runtime::{PanelOption, RelationshipPair};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -36,7 +38,7 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct InventoryItem {
     pub label: String,
     pub count: u32,
@@ -44,6 +46,15 @@ pub struct InventoryItem {
     pub id: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub usable: bool,
+    /// True when the item can be equipped from inventory (not already worn).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub equippable: bool,
+    /// Concrete command to use/read/deploy/unlock with this item right now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub use_command: Option<String>,
+    /// Optional concise button/action label for using this item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub use_label: Option<String>,
     /// Heading of the item group this item is listed under (e.g. "Journal").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
@@ -173,6 +184,8 @@ pub struct MinimapData {
 pub struct ActionBarAction {
     pub id: String,
     pub label: String,
+    #[serde(default)]
+    pub tone: ActionTone,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub panel: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -181,6 +194,10 @@ pub struct ActionBarAction {
     pub shortcut: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cooldown_remaining: Option<u32>,
+    /// When set, clicking this bar button executes the command directly
+    /// instead of opening a 1-option picker panel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direct_command: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -250,6 +267,8 @@ pub struct OverflowAction {
     pub id: String,
     pub label: String,
     pub group: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_label: Option<String>,
     pub usage: String,
     /// Panel this action opens (e.g. the speak/talk picker), if any.
     #[serde(default)]
@@ -320,6 +339,9 @@ pub struct UiSnapshot {
     pub show_clock: bool,
     pub action_bar_actions: Vec<ActionBarAction>,
     pub overflow_actions: Vec<OverflowAction>,
+    /// Action IDs enabled on the `sidebar` surface (e.g. `"take"`, `"use"`, `"equipment"`).
+    #[serde(default)]
+    pub sidebar_actions: Vec<String>,
     pub look_options: Vec<LookOptionData>,
     /// Labels of actors/features/items present in the current room, for
     /// transcript highlighting.

@@ -65,14 +65,6 @@ impl Default for super::ui_text::UiTextDefinition {
             minimap_revealed_label: default_minimap_revealed_label(),
             minimap_charted_label: default_minimap_charted_label(),
             trace_mark_present_label: default_trace_mark_present_label(),
-            take_label: default_take_label(),
-            use_label: default_use_label(),
-            drop_label: default_drop_label(),
-            give_label: default_give_label(),
-            give_panel_title: default_give_panel_title(),
-            equipment_label: default_equipment_label(),
-            equipment_prompt: default_equipment_prompt(),
-            give_prompt: default_give_prompt(),
             shell_menu: ShellMenuDefinition::default(),
         }
     }

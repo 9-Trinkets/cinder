@@ -3,8 +3,8 @@ use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 
 use super::super::panels::item_group_heading;
-use super::super::{EquippedItem, InventoryItem};
-use std::collections::BTreeMap;
+use super::super::{EquippedItem, InventoryItem, PanelOptionData};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn build_equipped_items_from_map(
     equipment: &std::collections::BTreeMap<String, String>,
@@ -52,23 +52,41 @@ pub(crate) fn build_equipped_items(state: &WorldState, content: &ContentPack) ->
 
 pub(crate) fn build_inventory(
     runtime: &CinderRuntime,
+    state: &WorldState,
     content: &ContentPack,
+    use_options: &[PanelOptionData],
 ) -> Vec<InventoryItem> {
+    let equipped_ids: BTreeSet<&str> = state
+        .inventory
+        .equipment
+        .values()
+        .map(String::as_str)
+        .collect();
+    let use_by_id: BTreeMap<&str, &PanelOptionData> = use_options
+        .iter()
+        .map(|opt| (opt.id.as_str(), opt))
+        .collect();
     let mut inventory = runtime
         .inventory_items()
         .unwrap_or_default()
         .into_iter()
         .map(|(id, count)| {
             let label = content.item_label(&id).to_string();
-            let usable = content
-                .item(&id)
-                .is_some_and(|item| !item.use_hook.is_empty());
+            let item_def = content.item(&id);
+            let use_opt = use_by_id.get(id.as_str()).copied();
+            let usable =
+                use_opt.is_some() || item_def.is_some_and(|item| !item.use_hook.is_empty());
+            let equippable = item_def.is_some_and(|item| item.is_equippable())
+                && !equipped_ids.contains(id.as_str());
             InventoryItem {
                 label,
                 count,
                 group: item_group_heading(content, &id),
                 id: Some(id),
                 usable,
+                equippable,
+                use_command: use_opt.and_then(|opt| opt.command.clone()),
+                use_label: use_opt.map(|opt| opt.title.clone()),
                 items: Vec::new(),
             }
         })
@@ -98,9 +116,8 @@ pub(crate) fn build_current_room_items(
                 label,
                 count,
                 group: item_group_heading(content, &item_id),
-                id: Some(item_id.clone()),
-                usable: false,
-                items: Vec::new(),
+                id: Some(item_id),
+                ..Default::default()
             }
         })
         .collect::<Vec<_>>();
@@ -126,13 +143,20 @@ pub(crate) fn group_inventory_items_by_label(items: Vec<InventoryItem>) -> Vec<I
             let total_count: u32 = group_items.iter().map(|i| i.count).sum();
             let base_label = key.1;
             let group = key.0;
-            let first_id = group_items[0].id.clone();
+            let first = &group_items[0];
+            let first_id = first.id.clone();
             let usable = group_items.iter().any(|i| i.usable);
+            let equippable = group_items.iter().any(|i| i.equippable);
+            let use_command = group_items.iter().find_map(|i| i.use_command.clone());
+            let use_label = group_items.iter().find_map(|i| i.use_label.clone());
             result.push(InventoryItem {
                 label: base_label,
                 count: total_count,
                 id: first_id,
                 usable,
+                equippable,
+                use_command,
+                use_label,
                 group,
                 items: group_items,
             });

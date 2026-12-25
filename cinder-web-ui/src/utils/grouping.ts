@@ -9,11 +9,11 @@ export function groupOverflowActions(
 ): [string, api.OverflowAction[]][] {
   const map = new Map<string, api.OverflowAction[]>()
   for (const a of actions) {
-    const g = localizeCommandGroup(a.group, uiText)
+    const g = a.group_label || localizeCommandGroup(a.group, uiText)
     if (!map.has(g)) map.set(g, [])
     map.get(g)!.push(a)
   }
-  return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b))
+  return Array.from(map.entries())
 }
 
 function localizeCommandGroup(group: string, uiText: api.UiSnapshot['ui_text']): string {

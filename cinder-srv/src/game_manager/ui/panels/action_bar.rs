@@ -1,14 +1,14 @@
-use super::super::{ActionBarAction, PanelOptionData, PartyMember, droppable_inventory_items};
-use super::{msg, msg_fmt, panel_config_data, title_case};
+use super::super::{
+    ActionBarAction, PanelOptionData, PanelOptionGroups, PartyMember, droppable_inventory_items,
+};
+use super::overflow::item_panel_options;
+use super::{build_equipment_panel_options, msg, msg_fmt, panel_config_data, title_case};
 use cinder_core::content::types::{ActionSurface, ContentPack};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::{ActionStatus, action_status};
 
 /// Builds the action bar actions along with options for the dynamic
 /// `take` and `give` panels.
-///
-/// - `take`: Surfaces when loose room items or companion items exist.
-/// - `give`: Surfaces when companions are present and the player has inventory items.
 pub(crate) fn build_action_bar_items(
     content: &ContentPack,
     state: &WorldState,
@@ -18,24 +18,34 @@ pub(crate) fn build_action_bar_items(
     Vec<PanelOptionData>,
     Vec<PanelOptionData>,
 ) {
-    let action_bar_actions = build_standard_action_bar_actions(content, state);
     let present_party: Vec<&PartyMember> = party.iter().filter(|m| m.in_room).collect();
-    let take_panel_options = build_take_panel_options(content, state, &present_party);
-    let give_panel_options = build_give_panel_options(content, state, &present_party);
+    let panels = PanelOptionGroups {
+        take: build_take_panel_options(content, state, &present_party),
+        use_item: build_use_panel_options(content, state),
+        give: build_give_panel_options(content, state, &present_party),
+        drop: build_drop_panel_options(content, state),
+        equipment: build_equipment_panel_options(content, state),
+    };
+    let action_bar_actions = build_standard_action_bar_actions(content, state, &panels);
 
-    (action_bar_actions, take_panel_options, give_panel_options)
+    (action_bar_actions, panels.take, panels.give)
 }
 
 fn build_standard_action_bar_actions(
     content: &ContentPack,
     state: &WorldState,
+    panels: &PanelOptionGroups,
 ) -> Vec<ActionBarAction> {
     let mut actions: Vec<(usize, ActionBarAction)> = content
         .actions
         .iter()
         .filter_map(|a| {
-            // 'take' and 'give' are dynamically placed when applicable
-            if a.id == "take" || a.id == "give" || !a.ui.has_surface(ActionSurface::Bar) {
+            if !a.ui.has_surface(ActionSurface::Bar) {
+                return None;
+            }
+            if let Some(options) = item_panel_options(&a.id, panels)
+                && options.is_empty()
+            {
                 return None;
             }
             let cooldown_remaining = match action_status(content, state, a, &state.current_room_id)
@@ -49,10 +59,12 @@ fn build_standard_action_bar_actions(
                 ActionBarAction {
                     id: a.id.clone(),
                     label: a.label.clone(),
+                    tone: a.ui.tone,
                     panel: a.ui.panel_key(&a.id).map(str::to_string),
                     panel_config: a.ui.panel_config.as_ref().map(panel_config_data),
                     shortcut: a.ui.shortcut,
                     cooldown_remaining,
+                    direct_command: None,
                 },
             ))
         })

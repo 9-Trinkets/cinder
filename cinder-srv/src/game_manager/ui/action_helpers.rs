@@ -107,6 +107,7 @@ pub(crate) fn append_stage_menu_overflow_actions(
                 id: option.id.clone(),
                 label: option.title.clone(),
                 group: "support".to_string(),
+                group_label: Some(content.ui_text.commands_group_support.clone()),
                 usage: String::new(),
                 panel: String::new(),
                 panel_config: None,

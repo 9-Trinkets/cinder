@@ -3,7 +3,7 @@ use super::super::{
     PanelOptionData,
 };
 use super::msg;
-use cinder_core::content::types::{ContentPack, PanelDataSource, PanelSelectAction};
+use cinder_core::content::types::{ActionTone, ContentPack, PanelDataSource, PanelSelectAction};
 use cinder_core::engine::runtime::CinderRuntime;
 
 pub(crate) fn build_look_options(runtime: &CinderRuntime) -> Result<Vec<LookOptionData>, String> {
@@ -133,6 +133,7 @@ pub(crate) fn menu_action(
     let action = ActionBarAction {
         id: "menu".to_string(),
         label: content.ui_text.menu_action_label.clone(),
+        tone: ActionTone::Neutral,
         panel: Some("menu".to_string()),
         panel_config: Some(PanelConfigData {
             title,
@@ -144,6 +145,7 @@ pub(crate) fn menu_action(
         }),
         shortcut: None,
         cooldown_remaining: None,
+        direct_command: None,
     };
     (action, options)
 }

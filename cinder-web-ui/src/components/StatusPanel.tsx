@@ -20,11 +20,13 @@ import { QuestsSection } from './status/QuestsSection'
 export default function StatusPanel({
   uiSnapshot,
   onTakeItem,
+  onCommand,
   onOpenPanel,
   hideLocation = false,
 }: {
   uiSnapshot: api.UiSnapshot
   onTakeItem?: (itemId: string) => void
+  onCommand?: (command: string, display?: string) => void
   onTakeFromMember?: (memberId: string, itemId: string) => void
   onGiveToMember?: (memberId: string, itemLabel: string) => void
   onOpenPanel?: (panel: string) => void
@@ -32,6 +34,7 @@ export default function StatusPanel({
 }) {
   const player = uiSnapshot.player
   const levelsRevealed = uiSnapshot.sidebar_sections.includes('level')
+  const sidebarActions = uiSnapshot.sidebar_actions ?? []
   const { t, locale } = useI18n()
 
   const renderers: Record<string, () => ReactNode> = {
@@ -75,18 +78,27 @@ export default function StatusPanel({
         onOpenPanel={onOpenPanel}
       />
     ),
-    equipped: () => <EquippedSection items={uiSnapshot.equipped_items} />,
+    equipped: () => (
+      <EquippedSection
+        items={uiSnapshot.equipped_items}
+        canUnequip={sidebarActions.includes('equipment')}
+        onCommand={onCommand}
+      />
+    ),
     inventory: () => (
       <InventorySection
         inventory={uiSnapshot.inventory}
         defaultHeading={uiSnapshot.ui_text.look_group_items}
+        canUse={sidebarActions.includes('use')}
+        canEquip={sidebarActions.includes('equipment')}
+        onCommand={onCommand}
       />
     ),
     room_items: () => (
       <RoomItemsSection
         roomItems={uiSnapshot.current_room_items}
         heading={uiSnapshot.ui_text.room_items_sidebar_label}
-        onTakeItem={onTakeItem}
+        onTakeItem={sidebarActions.includes('take') ? onTakeItem : undefined}
       />
     ),
     secrets: () =>

@@ -139,25 +139,6 @@ pub struct UiTextDefinition {
     pub minimap_charted_label: String,
     #[serde(default = "default_trace_mark_present_label")]
     pub trace_mark_present_label: String,
-    /// Verb label for the generic `take <item>` action-bar button/panel.
-    #[serde(default = "default_take_label")]
-    pub take_label: String,
-    /// Verb label for the generic `use <item>` action/panel.
-    #[serde(default = "default_use_label")]
-    pub use_label: String,
-    /// Verb label for the generic `drop <item>` action/panel.
-    #[serde(default = "default_drop_label")]
-    pub drop_label: String,
-    #[serde(default = "default_give_label")]
-    pub give_label: String,
-    #[serde(default = "default_give_panel_title")]
-    pub give_panel_title: String,
-    #[serde(default = "default_equipment_label")]
-    pub equipment_label: String,
-    #[serde(default = "default_equipment_prompt")]
-    pub equipment_prompt: String,
-    #[serde(default = "default_give_prompt")]
-    pub give_prompt: String,
     #[serde(default)]
     pub shell_menu: ShellMenuDefinition,
 }
@@ -368,36 +349,4 @@ pub(super) fn default_minimap_charted_label() -> String {
 
 pub(super) fn default_trace_mark_present_label() -> String {
     "Already traced here".to_string()
-}
-
-pub(super) fn default_take_label() -> String {
-    "Take".to_string()
-}
-
-pub(super) fn default_use_label() -> String {
-    "Use".to_string()
-}
-
-pub(super) fn default_drop_label() -> String {
-    "Drop".to_string()
-}
-
-pub(super) fn default_give_label() -> String {
-    "Give".to_string()
-}
-
-pub(super) fn default_give_panel_title() -> String {
-    "Give to Companion".to_string()
-}
-
-pub(super) fn default_equipment_label() -> String {
-    "Equipment".to_string()
-}
-
-pub(super) fn default_equipment_prompt() -> String {
-    "Choose an item to equip or stow.".to_string()
-}
-
-pub(super) fn default_give_prompt() -> String {
-    "Choose an item to give".to_string()
 }

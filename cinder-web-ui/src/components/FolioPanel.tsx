@@ -5,6 +5,7 @@ import { formatClockLabel, useI18n } from '../i18n'
 interface FolioPanelProps {
   uiSnapshot: api.UiSnapshot
   onTakeItem: (itemId: string) => void
+  onCommand?: (command: string, display?: string) => void
   onTakeFromMember?: (memberId: string, itemId: string) => void
   onGiveToMember?: (memberId: string, itemLabel: string) => void
   onOpenPanel: (panel: string) => void
@@ -13,6 +14,7 @@ interface FolioPanelProps {
 export default function FolioPanel({
   uiSnapshot,
   onTakeItem,
+  onCommand,
   onTakeFromMember,
   onGiveToMember,
   onOpenPanel,
@@ -46,6 +48,7 @@ export default function FolioPanel({
       <StatusPanel
         uiSnapshot={uiSnapshot}
         onTakeItem={onTakeItem}
+        onCommand={onCommand}
         onTakeFromMember={onTakeFromMember}
         onGiveToMember={onGiveToMember}
         onOpenPanel={onOpenPanel}

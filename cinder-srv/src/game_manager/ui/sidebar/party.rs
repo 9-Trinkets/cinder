@@ -56,8 +56,7 @@ pub(crate) fn build_party_members(
                         count,
                         group: item_group_heading(content, &id),
                         id: Some(id),
-                        usable: false,
-                        items: Vec::new(),
+                        ..Default::default()
                     }
                 })
                 .collect::<Vec<_>>();

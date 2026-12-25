@@ -15,7 +15,7 @@ use self::action_helpers::{
 };
 
 use cinder_core::content::loader;
-use cinder_core::content::types::{ContentPack, PanelDataSource};
+use cinder_core::content::types::{ActionSurface, ContentPack, PanelDataSource};
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{GamePhase, WorldState};
 
@@ -120,9 +120,10 @@ pub(super) fn build_ui_snapshot(
 
     let (mut action_bar_actions, take_panel_options, give_panel_options) =
         build_action_bar_items(content, &state, &party);
+    let use_panel_options = build_use_panel_options(content, &state);
     let panels = PanelOptionGroups {
         take: take_panel_options,
-        use_item: build_use_panel_options(content, &state),
+        use_item: use_panel_options.clone(),
         give: give_panel_options,
         drop: build_drop_panel_options(content, &state),
         equipment: build_equipment_panel_options(content, &state),
@@ -168,18 +169,38 @@ pub(super) fn build_ui_snapshot(
         panel_options.insert("menu".to_string(), options);
     }
 
-    // If an interaction action (such as 'do') has exactly one option in the current room,
-    // specialize its action bar label to that option's title (e.g. "Enjoy snack with Dad")
-    // so the player immediately knows what action will be taken.
+    // If a feature-interaction action on the bar has exactly one option in the
+    // current room, specialize its button label to that option's title (e.g.
+    // "Enjoy snack with Dad"). When it isn't a list-layout picker, also attach
+    // `direct_command` so clicking executes in a single step.
     for action in &mut action_bar_actions {
+        let is_feature_interaction = action
+            .panel_config
+            .as_ref()
+            .is_some_and(|cfg| cfg.data_source == PanelDataSource::FeatureInteractions);
+        let is_list_layout = action
+            .panel_config
+            .as_ref()
+            .and_then(|cfg| cfg.layout.as_deref())
+            == Some("list");
         let panel_key = action.panel.as_deref().unwrap_or(&action.id);
-        if (action.id == "do" || panel_key == "do")
+        if is_feature_interaction
             && let Some(options) = panel_options.get(panel_key)
             && options.len() == 1
         {
             action.label = options[0].title.clone();
+            if !is_list_layout && !options[0].disabled {
+                action.direct_command = options[0].command.clone();
+            }
         }
     }
+
+    let sidebar_actions: Vec<String> = content
+        .actions
+        .iter()
+        .filter(|a| a.player_enabled && a.ui.has_surface(ActionSurface::Sidebar))
+        .map(|a| a.id.clone())
+        .collect();
 
     let sidebar_sections = content.visible_sidebar_sections(&state);
     let show_map = sidebar_sections.iter().any(|id| id == "map");
@@ -224,6 +245,7 @@ pub(super) fn build_ui_snapshot(
         show_clock: content.settings.show_clock,
         action_bar_actions,
         overflow_actions,
+        sidebar_actions,
         look_options,
         interactable_labels,
         talk_options,
@@ -242,7 +264,7 @@ pub(super) fn build_ui_snapshot(
         sidebar_sections,
         current_room_items,
         equipped_items: build_equipped_items(&state, content),
-        inventory: build_inventory(runtime, content),
+        inventory: build_inventory(runtime, &state, content, &use_panel_options),
         relationship_pairs: if show_relationships {
             runtime.relationship_pairs().unwrap_or_default()
         } else {
