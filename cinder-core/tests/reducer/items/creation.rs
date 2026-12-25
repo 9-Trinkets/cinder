@@ -4,8 +4,8 @@
 use super::super::common::*;
 use super::plain_command;
 use cinder_core::content::types::{
-    ActionDefinition, ActionItemCreation, ActionItemStorageTarget, CommandEffect,
-    CommandTargetMode, ItemDefinition, ItemStorageTarget,
+    ActionDefinition, ActionItemCreation, CommandEffect, CommandTargetMode, ItemDefinition,
+    ItemStorageTarget,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
@@ -40,7 +40,7 @@ fn actor_commands_can_create_room_items_from_story_vars() {
             creates_item_target_template: String::new(),
             craftable_items: Vec::new(),
             craftable_item_gates: BTreeMap::new(),
-            storage: ActionItemStorageTarget::CurrentRoom,
+            storage: ItemStorageTarget::CurrentRoom,
         }),
         ..ActionDefinition::default()
     });
@@ -97,7 +97,7 @@ fn actor_commands_can_create_target_derived_items_from_content_templates() {
         item_creation: Some(ActionItemCreation {
             creates_item: "memory-blair".to_string(),
             creates_item_target_template: "memory-{target_actor_id}".to_string(),
-            storage: ActionItemStorageTarget::CurrentRoom,
+            storage: ItemStorageTarget::CurrentRoom,
             ..ActionItemCreation::default()
         }),
         ..ActionDefinition::default()
@@ -157,7 +157,7 @@ fn trace_craftable_is_gated_by_its_story_variable() {
                     "knows_drain".to_string(),
                 )],
             )]),
-            storage: ActionItemStorageTarget::CurrentRoom,
+            storage: ItemStorageTarget::CurrentRoom,
             ..ActionItemCreation::default()
         }),
         event_text: "{actor_name} draws chalk across the floor.".to_string(),

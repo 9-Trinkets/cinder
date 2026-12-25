@@ -25,14 +25,6 @@ pub struct ActionAvailability {
     pub cooldown_reduction_turns: u32,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum ActionItemStorageTarget {
-    #[default]
-    PlayerInventory,
-    CurrentRoom,
-}
-
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ActionUi {
     #[serde(default = "default_true")]
@@ -182,7 +174,7 @@ pub struct ActionItemCreation {
     #[serde(default)]
     pub craftable_item_gates: BTreeMap<String, Vec<Condition>>,
     #[serde(default)]
-    pub storage: ActionItemStorageTarget,
+    pub storage: ItemStorageTarget,
 }
 
 impl ActionItemCreation {
@@ -262,15 +254,6 @@ pub struct ActionDefinition {
     // NPC
     #[serde(default)]
     pub npc: Option<ActionNpc>,
-}
-
-impl From<ActionItemStorageTarget> for ItemStorageTarget {
-    fn from(v: ActionItemStorageTarget) -> Self {
-        match v {
-            ActionItemStorageTarget::PlayerInventory => ItemStorageTarget::PlayerInventory,
-            ActionItemStorageTarget::CurrentRoom => ItemStorageTarget::CurrentRoom,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

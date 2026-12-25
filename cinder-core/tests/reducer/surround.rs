@@ -1,8 +1,8 @@
 use super::common::*;
 use cinder_core::content::types::{
-    ActionDefinition, ActionItemCreation, ActionItemStorageTarget, ActorDefinition,
-    CombatSettingsDefinition, CommandEffect, CommandTargetMode, ContentPack, ItemDefinition,
-    ItemKind, ItemStorageTarget, PackMessage, StatDefinition, SurroundRule,
+    ActionDefinition, ActionItemCreation, ActorDefinition, CombatSettingsDefinition, CommandEffect,
+    CommandTargetMode, ContentPack, ItemDefinition, ItemKind, ItemStorageTarget, PackMessage,
+    StatDefinition, SurroundRule,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::{ReducerOutput, apply_events};
@@ -73,7 +73,7 @@ fn surround_test_pack_with_refusal(refusal: Option<&str>) -> ContentPack {
         target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "marker".to_string(),
-            storage: ActionItemStorageTarget::CurrentRoom,
+            storage: ItemStorageTarget::CurrentRoom,
             ..ActionItemCreation::default()
         }),
         event_text: "{actor_name} draws chalk across the floor.".to_string(),
@@ -235,7 +235,7 @@ fn creating_an_item_in_a_room_can_complete_a_surround() {
         target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "marker".to_string(),
-            storage: ActionItemStorageTarget::CurrentRoom,
+            storage: ItemStorageTarget::CurrentRoom,
             ..ActionItemCreation::default()
         }),
         event_text: "{actor_name} draws chalk across the floor.".to_string(),
@@ -567,7 +567,7 @@ fn surround_removes_all_surrounding_sigils_on_success() {
         target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "charm-sigil".to_string(),
-            storage: ActionItemStorageTarget::CurrentRoom,
+            storage: ItemStorageTarget::CurrentRoom,
             ..ActionItemCreation::default()
         }),
         event_text: "{actor_name} draws chalk across the floor.".to_string(),

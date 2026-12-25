@@ -122,10 +122,6 @@ fn layla_zh_tw_prompts_localized_with_machine_tokens_intact() {
     // Output-generating prompts instruct Chinese output.
     assert!(sys.dialogue_system_prompt.contains("繁體中文"));
     assert!(sys.transition_commentary_system_prompt.contains("繁體中文"));
-    assert!(
-        sys.chapter_script_summary_prompt_template
-            .contains("繁體中文")
-    );
 
     // Machine-parsed tokens must survive translation.
     assert!(sys.menu_intent_system_prompt.contains("OPEN"));

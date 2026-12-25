@@ -4,9 +4,7 @@
 //! action, silent no-op, or narration), so the availability rules and the
 //! validate-then-reject chain live here once.
 
-use crate::content::types::{
-    ActionDefinition, ActionItemCreation, ActionItemStorageTarget, ContentPack, ItemStorageTarget,
-};
+use crate::content::types::{ActionDefinition, ActionItemCreation, ContentPack, ItemStorageTarget};
 use crate::engine::state::WorldState;
 
 /// The single reason a resolved item-creation request cannot proceed.
@@ -75,15 +73,8 @@ pub fn craftable_available(
     room_id: &str,
 ) -> bool {
     craftable_unlocked(content, state, creation, item_id, room_id)
-        && !(creation.storage == ActionItemStorageTarget::CurrentRoom
+        && !(creation.storage == ItemStorageTarget::CurrentRoom
             && trace_mark_already_in_room(content, state, item_id, room_id))
-}
-
-fn item_storage(storage: ActionItemStorageTarget) -> ItemStorageTarget {
-    match storage {
-        ActionItemStorageTarget::PlayerInventory => ItemStorageTarget::PlayerInventory,
-        ActionItemStorageTarget::CurrentRoom => ItemStorageTarget::CurrentRoom,
-    }
 }
 
 /// Applies the shared item-creation validation chain to an already-resolved
@@ -106,8 +97,8 @@ pub fn plan_item_creation(
         };
     }
     if let Some(item_id) = resolved_id.as_deref() {
-        let storage = creation.map(|c| c.storage.clone()).unwrap_or_default();
-        if storage == ActionItemStorageTarget::CurrentRoom
+        let storage = creation.map(|c| c.storage).unwrap_or_default();
+        if storage == ItemStorageTarget::CurrentRoom
             && trace_mark_already_in_room(content, state, item_id, room_id)
         {
             return ItemCreationPlan {
@@ -230,6 +221,6 @@ pub fn item_creation_storage(action: &ActionDefinition) -> ItemStorageTarget {
     action
         .item_creation
         .as_ref()
-        .map(|creation| item_storage(creation.storage.clone()))
+        .map(|creation| creation.storage)
         .unwrap_or_default()
 }
