@@ -1,8 +1,8 @@
 use super::common::*;
 use cinder_core::content::types::{
     ActionDefinition, AllyAttackDefinition, AllyAttackMode, AllyAttackParticipants,
-    CombatSettingsDefinition, CommandEffect, CommandTargetMode, ContentPack, LevelDefinition,
-    PackMessage, XpDistributionDefinition, XpDistributionMode, XpRecipientMode,
+    CombatSettingsDefinition, CommandEffect, ContentPack, LevelDefinition, PackMessage,
+    XpDistributionDefinition, XpDistributionMode, XpRecipientMode,
 };
 use cinder_core::engine::state::{ActorRelationship, ActorStance, WorldState};
 use std::collections::BTreeMap;
@@ -19,7 +19,6 @@ fn policy_test_pack() -> ContentPack {
     pack.actions.push(ActionDefinition {
         id: "attack".to_string(),
         command: "attack".to_string(),
-        target_mode: CommandTargetMode::Actor,
         effects: vec![CommandEffect::AttackTarget],
         event_text: "{actor_name} strikes {target_actor_name}.".to_string(),
         ..ActionDefinition::default()

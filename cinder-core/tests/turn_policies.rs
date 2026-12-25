@@ -2,8 +2,8 @@
 //! API (`action_is_available`).
 
 use cinder_core::content::types::{
-    ActionAvailability, ActionDefinition, ActionItemCreation, ActionUi, CommandEffect,
-    CommandTargetMode, ContentPack, ItemDefinition, ItemKind, PanelConfig, PanelDataSource,
+    ActionAvailability, ActionDefinition, ActionItemCreation, ActionSurface, ActionUi,
+    CommandEffect, ContentPack, ItemDefinition, ItemKind, PanelConfig, PanelDataSource,
 };
 use cinder_core::engine::state::{ActorStance, WorldState};
 use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
@@ -23,7 +23,6 @@ fn equipment_pack() -> ContentPack {
     pack.actions.push(ActionDefinition {
         id: "equip".to_string(),
         command: "equip".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::EquipItem],
         item_id: "chisel".to_string(),
         available: ActionAvailability::default(),
@@ -32,7 +31,6 @@ fn equipment_pack() -> ContentPack {
     pack.actions.push(ActionDefinition {
         id: "unequip".to_string(),
         command: "unequip".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::UnequipItem],
         item_id: "chisel".to_string(),
         available: ActionAvailability::default(),
@@ -113,7 +111,7 @@ fn target_pack() -> ContentPack {
         command: "attack".to_string(),
         effects: vec![CommandEffect::AttackTarget],
         ui: ActionUi {
-            bar: true,
+            surfaces: vec![ActionSurface::Bar],
             panel: Some("attack".to_string()),
             panel_config: Some(PanelConfig {
                 data_source: PanelDataSource::ActorsInRoom,
@@ -127,7 +125,7 @@ fn target_pack() -> ContentPack {
         id: "speak".to_string(),
         command: "speak".to_string(),
         ui: ActionUi {
-            bar: true,
+            surfaces: vec![ActionSurface::Bar],
             panel: Some("talk".to_string()),
             panel_config: Some(PanelConfig {
                 data_source: PanelDataSource::ActorsInRoom,
@@ -152,7 +150,7 @@ fn target_pack() -> ContentPack {
             ..ActionItemCreation::default()
         }),
         ui: ActionUi {
-            bar: true,
+            surfaces: vec![ActionSurface::Bar],
             panel: Some("trace".to_string()),
             panel_config: Some(PanelConfig {
                 data_source: PanelDataSource::CraftableItems,
@@ -166,7 +164,7 @@ fn target_pack() -> ContentPack {
         id: "look".to_string(),
         command: "look".to_string(),
         ui: ActionUi {
-            bar: true,
+            surfaces: vec![ActionSurface::Bar],
             panel: Some("look".to_string()),
             panel_config: Some(PanelConfig {
                 data_source: PanelDataSource::Features,
@@ -180,7 +178,7 @@ fn target_pack() -> ContentPack {
         id: "move".to_string(),
         command: "move".to_string(),
         ui: ActionUi {
-            bar: true,
+            surfaces: vec![ActionSurface::Bar],
             panel: Some("move".to_string()),
             panel_config: Some(PanelConfig {
                 data_source: PanelDataSource::Exits,

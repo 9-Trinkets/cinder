@@ -1,7 +1,7 @@
 use super::common::*;
 use cinder_core::content::types::{
-    ActionDefinition, CommandEffect, CommandTargetMode, ContentPack, DropChanceSpec, DropPoolEntry,
-    DropPoolSpec, DropSpec, ItemDefinition,
+    ActionDefinition, CommandEffect, ContentPack, DropChanceSpec, DropPoolEntry, DropPoolSpec,
+    DropSpec, ItemDefinition,
 };
 use cinder_core::engine::state::WorldState;
 use serde_json::json;
@@ -14,7 +14,6 @@ fn attack_action_pack() -> ContentPack {
     pack.actions.push(ActionDefinition {
         id: "attack".to_string(),
         command: "attack".to_string(),
-        target_mode: CommandTargetMode::Actor,
         effects: vec![CommandEffect::AttackTarget],
         event_text: "{actor_name} strikes {target_actor_name}.".to_string(),
         ..ActionDefinition::default()

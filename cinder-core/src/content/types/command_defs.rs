@@ -45,18 +45,6 @@ pub enum CommandEffect {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
-pub enum CommandTargetMode {
-    #[default]
-    None,
-    Room,
-    Actor,
-    ActorOptional,
-    Feature,
-    ContextLabel,
-}
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "snake_case")]
 pub enum PlayerCommandTargetMode {
     #[default]
     None,

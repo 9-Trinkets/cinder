@@ -6,7 +6,7 @@ use super::options::craftable_item_panel_options;
 use super::overflow::overflow_action_title;
 use super::*;
 use cinder_core::content::types::{
-    ActionAvailability, ActionDefinition, ActionItemCreation, ActionUi, ContentPack,
+    ActionAvailability, ActionDefinition, ActionItemCreation, ActionSurface, ActionUi, ContentPack,
     ItemDefinition, ItemStorageTarget,
 };
 use cinder_core::engine::runtime::CinderRuntime;
@@ -34,7 +34,7 @@ fn bar_shows_actions_that_are_bar_only_even_when_not_typed_command() {
             id: "look".to_string(),
             player_enabled: true,
             ui: ActionUi {
-                bar: true,
+                surfaces: vec![ActionSurface::Bar],
                 ..ActionUi::default()
             },
             ..ActionDefinition::default()
@@ -43,7 +43,7 @@ fn bar_shows_actions_that_are_bar_only_even_when_not_typed_command() {
             id: "follow".to_string(),
             player_enabled: false,
             ui: ActionUi {
-                bar: true,
+                surfaces: vec![ActionSurface::Bar],
                 ..ActionUi::default()
             },
             available: ActionAvailability::default(),

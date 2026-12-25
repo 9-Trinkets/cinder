@@ -1,15 +1,36 @@
 use super::recycler::{is_recycler_managed_interaction, recycler_panel_options};
+use crate::content::types::{CommandEffect, PanelDataSource};
 use crate::engine::runtime::{CinderRuntime, PanelOption};
 use crate::engine::state::WorldState;
 
 impl CinderRuntime {
-    /// The interactions on offer from the room's actors (`say`) or features (`do`).
+    /// The interactions on offer from the room's actors or features.
     pub(crate) fn interaction_panel_options(
         &self,
         state: &WorldState,
         actors: bool,
     ) -> Vec<PanelOption> {
-        let verb = if actors { "say" } else { "do" };
+        let target_source = if actors {
+            PanelDataSource::ActorInteractions
+        } else {
+            PanelDataSource::FeatureInteractions
+        };
+        let default_verb = if actors { "say" } else { "do" };
+        let verb = self
+            .content
+            .actions
+            .iter()
+            .find(|action| {
+                action.player_enabled
+                    && action.has_effect(CommandEffect::UseInteraction)
+                    && action
+                        .ui
+                        .panel_config
+                        .as_ref()
+                        .is_some_and(|cfg| cfg.data_source == target_source)
+            })
+            .and_then(|action| action.phrases.first().map(String::as_str))
+            .unwrap_or(default_verb);
         let mut options: Vec<PanelOption> =
             crate::engine::interactions::room_interactions(&self.content, state)
                 .into_iter()

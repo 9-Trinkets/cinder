@@ -14,7 +14,6 @@
         "x room"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "observe_room"
       ],
@@ -25,25 +24,25 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "",
-        "sort_order": 1,
         "shortcut": 1,
-        "panel": "look",
         "panel_config": {
           "title": "Look Around",
           "prompt": "What catches your eye?",
           "data_source": "features",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 1,
+        "tone": "observe"
       }
     },
     {
       "id": "move",
       "command": "MOVE",
       "label": "Move",
-      "group": "",
+      "group": "movement",
       "phrases": [
         "go to",
         "go",
@@ -52,7 +51,6 @@
         "move"
       ],
       "player_enabled": true,
-      "target_mode": "room",
       "effects": [
         "move_actor"
       ],
@@ -68,25 +66,25 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "movement",
-        "sort_order": 2,
         "shortcut": 2,
-        "panel": "move",
         "panel_config": {
           "title": "Where To?",
           "prompt": "Choose a direction",
           "data_source": "exits",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 2,
+        "tone": "move"
       }
     },
     {
       "id": "speak",
       "command": "SPEAK",
       "label": "Speak",
-      "group": "",
+      "group": "social",
       "phrases": [
         "talk to",
         "talk",
@@ -96,7 +94,6 @@
         "speak"
       ],
       "player_enabled": true,
-      "target_mode": "actor_optional",
       "outcome_mode": "dialogue",
       "player_command": {
         "target_mode": "actor_reference",
@@ -109,10 +106,6 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "social",
-        "sort_order": 3,
         "shortcut": 3,
         "panel": "talk",
         "panel_config": {
@@ -120,7 +113,12 @@
           "prompt": "Select someone to speak with",
           "data_source": "actors_in_room",
           "on_select": "prefill_input"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 3,
+        "tone": "social"
       }
     },
     {
@@ -134,7 +132,6 @@
         "interact"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "use_interaction"
       ],
@@ -148,18 +145,17 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "interaction",
-        "sort_order": 5,
         "shortcut": 5,
-        "panel": "do",
         "panel_config": {
           "title": "What do you do?",
           "prompt": "",
           "data_source": "feature_interactions",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 5
       }
     },
     {
@@ -172,7 +168,6 @@
         "embrace"
       ],
       "player_enabled": true,
-      "target_mode": "actor",
       "outcome_mode": "event",
       "effects": [
         "remember_with_target_actor"
@@ -192,28 +187,27 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "social",
-        "sort_order": 4,
         "shortcut": 4,
-        "panel": "hug",
         "panel_config": {
           "title": "Who do you want to hug?",
           "prompt": "Select someone to hug",
           "data_source": "actors_in_room",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 4,
+        "tone": "social"
       }
     },
     {
       "id": "rest",
       "command": "REST",
       "label": "Rest",
-      "group": "",
+      "group": "recovery",
       "phrases": [],
       "player_enabled": false,
-      "target_mode": "context_label",
       "effects": [
         "remember_in_room"
       ],
@@ -222,17 +216,17 @@
       "hook_id": "actor.rested",
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "group": "recovery",
-        "sort_order": 3
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 3
       }
     },
     {
       "id": "inspect_feature",
       "command": "INSPECT FEATURE",
       "label": "Inspect Feature",
-      "group": "",
+      "group": "observe",
       "phrases": [
         "look at",
         "look",
@@ -240,7 +234,6 @@
         "x"
       ],
       "player_enabled": true,
-      "target_mode": "feature",
       "effects": [
         "observe_feature"
       ],
@@ -257,17 +250,17 @@
       },
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "group": "observe",
-        "sort_order": 7
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 7
       }
     },
     {
       "id": "inspect_actor",
       "command": "INSPECT ACTOR",
       "label": "Inspect Actor",
-      "group": "",
+      "group": "observe",
       "phrases": [
         "look at",
         "look",
@@ -275,7 +268,6 @@
         "x"
       ],
       "player_enabled": false,
-      "target_mode": "actor",
       "effects": [
         "observe_actor"
       ],
@@ -284,30 +276,29 @@
       "target_player_event_text": "{actor_name} studies you more closely.",
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "group": "observe",
-        "sort_order": 8
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 8
       }
     },
     {
       "id": "act",
       "command": "ACT",
       "label": "Act",
-      "group": "",
+      "group": "in_room",
       "phrases": [],
       "player_enabled": false,
-      "target_mode": "none",
       "input_mode": "freeform_text",
       "effects": [
         "remember_in_room"
       ],
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "group": "in_room",
-        "sort_order": 9
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 9
       }
     }
   ]

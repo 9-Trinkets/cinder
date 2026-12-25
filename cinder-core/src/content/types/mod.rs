@@ -71,15 +71,14 @@ pub use condition::{Condition, PathCondition};
 
 mod command_defs;
 pub use command_defs::{
-    CommandEffect, CommandInputMode, CommandOutcomeMode, CommandTargetMode, ItemStorageTarget,
-    PlayerCommandTargetMode,
+    CommandEffect, CommandInputMode, CommandOutcomeMode, ItemStorageTarget, PlayerCommandTargetMode,
 };
 
 mod action_defs;
 pub use action_defs::{
     ActionAvailability, ActionDefinition, ActionItemCreation, ActionPlayerCommand,
-    ActionPlayerInput, ActionUi, ActionVerbKind, ActionsDefinition, PanelConfig, PanelDataSource,
-    PanelSelectAction,
+    ActionPlayerInput, ActionSurface, ActionTone, ActionUi, ActionVerbKind, ActionsDefinition,
+    PanelConfig, PanelDataSource, PanelSelectAction,
 };
 
 mod content_pack;

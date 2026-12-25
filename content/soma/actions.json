@@ -18,24 +18,23 @@
         "read"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "observe_room"
       ],
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "observe",
-        "sort_order": 1,
         "shortcut": 1,
-        "panel": "look",
         "panel_config": {
           "title": "Look Around",
           "prompt": "What catches your eye?",
           "data_source": "features",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 1,
+        "tone": "observe"
       },
       "player_command": {
         "usage": "look [at <thing or person>]",
@@ -59,7 +58,6 @@
         "move"
       ],
       "player_enabled": true,
-      "target_mode": "room",
       "effects": [
         "move_actor"
       ],
@@ -75,18 +73,18 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "move",
-        "sort_order": 2,
         "shortcut": 2,
-        "panel": "move",
         "panel_config": {
           "title": "Where next?",
           "prompt": "Choose a direction",
           "data_source": "exits",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 2,
+        "tone": "move"
       }
     },
     {
@@ -99,15 +97,11 @@
         "do"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "use_interaction"
       ],
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "panel": "interact",
         "panel_config": {
           "title": "Interact",
           "prompt": "What would you like to do?",
@@ -115,9 +109,11 @@
           "layout": "list",
           "on_select": "execute_command"
         },
-        "group": "interact",
-        "sort_order": 3,
-        "shortcut": 3
+        "shortcut": 3,
+        "surfaces": [
+          "bar"
+        ],
+        "order": 3
       },
       "player_command": {
         "usage": "interact <action>",
@@ -140,24 +136,24 @@
         "pickup"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "outcome_mode": "event",
       "effects": [
         "pick_up_item"
       ],
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "panel": "take",
         "panel_config": {
           "title": "On the ground",
           "prompt": "",
           "data_source": "loose_room_items",
           "on_select": "execute_command"
         },
-        "group": "items",
-        "sort_order": 20
+        "surfaces": [
+          "overflow",
+          "sidebar"
+        ],
+        "order": 20,
+        "tone": "item"
       },
       "player_command": {
         "usage": "take <item>",
@@ -183,15 +179,11 @@
         "apply"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "use_item"
       ],
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "panel": "use",
         "panel_config": {
           "title": "Use Item",
           "prompt": "What would you like to use or deploy?",
@@ -199,9 +191,13 @@
           "layout": "list",
           "on_select": "execute_command"
         },
-        "group": "items",
-        "sort_order": 5,
-        "shortcut": 5
+        "shortcut": 5,
+        "surfaces": [
+          "bar",
+          "sidebar"
+        ],
+        "order": 5,
+        "tone": "item"
       },
       "player_command": {
         "usage": "use <item>",
@@ -222,24 +218,23 @@
         "discard"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "outcome_mode": "event",
       "effects": [
         "drop_item"
       ],
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "panel": "drop",
         "panel_config": {
           "title": "Inventory",
           "prompt": "",
           "data_source": "inventory_items",
           "on_select": "execute_command"
         },
-        "group": "items",
-        "sort_order": 21
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 21,
+        "tone": "item"
       },
       "player_command": {
         "usage": "drop <item>",

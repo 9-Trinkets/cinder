@@ -4,7 +4,7 @@
 
 use super::common::*;
 use cinder_core::content::types::{
-    ActionDefinition, CommandEffect, CommandTargetMode, ContentPack, ItemDefinition, ItemKind,
+    ActionDefinition, CommandEffect, ContentPack, ItemDefinition, ItemKind,
 };
 use cinder_core::engine::state::WorldState;
 use std::collections::{BTreeMap, BTreeSet};
@@ -75,7 +75,6 @@ fn gear_pack() -> ContentPack {
             id: id.to_string(),
             command: usage.to_uppercase(),
             label: usage.to_string(),
-            target_mode: CommandTargetMode::None,
             effects: vec![if equip {
                 CommandEffect::EquipItem
             } else {

@@ -1,8 +1,8 @@
 use super::common::*;
 use cinder_core::content::types::{
     ActionDefinition, ActionItemCreation, ActorSkillAssignment, CombatSettingsDefinition,
-    CommandTargetMode, HazardTargets, HazardTriggerMode, ItemDefinition, ItemHazardDefinition,
-    ItemStorageTarget, PackMessage, StatDefinition,
+    HazardTargets, HazardTriggerMode, ItemDefinition, ItemHazardDefinition, ItemStorageTarget,
+    PackMessage, StatDefinition,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
@@ -131,7 +131,6 @@ fn charm_sigil_converts_all_actors_in_room_and_is_consumed() {
     pack.actions.push(ActionDefinition {
         id: "trace".to_string(),
         command: "trace".to_string(),
-        target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "charm-sigil".to_string(),
             storage: ItemStorageTarget::CurrentRoom,
@@ -234,7 +233,6 @@ fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
     pack.actions.push(ActionDefinition {
         id: "trace".to_string(),
         command: "trace".to_string(),
-        target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "spawn-sigil".to_string(),
             craftable_items: vec!["spawn-sigil".to_string()],
@@ -369,7 +367,6 @@ fn spawn_sigil_enforces_limit_of_two_and_rejects_without_spending_mp() {
     pack.actions.push(ActionDefinition {
         id: "trace".to_string(),
         command: "trace".to_string(),
-        target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "spawn-sigil".to_string(),
             craftable_items: vec!["spawn-sigil".to_string()],
@@ -516,7 +513,6 @@ fn tracing_sigil_rejects_when_mp_is_insufficient() {
     pack.actions.push(ActionDefinition {
         id: "trace".to_string(),
         command: "trace".to_string(),
-        target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "spawn-sigil".to_string(),
             craftable_items: vec!["spawn-sigil".to_string()],

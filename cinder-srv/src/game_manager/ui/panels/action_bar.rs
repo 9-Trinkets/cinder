@@ -1,6 +1,6 @@
 use super::super::{ActionBarAction, PanelOptionData, PartyMember, droppable_inventory_items};
 use super::{msg, msg_fmt, panel_config_data, title_case};
-use cinder_core::content::types::ContentPack;
+use cinder_core::content::types::{ActionSurface, ContentPack};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::{ActionStatus, action_status};
 
@@ -30,12 +30,12 @@ fn build_standard_action_bar_actions(
     content: &ContentPack,
     state: &WorldState,
 ) -> Vec<ActionBarAction> {
-    let mut actions: Vec<ActionBarAction> = content
+    let mut actions: Vec<(usize, ActionBarAction)> = content
         .actions
         .iter()
         .filter_map(|a| {
             // 'take' and 'give' are dynamically placed when applicable
-            if a.id == "take" || a.id == "give" || !a.ui.bar {
+            if a.id == "take" || a.id == "give" || !a.ui.has_surface(ActionSurface::Bar) {
                 return None;
             }
             let cooldown_remaining = match action_status(content, state, a, &state.current_room_id)
@@ -44,18 +44,21 @@ fn build_standard_action_bar_actions(
                 ActionStatus::Cooldown { remaining_turns } => Some(remaining_turns),
                 ActionStatus::Unavailable => return None,
             };
-            Some(ActionBarAction {
-                id: a.id.clone(),
-                label: a.label.clone(),
-                panel: a.ui.panel.clone(),
-                panel_config: a.ui.panel_config.as_ref().map(panel_config_data),
-                shortcut: a.ui.shortcut,
-                cooldown_remaining,
-            })
+            Some((
+                a.ui.order,
+                ActionBarAction {
+                    id: a.id.clone(),
+                    label: a.label.clone(),
+                    panel: a.ui.panel_key(&a.id).map(str::to_string),
+                    panel_config: a.ui.panel_config.as_ref().map(panel_config_data),
+                    shortcut: a.ui.shortcut,
+                    cooldown_remaining,
+                },
+            ))
         })
         .collect();
-    actions.sort_by_key(|a| a.shortcut.unwrap_or(u8::MAX));
-    actions
+    actions.sort_by_key(|(order, a)| (a.shortcut.unwrap_or(u8::MAX), *order));
+    actions.into_iter().map(|(_, a)| a).collect()
 }
 
 fn build_take_panel_options(

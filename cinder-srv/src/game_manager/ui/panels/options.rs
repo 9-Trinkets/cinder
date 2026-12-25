@@ -30,7 +30,8 @@ pub(crate) fn build_panel_options(
         if is_generic_item_action(&action.id) {
             continue;
         }
-        if let (Some(panel_name), Some(panel_config)) = (&action.ui.panel, &action.ui.panel_config)
+        if let (Some(panel_name), Some(panel_config)) =
+            (action.ui.panel_key(&action.id), &action.ui.panel_config)
         {
             let phrase = action
                 .phrases
@@ -56,7 +57,7 @@ pub(crate) fn build_panel_options(
                     .map(PanelOptionData::from)
                     .collect(),
             };
-            panel_options.insert(panel_name.clone(), options);
+            panel_options.insert(panel_name.to_string(), options);
         }
     }
     panel_options.insert("take".to_string(), take_panel_options);

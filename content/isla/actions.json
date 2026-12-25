@@ -16,7 +16,6 @@
         "x"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "observe_room"
       ],
@@ -30,18 +29,18 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "observation",
-        "sort_order": 100,
         "shortcut": 1,
-        "panel": "look",
         "panel_config": {
           "title": "Look Around",
           "prompt": "What catches your eye?",
           "data_source": "features",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 100,
+        "tone": "observe"
       }
     },
     {
@@ -57,7 +56,6 @@
         "move"
       ],
       "player_enabled": true,
-      "target_mode": "room",
       "outcome_mode": "event",
       "effects": [
         "move_actor"
@@ -65,18 +63,18 @@
       "event_text": "{actor_name} heads to {target_room_title}.",
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "movement",
-        "sort_order": 2,
         "shortcut": 2,
-        "panel": "move",
         "panel_config": {
           "title": "Where To?",
           "prompt": "Choose a direction",
           "data_source": "exits",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 2,
+        "tone": "move"
       },
       "player_command": {
         "target_mode": "room_reference",
@@ -99,17 +97,13 @@
         "x"
       ],
       "player_enabled": false,
-      "target_mode": "feature",
       "effects": [
         "observe_feature"
       ],
       "event_text": "{actor_name} studies the {feature_label}.",
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": false,
-        "group": "observe",
-        "sort_order": 1
+        "order": 1
       }
     },
     {
@@ -123,17 +117,13 @@
         "x"
       ],
       "player_enabled": false,
-      "target_mode": "actor",
       "effects": [
         "observe_actor"
       ],
       "event_text": "{actor_name} studies {target_actor_name} more closely.",
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": false,
-        "group": "observe",
-        "sort_order": 2
+        "order": 2
       }
     },
     {
@@ -146,7 +136,6 @@
         "talk"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "use_interaction"
       ],
@@ -160,18 +149,18 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "conversation",
-        "sort_order": 110,
         "shortcut": 3,
-        "panel": "talk",
         "panel_config": {
           "title": "What do you say?",
           "prompt": "",
           "data_source": "actor_interactions",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 110,
+        "tone": "social"
       }
     },
     {
@@ -184,7 +173,6 @@
         "use"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "use_interaction"
       ],
@@ -198,18 +186,17 @@
       },
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "group": "conversation",
-        "sort_order": 115,
         "shortcut": 4,
-        "panel": "do",
         "panel_config": {
           "title": "What do you do?",
           "prompt": "",
           "data_source": "feature_interactions",
           "on_select": "execute_command"
-        }
+        },
+        "surfaces": [
+          "bar"
+        ],
+        "order": 115
       }
     },
     {
@@ -224,24 +211,24 @@
         "pickup"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "outcome_mode": "event",
       "effects": [
         "pick_up_item"
       ],
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "panel": "take",
         "panel_config": {
           "title": "In the room",
           "prompt": "",
           "data_source": "loose_room_items",
           "on_select": "execute_command"
         },
-        "group": "items",
-        "sort_order": 120
+        "surfaces": [
+          "overflow",
+          "sidebar"
+        ],
+        "order": 120,
+        "tone": "item"
       },
       "player_command": {
         "usage": "take <item>",

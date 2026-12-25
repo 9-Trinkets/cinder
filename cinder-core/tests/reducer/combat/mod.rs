@@ -6,9 +6,7 @@ mod periodic;
 mod strikes;
 
 use super::common::*;
-use cinder_core::content::types::{
-    ActionDefinition, CommandEffect, CommandTargetMode, ContentPack,
-};
+use cinder_core::content::types::{ActionDefinition, CommandEffect, ContentPack};
 use cinder_core::engine::narrative::NarrativeLine;
 
 /// Pushes the canonical "attack" action the command-driven tests use.
@@ -16,7 +14,6 @@ fn attack_action(pack: &mut ContentPack) {
     pack.actions.push(ActionDefinition {
         id: "attack".to_string(),
         command: "attack".to_string(),
-        target_mode: CommandTargetMode::Actor,
         effects: vec![CommandEffect::AttackTarget],
         event_text: "{actor_name} strikes {target_actor_name}.".to_string(),
         ..ActionDefinition::default()

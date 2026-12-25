@@ -1,7 +1,5 @@
 use super::common::*;
-use cinder_core::content::types::{
-    ActionDefinition, CommandEffect, CommandTargetMode, PackMessage,
-};
+use cinder_core::content::types::{ActionDefinition, CommandEffect, PackMessage};
 use cinder_core::engine::state::{ActorStance, WorldState};
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -44,7 +42,6 @@ fn equipping_an_item_with_equip_hook_converts_surviving_tagged_actors() {
     pack.actions.push(ActionDefinition {
         id: "equip-core".to_string(),
         command: "equip-core".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::EquipItem],
         item_id: "warden-core".to_string(),
         event_text: "{actor_name} grasps the warden core.".to_string(),
@@ -152,7 +149,6 @@ fn converting_tagged_actors_to_neutral_stance_clears_the_ally_label() {
     pack.actions.push(ActionDefinition {
         id: "equip-crown".to_string(),
         command: "equip-crown".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::EquipItem],
         item_id: "king-crown".to_string(),
         event_text: "{actor_name} claims the king's crown.".to_string(),
@@ -327,7 +323,6 @@ fn equipping_a_second_weapon_replaces_the_first() {
     pack.actions.push(ActionDefinition {
         id: "equip-steel".to_string(),
         command: "equip-steel".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::EquipItem],
         item_id: "steel-chisel".to_string(),
         event_text: "{actor_name} readies the steel chisel.".to_string(),

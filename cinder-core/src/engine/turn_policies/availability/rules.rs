@@ -70,7 +70,7 @@ impl AvailabilityRule for EffectStateGate {
                 CommandItemState::NoneHeld(action.item_id.clone()),
             ));
         }
-        if action.has_effect(CommandEffect::EquipItem) {
+        if action.has_effect(CommandEffect::EquipItem) && !action.item_id.is_empty() {
             let equipped = ctx
                 .content
                 .item(&action.item_id)
@@ -86,7 +86,7 @@ impl AvailabilityRule for EffectStateGate {
                 ));
             }
         }
-        if action.has_effect(CommandEffect::UnequipItem) {
+        if action.has_effect(CommandEffect::UnequipItem) && !action.item_id.is_empty() {
             let equipped = ctx
                 .content
                 .item(&action.item_id)
@@ -97,7 +97,10 @@ impl AvailabilityRule for EffectStateGate {
                 ));
             }
         }
-        if action.has_effect(CommandEffect::UseItem) && !ctx.state.has_item(&action.item_id) {
+        if action.has_effect(CommandEffect::UseItem)
+            && !action.item_id.is_empty()
+            && !ctx.state.has_item(&action.item_id)
+        {
             return Err(CommandAvailabilityIssue::ItemState(
                 CommandItemState::NoneHeld(action.item_id.clone()),
             ));

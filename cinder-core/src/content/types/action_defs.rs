@@ -1,6 +1,6 @@
 use super::{
-    CommandEffect, CommandInputMode, CommandOutcomeMode, CommandTargetMode, Condition,
-    ItemStorageTarget, PlayerCommandTargetMode,
+    CommandEffect, CommandInputMode, CommandOutcomeMode, Condition, ItemStorageTarget,
+    PlayerCommandTargetMode,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -25,22 +25,71 @@ pub struct ActionAvailability {
     pub cooldown_reduction_turns: u32,
 }
 
+/// UI surface where an action can appear.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionSurface {
+    /// Bottom quick-action bar.
+    Bar,
+    /// `…` overflow / more-actions drawer.
+    Overflow,
+    /// Contextual inline controls in the sidebar (room items, inventory, equipped).
+    Sidebar,
+}
+
+/// Semantic visual tone for action buttons (replaces English string matching).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionTone {
+    #[default]
+    Neutral,
+    Observe,
+    Move,
+    Combat,
+    Social,
+    Craft,
+    Item,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ActionUi {
-    #[serde(default = "default_true")]
-    pub bar: bool,
+    /// Surfaces where this action is offered. Empty means hidden (typed command
+    /// only, or embedded inside another panel).
     #[serde(default)]
-    pub overflow: bool,
+    pub surfaces: Vec<ActionSurface>,
+    /// Sort priority within each surface (lower values appear first).
     #[serde(default)]
-    pub panel: Option<String>,
-    #[serde(default)]
-    pub panel_config: Option<PanelConfig>,
-    #[serde(default)]
-    pub group: String,
-    #[serde(default)]
-    pub sort_order: usize,
+    pub order: usize,
+    /// Optional keyboard shortcut (1–9) when displayed on the Bar.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shortcut: Option<u8>,
+    /// Semantic button styling tone.
+    #[serde(default)]
+    pub tone: ActionTone,
+    /// Optional panel identifier override when different from `action.id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panel: Option<String>,
+    /// Configuration for the picker panel opened by this action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panel_config: Option<PanelConfig>,
+}
+
+impl ActionUi {
+    pub fn has_surface(&self, surface: ActionSurface) -> bool {
+        self.surfaces.contains(&surface)
+    }
+
+    /// Panel key for this action: explicit `panel` if set, otherwise `action_id`
+    /// whenever `panel_config` is present.
+    pub fn panel_key<'a>(&'a self, action_id: &'a str) -> Option<&'a str> {
+        if let Some(panel) = self.panel.as_deref() {
+            Some(panel)
+        } else if self.panel_config.is_some() {
+            Some(action_id)
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -95,14 +144,8 @@ pub enum PanelSelectAction {
     PrefillInput,
 }
 
-fn default_true() -> bool {
-    true
-}
-
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ActionPlayerInput {
-    #[serde(default)]
-    pub payload_key: String,
     #[serde(default)]
     pub required: bool,
 }
@@ -171,6 +214,7 @@ pub struct ActionDefinition {
     pub command: String,
     #[serde(default)]
     pub label: String,
+    /// Single logical group used by both the Overflow drawer and `help`.
     #[serde(default)]
     pub group: String,
 
@@ -181,8 +225,6 @@ pub struct ActionDefinition {
     pub player_enabled: bool,
 
     // Behavior
-    #[serde(default)]
-    pub target_mode: CommandTargetMode,
     /// A fixed destination room for a `MoveActor` action, overriding any
     /// player-chosen exit. Used for scripted transitions like descending a
     /// ladder to another level.

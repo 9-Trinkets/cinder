@@ -3,9 +3,8 @@
 use cinder_core::content::loader::load_pack_from_dir;
 use cinder_core::content::types::{
     ActionDefinition, ActorDefinition, ActorPromptContext, CommandEffect, CommandInputMode,
-    CommandTargetMode, ContentPack, ContentSettingsDefinition, OpeningDefinition,
-    PresentationDefinition, RoomDefinition, RoomExitDefinition, RoomFeatureDefinition,
-    StatDefinition, StatsDefinition,
+    ContentPack, ContentSettingsDefinition, OpeningDefinition, PresentationDefinition,
+    RoomDefinition, RoomExitDefinition, RoomFeatureDefinition, StatDefinition, StatsDefinition,
 };
 use serde_json::json;
 use std::collections::{BTreeMap, HashMap};
@@ -105,7 +104,6 @@ pub fn reducer_test_pack() -> ContentPack {
         ActionDefinition {
             id: "hug".to_string(),
             command: "hug".to_string(),
-            target_mode: CommandTargetMode::Actor,
             hook_id: "actor.hugged".to_string(),
             event_text: "{actor_name} hugs {target_actor_name}.".to_string(),
             ..ActionDefinition::default()
@@ -113,7 +111,6 @@ pub fn reducer_test_pack() -> ContentPack {
         ActionDefinition {
             id: "rest".to_string(),
             command: "rest".to_string(),
-            target_mode: CommandTargetMode::ContextLabel,
             hook_id: "actor.rested".to_string(),
             event_text: "{actor_name} takes a quiet moment to rest on the {context_label}."
                 .to_string(),
@@ -122,7 +119,6 @@ pub fn reducer_test_pack() -> ContentPack {
         ActionDefinition {
             id: "move".to_string(),
             command: "move".to_string(),
-            target_mode: CommandTargetMode::Room,
             effects: vec![CommandEffect::MoveActor],
             event_text: "{actor_name} heads to the {target_room_title}.".to_string(),
             ..ActionDefinition::default()
@@ -377,7 +373,6 @@ pub fn equipment_test_pack() -> ContentPack {
         pack.actions.push(ActionDefinition {
             id: id.to_string(),
             command: id.to_string(),
-            target_mode: CommandTargetMode::None,
             effects,
             item_id: item.to_string(),
             event_text: format!("{{actor_name}} uses the {item}."),

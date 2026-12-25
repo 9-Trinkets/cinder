@@ -4,8 +4,7 @@
 use super::super::common::*;
 use super::plain_command;
 use cinder_core::content::types::{
-    ActionDefinition, ActionItemCreation, CommandEffect, CommandTargetMode, ItemDefinition,
-    ItemStorageTarget,
+    ActionDefinition, ActionItemCreation, CommandEffect, ItemDefinition, ItemStorageTarget,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
@@ -92,7 +91,6 @@ fn actor_commands_can_create_target_derived_items_from_content_templates() {
     pack.actions.push(ActionDefinition {
         id: "capture".to_string(),
         command: "capture".to_string(),
-        target_mode: CommandTargetMode::Actor,
         event_text: "{actor_name} captures a memory of {target_actor_name}.".to_string(),
         item_creation: Some(ActionItemCreation {
             creates_item: "memory-blair".to_string(),
@@ -147,7 +145,6 @@ fn trace_craftable_is_gated_by_its_story_variable() {
     pack.actions.push(ActionDefinition {
         id: "trace".to_string(),
         command: "trace".to_string(),
-        target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "charm-sigil".to_string(),
             craftable_items: vec!["charm-sigil".to_string(), "drain-sigil".to_string()],

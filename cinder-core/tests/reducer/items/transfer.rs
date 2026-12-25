@@ -3,9 +3,7 @@
 
 use super::super::common::*;
 use super::{item, plain_command, trace_item};
-use cinder_core::content::types::{
-    ActionDefinition, CommandEffect, CommandTargetMode, ItemStorageTarget,
-};
+use cinder_core::content::types::{ActionDefinition, CommandEffect, ItemStorageTarget};
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::state::WorldState;
@@ -221,7 +219,6 @@ fn drop_and_pick_up_item_move_it_between_inventory_and_room() {
     pack.actions.push(ActionDefinition {
         id: "drop-marker".to_string(),
         command: "drop-marker".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::DropItem],
         item_id: "stone-marker".to_string(),
         event_text: "{actor_name} places the stone marker on the ground.".to_string(),
@@ -230,7 +227,6 @@ fn drop_and_pick_up_item_move_it_between_inventory_and_room() {
     pack.actions.push(ActionDefinition {
         id: "pick-up-marker".to_string(),
         command: "pick-up-marker".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::PickUpItem],
         item_id: "stone-marker".to_string(),
         event_text: "{actor_name} picks up the stone marker.".to_string(),

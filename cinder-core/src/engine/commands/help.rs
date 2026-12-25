@@ -1,4 +1,4 @@
-use crate::content::types::ContentPack;
+use crate::content::types::{ActionSurface, ContentPack};
 use std::collections::BTreeMap;
 
 pub(crate) fn player_command_help_text(content: &ContentPack) -> String {
@@ -52,25 +52,39 @@ fn player_command_help_lines(content: &ContentPack) -> Vec<String> {
         groups.entry(group.to_string()).or_default().push(line);
     }
     let order = [
+        "observe",
         "observation",
+        "move",
+        "movement",
+        "interact",
+        "interaction",
+        "social",
         "conversation",
+        "combat",
+        "territory",
+        "items",
+        "support",
         "book",
         "service",
         "act",
         "general",
     ];
     let mut lines = Vec::new();
+    let mut ordered_groups: Vec<(String, Vec<String>)> = Vec::new();
     for group in order {
-        let Some(entries) = groups.remove(group) else {
-            continue;
-        };
+        if let Some(entries) = groups.remove(group) {
+            ordered_groups.push((group.to_string(), entries));
+        }
+    }
+    ordered_groups.extend(groups);
+    for (group, entries) in ordered_groups {
         if !lines.is_empty() {
             lines.push(String::new());
         }
         let label = content
             .render_message(&format!("help.group.{group}"), &[])
             .or_else(|| content.render_message("help.group.general", &[]))
-            .unwrap_or_default();
+            .unwrap_or(group);
         lines.push(format!("— {} —", label));
         for line in entries {
             if !lines.contains(&line) {
@@ -94,7 +108,7 @@ fn collect_primary_examples(content: &ContentPack, examples: &mut Vec<String>) {
     for action in content.actions.iter() {
         if !action.player_enabled
             || action.phrases.is_empty()
-            || !action.ui.bar
+            || !action.ui.has_surface(ActionSurface::Bar)
             || !action.available.when.is_empty()
         {
             continue;

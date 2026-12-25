@@ -78,7 +78,7 @@ pub fn merge_overlay(base: &mut Value, overlay: Value, key: &str) {
             }
         }
         (Value::Array(base_items), Value::Array(overlay_items)) => {
-            if is_id_array(base_items) && is_id_array(&overlay_items) {
+            if is_id_array(base_items) && overlay_items.iter().all(|item| id_of(item).is_some()) {
                 for overlay_item in overlay_items {
                     let id = id_of(&overlay_item).unwrap_or_default().to_string();
                     match base_items

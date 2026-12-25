@@ -1,8 +1,8 @@
 use super::common::*;
 use cinder_core::content::types::{
     ActionDefinition, ActionItemCreation, ActorDefinition, CombatSettingsDefinition, CommandEffect,
-    CommandTargetMode, ContentPack, ItemDefinition, ItemKind, ItemStorageTarget, PackMessage,
-    StatDefinition, SurroundRule,
+    ContentPack, ItemDefinition, ItemKind, ItemStorageTarget, PackMessage, StatDefinition,
+    SurroundRule,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::{ReducerOutput, apply_events};
@@ -70,7 +70,6 @@ fn surround_test_pack_with_refusal(refusal: Option<&str>) -> ContentPack {
     pack.actions.push(ActionDefinition {
         id: "trace".to_string(),
         command: "trace".to_string(),
-        target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "marker".to_string(),
             storage: ItemStorageTarget::CurrentRoom,
@@ -91,7 +90,6 @@ fn surround_test_pack_with_refusal(refusal: Option<&str>) -> ContentPack {
     pack.actions.push(ActionDefinition {
         id: "equip-ring".to_string(),
         command: "equip-ring".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::EquipItem],
         item_id: "focus-ring".to_string(),
         event_text: "{actor_name} slips the ring on.".to_string(),
@@ -155,7 +153,6 @@ fn conversion_narration_follows_the_flag_placement() {
     pack.actions.push(ActionDefinition {
         id: "place-flag".to_string(),
         command: "place-flag".to_string(),
-        target_mode: CommandTargetMode::None,
         effects: vec![CommandEffect::DropItem],
         item_id: "stone-marker".to_string(),
         event_text: "{actor_name} drives a stone marker into the ground.".to_string(),
@@ -232,7 +229,6 @@ fn creating_an_item_in_a_room_can_complete_a_surround() {
     pack.actions.push(ActionDefinition {
         id: "trace".to_string(),
         command: "trace".to_string(),
-        target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "marker".to_string(),
             storage: ItemStorageTarget::CurrentRoom,
@@ -564,7 +560,6 @@ fn surround_removes_all_surrounding_sigils_on_success() {
     pack.actions.push(ActionDefinition {
         id: "trace-charm".to_string(),
         command: "trace-charm".to_string(),
-        target_mode: CommandTargetMode::None,
         item_creation: Some(ActionItemCreation {
             creates_item: "charm-sigil".to_string(),
             storage: ItemStorageTarget::CurrentRoom,

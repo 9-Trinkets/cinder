@@ -41,25 +41,24 @@
           "kill"
         ],
         "player_enabled": true,
-        "target_mode": "actor",
         "outcome_mode": "event",
         "effects": [
           "attack_target"
         ],
         "event_text": "{actor_name} strikes {target_actor_name}.",
         "ui": {
-          "bar": true,
-          "overflow": false,
-          "panel": "attack",
           "panel_config": {
             "title": "Who do you want to attack?",
             "prompt": "Select a target",
             "data_source": "actors_in_room",
             "on_select": "execute_command"
           },
-          "group": "combat",
-          "sort_order": 4,
-          "shortcut": 4
+          "shortcut": 4,
+          "surfaces": [
+            "bar"
+          ],
+          "order": 4,
+          "tone": "combat"
         },
         "player_command": {
           "target_mode": "actor_reference",
@@ -374,7 +373,6 @@
           "sketch"
         ],
         "player_enabled": true,
-        "target_mode": "none",
         "outcome_mode": "event",
         "event_text": "Layla crouches and draws a line of chalk across the floor. It glows, pale and steady, and stays.",
         "item_creation": {
@@ -387,10 +385,19 @@
             "bind-sigil"
           ],
           "craftable_item_gates": {
-            "drain-sigil": ["knows_drain"],
-            "spawn-sigil": ["knows_spawn"],
-            "teleport-sigil": ["knows_teleport"],
-            "bind-sigil": ["knows_bind", "item:zayd-lantern"]
+            "drain-sigil": [
+              "knows_drain"
+            ],
+            "spawn-sigil": [
+              "knows_spawn"
+            ],
+            "teleport-sigil": [
+              "knows_teleport"
+            ],
+            "bind-sigil": [
+              "knows_bind",
+              "item:zayd-lantern"
+            ]
           },
           "storage": "current_room"
         },
@@ -400,18 +407,18 @@
           ]
         },
         "ui": {
-          "bar": true,
-          "overflow": false,
-          "panel": "trace",
           "panel_config": {
             "title": "Inscribe",
             "prompt": "Choose a mark to trace",
             "data_source": "craftable_items",
             "on_select": "execute_command"
           },
-          "group": "territory",
-          "sort_order": 3,
-          "shortcut": 3
+          "shortcut": 3,
+          "surfaces": [
+            "bar"
+          ],
+          "order": 3,
+          "tone": "craft"
         },
         "player_command": {
           "usage": "trace",
@@ -462,24 +469,25 @@
           "teleport to"
         ],
         "player_enabled": true,
-        "target_mode": "none",
         "outcome_mode": "event",
         "available": {
-          "when": ["knows_teleport"]
+          "when": [
+            "knows_teleport"
+          ]
         },
         "ui": {
-          "bar": true,
-          "overflow": false,
-          "panel": "teleport",
           "panel_config": {
             "title": "Teleport to Anchor",
             "prompt": "Choose an anchor to teleport to:",
             "data_source": "teleport_anchors",
             "on_select": "execute_command"
           },
-          "group": "movement",
-          "sort_order": 6,
-          "shortcut": 6
+          "shortcut": 6,
+          "surfaces": [
+            "bar"
+          ],
+          "order": 6,
+          "tone": "move"
         },
         "player_command": {
           "usage": "teleport <anchor>",

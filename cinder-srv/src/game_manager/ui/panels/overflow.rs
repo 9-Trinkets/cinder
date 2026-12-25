@@ -253,10 +253,10 @@ pub(crate) fn build_overflow_actions(
             )
         })
         .map(|action| {
-            let group = if is_items_group(&action.id) && action.ui.group.is_empty() {
+            let group = if is_items_group(&action.id) && action.group.is_empty() {
                 "items".to_string()
             } else {
-                action.ui.group.clone()
+                action.group.clone()
             };
             OverflowAction {
                 id: action.id.clone(),
@@ -267,7 +267,11 @@ pub(crate) fn build_overflow_actions(
                     .as_ref()
                     .map(|player_command| player_command.usage.clone())
                     .unwrap_or_default(),
-                panel: action.ui.panel.clone().unwrap_or_default(),
+                panel: action
+                    .ui
+                    .panel_key(&action.id)
+                    .unwrap_or_default()
+                    .to_string(),
                 panel_config: action.ui.panel_config.as_ref().map(panel_config_data),
             }
         })

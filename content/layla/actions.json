@@ -16,25 +16,24 @@
         "x"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "outcome_mode": "event",
       "effects": [
         "observe_room"
       ],
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "panel": "look",
         "panel_config": {
           "title": "Look Around",
           "prompt": "What catches your eye?",
           "data_source": "features",
           "on_select": "execute_command"
         },
-        "group": "observe",
-        "sort_order": 1,
-        "shortcut": 1
+        "shortcut": 1,
+        "surfaces": [
+          "bar"
+        ],
+        "order": 1,
+        "tone": "observe"
       },
       "player_command": {
         "usage": "look [at <thing or person>]",
@@ -58,7 +57,6 @@
         "move"
       ],
       "player_enabled": true,
-      "target_mode": "room",
       "outcome_mode": "event",
       "effects": [
         "move_actor"
@@ -66,18 +64,18 @@
       "event_text": "{actor_name} heads to {target_room_title}.",
       "available": {},
       "ui": {
-        "bar": true,
-        "overflow": false,
-        "panel": "move",
         "panel_config": {
           "title": "Where To?",
           "prompt": "Choose a direction",
           "data_source": "exits",
           "on_select": "execute_command"
         },
-        "group": "movement",
-        "sort_order": 2,
-        "shortcut": 2
+        "shortcut": 2,
+        "surfaces": [
+          "bar"
+        ],
+        "order": 2,
+        "tone": "move"
       },
       "player_command": {
         "target_mode": "room_reference",
@@ -101,12 +99,9 @@
         "speak"
       ],
       "player_enabled": true,
-      "target_mode": "actor_optional",
       "outcome_mode": "dialogue",
       "effects": [],
       "ui": {
-        "bar": true,
-        "overflow": false,
         "panel": "talk",
         "panel_config": {
           "title": "Who do you want to talk to?",
@@ -114,9 +109,12 @@
           "data_source": "actors_in_room",
           "on_select": "prefill_input"
         },
-        "group": "social",
-        "sort_order": 5,
-        "shortcut": 5
+        "shortcut": 5,
+        "surfaces": [
+          "bar"
+        ],
+        "order": 5,
+        "tone": "social"
       },
       "player_command": {
         "target_mode": "actor_reference",
@@ -140,24 +138,24 @@
         "pickup"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "outcome_mode": "event",
       "effects": [
         "pick_up_item"
       ],
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "panel": "take",
         "panel_config": {
           "title": "In the room",
           "prompt": "",
           "data_source": "loose_room_items",
           "on_select": "execute_command"
         },
-        "group": "items",
-        "sort_order": 20
+        "surfaces": [
+          "overflow",
+          "sidebar"
+        ],
+        "order": 20,
+        "tone": "item"
       },
       "player_command": {
         "usage": "take <item>",
@@ -178,22 +176,21 @@
         "hand"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "outcome_mode": "event",
       "effects": [],
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "panel": "give",
         "panel_config": {
           "title": "Give to Companion",
           "prompt": "Choose an item to give",
           "data_source": "inventory_items",
           "on_select": "execute_command"
         },
-        "group": "items",
-        "sort_order": 24
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 24,
+        "tone": "social"
       },
       "player_command": {
         "usage": "give <item> to <companion>",
@@ -213,24 +210,23 @@
         "drop"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "outcome_mode": "event",
       "effects": [
         "drop_item"
       ],
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "panel": "drop",
         "panel_config": {
           "title": "Drop an item",
           "prompt": "",
           "data_source": "inventory_items",
           "on_select": "execute_command"
         },
-        "group": "items",
-        "sort_order": 25
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 25,
+        "tone": "item"
       },
       "player_command": {
         "usage": "drop <item>",
@@ -250,23 +246,21 @@
         "do"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "effects": [
         "use_interaction"
       ],
       "available": {},
       "ui": {
-        "bar": false,
-        "overflow": true,
-        "panel": "do",
         "panel_config": {
           "title": "What do you do?",
           "prompt": "",
           "data_source": "feature_interactions",
           "on_select": "execute_command"
         },
-        "group": "interact",
-        "sort_order": 50
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 50
       },
       "player_command": {
         "usage": "do <what to do>",
@@ -296,16 +290,15 @@
         "rub out"
       ],
       "player_enabled": true,
-      "target_mode": "none",
       "outcome_mode": "event",
       "available": {
-        "when": ["here:trace_mark"]
+        "when": [
+          "here:trace_mark"
+        ]
       },
       "ui": {
-        "bar": false,
-        "overflow": false,
-        "group": "territory",
-        "sort_order": 53
+        "surfaces": [],
+        "order": 53
       },
       "player_command": {
         "usage": "erase [sigil]",
