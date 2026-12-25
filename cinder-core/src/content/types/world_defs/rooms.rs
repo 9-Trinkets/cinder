@@ -31,8 +31,6 @@ pub struct RoomDefinition {
     pub title: String,
     pub summary: String,
     pub inspect_text: String,
-    #[serde(default)]
-    pub allow_rest: bool,
     /// Whether this room is an elevated vantage point / overlook from which the
     /// player can visually observe remote room hazards and lingering effects.
     #[serde(default)]
@@ -60,7 +58,6 @@ impl Default for RoomDefinition {
             title: String::new(),
             summary: String::new(),
             inspect_text: String::new(),
-            allow_rest: false,
             overlook: false,
             floor: None,
             features: Vec::new(),
@@ -98,8 +95,6 @@ pub struct RoomFeatureDefinition {
     pub label: String,
     #[serde(default)]
     pub aliases: Vec<String>,
-    #[serde(default)]
-    pub allow_rest: bool,
     /// Items this feature holds, item id → how many are there when play starts.
     /// The player can take them (unless the item is a consumable, which is used
     /// in place), and a count of zero marks an item that belongs here and shows

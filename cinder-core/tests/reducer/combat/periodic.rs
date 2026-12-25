@@ -43,7 +43,6 @@ fn add_cellar_room(pack: &mut cinder_core::content::types::ContentPack) {
         title: "Cellar".to_string(),
         summary: String::new(),
         inspect_text: String::new(),
-        allow_rest: false,
         overlook: false,
         floor: None,
         features: vec![],

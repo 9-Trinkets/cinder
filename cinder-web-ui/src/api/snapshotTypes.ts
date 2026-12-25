@@ -309,7 +309,6 @@ export interface UiSnapshot {
   secrets_total: number
   rooms: MenuOptionItem[]
   follow_options: MenuOptionItem[]
-  autonomous_actor_dialogue: boolean
   show_player_input: boolean
   show_clock?: boolean
   action_bar_actions: ActionBarAction[]

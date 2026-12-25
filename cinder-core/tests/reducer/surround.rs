@@ -579,7 +579,6 @@ fn surround_removes_all_surrounding_sigils_on_success() {
         title: "Center".to_string(),
         summary: "".to_string(),
         inspect_text: "".to_string(),
-        allow_rest: false,
         features: vec![],
         exits: vec![
             RoomExitDefinition {
@@ -615,7 +614,6 @@ fn surround_removes_all_surrounding_sigils_on_success() {
             title: r.to_string(),
             summary: "".to_string(),
             inspect_text: "".to_string(),
-            allow_rest: false,
             features: vec![],
             exits: vec![RoomExitDefinition {
                 room_id: "center".to_string(),

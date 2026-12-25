@@ -10,7 +10,6 @@
   "npc_tick_interval_ms": 60000,
   "tick_minutes_per_turn": 1,
   "default_language": "en",
-  "autonomous_actor_dialogue": false,
   "actor_tick_scope": "current_board",
   "speech_stamina_cost_floor": 0,
   "sidebar": {

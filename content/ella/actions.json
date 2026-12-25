@@ -80,10 +80,6 @@
           "data_source": "exits",
           "on_select": "execute_command"
         }
-      },
-      "npc": {
-        "prompt_verb": "move",
-        "visible_by_default": true
       }
     },
     {
@@ -125,11 +121,6 @@
           "data_source": "actors_in_room",
           "on_select": "prefill_input"
         }
-      },
-      "npc": {
-        "prompt_verb": "speak to",
-        "visible_by_default": true,
-        "prompt_reply_verb": "reply to"
       }
     },
     {
@@ -213,10 +204,6 @@
           "data_source": "actors_in_room",
           "on_select": "execute_command"
         }
-      },
-      "npc": {
-        "prompt_verb": "hug",
-        "visible_by_default": true
       }
     },
     {
@@ -239,10 +226,6 @@
         "overflow": true,
         "group": "recovery",
         "sort_order": 3
-      },
-      "npc": {
-        "prompt_verb": "rest",
-        "visible_by_default": false
       }
     },
     {
@@ -278,10 +261,6 @@
         "overflow": true,
         "group": "observe",
         "sort_order": 7
-      },
-      "npc": {
-        "prompt_verb": "inspect",
-        "visible_by_default": true
       }
     },
     {
@@ -309,10 +288,6 @@
         "overflow": true,
         "group": "observe",
         "sort_order": 8
-      },
-      "npc": {
-        "prompt_verb": "study",
-        "visible_by_default": true
       }
     },
     {
@@ -333,10 +308,6 @@
         "overflow": true,
         "group": "in_room",
         "sort_order": 9
-      },
-      "npc": {
-        "prompt_verb": "do",
-        "visible_by_default": true
       }
     }
   ]

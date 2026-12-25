@@ -110,7 +110,6 @@ mod tests {
             title: "Remote".to_string(),
             summary: String::new(),
             inspect_text: String::new(),
-            allow_rest: false,
             overlook: false,
             floor: None,
             features: Vec::new(),

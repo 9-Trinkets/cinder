@@ -208,8 +208,7 @@ fn resolve_target_rule_strategy(
     rules: &crate::content::types::ActorMovementRulesDefinition,
     current_room_id: &str,
 ) -> Option<Box<dyn MovementStrategy>> {
-    let target =
-        crate::engine::actor_turn::movement::resolved_movement_target(content, state, rules)?;
+    let target = crate::engine::actor_turn::resolved_movement_target(content, state, rules)?;
     match target.behavior {
         crate::content::types::MovementTargetBehavior::Stay => (target.room_id.is_empty()
             || target.room_id == current_room_id)

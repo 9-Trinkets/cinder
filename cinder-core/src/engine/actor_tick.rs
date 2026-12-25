@@ -14,7 +14,7 @@ use std::fmt;
 
 pub(crate) use movement::{decide_movement, plan_wander_moves};
 pub(crate) use periodic_effects::{hazard_target_matches, plan_room_hazard_events};
-pub(crate) use workflow::{peek_conversational_speaker, run_actor_tick};
+pub(crate) use workflow::run_actor_tick;
 
 #[derive(Debug, Clone)]
 pub struct ActorTickExecution {
@@ -27,13 +27,6 @@ pub struct ActorTickExecution {
 enum ActorTurnStageEnvelope {
     #[default]
     Idle,
-    Built {
-        actor_id: String,
-    },
-    Decided {
-        actor_id: String,
-        decision: crate::engine::dialogue::ActorTurnActionDecision,
-    },
     Realized {
         actor_id: String,
         events: Vec<WorldEvent>,

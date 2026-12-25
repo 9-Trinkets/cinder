@@ -3,7 +3,6 @@ use super::{
     HostilityStageEnvelope, room_is_in_tick_scope, tick_scope_room_ids,
 };
 use crate::content::types::ContentPack;
-use crate::engine::actor_turn::movement::effective_movement_target_room_id;
 use crate::engine::conversation_memory::refresh_conversation_summaries;
 use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::events::{TimestampedWorldEvent, WorldEvent};
@@ -17,78 +16,12 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-pub(crate) fn peek_conversational_speaker(
-    content: &ContentPack,
-    state: &WorldState,
-    scope_room_ids: &Option<BTreeSet<String>>,
-) -> Option<String> {
-    if !content.settings.autonomous_actor_dialogue {
-        return None;
-    }
-
-    let candidate_actors: Vec<_> = state
-        .onstage_actors(content)
-        .filter(|actor| {
-            !content.is_player_actor(&actor.id)
-                && room_is_in_tick_scope(
-                    scope_room_ids,
-                    state.actor_room_id(&actor.id, &actor.room_id),
-                )
-        })
-        .collect();
-
-    let conversational: Vec<String> = candidate_actors
-        .into_iter()
-        .filter(|actor| {
-            let current_room_id = state.actor_room_id(&actor.id, &actor.room_id);
-            effective_movement_target_room_id(content, state, &actor.id, current_room_id).is_none()
-        })
-        .map(|actor| actor.id.clone())
-        .collect();
-
-    if conversational.is_empty() {
-        return None;
-    }
-
-    let observed_room_candidates: Vec<String> = conversational
-        .iter()
-        .filter(|id| {
-            state
-                .actor(content, id)
-                .map(|a| state.actor_room_id(id, &a.room_id) == state.current_room_id)
-                .unwrap_or(false)
-        })
-        .cloned()
-        .collect();
-
-    let pool = if !observed_room_candidates.is_empty() {
-        &observed_room_candidates
-    } else {
-        &conversational
-    };
-
-    let reply_target = pool.iter().find(|id| {
-        state.pending_replies.values().any(|pending| {
-            &pending.listener_id == *id && room_is_in_tick_scope(scope_room_ids, &pending.room_id)
-        })
-    });
-
-    let chosen_speaker = if let Some(target_id) = reply_target {
-        target_id.clone()
-    } else {
-        let idx = (state.clock.turn_number as usize) % pool.len();
-        pool[idx].clone()
-    };
-
-    Some(chosen_speaker)
-}
-
 pub(crate) fn select_tick_actors(
     content: &ContentPack,
     state: &WorldState,
     scope_room_ids: &Option<BTreeSet<String>>,
 ) -> Vec<String> {
-    let candidate_actors: Vec<_> = state
+    state
         .onstage_actors(content)
         .filter(|actor| {
             !content.is_player_actor(&actor.id)
@@ -97,29 +30,8 @@ pub(crate) fn select_tick_actors(
                     state.actor_room_id(&actor.id, &actor.room_id),
                 )
         })
-        .collect();
-
-    if !content.settings.autonomous_actor_dialogue || candidate_actors.len() <= 1 {
-        return candidate_actors
-            .into_iter()
-            .map(|actor| actor.id.clone())
-            .collect();
-    }
-
-    let mut mandatory_movers = Vec::new();
-    for actor in &candidate_actors {
-        let current_room_id = state.actor_room_id(&actor.id, &actor.room_id);
-        if effective_movement_target_room_id(content, state, &actor.id, current_room_id).is_some() {
-            mandatory_movers.push(actor.id.clone());
-        }
-    }
-
-    let mut selected = mandatory_movers;
-    if let Some(speaker) = peek_conversational_speaker(content, state, scope_room_ids) {
-        selected.push(speaker);
-    }
-
-    selected
+        .map(|actor| actor.id.clone())
+        .collect()
 }
 
 pub(crate) fn run_actor_tick(
@@ -199,8 +111,6 @@ impl LocalWorkflowRunner for ActorTickRoleRunner {
             "world_hostility_decide" => self.handle_hostility_decide(prompt),
             "world_hostility_apply" => self.handle_hostility_apply(prompt),
             "npc_actor_turn_build_actions" => self.handle_actor_turn_build_actions(prompt),
-            "npc_actor_turn_decide_action" => self.handle_actor_turn_decide_action(prompt),
-            "npc_actor_turn_write_dialogue" => self.handle_actor_turn_write_dialogue(prompt),
             "npc_actor_turn_apply" => self.handle_actor_turn_apply(prompt),
             _ => Err(format!("unknown cinder npc tick role '{role_name}'")),
         }
@@ -214,7 +124,6 @@ impl LocalWorkflowRunner for ActorTickRoleRunner {
     ) -> Result<String, String> {
         match role_name {
             "world_hostility_decide" => self.handle_hostility_decide(prompt),
-            "npc_actor_turn_decide_action" => self.handle_actor_turn_decide_action(prompt),
             _ => Err(format!(
                 "unknown cinder npc tick symbolic role '{role_name}'"
             )),
@@ -372,7 +281,7 @@ mod tests {
     use crate::engine::test_fixtures::minimal_test_pack;
 
     #[test]
-    fn select_tick_actors_returns_all_when_not_autonomous() {
+    fn select_tick_actors_returns_all_in_scope() {
         let content = minimal_test_pack();
         let state = WorldState::new(&content);
         let scope = Some(BTreeSet::from([
@@ -381,57 +290,5 @@ mod tests {
         ]));
         let selected = select_tick_actors(&content, &state, &scope);
         assert_eq!(selected.len(), 2);
-    }
-
-    #[test]
-    fn select_tick_actors_turns_takes_one_conversational_when_autonomous() {
-        let mut content = minimal_test_pack();
-        content.settings.autonomous_actor_dialogue = true;
-        let mut state = WorldState::new(&content);
-        state.current_room_id = "lounge".to_string();
-        content.actors[0].room_id = "lounge".to_string();
-        content.actors[1].room_id = "lounge".to_string();
-        let a0 = content.actors[0].id.clone();
-        let a1 = content.actors[1].id.clone();
-
-        let scope = Some(BTreeSet::from(["lounge".to_string()]));
-
-        state.clock.turn_number = 0;
-        let selected = select_tick_actors(&content, &state, &scope);
-        assert_eq!(selected, vec![a0.clone()]);
-
-        state.clock.turn_number = 1;
-        let selected = select_tick_actors(&content, &state, &scope);
-        assert_eq!(selected, vec![a1.clone()]);
-
-        state.set_pending_reply(&a1, &a0, "lounge", 1);
-        let selected = select_tick_actors(&content, &state, &scope);
-        assert_eq!(selected, vec![a0.clone()]);
-    }
-
-    #[test]
-    fn peek_conversational_speaker_identifies_speaker_when_autonomous() {
-        let mut content = minimal_test_pack();
-        content.settings.autonomous_actor_dialogue = true;
-        let mut state = WorldState::new(&content);
-        state.current_room_id = "lounge".to_string();
-        content.actors[0].room_id = "lounge".to_string();
-        content.actors[1].room_id = "lounge".to_string();
-        let a0 = content.actors[0].id.clone();
-        let a1 = content.actors[1].id.clone();
-
-        let scope = Some(BTreeSet::from(["lounge".to_string()]));
-
-        state.clock.turn_number = 0;
-        assert_eq!(
-            peek_conversational_speaker(&content, &state, &scope),
-            Some(a0.clone())
-        );
-
-        state.clock.turn_number = 1;
-        assert_eq!(
-            peek_conversational_speaker(&content, &state, &scope),
-            Some(a1.clone())
-        );
     }
 }

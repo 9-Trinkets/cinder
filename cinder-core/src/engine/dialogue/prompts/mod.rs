@@ -1,7 +1,5 @@
 use super::{
-    ActorTurnActionRequest, ActorTurnAffordanceOption, ActorTurnAffordanceTarget,
-    ActorTurnCommandInvocation, ActorTurnSpeakCandidate, CommsDispatchRequest,
-    ConversationMemorySummaryRequest, DialogueRequest, MenuIntentRequest,
+    CommsDispatchRequest, ConversationMemorySummaryRequest, DialogueRequest, MenuIntentRequest,
     TransitionCommentaryRequest,
 };
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine};
@@ -195,21 +193,44 @@ pub(crate) fn build_transition_commentary_prompt(request: &TransitionCommentaryR
     )
 }
 
-mod actor_turn;
-pub(crate) use actor_turn::{
-    actor_turn_decider_system_prompt, conversation_memory_summarizer_system_prompt,
-    dialogue_system_prompt, menu_intent_system_prompt, sanitize_statement,
-    transition_commentary_system_prompt,
-};
-pub(crate) use actor_turn::{build_actor_turn_action_prompt, build_actor_turn_affordance_option};
+pub(crate) fn dialogue_system_prompt(request: &DialogueRequest) -> &str {
+    request.system_text.dialogue_system_prompt.as_str()
+}
 
-pub(super) fn join_non_empty_sections(sections: &[String]) -> String {
-    sections
-        .iter()
-        .filter(|section| !section.trim().is_empty())
-        .cloned()
-        .collect::<Vec<_>>()
-        .join("\n")
+pub(crate) fn menu_intent_system_prompt(request: &MenuIntentRequest) -> &str {
+    request.system_text.menu_intent_system_prompt.as_str()
+}
+
+pub(crate) fn conversation_memory_summarizer_system_prompt(
+    request: &ConversationMemorySummaryRequest,
+) -> &str {
+    request
+        .system_text
+        .conversation_memory_summarizer_system_prompt
+        .as_str()
+}
+
+pub(crate) fn transition_commentary_system_prompt(request: &TransitionCommentaryRequest) -> &str {
+    if !request
+        .system_text
+        .transition_commentary_system_prompt
+        .is_empty()
+    {
+        request
+            .system_text
+            .transition_commentary_system_prompt
+            .as_str()
+    } else {
+        "You write in-character transition commentary for a game. Respond only with valid JSON."
+    }
+}
+
+pub(crate) fn sanitize_statement(statement: &str) -> String {
+    statement
+        .replace('|', "/")
+        .replace('\n', " ")
+        .trim()
+        .to_string()
 }
 
 pub(super) fn format_bullets(lines: &[String], empty_message: &str) -> String {

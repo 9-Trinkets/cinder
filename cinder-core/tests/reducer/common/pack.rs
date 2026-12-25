@@ -49,12 +49,10 @@ pub fn reducer_test_pack() -> ContentPack {
             title: LOUNGE_TITLE.to_string(),
             summary: "A comfortable lounge.".to_string(),
             inspect_text: "The lounge feels lived in.".to_string(),
-            allow_rest: true,
             features: vec![RoomFeatureDefinition {
                 id: SOFA_ID.to_string(),
                 label: SOFA_LABEL.to_string(),
                 aliases: vec!["sofa".to_string()],
-                allow_rest: true,
                 items: Default::default(),
                 items_text: String::new(),
                 inspect_text: "The sofa looks like the room's best place to rest.".to_string(),
@@ -77,7 +75,6 @@ pub fn reducer_test_pack() -> ContentPack {
             title: KITCHEN_TITLE.to_string(),
             summary: "A quiet kitchen.".to_string(),
             inspect_text: "The kitchen is tidy and bright.".to_string(),
-            allow_rest: false,
             features: vec![],
             exits: vec![RoomExitDefinition {
                 room_id: LOUNGE_ID.to_string(),

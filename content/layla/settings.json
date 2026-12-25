@@ -10,7 +10,6 @@
   "npc_tick_interval_ms": 6000,
   "tick_minutes_per_turn": 1,
   "default_language": "en",
-  "autonomous_actor_dialogue": false,
   "actor_tick_scope": "current_board",
   "channels": [
     {
@@ -26,21 +25,63 @@
   ],
   "feedback_channel_id": "handler-comms",
   "minimap_entity_tracking_when": [
-    { "any": ["has_sensory_enhancer", "map_entity_tracking"] }
+    {
+      "any": [
+        "has_sensory_enhancer",
+        "map_entity_tracking"
+      ]
+    }
   ],
   "sidebar": {
     "sections": [
-      { "id": "location" },
-      { "id": "map", "when": ["shaman_defeated"] },
-      { "id": "vitals", "when": ["first_mob_defeated"] },
-      { "id": "level", "when": ["levels_revealed"] },
-      { "id": "skills", "when": ["first_skill_used"] },
-      { "id": "party" },
-      { "id": "equipped" },
-      { "id": "inventory" },
-      { "id": "room_items" },
-      { "id": "secrets" },
-      { "id": "quests", "when": ["quests_revealed"] }
+      {
+        "id": "location"
+      },
+      {
+        "id": "map",
+        "when": [
+          "shaman_defeated"
+        ]
+      },
+      {
+        "id": "vitals",
+        "when": [
+          "first_mob_defeated"
+        ]
+      },
+      {
+        "id": "level",
+        "when": [
+          "levels_revealed"
+        ]
+      },
+      {
+        "id": "skills",
+        "when": [
+          "first_skill_used"
+        ]
+      },
+      {
+        "id": "party"
+      },
+      {
+        "id": "equipped"
+      },
+      {
+        "id": "inventory"
+      },
+      {
+        "id": "room_items"
+      },
+      {
+        "id": "secrets"
+      },
+      {
+        "id": "quests",
+        "when": [
+          "quests_revealed"
+        ]
+      }
     ]
   },
   "theme": {

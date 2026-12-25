@@ -73,16 +73,7 @@ async fn handle_ws(
     loop {
         tokio::select! {
             _ = interval.tick() => {
-                let status_tx = out_tx.clone();
-                let on_speaker = move |actor_name: &str| {
-                    let _ = status_tx.send(Message::Text(serde_json::json!({
-                        "type": "tick_status",
-                        "status": "generating",
-                        "actor_name": actor_name
-                    }).to_string().into()));
-                };
-
-                match game_manager::run_realtime_tick_with_status(&pool, &play_id, &player_id, on_speaker).await {
+                match game_manager::run_realtime_tick(&pool, &play_id, &player_id).await {
                     Ok(resp) => {
                         let _ = out_tx.send(Message::Text(serde_json::json!({
                             "type": "tick_status",

@@ -59,44 +59,6 @@ pub struct SystemTextDefinition {
     #[serde(default)]
     pub conversation_memory_summary_prompt_template: String,
     #[serde(default)]
-    pub actor_turn_prompt_recent_memory_note: String,
-    #[serde(default)]
-    pub actor_turn_relationship_status_label: String,
-    #[serde(default)]
-    pub actor_turn_available_actions_label: String,
-    #[serde(default)]
-    pub actor_turn_decision_instruction: String,
-    #[serde(default)]
-    pub actor_turn_prompt_template: String,
-    #[serde(default)]
-    pub actor_turn_decider_system_prompt: String,
-    #[serde(default)]
-    pub actor_turn_no_social_context: String,
-    #[serde(default)]
-    pub actor_turn_move_option_template: String,
-    #[serde(default)]
-    pub actor_turn_move_option_with_actor_template: String,
-    #[serde(default)]
-    pub actor_turn_speak_option_template: String,
-    #[serde(default)]
-    pub actor_turn_reply_option_template: String,
-    #[serde(default)]
-    pub actor_turn_speak_room_option_template: String,
-    #[serde(default)]
-    pub actor_turn_hug_option_template: String,
-    #[serde(default)]
-    pub actor_turn_rest_option_template: String,
-    #[serde(default)]
-    pub actor_turn_inspect_feature_option_template: String,
-    #[serde(default)]
-    pub actor_turn_inspect_actor_option_template: String,
-    #[serde(default)]
-    pub actor_turn_act_option_template: String,
-    #[serde(default)]
-    pub actor_turn_act_decision_template: String,
-    #[serde(default)]
-    pub exploration_unvisited_room_note_template: String,
-    #[serde(default)]
     pub conversation_memory_summarizer_system_prompt: String,
     /// Prompt template rendered (with `{completed_area_name}`,
     /// `{destination_area_name}`, `{party_members}`, `{previous_area_summaries}`,

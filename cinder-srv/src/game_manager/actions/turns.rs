@@ -139,18 +139,6 @@ pub async fn run_realtime_tick(
     play_id: &str,
     player_id: &str,
 ) -> Result<CommandResponse, String> {
-    run_realtime_tick_with_status(pool, play_id, player_id, |_| {}).await
-}
-
-pub async fn run_realtime_tick_with_status<F>(
-    pool: &PgPool,
-    play_id: &str,
-    player_id: &str,
-    on_speaker: F,
-) -> Result<CommandResponse, String>
-where
-    F: Fn(&str) + Send + Sync + 'static,
-{
     let play_id = parse_uuid(play_id, "play id")?;
     let player_id = parse_uuid(player_id, "player id")?;
     with_runtime(
@@ -158,9 +146,6 @@ where
         &play_id,
         &player_id,
         move |runtime, pack_id, transcript_lines| {
-            if let Some(speaker) = runtime.peek_upcoming_conversational_speaker() {
-                on_speaker(&speaker);
-            }
             let mut outcome = runtime.run_tick().map_err(|e| format!("tick error: {e}"))?;
             if outcome.phase == GamePhase::ActEnded {
                 // The world carries on into the next act; only act-scoped

@@ -138,8 +138,6 @@ pub struct ContentSettingsDefinition {
     pub player_actions_advance_time: bool,
     #[serde(default = "default_default_language")]
     pub default_language: String,
-    #[serde(default)]
-    pub autonomous_actor_dialogue: bool,
     /// Whether the web UI shows the player's free-text input box. Spectator
     /// packs (e.g. spectator packs) set this to false so the player
     /// watches the show instead of typing commands.
@@ -238,7 +236,6 @@ impl Default for ContentSettingsDefinition {
             tick_minutes_per_turn: default_tick_minutes_per_turn(),
             player_actions_advance_time: true,
             default_language: default_default_language(),
-            autonomous_actor_dialogue: false,
             show_player_input: true,
             show_clock: true,
             actor_tick_scope: ActorTickScope::default(),

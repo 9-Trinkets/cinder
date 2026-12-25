@@ -11,12 +11,9 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use super::DialogueGenerator;
-use super::parsing::{
-    ActorTurnActionParseContext, parse_actor_turn_action, parse_menu_intent_label,
-};
+use super::parsing::parse_menu_intent_label;
 use super::prompts::{
-    actor_turn_decider_system_prompt, build_comms_dispatch_prompt,
-    build_transition_commentary_prompt, comms_dispatch_system_prompt,
+    build_comms_dispatch_prompt, build_transition_commentary_prompt, comms_dispatch_system_prompt,
     conversation_memory_summarizer_system_prompt, dialogue_system_prompt,
     menu_intent_system_prompt, sanitize_statement, transition_commentary_system_prompt,
 };
@@ -24,7 +21,6 @@ use super::types::*;
 
 const ACTOR_DIALOGUE_ROLE: &str = "actor_dialogue";
 const MENU_INTENT_CLARIFIER_ROLE: &str = "menu_intent_clarifier";
-const ACTOR_TURN_DECIDER_ROLE: &str = "actor_turn_decider";
 const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarizer";
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
@@ -170,25 +166,6 @@ impl DialogueGenerator for SynapseDialogueGenerator {
             self.build_menu_intent_prompt(request),
             menu_intent_system_prompt(request).to_string(),
             parse_menu_intent_label,
-        )
-    }
-
-    fn choose_actor_turn_action(
-        &self,
-        request: &ActorTurnActionRequest,
-    ) -> Result<ActorTurnActionDecision, String> {
-        self.run_validated_text_role(
-            ACTOR_TURN_DECIDER_ROLE,
-            self.build_actor_turn_action_prompt(request),
-            actor_turn_decider_system_prompt(request).to_string(),
-            |text| {
-                parse_actor_turn_action(
-                    text,
-                    &ActorTurnActionParseContext {
-                        affordances: &request.affordances,
-                    },
-                )
-            },
         )
     }
 

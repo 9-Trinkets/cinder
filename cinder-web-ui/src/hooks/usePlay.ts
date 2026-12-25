@@ -385,7 +385,7 @@ export function usePlay() {
       activeMenu !== null ||
       showMenu ||
       quickPanel !== null ||
-      (!uiSnapshot?.autonomous_actor_dialogue && !lines.some(l => l.kind === 'player')),
+      !lines.some(l => l.kind === 'player'),
     inputValue: input,
     onTick: applyCommandResponse,
     onTickStatus: handleTickStatus,

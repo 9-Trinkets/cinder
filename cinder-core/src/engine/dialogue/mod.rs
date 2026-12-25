@@ -10,28 +10,14 @@ pub use self::synapse::SynapseDialogueGenerator;
 
 pub use scripted::ScriptedDialogueGenerator;
 
-pub(crate) use self::prompts::build_actor_turn_affordance_option;
 use self::prompts::{
-    actor_turn_decider_system_prompt, build_actor_turn_action_prompt,
     build_conversation_memory_summary_prompt, build_menu_intent_prompt,
     build_scene_brief_dialogue_prompt,
 };
 
-pub fn render_actor_turn_decider_prompt(request: &ActorTurnActionRequest) -> String {
-    build_actor_turn_action_prompt(request)
-}
-
-pub fn actor_turn_decider_system_prompt_text(request: &ActorTurnActionRequest) -> String {
-    actor_turn_decider_system_prompt(request).to_string()
-}
-
 pub trait DialogueGenerator: Send + Sync {
     fn build_prompt(&self, request: &DialogueRequest) -> String {
         build_scene_brief_dialogue_prompt(request)
-    }
-
-    fn build_actor_turn_action_prompt(&self, request: &ActorTurnActionRequest) -> String {
-        build_actor_turn_action_prompt(request)
     }
 
     fn build_menu_intent_prompt(&self, request: &MenuIntentRequest) -> String {
@@ -55,11 +41,6 @@ pub trait DialogueGenerator: Send + Sync {
         &self,
         request: &MenuIntentRequest,
     ) -> Result<MenuIntentDecision, String>;
-
-    fn choose_actor_turn_action(
-        &self,
-        request: &ActorTurnActionRequest,
-    ) -> Result<ActorTurnActionDecision, String>;
 
     fn summarize_conversation_memory(
         &self,

@@ -313,7 +313,6 @@ pub struct UiSnapshot {
     pub secrets_total: usize,
     pub rooms: Vec<MenuOptionData>,
     pub follow_options: Vec<MenuOptionData>,
-    pub autonomous_actor_dialogue: bool,
     /// Whether the web UI should show the player's free-text input box.
     /// False for spectator packs where the player watches rather
     /// than types commands.

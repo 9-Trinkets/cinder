@@ -220,7 +220,6 @@ pub(super) fn build_ui_snapshot(
                 .follow_actor_options()
                 .map_err(|error| error.to_string())?,
         ),
-        autonomous_actor_dialogue: content.settings.autonomous_actor_dialogue,
         show_player_input: content.settings.show_player_input,
         show_clock: content.settings.show_clock,
         action_bar_actions,

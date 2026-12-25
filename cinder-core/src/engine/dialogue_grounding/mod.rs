@@ -6,10 +6,7 @@ pub(crate) use notes::{
     build_current_beat_notes, build_setting_notes, current_objective_beat_notes, render_story_text,
     viewer_participant_id,
 };
-pub(crate) use request::{
-    build_grounded_dialogue_request, build_grounded_dialogue_request_for_exchange,
-    build_grounded_dialogue_request_for_room, latest_other_person_message, recent_exchange_memory,
-};
+pub(crate) use request::build_grounded_dialogue_request;
 pub(crate) use tags::{extract_gift_tags, resolve_gift_item_id};
 
 #[cfg(test)]

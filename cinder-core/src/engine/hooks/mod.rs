@@ -7,7 +7,6 @@ use crate::engine::state::WorldState;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-const ROOM_CANDIDATE_SCORE_HOOK: &str = "npc.room_candidate_score";
 
 pub(crate) fn evaluate_hook_payload<T>(
     content: &ContentPack,
@@ -84,32 +83,6 @@ pub(crate) fn pair_state_note(
     ))
 }
 
-pub(crate) fn room_candidate_score(
-    content: &ContentPack,
-    state: &WorldState,
-    actor_id: &str,
-    other_actor_id: &str,
-    current_room_id: &str,
-    candidate_room_id: &str,
-) -> i32 {
-    evaluate_hook_payload::<RoomCandidateScorePayload>(
-        content,
-        ROOM_CANDIDATE_SCORE_HOOK,
-        json!({
-            "actor_id": actor_id,
-            "other_actor_id": other_actor_id,
-            "current_room_id": current_room_id,
-            "candidate_room_id": candidate_room_id,
-            "actor_stats": actor_stats_input(state, actor_id),
-            "pair_stats": pair_stats_input(state, actor_id, other_actor_id),
-        }),
-    )
-    .ok()
-    .flatten()
-    .map(|payload| payload.score)
-    .unwrap_or(0)
-}
-
 pub(crate) fn apply_world_hook_effects(
     state: &mut WorldState,
     content: &ContentPack,
@@ -178,10 +151,4 @@ fn join_hook_notes(notes: Vec<String>) -> Option<String> {
 struct HookNotesPayload {
     #[serde(default)]
     notes: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct RoomCandidateScorePayload {
-    #[serde(default)]
-    score: i32,
 }

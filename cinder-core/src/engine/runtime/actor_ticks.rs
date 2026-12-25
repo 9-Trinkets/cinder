@@ -19,14 +19,13 @@ impl CinderRuntime {
                 .map_err(|_| "failed to lock runtime state to start npc tick")?;
             (state.phase.clone(), state.clock.turn_number)
         };
-        let requires_first_action = !self.content.settings.autonomous_actor_dialogue;
-        if phase_at_entry != GamePhase::Active || (requires_first_action && turn_number == 0) {
+        if phase_at_entry != GamePhase::Active || turn_number == 0 {
             // A session that is already over must not re-emit or re-persist
             // the act-end narration: reconnecting realtime tickers would
             // otherwise grow the transcript by one line per visit.
-            // Also, a fresh session (turn_number == 0) for player-driven packs
-            // must not tick until the player has taken their first action,
-            // protecting the opening narrative from wandering threats.
+            // Also, a fresh session (turn_number == 0) must not tick until
+            // the player has taken their first action, protecting the opening
+            // narrative from wandering threats.
             return Ok(TurnOutcome {
                 phase: phase_at_entry,
                 lines: Vec::new(),
@@ -71,40 +70,6 @@ impl CinderRuntime {
             }
         }
         Ok(outcome)
-    }
-
-    pub fn peek_upcoming_conversational_speaker(&self) -> Option<String> {
-        let (phase_at_entry, turn_number) = {
-            let state = self.state.lock().ok()?;
-            (state.phase.clone(), state.clock.turn_number)
-        };
-        let requires_first_action = !self.content.settings.autonomous_actor_dialogue;
-        if phase_at_entry != GamePhase::Active || (requires_first_action && turn_number == 0) {
-            return None;
-        }
-        if !self.content.settings.autonomous_actor_dialogue {
-            return None;
-        }
-
-        let state = self.state.lock().ok()?;
-        let mut peek_state = state.clone();
-        peek_state.clock.turn_number += 1;
-
-        let scope_room_ids =
-            crate::engine::actor_tick::tick_scope_room_ids(self.content.as_ref(), &peek_state);
-        let speaker_id = crate::engine::actor_tick::peek_conversational_speaker(
-            self.content.as_ref(),
-            &peek_state,
-            &scope_room_ids,
-        )?;
-
-        let speaker_actor = self.content.actor(&speaker_id)?;
-        let actor_room = peek_state.actor_room_id(&speaker_id, &speaker_actor.room_id);
-        if actor_room == peek_state.current_room_id {
-            Some(speaker_actor.name.clone())
-        } else {
-            None
-        }
     }
 
     fn actor_tick_soft_error_text(&self, error: &ActorTickError) -> String {

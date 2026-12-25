@@ -10,7 +10,7 @@ mod wander_tests;
 
 use super::{room_is_in_tick_scope, tick_scope_room_ids};
 use crate::content::types::{ActorDefinition, ActorMovementRulesDefinition, ContentPack};
-use crate::engine::actor_turn::movement::required_movement_target_room_id;
+use crate::engine::actor_turn::required_movement_target_room_id;
 use crate::engine::behavior::should_hold;
 use crate::engine::combat_targets::room_has_living_guard;
 use crate::engine::events::WorldEvent;

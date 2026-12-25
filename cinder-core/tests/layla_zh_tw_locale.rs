@@ -138,15 +138,9 @@ fn layla_zh_tw_prompts_localized_with_machine_tokens_intact() {
         sys.transition_commentary_prompt_template
             .contains("\"summary\"")
     );
-    assert!(sys.actor_turn_act_decision_template.contains("{command}"));
 
     // Substitution placeholders must survive translation.
     assert_eq!(sys.prompt_current_room_note, "你在{room_title}。");
-    assert!(
-        sys.actor_turn_move_option_template
-            .contains("{prompt_verb}")
-    );
-    assert!(sys.actor_turn_move_option_template.contains("{room_title}"));
 }
 
 #[test]

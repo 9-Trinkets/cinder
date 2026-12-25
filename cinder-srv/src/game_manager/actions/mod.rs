@@ -1,5 +1,5 @@
 mod turns;
-pub use turns::{run_command, run_realtime_tick, run_realtime_tick_with_status};
+pub use turns::{run_command, run_realtime_tick};
 
 use cinder_core::content::loader;
 use cinder_core::engine::narrative::NarrativeLine;

@@ -110,10 +110,6 @@
         "overflow": false,
         "group": "observe",
         "sort_order": 1
-      },
-      "npc": {
-        "prompt_verb": "inspect",
-        "visible_by_default": true
       }
     },
     {
@@ -138,10 +134,6 @@
         "overflow": false,
         "group": "observe",
         "sort_order": 2
-      },
-      "npc": {
-        "prompt_verb": "study",
-        "visible_by_default": true
       }
     },
     {

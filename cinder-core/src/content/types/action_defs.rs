@@ -100,18 +100,6 @@ fn default_true() -> bool {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct ActionNpc {
-    #[serde(default)]
-    pub prompt_verb: String,
-    #[serde(default)]
-    pub prompt_reply_verb: String,
-    #[serde(default = "default_true")]
-    pub visible_by_default: bool,
-    #[serde(default)]
-    pub actor_scope: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ActionPlayerInput {
     #[serde(default)]
     pub payload_key: String,
@@ -230,10 +218,6 @@ pub struct ActionDefinition {
     // UI
     #[serde(default)]
     pub ui: ActionUi,
-
-    // NPC
-    #[serde(default)]
-    pub npc: Option<ActionNpc>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

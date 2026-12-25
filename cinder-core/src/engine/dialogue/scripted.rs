@@ -1,7 +1,7 @@
 use super::DialogueGenerator;
 use super::types::{
-    ActorTurnActionDecision, ActorTurnActionRequest, ConversationMemorySummaryRequest,
-    DialogueRequest, MenuIntentDecision, MenuIntentRequest, TransitionCommentaryRequest,
+    ConversationMemorySummaryRequest, DialogueRequest, MenuIntentDecision, MenuIntentRequest,
+    TransitionCommentaryRequest,
 };
 use std::collections::BTreeMap;
 
@@ -9,7 +9,6 @@ use std::collections::BTreeMap;
 pub struct ScriptedDialogueGenerator {
     replies: BTreeMap<String, String>,
     menu_intents: BTreeMap<String, MenuIntentDecision>,
-    actor_turn_actions: BTreeMap<String, ActorTurnActionDecision>,
     memory_summaries: BTreeMap<String, String>,
     transition_commentaries: BTreeMap<String, Vec<String>>,
     comms_dispatches: BTreeMap<String, String>,
@@ -81,17 +80,6 @@ impl DialogueGenerator for ScriptedDialogueGenerator {
                 should_open: false,
                 label: "PASS".to_string(),
             }))
-    }
-
-    fn choose_actor_turn_action(
-        &self,
-        request: &ActorTurnActionRequest,
-    ) -> Result<ActorTurnActionDecision, String> {
-        Ok(self
-            .actor_turn_actions
-            .get(&request.actor_id)
-            .cloned()
-            .unwrap_or(ActorTurnActionDecision::Move))
     }
 
     fn summarize_conversation_memory(

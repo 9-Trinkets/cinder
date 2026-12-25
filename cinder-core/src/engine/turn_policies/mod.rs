@@ -9,6 +9,5 @@ pub use availability::{
 };
 
 pub(crate) use availability::{
-    action_is_available_for_actor, command_availability_issue, command_unavailable_message,
-    story_var_is_truthy,
+    command_availability_issue, command_unavailable_message, story_var_is_truthy,
 };

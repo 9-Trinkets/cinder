@@ -222,27 +222,11 @@ pub fn action_is_available(
     action: &ActionDefinition,
     context_room_id: &str,
 ) -> bool {
-    action_is_available_for_actor(
-        content,
-        state,
-        action,
-        context_room_id,
-        &content.settings.combat.player_actor_id,
-    )
-}
-
-pub(crate) fn action_is_available_for_actor(
-    content: &ContentPack,
-    state: &WorldState,
-    action: &ActionDefinition,
-    context_room_id: &str,
-    actor_id: &str,
-) -> bool {
     evaluate_availability(&AvailabilityContext {
         content,
         state,
         action,
-        actor_id,
+        actor_id: &content.settings.combat.player_actor_id,
         room_id: context_room_id,
     })
     .is_ok()
