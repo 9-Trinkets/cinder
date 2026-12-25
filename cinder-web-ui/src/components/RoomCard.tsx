@@ -16,7 +16,6 @@ export const RoomCard = memo(function RoomCard({
   interactableLabels,
 }: RoomCardProps) {
   const { t } = useI18n()
-  const cleanTitle = title.replace(/^==\s*|\s*==$/g, '').trim()
 
   return (
     <article className="pt-8 pb-4 my-2">
@@ -28,9 +27,9 @@ export const RoomCard = memo(function RoomCard({
         </div>
         <h2 className="text-xl sm:text-2xl font-bold font-prose text-text tracking-tight">
           <HighlightedText
-            text={cleanTitle}
+            text={title.trim()}
             query={searchQuery ?? ''}
-            interactableLabels={[]}
+            allowEmphasis={false}
           />
         </h2>
         <div className="h-px bg-gradient-to-r from-subtle/90 via-subtle/40 to-transparent mt-3" />

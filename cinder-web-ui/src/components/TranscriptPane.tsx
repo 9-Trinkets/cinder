@@ -1,5 +1,4 @@
 import { memo, useMemo, useState, type MutableRefObject, type ReactNode, type UIEvent } from 'react'
-import * as api from '../api'
 import TranscriptLine, { type Line } from './TranscriptLine'
 import RoomCard from './RoomCard'
 import Skeleton from './Skeleton'
@@ -24,7 +23,7 @@ function groupTranscriptLines(lines: Line[]): TranscriptItem[] {
     const line = lines[i]
 
     if (line.kind === 'heading') {
-      const cleanTitle = line.text.replace(/^==\s*|\s*==$/g, '').trim()
+      const cleanTitle = line.text.trim()
       const nextLine = lines[i + 1]
 
       if (nextLine && nextLine.kind === 'narration') {
@@ -82,6 +81,12 @@ const TranscriptPane = memo(function TranscriptPane({
   const [searchQuery, setSearchQuery] = useState('')
 
   const transcriptItems = useMemo(() => groupTranscriptLines(lines), [lines])
+  const lastRoomCardIndex = useMemo(() => {
+    for (let i = transcriptItems.length - 1; i >= 0; i--) {
+      if (transcriptItems[i].type === 'room_card') return i
+    }
+    return -1
+  }, [transcriptItems])
 
   const matchCount = searchQuery
     ? lines.filter(l => l.text.toLowerCase().includes(searchQuery.toLowerCase())).length
@@ -137,21 +142,20 @@ const TranscriptPane = memo(function TranscriptPane({
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-6"
       >
         <div className="max-w-2xl mx-auto w-full space-y-4">
-          {transcriptItems.map(item =>
+          {transcriptItems.map((item, idx) =>
             item.type === 'room_card' ? (
               <RoomCard
                 key={item.key}
                 title={item.title}
                 body={item.body}
                 searchQuery={searchQuery}
-                interactableLabels={interactableLabels}
+                interactableLabels={idx === lastRoomCardIndex ? interactableLabels : undefined}
               />
             ) : (
               <TranscriptLine
                 key={item.key}
                 line={item.line}
                 searchQuery={searchQuery}
-                interactableLabels={interactableLabels}
                 channelHeaderLabel={channelHeaderLabel}
               />
             ),

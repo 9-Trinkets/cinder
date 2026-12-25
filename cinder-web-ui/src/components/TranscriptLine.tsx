@@ -1,4 +1,4 @@
-import { memo, type CSSProperties } from 'react'
+import { Fragment, memo } from 'react'
 import type { LineKind } from '../api'
 import { useI18n } from '../i18n'
 
@@ -19,9 +19,40 @@ type TextSegment = {
   kind: SegmentKind
 }
 
-type LabelHighlight = {
-  label: string
-  kind: Exclude<SegmentKind, 'plain' | 'match'>
+type Emphasis = 'normal' | 'bold' | 'italic'
+
+type StyledSpan = {
+  text: string
+  emphasis: Emphasis
+}
+
+// Matches **bold** or *italic* without crossing newlines or matching lone/spaced asterisks (e.g. `2 * 3`).
+const INLINE_EMPHASIS_RE = /\*\*([^\s*](?:[^\n*]*[^\s*])?)\*\*|\*([^\s*](?:[^\n*]*[^\s*])?)\*/g
+
+function parseInlineEmphasis(text: string): StyledSpan[] {
+  if (!text.includes('*')) return [{ text, emphasis: 'normal' }]
+
+  const spans: StyledSpan[] = []
+  let lastIdx = 0
+  INLINE_EMPHASIS_RE.lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = INLINE_EMPHASIS_RE.exec(text)) !== null) {
+    if (match.index > lastIdx) {
+      spans.push({ text: text.slice(lastIdx, match.index), emphasis: 'normal' })
+    }
+    if (match[1] !== undefined) {
+      spans.push({ text: match[1], emphasis: 'bold' })
+    } else if (match[2] !== undefined) {
+      spans.push({ text: match[2], emphasis: 'italic' })
+    }
+    lastIdx = match.index + match[0].length
+  }
+
+  if (lastIdx < text.length) {
+    spans.push({ text: text.slice(lastIdx), emphasis: 'normal' })
+  }
+  return spans.length > 0 ? spans : [{ text, emphasis: 'normal' }]
 }
 
 function splitByQuery(text: string, query: string): TextSegment[] {
@@ -80,186 +111,104 @@ function findLabelIndex(text: string, lowerText: string, label: string): number 
 
 function splitSegmentByLabels(
   segment: TextSegment,
-  highlights: LabelHighlight[],
+  labels: string[],
 ): TextSegment[] {
-  if (segment.kind !== 'plain' || highlights.length === 0) return [segment]
+  if (segment.kind !== 'plain' || labels.length === 0) return [segment]
 
   let earliestIndex = -1
-  let matched: LabelHighlight | null = null
+  let matchedLabel: string | null = null
   const lower = segment.text.toLowerCase()
-  for (const highlight of highlights) {
-    if (!highlight.label) continue
-    const idx = findLabelIndex(segment.text, lower, highlight.label)
+  for (const label of labels) {
+    if (!label) continue
+    const idx = findLabelIndex(segment.text, lower, label)
     if (
       idx !== -1 &&
       (earliestIndex === -1 ||
         idx < earliestIndex ||
-        (idx === earliestIndex && matched !== null && highlight.label.length > matched.label.length))
+        (idx === earliestIndex && matchedLabel !== null && label.length > matchedLabel.length))
     ) {
       earliestIndex = idx
-      matched = highlight
+      matchedLabel = label
     }
   }
-  if (matched === null || earliestIndex === -1) return [segment]
+  if (matchedLabel === null || earliestIndex === -1) return [segment]
 
   const parts: TextSegment[] = []
   if (earliestIndex > 0) {
     parts.push(
       ...splitSegmentByLabels(
         { text: segment.text.slice(0, earliestIndex), kind: 'plain' },
-        highlights,
+        labels,
       ),
     )
   }
   parts.push({
-    text: segment.text.slice(earliestIndex, earliestIndex + matched.label.length),
-    kind: matched.kind,
+    text: segment.text.slice(earliestIndex, earliestIndex + matchedLabel.length),
+    kind: 'interactable',
   })
-  const rest = segment.text.slice(earliestIndex + matched.label.length)
+  const rest = segment.text.slice(earliestIndex + matchedLabel.length)
   if (rest) {
-    parts.push(...splitSegmentByLabels({ text: rest, kind: 'plain' }, highlights))
+    parts.push(...splitSegmentByLabels({ text: rest, kind: 'plain' }, labels))
   }
   return parts
-}
-
-export function extractOccupantLabels(text: string): string[] {
-  const occupantPattern = /(?:Here with you|People here|Your party|這裡的人)[：:]\s*([^.\n。]+)/gi
-  const labels: string[] = []
-  let match: RegExpExecArray | null
-  while ((match = occupantPattern.exec(text)) !== null) {
-    const listStr = match[1].trim()
-    const items = listStr.split(/,\s*|，\s*/)
-    for (const item of items) {
-      const cleaned = item
-        .replace(/\s*\(.*?\)/g, '')
-        .replace(/\s*（.*?）/g, '')
-        .replace(/\s*[×xX]\s*\d+/g, '')
-        .trim()
-      if (cleaned) {
-        labels.push(cleaned)
-      }
-    }
-  }
-  return labels
 }
 
 export function HighlightedText({
   text,
   query,
   interactableLabels = [],
+  allowEmphasis = true,
 }: {
   text: string
   query: string
   interactableLabels?: string[]
+  allowEmphasis?: boolean
 }) {
-  const occupantLabels = extractOccupantLabels(text)
-  const allInteractable = occupantLabels.length > 0
-    ? Array.from(new Set([...interactableLabels, ...occupantLabels]))
-    : interactableLabels
-
-  const highlights: LabelHighlight[] = allInteractable.map(label => ({
-    label,
-    kind: 'interactable' as const,
-  }))
-  const parts = splitByQuery(text, query).flatMap(part =>
-    splitSegmentByLabels(part, highlights),
-  )
+  const spans = allowEmphasis
+    ? parseInlineEmphasis(text)
+    : [{ text, emphasis: 'normal' as const }]
 
   return (
     <>
-      {parts.map((part, i) => {
-        if (part.kind === 'match') {
-          return <mark key={i} className="bg-gold/30 text-text rounded px-0.5">{part.text}</mark>
+      {spans.map((span, spanIdx) => {
+        const parts = splitByQuery(span.text, query).flatMap(part =>
+          splitSegmentByLabels(part, interactableLabels),
+        )
+        const content = parts.map((part, i) => {
+          if (part.kind === 'match') {
+            return <mark key={i} className="bg-gold/30 text-text rounded px-0.5">{part.text}</mark>
+          }
+          if (part.kind === 'interactable') {
+            return <span key={i} className="font-medium" style={{ color: 'var(--color-crafted-highlight)' }}>{part.text}</span>
+          }
+          return <span key={i}>{part.text}</span>
+        })
+
+        if (span.emphasis === 'bold') {
+          return <strong key={spanIdx} className="font-semibold text-text">{content}</strong>
         }
-        if (part.kind === 'interactable') {
-          return <span key={i} className="font-medium" style={{ color: 'var(--color-crafted-highlight)' }}>{part.text}</span>
+        if (span.emphasis === 'italic') {
+          return <em key={spanIdx} className="italic">{content}</em>
         }
-        return <span key={i}>{part.text}</span>
+        return <Fragment key={spanIdx}>{content}</Fragment>
       })}
     </>
   )
 }
 
-const MATCHING_PAIRS: [string, string][] = [
-  ['「', '」'],
-  ['『', '』'],
-  ['“', '”'],
-  ['‘', '’'],
-  ['«', '»'],
-  ['‹', '›'],
-]
-
-function stripSingleOuterQuote(text: string): string {
-  const trimmed = text.trim()
-  if (trimmed.length < 2) return trimmed
-
-  // Check matching asymmetric pairs
-  for (const [open, close] of MATCHING_PAIRS) {
-    if (trimmed.startsWith(open) && trimmed.endsWith(close)) {
-      let depth = 0
-      let closedEarly = false
-      const chars = Array.from(trimmed)
-      for (let i = 0; i < chars.length; i++) {
-        const c = chars[i]
-        if (c === open) {
-          depth++
-        } else if (c === close) {
-          depth--
-          if (depth === 0 && i < chars.length - 1) {
-            closedEarly = true
-            break
-          }
-        }
-      }
-      if (!closedEarly && depth === 0) {
-        return chars.slice(1, -1).join('').trim()
-      }
-    }
-  }
-
-  // Check symmetric quotes (", ')
-  for (const quote of ['"', "'"]) {
-    if (trimmed.startsWith(quote) && trimmed.endsWith(quote)) {
-      const chars = Array.from(trimmed)
-      let count = 0
-      for (const c of chars) {
-        if (c === quote) count++
-      }
-      if (count === 2) {
-        return chars.slice(1, -1).join('').trim()
-      }
-    }
-  }
-
-  return trimmed
-}
-
-export function stripOuterQuotes(text: string): string {
-  let current = text.trim()
-  for (let i = 0; i < 3; i++) {
-    const next = stripSingleOuterQuote(current)
-    if (next === current) break
-    current = next
-  }
-  return current
-}
-
 const TranscriptLine = memo(function TranscriptLine({
   line,
   searchQuery,
-  interactableLabels,
   channelHeaderLabel,
 }: {
   line: Line
   searchQuery?: string
-  interactableLabels?: string[]
   channelHeaderLabel?: string
 }) {
   const { t } = useI18n()
 
   // 1. Room Transition Banner (Heading)
   if (line.kind === 'heading') {
-    const cleanHeading = line.text.replace(/^==\s*|\s*==$/g, '').trim()
     return (
       <div className="pt-8 pb-3 my-2">
         <div className="flex items-center gap-2 mb-1.5">
@@ -269,9 +218,9 @@ const TranscriptLine = memo(function TranscriptLine({
         </div>
         <h2 className="text-xl sm:text-2xl font-bold font-prose text-text tracking-tight">
           <HighlightedText
-            text={cleanHeading}
+            text={line.text.trim()}
             query={searchQuery ?? ''}
-            interactableLabels={[]}
+            allowEmphasis={false}
           />
         </h2>
         <div className="h-px bg-gradient-to-r from-subtle/90 via-subtle/40 to-transparent mt-3" />
@@ -283,7 +232,6 @@ const TranscriptLine = memo(function TranscriptLine({
   if (line.kind === 'channel') {
     const speaker = line.speaker?.trim() || t('hud.comms')
     const target = line.target?.trim()
-    const content = line.text
 
     return (
       <div className="my-3.5 pl-4 border-l-2 border-rose/60 font-prose">
@@ -299,9 +247,8 @@ const TranscriptLine = memo(function TranscriptLine({
         </span>
         <div className="text-text text-base leading-[1.8] italic">
           <HighlightedText
-            text={stripOuterQuotes(content)}
+            text={line.text}
             query={searchQuery ?? ''}
-            interactableLabels={[]}
           />
         </div>
       </div>
@@ -318,7 +265,7 @@ const TranscriptLine = memo(function TranscriptLine({
           <HighlightedText
             text={rawText}
             query={searchQuery ?? ''}
-            interactableLabels={interactableLabels ?? []}
+            allowEmphasis={false}
           />
         </span>
       </div>
@@ -335,7 +282,6 @@ const TranscriptLine = memo(function TranscriptLine({
         <HighlightedText
           text={line.text}
           query={searchQuery ?? ''}
-          interactableLabels={interactableLabels ?? []}
         />
       </div>
     )
@@ -348,7 +294,6 @@ const TranscriptLine = memo(function TranscriptLine({
         <HighlightedText
           text={line.text}
           query={searchQuery ?? ''}
-          interactableLabels={interactableLabels ?? []}
         />
       </div>
     )
@@ -366,9 +311,8 @@ const TranscriptLine = memo(function TranscriptLine({
         )}
         <div className="whitespace-pre-wrap text-text/95 text-base leading-[1.8] italic">
           <HighlightedText
-            text={stripOuterQuotes(line.text)}
+            text={line.text}
             query={searchQuery ?? ''}
-            interactableLabels={[]}
           />
         </div>
       </div>
@@ -379,7 +323,6 @@ const TranscriptLine = memo(function TranscriptLine({
   if (line.kind === 'speech' || line.speaker) {
     const speaker = line.speaker?.trim()
     const target = line.target?.trim()
-    const speech = line.text
 
     return (
       <div className="my-3.5 pl-4 border-l-2 border-pine/60 font-prose">
@@ -397,22 +340,20 @@ const TranscriptLine = memo(function TranscriptLine({
         </div>
         <div className="whitespace-pre-wrap text-text text-base leading-[1.8]">
           <HighlightedText
-            text={stripOuterQuotes(speech)}
+            text={line.text}
             query={searchQuery ?? ''}
-            interactableLabels={interactableLabels ?? []}
           />
         </div>
       </div>
     )
   }
 
-  // 7. Standard Sensory Narration
+  // 8. Standard Sensory Narration
   return (
     <div className="whitespace-pre-wrap text-base leading-[1.8] py-1 text-text font-prose">
       <HighlightedText
         text={line.text}
         query={searchQuery ?? ''}
-        interactableLabels={interactableLabels ?? []}
       />
     </div>
   )
