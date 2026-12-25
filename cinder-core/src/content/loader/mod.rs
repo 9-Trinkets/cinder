@@ -4,13 +4,15 @@ mod index;
 mod overlay;
 mod validation;
 
-use crate::content::loader::bundled::{read_messages, read_system_text, read_ui_text};
+use crate::content::loader::bundled::{
+    read_actions, read_messages, read_system_text, read_ui_text,
+};
 use crate::content::loader::fs::{LocalizedPaths, read_optional_json};
 use crate::content::loader::index::build_index;
 use crate::content::loader::overlay::read_with_overlay;
 use crate::content::types::{
-    ActionsDefinition, ActorDefinition, BeatsDefinition, ContentPack, ContentSettingsDefinition,
-    ItemDefinition, LevelingDefinition, MapDefinition, MovementConfigDefinition, OpeningDefinition,
+    ActorDefinition, BeatsDefinition, ContentPack, ContentSettingsDefinition, ItemDefinition,
+    LevelingDefinition, MapDefinition, MovementConfigDefinition, OpeningDefinition,
     OpeningMenuDefinition, OpeningMovieDefinition, PartyDefinition, PresentationDefinition,
     RoomDefinition, SequencesDefinition, SkillsDefinition, StatsDefinition,
     TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
@@ -144,10 +146,7 @@ pub fn load_pack_from_dir_with_locale(
     let actors = paths.read_required::<Vec<ActorDefinition>>("actors.json")?;
     let stats = read_optional_json::<StatsDefinition>(path, "stats.json")?.unwrap_or_default();
 
-    let mut actions =
-        read_with_overlay::<ActionsDefinition>(path, &effective_locale, "actions.json")?
-            .map(|actions_def| actions_def.actions)
-            .unwrap_or_default();
+    let mut actions = read_actions(path, &effective_locale)?;
     let movement =
         read_with_overlay::<MovementConfigDefinition>(path, &effective_locale, "movement.json")?
             .unwrap_or_default();

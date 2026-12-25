@@ -1,97 +1,45 @@
 {
   "actions": [
     {
-      "id": "look",
-      "command": "LOOK",
-      "label": "Look",
-      "group": "observation",
-      "phrases": [
-        "look",
-        "l",
-        "look at",
-        "look room",
-        "look around",
-        "inspect room",
-        "examine",
-        "x"
-      ],
-      "player_enabled": true,
-      "outcome_mode": "event",
-      "effects": [
-        "observe_room"
-      ],
-      "available": {},
+      "id": "do",
+      "player_command": {
+        "example": "do unlock cage"
+      },
+      "ui": {
+        "surfaces": [
+          "overflow"
+        ],
+        "order": 50
+      }
+    },
+    {
+      "id": "take",
+      "player_command": {
+        "example": "take iron chisel"
+      },
       "ui": {
         "panel_config": {
-          "title": "Look Around",
-          "prompt": "What catches your eye?",
-          "data_source": "features",
-          "on_select": "execute_command"
-        },
-        "shortcut": 1,
-        "surfaces": [
-          "bar"
-        ],
-        "order": 1,
-        "tone": "observe"
-      },
-      "player_command": {
-        "usage": "look [at <thing or person>]",
-        "example": "look around",
-        "advances_time": false,
-        "input": {
-          "required": false
+          "title": "In the room"
         }
       }
     },
     {
-      "id": "move",
-      "command": "MOVE",
-      "label": "Move",
-      "group": "movement",
-      "phrases": [
-        "go to",
-        "go",
-        "enter",
-        "move to",
-        "move"
-      ],
-      "player_enabled": true,
-      "outcome_mode": "event",
-      "effects": [
-        "move_actor"
-      ],
-      "event_text": "{actor_name} heads to {target_room_title}.",
-      "available": {},
-      "ui": {
-        "panel_config": {
-          "title": "Where To?",
-          "prompt": "Choose a direction",
-          "data_source": "exits",
-          "on_select": "execute_command"
-        },
-        "shortcut": 2,
-        "surfaces": [
-          "bar"
-        ],
-        "order": 2,
-        "tone": "move"
-      },
+      "id": "give",
       "player_command": {
-        "target_mode": "room_reference",
-        "usage": "go <exit>",
-        "example": "go north",
-        "advances_time": true,
-        "input": {
-          "required": true
-        }
+        "example": "give potion to zayd"
+      }
+    },
+    {
+      "id": "drop",
+      "player_command": {
+        "example": "drop stone"
       }
     },
     {
       "id": "speak",
       "command": "SPEAK",
       "label": "Talk",
-      "group": "conversation",
+      "group": "social",
       "phrases": [
         "talk to",
         "talk",
@@ -100,22 +48,6 @@
       ],
       "player_enabled": true,
       "outcome_mode": "dialogue",
-      "effects": [],
-      "ui": {
-        "panel": "talk",
-        "panel_config": {
-          "title": "Who do you want to talk to?",
-          "prompt": "Select someone to speak with",
-          "data_source": "actors_in_room",
-          "on_select": "prefill_input"
-        },
-        "shortcut": 5,
-        "surfaces": [
-          "bar"
-        ],
-        "order": 5,
-        "tone": "social"
-      },
       "player_command": {
         "target_mode": "actor_reference",
         "usage": "talk to <person> [message]",
@@ -124,150 +56,20 @@
         "input": {
           "required": true
         }
-      }
-    },
-    {
-      "id": "take",
-      "command": "TAKE",
-      "label": "Take",
-      "group": "items",
-      "phrases": [
-        "take",
-        "pick up",
-        "get",
-        "pickup"
-      ],
-      "player_enabled": true,
-      "outcome_mode": "event",
-      "effects": [
-        "pick_up_item"
-      ],
-      "available": {},
-      "ui": {
-        "panel_config": {
-          "title": "In the room",
-          "prompt": "",
-          "data_source": "loose_room_items",
-          "on_select": "execute_command"
-        },
-        "surfaces": [
-          "overflow",
-          "sidebar"
-        ],
-        "order": 20,
-        "tone": "item"
       },
-      "player_command": {
-        "usage": "take <item>",
-        "example": "take iron chisel",
-        "advances_time": false,
-        "input": {
-          "required": true
-        }
-      }
-    },
-    {
-      "id": "give",
-      "command": "GIVE",
-      "label": "Give",
-      "group": "items",
-      "phrases": [
-        "give",
-        "hand"
-      ],
-      "player_enabled": true,
-      "outcome_mode": "event",
-      "effects": [],
-      "available": {},
       "ui": {
-        "panel_config": {
-          "title": "Give to Companion",
-          "prompt": "Choose an item to give",
-          "data_source": "inventory_items",
-          "on_select": "execute_command"
-        },
         "surfaces": [
-          "overflow"
+          "bar"
         ],
-        "order": 24,
-        "tone": "social"
-      },
-      "player_command": {
-        "usage": "give <item> to <companion>",
-        "example": "give potion to zayd",
-        "advances_time": false,
-        "input": {
-          "required": true
-        }
-      }
-    },
-    {
-      "id": "drop",
-      "command": "DROP",
-      "label": "Drop",
-      "group": "items",
-      "phrases": [
-        "drop"
-      ],
-      "player_enabled": true,
-      "outcome_mode": "event",
-      "effects": [
-        "drop_item"
-      ],
-      "available": {},
-      "ui": {
+        "order": 50,
+        "shortcut": 5,
+        "tone": "social",
+        "panel": "talk",
         "panel_config": {
-          "title": "Drop an item",
-          "prompt": "",
-          "data_source": "inventory_items",
-          "on_select": "execute_command"
-        },
-        "surfaces": [
-          "overflow"
-        ],
-        "order": 25,
-        "tone": "item"
-      },
-      "player_command": {
-        "usage": "drop <item>",
-        "example": "drop stone",
-        "advances_time": false,
-        "input": {
-          "required": true
-        }
-      }
-    },
-    {
-      "id": "do",
-      "command": "DO",
-      "label": "Do",
-      "group": "interaction",
-      "phrases": [
-        "do"
-      ],
-      "player_enabled": true,
-      "effects": [
-        "use_interaction"
-      ],
-      "available": {},
-      "ui": {
-        "panel_config": {
-          "title": "What do you do?",
-          "prompt": "",
-          "data_source": "feature_interactions",
-          "on_select": "execute_command"
-        },
-        "surfaces": [
-          "overflow"
-        ],
-        "order": 50
-      },
-      "player_command": {
-        "usage": "do <what to do>",
-        "example": "do unlock cage",
-        "advances_time": true,
-        "input": {
-          "required": true
+          "title": "Who do you want to talk to?",
+          "prompt": "Select someone to speak with",
+          "data_source": "actors_in_room",
+          "on_select": "prefill_input"
         }
       }
     },

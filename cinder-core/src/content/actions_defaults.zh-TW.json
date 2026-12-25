@@ -1,0 +1,160 @@
+{
+  "actions": [
+    {
+      "id": "look",
+      "label": "查看",
+      "phrases": [
+        "查看",
+        "看",
+        "看看",
+        "環顧",
+        "觀察",
+        "檢查",
+        "查看四周",
+        "環顧四周"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "環顧四周",
+          "prompt": "有什麼吸引了你的目光？"
+        }
+      },
+      "player_command": {
+        "usage": "look [at <thing or person>]（查看 [物品或人物]）",
+        "example": "查看四周"
+      }
+    },
+    {
+      "id": "move",
+      "label": "移動",
+      "phrases": [
+        "前往",
+        "去",
+        "往",
+        "走",
+        "移動",
+        "進入"
+      ],
+      "event_text": "{actor_name}前往{target_room_title}。",
+      "ui": {
+        "panel_config": {
+          "title": "要去哪裡？",
+          "prompt": "選擇一個方向"
+        }
+      },
+      "player_command": {
+        "usage": "go <exit>（前往 <方向>）",
+        "example": "前往 北"
+      }
+    },
+    {
+      "id": "do",
+      "label": "互動",
+      "phrases": [
+        "做",
+        "動手",
+        "互動",
+        "行動"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "你要做什麼？",
+          "prompt": ""
+        }
+      },
+      "player_command": {
+        "usage": "do <what to do>（互動 <事項>）",
+        "example": "互動"
+      }
+    },
+    {
+      "id": "take",
+      "label": "拿取",
+      "phrases": [
+        "拿",
+        "拿取",
+        "拿起",
+        "撿",
+        "撿起",
+        "拾取",
+        "收下"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "拿取",
+          "prompt": ""
+        }
+      },
+      "player_command": {
+        "usage": "take <item>（拿取 <物品>）",
+        "example": "拿取 物品"
+      }
+    },
+    {
+      "id": "use",
+      "label": "使用",
+      "phrases": [
+        "使用"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "使用",
+          "prompt": ""
+        }
+      },
+      "player_command": {
+        "usage": "use <item>（使用 <物品>）",
+        "example": "使用 物品"
+      }
+    },
+    {
+      "id": "equipment",
+      "label": "裝備",
+      "ui": {
+        "panel_config": {
+          "title": "裝備",
+          "prompt": "選擇要裝備或收起的物品。"
+        }
+      },
+      "player_command": {
+        "usage": "equip <item> / unequip <item>（裝備 / 卸下 <物品>）"
+      }
+    },
+    {
+      "id": "give",
+      "label": "給予",
+      "phrases": [
+        "給予"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "交給隊友",
+          "prompt": "選擇要給出的物品"
+        }
+      },
+      "player_command": {
+        "usage": "give <item> to <companion>（給予 <物品> to <隊友>）",
+        "example": "給予 藥水 to 隊友"
+      }
+    },
+    {
+      "id": "drop",
+      "label": "放下",
+      "phrases": [
+        "放下",
+        "丟下",
+        "丟棄"
+      ],
+      "ui": {
+        "panel_config": {
+          "title": "放下物品",
+          "prompt": ""
+        }
+      },
+      "player_command": {
+        "usage": "drop <item>（放下 <物品>）",
+        "example": "放下 物品"
+      }
+    }
+  ]
+}

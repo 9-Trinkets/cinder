@@ -1,10 +1,14 @@
 use crate::content::loader::fs::{
     LocalizedPaths, localized_file_path, read_optional_path, read_required_path,
 };
-use crate::content::types::{PackMessage, SystemTextDefinition, UiTextDefinition};
+use crate::content::loader::overlay::merge_overlay;
+use crate::content::types::{
+    ActionDefinition, ActionsDefinition, PackMessage, SystemTextDefinition, UiTextDefinition,
+};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::error::Error;
+use std::path::Path;
 
 /// Reads a pack's `messages.json`, layering it over the engine's bundled
 /// `messages_defaults.json`. Packs override the engine's default narration
@@ -95,6 +99,50 @@ pub fn read_system_text(
         }
     }
     Ok(serde_json::from_value(Value::Object(merged))?)
+}
+
+/// Selects the bundled locale layer of `actions_defaults` (translations and
+/// phrases for the base action set), if the locale ships one.
+fn bundled_actions_defaults(locale: &str) -> Option<&'static str> {
+    match locale {
+        "zh-TW" => Some(include_str!("../actions_defaults.zh-TW.json")),
+        _ => None,
+    }
+}
+
+/// Reads a pack's `actions.json` layered over the engine's universal base
+/// action set (`actions_defaults.json`).
+///
+/// Layering order (lowest to highest priority):
+/// 1. `actions_defaults.json` (universal base actions in English)
+/// 2. `<pack>/actions.json` (pack overrides, surface placement, extra actions)
+/// 3. `actions_defaults.<locale>.json` (base translations & phrases; never
+///    touches structural fields like `surfaces`, `order`, or `player_enabled`)
+/// 4. `<pack>/locales/<locale>/actions.json` (pack locale overrides)
+pub fn read_actions(
+    pack_dir: &Path,
+    locale: &str,
+) -> Result<Vec<ActionDefinition>, Box<dyn Error>> {
+    let mut merged: Value = serde_json::from_str(include_str!("../actions_defaults.json"))
+        .expect("invalid bundled actions_defaults.json");
+
+    if let Some(pack_actions) = read_optional_path::<Value>(&pack_dir.join("actions.json"))? {
+        merge_overlay(&mut merged, pack_actions, "");
+    }
+
+    if let Some(locale_defaults) = bundled_actions_defaults(locale) {
+        let locale_value: Value = serde_json::from_str(locale_defaults)
+            .expect("invalid bundled actions_defaults locale layer");
+        merge_overlay(&mut merged, locale_value, "");
+    }
+
+    let pack_locale_path = pack_dir.join("locales").join(locale).join("actions.json");
+    if let Some(pack_locale_actions) = read_optional_path::<Value>(&pack_locale_path)? {
+        merge_overlay(&mut merged, pack_locale_actions, "");
+    }
+
+    let actions_def: ActionsDefinition = serde_json::from_value(merged)?;
+    Ok(actions_def.actions)
 }
 
 /// Reads a pack's `ui.json`, layering it over the locale's bundled UI text

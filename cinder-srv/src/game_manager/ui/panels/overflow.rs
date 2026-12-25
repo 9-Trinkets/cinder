@@ -176,8 +176,8 @@ fn surfaces_in_overflow(
     if action.id == "erase" {
         return false;
     }
-    if is_items_group(&action.id) && generic_panel_options(&action.id, panels).is_empty() {
-        return false;
+    if is_items_group(&action.id) {
+        return !generic_panel_options(&action.id, panels).is_empty();
     }
     action_is_available(content, state, action, current_room_id)
 }

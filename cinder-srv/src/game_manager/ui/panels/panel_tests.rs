@@ -434,16 +434,6 @@ fn take_surfaces_in_overflow_items_group_when_companion_has_items_even_without_r
 #[test]
 fn items_section_orders_take_give_drop() {
     let mut content = minimal_test_pack();
-    content.actions.push(ActionDefinition {
-        id: "take".to_string(),
-        player_enabled: true,
-        ..ActionDefinition::default()
-    });
-    content.actions.push(ActionDefinition {
-        id: "drop".to_string(),
-        player_enabled: true,
-        ..ActionDefinition::default()
-    });
     content.items.push(ItemDefinition {
         id: "potion".to_string(),
         label: "potion".to_string(),

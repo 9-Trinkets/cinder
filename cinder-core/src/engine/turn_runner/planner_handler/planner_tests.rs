@@ -310,8 +310,13 @@ fn equipment_commands_reject_items_outside_the_valid_source() {
 }
 
 #[test]
-fn item_transfers_rejected_when_not_declared_in_pack() {
-    let content = minimal_test_pack();
+fn item_transfers_rejected_when_disabled_in_pack() {
+    let mut content = minimal_test_pack();
+    for action in &mut content.actions {
+        if action.id == "take" || action.id == "drop" {
+            action.player_enabled = false;
+        }
+    }
     let state = WorldState::new(&content);
 
     let (take_planned, take_advances) = plan_command(

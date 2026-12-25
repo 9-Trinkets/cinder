@@ -1,84 +1,33 @@
 {
   "actions": [
     {
-      "id": "look",
-      "command": "LOOK",
-      "label": "Look",
-      "group": "",
-      "phrases": [
-        "look",
-        "l",
-        "look room",
-        "look around",
-        "inspect room",
-        "x room"
-      ],
-      "player_enabled": true,
-      "effects": [
-        "observe_room"
-      ],
+      "id": "move",
       "player_command": {
-        "usage": "look",
-        "example": "look around",
-        "advances_time": false
-      },
-      "available": {},
-      "ui": {
-        "shortcut": 1,
-        "panel_config": {
-          "title": "Look Around",
-          "prompt": "What catches your eye?",
-          "data_source": "features",
-          "on_select": "execute_command"
-        },
-        "surfaces": [
-          "bar"
-        ],
-        "order": 1,
-        "tone": "observe"
+        "usage": "go <room>",
+        "example": "go bedroom"
       }
     },
     {
-      "id": "move",
-      "command": "MOVE",
-      "label": "Move",
-      "group": "movement",
+      "id": "do",
+      "label": "Interact",
       "phrases": [
-        "go to",
-        "go",
-        "enter",
-        "move to",
-        "move"
+        "use"
       ],
-      "player_enabled": true,
-      "effects": [
-        "move_actor"
-      ],
-      "event_text": "{actor_name} heads to {target_room_title}.",
       "player_command": {
-        "target_mode": "room_reference",
-        "usage": "go <room>",
-        "example": "go bedroom",
-        "advances_time": true,
-        "input": {
-          "required": true
-        }
+        "example": "do prep-counter:eat-snack"
       },
-      "available": {},
       "ui": {
-        "shortcut": 2,
-        "panel_config": {
-          "title": "Where To?",
-          "prompt": "Choose a direction",
-          "data_source": "exits",
-          "on_select": "execute_command"
-        },
-        "surfaces": [
-          "bar"
-        ],
-        "order": 2,
-        "tone": "move"
+        "order": 50,
+        "shortcut": 5
       }
+    },
+    {
+      "id": "take",
+      "player_enabled": false
+    },
+    {
+      "id": "drop",
+      "player_enabled": false
     },
     {
       "id": "speak",
@@ -104,58 +53,20 @@
           "required": true
         }
       },
-      "available": {},
       "ui": {
+        "surfaces": [
+          "bar"
+        ],
+        "order": 30,
         "shortcut": 3,
+        "tone": "social",
         "panel": "talk",
         "panel_config": {
           "title": "Who do you want to talk to?",
           "prompt": "Select someone to speak with",
           "data_source": "actors_in_room",
           "on_select": "prefill_input"
-        },
-        "surfaces": [
-          "bar"
-        ],
-        "order": 3,
-        "tone": "social"
-      }
-    },
-    {
-      "id": "do",
-      "command": "DO",
-      "label": "Interact",
-      "group": "interaction",
-      "phrases": [
-        "do",
-        "use",
-        "interact"
-      ],
-      "player_enabled": true,
-      "effects": [
-        "use_interaction"
-      ],
-      "player_command": {
-        "usage": "do <what to do>",
-        "example": "do prep-counter:eat-snack",
-        "advances_time": true,
-        "input": {
-          "required": true
         }
-      },
-      "available": {},
-      "ui": {
-        "shortcut": 5,
-        "panel_config": {
-          "title": "What do you do?",
-          "prompt": "",
-          "data_source": "feature_interactions",
-          "on_select": "execute_command"
-        },
-        "surfaces": [
-          "bar"
-        ],
-        "order": 5
       }
     },
     {
@@ -185,120 +96,19 @@
           "required": false
         }
       },
-      "available": {},
       "ui": {
+        "surfaces": [
+          "bar"
+        ],
+        "order": 40,
         "shortcut": 4,
+        "tone": "social",
         "panel_config": {
           "title": "Who do you want to hug?",
           "prompt": "Select someone to hug",
           "data_source": "actors_in_room",
           "on_select": "execute_command"
-        },
-        "surfaces": [
-          "bar"
-        ],
-        "order": 4,
-        "tone": "social"
-      }
-    },
-    {
-      "id": "rest",
-      "command": "REST",
-      "label": "Rest",
-      "group": "recovery",
-      "phrases": [],
-      "player_enabled": false,
-      "effects": [
-        "remember_in_room"
-      ],
-      "event_text": "{actor_name} takes a quiet moment to rest on the {context_label}.",
-      "player_event_text": "You take a quiet moment to rest on the {context_label}.",
-      "hook_id": "actor.rested",
-      "available": {},
-      "ui": {
-        "surfaces": [
-          "overflow"
-        ],
-        "order": 3
-      }
-    },
-    {
-      "id": "inspect_feature",
-      "command": "INSPECT FEATURE",
-      "label": "Inspect Feature",
-      "group": "observe",
-      "phrases": [
-        "look at",
-        "look",
-        "inspect",
-        "x"
-      ],
-      "player_enabled": true,
-      "effects": [
-        "observe_feature"
-      ],
-      "event_text": "{actor_name} studies the {feature_label}.",
-      "player_event_text": "You study the {feature_label}.",
-      "player_command": {
-        "target_mode": "actor_or_feature_reference",
-        "usage": "inspect <thing or person>",
-        "example": "inspect piano",
-        "advances_time": false,
-        "input": {
-          "required": true
         }
-      },
-      "available": {},
-      "ui": {
-        "surfaces": [
-          "overflow"
-        ],
-        "order": 7
-      }
-    },
-    {
-      "id": "inspect_actor",
-      "command": "INSPECT ACTOR",
-      "label": "Inspect Actor",
-      "group": "observe",
-      "phrases": [
-        "look at",
-        "look",
-        "inspect",
-        "x"
-      ],
-      "player_enabled": false,
-      "effects": [
-        "observe_actor"
-      ],
-      "event_text": "{actor_name} studies {target_actor_name} more closely.",
-      "player_event_text": "You study {target_actor_name} more closely.",
-      "target_player_event_text": "{actor_name} studies you more closely.",
-      "available": {},
-      "ui": {
-        "surfaces": [
-          "overflow"
-        ],
-        "order": 8
-      }
-    },
-    {
-      "id": "act",
-      "command": "ACT",
-      "label": "Act",
-      "group": "in_room",
-      "phrases": [],
-      "player_enabled": false,
-      "input_mode": "freeform_text",
-      "effects": [
-        "remember_in_room"
-      ],
-      "available": {},
-      "ui": {
-        "surfaces": [
-          "overflow"
-        ],
-        "order": 9
       }
     }
   ]
