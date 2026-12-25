@@ -69,12 +69,6 @@ export function setLocale(token: string, playId: string, locale: string) {
   })
 }
 
-export function continuePlay(token: string, playId: string) {
-  return reqAuth<CommandResponse>(`/games/${playId}/continue`, token, {
-    method: 'POST',
-  })
-}
-
 export function fetchTranscript(token: string, playId: string) {
   return reqAuth<NarrativeLine[]>(`/games/${playId}/transcript`, token)
 }

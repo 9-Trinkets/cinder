@@ -13,7 +13,7 @@ use super::db::{
     load_play_row_unlocked, narrative_role, parse_uuid,
 };
 use super::ui::build_ui_snapshot;
-use super::{CommandResponse, build_runtime_impl, with_runtime};
+use super::{CommandResponse, build_runtime_impl};
 
 /// Reads a player's account-level display-language preference, if set.
 pub async fn load_player_preferred_locale(
@@ -247,31 +247,6 @@ pub(super) fn continue_ended_act(
     outcome.lines.extend(lines);
     outcome.phase = GamePhase::Active;
     Ok(())
-}
-
-pub async fn continue_play(
-    pool: &PgPool,
-    play_id: &str,
-    player_id: &str,
-) -> Result<CommandResponse, String> {
-    let play_id = parse_uuid(play_id, "play id")?;
-    let player_id = parse_uuid(player_id, "player id")?;
-    with_runtime(
-        pool,
-        &play_id,
-        &player_id,
-        move |runtime, pack_id, lines| {
-            let _ = runtime
-                .continue_after_act()
-                .map_err(|e| format!("play continuation error: {e}"))?;
-            let ui_snapshot = build_ui_snapshot(runtime, pack_id, lines)?;
-            Ok((
-                CommandResponse::new(Vec::new(), false, Some(ui_snapshot)),
-                Vec::new(),
-            ))
-        },
-    )
-    .await
 }
 
 #[cfg(test)]

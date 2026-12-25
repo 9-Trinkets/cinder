@@ -101,18 +101,4 @@ impl WorldState {
         *current = (*current + delta).clamp(0, max_integrity);
         *current
     }
-
-    /// Sets the structural integrity of a feature directly.
-    pub fn set_feature_integrity(
-        &mut self,
-        content: &ContentPack,
-        room_id: &str,
-        feature_id: &str,
-        integrity: i32,
-    ) {
-        let (target_room, target_feat) =
-            Self::resolve_integrity_target(content, room_id, feature_id);
-        let key = feature_state_key(target_room, target_feat);
-        self.feature_integrity.insert(key, integrity);
-    }
 }

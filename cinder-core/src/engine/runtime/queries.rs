@@ -110,18 +110,6 @@ impl CinderRuntime {
         Ok(state.inventory.player_inventory.clone())
     }
 
-    pub fn current_room_item_count(&self, item_id: &str) -> Result<u32, Box<dyn Error>> {
-        let state = self
-            .state
-            .lock()
-            .map_err(|_| "failed to lock runtime state for room items")?;
-        Ok(state.item_count_in_storage(
-            item_id,
-            ItemStorageTarget::CurrentRoom,
-            &state.current_room_id,
-        ))
-    }
-
     pub fn feature_item_count(
         &self,
         room_id: &str,
@@ -170,19 +158,10 @@ impl CinderRuntime {
             .state
             .lock()
             .map_err(|_| "failed to lock runtime state for transcript")?;
-        state.last_transcript_line = Some(line.to_string());
         if state.transcript.last().map(String::as_str) != Some(line) {
             state.transcript.push(line.to_string());
         }
         Ok(())
-    }
-
-    pub fn last_transcript_line(&self) -> Result<Option<String>, Box<dyn Error>> {
-        let state = self
-            .state
-            .lock()
-            .map_err(|_| "failed to lock runtime state for transcript")?;
-        Ok(state.last_transcript_line.clone())
     }
 
     pub fn help_text(&self) -> String {

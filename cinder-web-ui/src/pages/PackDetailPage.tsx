@@ -82,7 +82,7 @@ export default function PackDetailPage() {
     try {
       const res = await api.resumeBookmark(token, bookmarkId)
       showToast(t('pack.toastReturned'), 'info')
-      navigate(`/games/${res.play_id}`, { state: { title: res.snapshot?.title } })
+      navigate(`/games/${res.play_id}`)
     } catch (err: unknown) {
       showToast(toErrorMessage(err, t('pack.failedReturn')), 'error')
     } finally {
@@ -112,7 +112,6 @@ export default function PackDetailPage() {
       const play = await api.createPlay(token, packId, locale)
       navigate(`/games/${play.play_id}`, {
         state: {
-          title: play.title,
           intro_text: play.intro_text,
           intro_lines: play.intro_lines,
           intro_paced: play.intro_paced,

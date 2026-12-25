@@ -25,10 +25,6 @@ impl ContentPack {
         })
     }
 
-    pub fn all_actors(&self) -> Vec<&ActorDefinition> {
-        self.actors.iter().collect()
-    }
-
     pub fn wave(&self, id: &str) -> Option<&WaveDefinition> {
         let clean_id = id.trim();
         for controller in self.waves.controllers() {

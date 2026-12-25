@@ -207,28 +207,7 @@ const TranscriptLine = memo(function TranscriptLine({
 }) {
   const { t } = useI18n()
 
-  // 1. Room Transition Banner (Heading)
-  if (line.kind === 'heading') {
-    return (
-      <div className="pt-8 pb-3 my-2">
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className="text-[10px] font-mono uppercase tracking-widest text-muted">
-            {t('hud.location')}
-          </span>
-        </div>
-        <h2 className="text-xl sm:text-2xl font-bold font-prose text-text tracking-tight">
-          <HighlightedText
-            text={line.text.trim()}
-            query={searchQuery ?? ''}
-            allowEmphasis={false}
-          />
-        </h2>
-        <div className="h-px bg-gradient-to-r from-subtle/90 via-subtle/40 to-transparent mt-3" />
-      </div>
-    )
-  }
-
-  // 2. Channel / Handler Comms
+  // 1. Channel / Handler Comms
   if (line.kind === 'channel') {
     const speaker = line.speaker?.trim() || t('hud.comms')
     const target = line.target?.trim()

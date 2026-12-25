@@ -183,36 +183,6 @@ impl ChannelMessage {
             },
         }
     }
-
-    /// A same-room announcement to everyone present in `room_id`. The hearing
-    /// audience is resolved through the local channel, so shared-room
-    /// presence is enforced here.
-    pub fn room_broadcast(
-        content: &ContentPack,
-        state: &WorldState,
-        speaker: (&str, &str),
-        text: &str,
-        room_id: &str,
-    ) -> Self {
-        Self {
-            channel_id: LOCAL_CHANNEL_ID.to_string(),
-            speaker_id: speaker.0.to_string(),
-            speaker_name: speaker.1.to_string(),
-            audience: ChannelAudience::Broadcast,
-            in_reply_to: None,
-            text: text.to_string(),
-            delivery: ChannelDelivery {
-                kind: ChannelKind::Local,
-                room_id: Some(room_id.to_string()),
-                recipients: MessagingChannel::local().hearing_audience(
-                    content,
-                    state,
-                    speaker.0,
-                    Some(room_id),
-                ),
-            },
-        }
-    }
 }
 
 impl MessagingChannel {

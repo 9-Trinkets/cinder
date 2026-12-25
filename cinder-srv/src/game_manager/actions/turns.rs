@@ -200,19 +200,9 @@ fn transcript_echo(input: &str, display: Option<&str>) -> Option<String> {
     }
 }
 
-/// Splits text on blank lines into trimmed, non-empty paragraphs.
 #[cfg(test)]
-fn split_paragraphs(text: &str) -> Vec<String> {
-    text.split("\n\n")
-        .map(str::trim)
-        .filter(|paragraph| !paragraph.is_empty())
-        .map(str::to_string)
-        .collect()
-}
-
-#[cfg(test)]
-mod paragraph_tests {
-    use super::{split_paragraphs, transcript_echo};
+mod echo_tests {
+    use super::transcript_echo;
 
     #[test]
     fn echo_uses_display_unless_it_is_explicitly_empty() {
@@ -224,15 +214,5 @@ mod paragraph_tests {
         assert_eq!(transcript_echo("2", Some("   ")), None);
         let long = "x".repeat(201);
         assert_eq!(transcript_echo("2", Some(&long)).as_deref(), Some("2"));
-    }
-
-    #[test]
-    fn paragraphs_split_on_blank_lines_and_drop_empties() {
-        assert_eq!(
-            split_paragraphs("One.\n\n  Two.  \n\n\n\nThree."),
-            vec!["One.", "Two.", "Three."]
-        );
-        assert_eq!(split_paragraphs("Solo."), vec!["Solo."]);
-        assert!(split_paragraphs("  \n\n ").is_empty());
     }
 }

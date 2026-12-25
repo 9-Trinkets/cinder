@@ -32,7 +32,6 @@ export function usePlay() {
   const [tickSpeaker, setTickSpeaker] = useState<string | null>(null)
   const [showMenu, setShowMenu] = useState(false)
   const [quickPanel, setQuickPanel] = useState<QuickPanel>(null)
-  const [showStatusModal, setShowStatusModal] = useState(false)
   const [activeMenu, setActiveMenu] = useState<api.ActiveMenuData | null>(null)
   const [menuSelections, setMenuSelections] = useState<Set<string>>(new Set())
   const [menuView, setMenuView] = useState<MenuView>('main')
@@ -44,7 +43,6 @@ export function usePlay() {
   const inputRef = useRef<HTMLInputElement>(null)
   const refreshInFlightRef = useRef(false)
   const refreshQueuedRef = useRef(false)
-  const lastInteractionAtRef = useRef(0)
   const commandHistoryRef = useRef<string[]>([])
   const historyIndexRef = useRef<number | null>(null)
   const draftInputRef = useRef('')
@@ -62,8 +60,6 @@ export function usePlay() {
         : tickGenerating
           ? tickLabel
           : null
-  const activeMenuTitle =
-    activeMenu?.prompt?.trim() || uiSnapshot?.ui_text.menu_option_list_title || t('hud.choose')
 
   const applySnapshot = useCallback((snap: api.UiSnapshot) => {
     setUiSnapshot(snap)
@@ -176,7 +172,6 @@ export function usePlay() {
     clearMovie()
     setQuickPanel(null)
     setCommandPending(true)
-    lastInteractionAtRef.current = Date.now()
     autoScrollRef.current = true
     // An empty display means the content already shows what the player said.
     const cmdLine: Line | null =
@@ -234,9 +229,7 @@ export function usePlay() {
   ) {
     if (!token || !id) return
     setShowMenu(false)
-    setShowStatusModal(false)
     setPanelBusy(true)
-    lastInteractionAtRef.current = Date.now()
     try {
       const res = await command(token, id)
       applyCommandResponse(res, 'smooth')
@@ -401,20 +394,13 @@ export function usePlay() {
     gameOver,
     busy,
     busyLabel,
-    initializing,
     uiSnapshot,
-    activeMenu,
-    activeMenuTitle,
-    setActiveMenu,
-    menuSelections,
     menuView,
     setMenuView,
     quickPanel,
     setQuickPanel,
     showMenu,
     setShowMenu,
-    showStatusModal,
-    setShowStatusModal,
     showExitConfirm,
     setShowExitConfirm,
     movie,
@@ -435,10 +421,6 @@ export function usePlay() {
     openMenu,
     closeMovie,
     execCommand,
-    toggleMenuOption,
-    applyCommandResponse,
-    appendLines,
-    refreshSnapshot,
     doSwitchRoom,
     doFollowActor,
     doChangeLocale,

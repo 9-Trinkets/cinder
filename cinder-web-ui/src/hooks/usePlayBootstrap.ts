@@ -8,7 +8,6 @@ import { type PendingLine, chunkPacedLines } from './playUtils'
 type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string
 
 export type PlayLocationState = {
-  title?: string
   intro_text?: string
   intro_lines?: api.NarrativeLine[]
   intro_paced?: boolean

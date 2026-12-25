@@ -230,17 +230,6 @@ pub async fn set_locale_handler(
     Ok(Json(response))
 }
 
-pub async fn continue_play_handler(
-    State(state): State<Arc<AppState>>,
-    auth: AuthPlayer,
-    Path(play_id): Path<String>,
-) -> Result<Json<game_manager::CommandResponse>, (StatusCode, String)> {
-    let response = game_manager::continue_play(&state.pool, &play_id, &auth.id)
-        .await
-        .map_err(internal)?;
-    Ok(Json(response))
-}
-
 pub async fn delete_play_handler(
     State(state): State<Arc<AppState>>,
     auth: AuthPlayer,

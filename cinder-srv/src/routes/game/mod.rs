@@ -9,8 +9,8 @@ use bookmarks::{
     list_play_bookmarks_handler, resume_bookmark_handler,
 };
 use plays::{
-    continue_play_handler, create_play, delete_play_handler, list_plays, play_ui, run_command,
-    run_tick, set_locale_handler, transcript_handler,
+    create_play, delete_play_handler, list_plays, play_ui, run_command, run_tick,
+    set_locale_handler, transcript_handler,
 };
 use ws::ws_tick_handler;
 
@@ -52,7 +52,6 @@ pub fn routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/api/games/{id}/ui", get(play_ui))
         .route("/api/games/{id}/transcript", get(transcript_handler))
         .route("/api/games/{id}/locale", post(set_locale_handler))
-        .route("/api/games/{id}/continue", post(continue_play_handler))
         .route(
             "/api/games/{id}/bookmarks",
             get(list_play_bookmarks_handler).post(create_bookmark_handler),

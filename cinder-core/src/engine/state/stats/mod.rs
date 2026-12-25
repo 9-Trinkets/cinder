@@ -49,11 +49,6 @@ pub struct CombatState {
 }
 
 impl WorldState {
-    /// Whether an action is currently on cooldown.
-    pub fn is_action_on_cooldown(&self, action_id: &str) -> bool {
-        self.action_cooldown_remaining(action_id) > 0
-    }
-
     /// Number of turns remaining until an action is ready. 0 means ready now.
     pub fn action_cooldown_remaining(&self, action_id: &str) -> u32 {
         self.combat
@@ -265,20 +260,6 @@ impl WorldState {
                 )
             })
             .collect()
-    }
-
-    pub fn actor_stat_deltas(&self, actor_id: &str) -> Option<BTreeMap<String, i32>> {
-        let initial = self.combat.initial_actor_stats.get(actor_id)?;
-        Some(
-            initial
-                .keys()
-                .map(|stat_key| {
-                    let current = self.actor_stat(actor_id, stat_key);
-                    let init = initial.get(stat_key).copied().unwrap_or(0);
-                    (stat_key.clone(), current - init)
-                })
-                .collect(),
-        )
     }
 
     pub fn pair_stat_u32(

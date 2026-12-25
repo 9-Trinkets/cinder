@@ -239,16 +239,8 @@ impl NarrativeLines {
         }
     }
 
-    pub fn note(&mut self, header: Option<String>, text: impl Into<String>) {
-        self.0.push(NarrativeLine::note(header, text));
-    }
-
     pub fn heading(&mut self, text: impl Into<String>) {
         self.0.push(NarrativeLine::heading(text));
-    }
-
-    pub fn player(&mut self, text: impl Into<String>) {
-        self.0.push(NarrativeLine::player(text));
     }
 
     pub fn error(&mut self, text: impl Into<String>) {
@@ -257,10 +249,6 @@ impl NarrativeLines {
 
     pub fn system(&mut self, text: impl Into<String>) {
         self.0.push(NarrativeLine::system(text));
-    }
-
-    pub fn channel(&mut self, text: impl Into<String>) {
-        self.0.push(NarrativeLine::channel(text));
     }
 
     pub fn channel_with_speaker(
@@ -290,13 +278,6 @@ impl NarrativeLines {
     ) {
         self.0
             .push(NarrativeLine::comms_dispatch(speaker, text, upgrade));
-    }
-
-    /// Extends from a stream of plain strings, each becoming structured narration or speech.
-    pub fn extend_narration<I: IntoIterator<Item = String>>(&mut self, iter: I) {
-        for text in iter {
-            self.narration(text);
-        }
     }
 
     /// Extends from already-typed lines, preserving each line's kind. Used by

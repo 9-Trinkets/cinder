@@ -169,6 +169,15 @@ pub(crate) fn build_interactable_labels(
     labels
 }
 
+/// The heading an item is listed under, when its group is named by the pack.
+pub(crate) fn item_group_heading(content: &ContentPack, item_id: &str) -> Option<String> {
+    let group = &content.item(item_id)?.group;
+    if group.is_empty() {
+        return None;
+    }
+    content.ui_text.item_groups.get(group).cloned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -269,13 +278,4 @@ mod tests {
             Some("天空很大，節奏很慢。".to_string())
         );
     }
-}
-
-/// The heading an item is listed under, when its group is named by the pack.
-pub(crate) fn item_group_heading(content: &ContentPack, item_id: &str) -> Option<String> {
-    let group = &content.item(item_id)?.group;
-    if group.is_empty() {
-        return None;
-    }
-    content.ui_text.item_groups.get(group).cloned()
 }

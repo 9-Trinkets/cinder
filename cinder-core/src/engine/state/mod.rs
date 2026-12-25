@@ -138,8 +138,6 @@ pub struct WorldState {
     pub player_recent_room_ids: Vec<String>,
     #[serde(default, skip_serializing)]
     pub transcript: Vec<String>,
-    #[serde(default)]
-    pub last_transcript_line: Option<String>,
     #[serde(flatten)]
     pub inventory: Inventory,
     /// Playheads of content-declared scripted conversation sequences, keyed by
@@ -339,7 +337,6 @@ impl WorldState {
                 .collect(),
             player_recent_room_ids: vec![start_room_id.clone()],
             transcript: Vec::new(),
-            last_transcript_line: None,
             inventory: Inventory::from_content(content),
             scripted_sequences,
             transition_summaries: BTreeMap::new(),

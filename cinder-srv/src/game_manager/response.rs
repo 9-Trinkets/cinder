@@ -55,21 +55,6 @@ pub struct CommandResponse {
     pub paced: bool,
 }
 
-impl CommandResponse {
-    pub fn new(
-        lines: Vec<cinder_core::engine::narrative::NarrativeLine>,
-        game_over: bool,
-        ui_snapshot: Option<UiSnapshot>,
-    ) -> Self {
-        CommandResponse {
-            lines,
-            game_over,
-            ui_snapshot,
-            ..Default::default()
-        }
-    }
-}
-
 pub fn consume_projector_sequence(runtime: &CinderRuntime, paced: bool) -> Option<MovieData> {
     let sequence = runtime.consume_pending_projector_sequence().ok()??;
     let narrative_lines = runtime
