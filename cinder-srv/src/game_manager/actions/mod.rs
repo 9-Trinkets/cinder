@@ -252,54 +252,49 @@ pub(super) fn continue_ended_act(
 #[cfg(test)]
 mod act_tests {
     use super::continue_ended_act;
-    use cinder_core::content::loader::load_named_pack;
+    use cinder_core::content::types::{
+        ActorRelocationDefinition, AdvanceSignal, BeatDefinition, PackMessage,
+    };
+    use cinder_core::engine::narrative::NarrativeLineKind;
     use cinder_core::engine::runtime::CinderRuntime;
     use cinder_core::engine::state::{GamePhase, WorldState};
-
-    /// Isla's first act by its quickest road, up to the turn that ends it.
-    fn turn_that_ends_the_first_act() -> (CinderRuntime, cinder_core::engine::state::TurnOutcome) {
-        let pack = load_named_pack("isla", Some("en")).expect("isla loads");
-        let state = WorldState::new(&pack);
-        let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
-        let steps = [
-            "go inside",
-            "go hall",
-            "go upstairs",
-            "go upstairs",
-            "go book room",
-            "take fox book",
-            "go landing",
-            "go downstairs",
-            "go downstairs",
-            "go waiting room",
-            "say wren:greet",
-            "meet-probe",
-            "go hall",
-            "go playroom",
-            "bins-probe",
-            "snack-none-probe",
-            "stories-read",
-            "fox-1-probe",
-            "closing-probe",
-            "go hall",
-            "go kitchen",
-            "go back yard",
-            "phone-1-open",
-            "phone-2-next",
-            "note-write",
-        ];
-        for step in steps {
-            runtime.run_turn(step).expect(step);
-        }
-        let last = runtime
-            .run_turn("look at notes from today")
-            .expect("last turn");
-        (runtime, last)
-    }
+    use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
 
     #[test]
     fn the_next_acts_opening_reaches_the_response_and_the_transcript() {
-        let (runtime, mut outcome) = turn_that_ends_the_first_act();
+        let mut pack = minimal_test_pack();
+        pack.beats.initial_stage_ids = vec!["act1-start".to_string()];
+        pack.beats.stages = vec![
+            BeatDefinition {
+                id: "act1-start".to_string(),
+                advance_signals: vec![AdvanceSignal::Simple("room_entered:kitchen".to_string())],
+                next_stage_ids: vec!["act1-end".to_string()],
+                ..Default::default()
+            },
+            BeatDefinition {
+                id: "act1-end".to_string(),
+                end_act: true,
+                advance_signals: vec![AdvanceSignal::Simple("act_continued".to_string())],
+                next_stage_ids: vec!["act2-open".to_string()],
+                ..Default::default()
+            },
+            BeatDefinition {
+                id: "act2-open".to_string(),
+                actor_relocations: vec![ActorRelocationDefinition {
+                    actor_id: "player".to_string(),
+                    to_room_id: "lounge".to_string(),
+                }],
+                narrative_lines: vec![PackMessage::Narration(
+                    "Weeks later, early February arrives.".to_string(),
+                )],
+                ..Default::default()
+            },
+        ];
+        rebuild_test_pack_indexes(&mut pack);
+
+        let state = WorldState::new(&pack);
+        let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+        let mut outcome = runtime.run_turn("go kitchen").expect("go kitchen");
         assert_eq!(outcome.phase, GamePhase::ActEnded);
         let mut narrative = outcome.lines.clone();
 
@@ -308,11 +303,8 @@ mod act_tests {
         assert_eq!(outcome.phase, GamePhase::Active);
         let heading = narrative
             .iter()
-            .position(|line| {
-                line.kind == cinder_core::engine::narrative::NarrativeLineKind::Heading
-                    && line.text == "Kitchen"
-            })
-            .expect("the new act says where Isla is");
+            .position(|line| line.kind == NarrativeLineKind::Heading && line.text == "Lounge")
+            .expect("the new act says where the player is");
         let shown: Vec<&str> = narrative.iter().map(|line| line.text.as_str()).collect();
         let opening = shown
             .iter()

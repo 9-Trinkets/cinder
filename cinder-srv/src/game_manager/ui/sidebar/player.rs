@@ -119,3 +119,22 @@ pub(crate) fn build_player_status(state: &WorldState, content: &ContentPack) -> 
         xp_label: content.settings.combat.xp_label.clone(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cinder_core::engine::test_fixtures::minimal_test_pack;
+
+    #[test]
+    fn player_status_surfaces_custom_level_and_xp_labels_without_extra_stats() {
+        let mut pack = minimal_test_pack();
+        pack.settings.combat.level_label = Some("Rank".to_string());
+        pack.settings.combat.xp_label = Some("Star Points".to_string());
+        let state = WorldState::new(&pack);
+
+        let status = build_player_status(&state, &pack);
+        assert_eq!(status.level_label.as_deref(), Some("Rank"));
+        assert_eq!(status.xp_label.as_deref(), Some("Star Points"));
+        assert!(!status.stats.iter().any(|s| s.id == "score"));
+    }
+}

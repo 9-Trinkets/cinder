@@ -370,26 +370,14 @@ fn build_party_members_includes_comms_skill_for_awakened_member() {
 }
 
 #[test]
-fn build_current_room_items_groups_husk_variants() {
-    let content = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
+fn build_current_room_items_groups_variant_items() {
+    let content = crate::game_manager::ui::test_pack::variant_items_pack();
 
     let mut state = WorldState::new(&content);
     let room_id = state.current_room_id.clone();
-    state.add_item_to_storage(
-        "slime_mite_husk_sparrow",
-        ItemStorageTarget::CurrentRoom,
-        &room_id,
-    );
-    state.add_item_to_storage(
-        "slime_mite_husk_mitten",
-        ItemStorageTarget::CurrentRoom,
-        &room_id,
-    );
-    state.add_item_to_storage(
-        "slime_stalker_husk_ring",
-        ItemStorageTarget::CurrentRoom,
-        &room_id,
-    );
+    for id in ["mite_husk_a", "mite_husk_b", "stalker_husk_a"] {
+        state.add_item_to_storage(id, ItemStorageTarget::CurrentRoom, &room_id);
+    }
 
     let items = build_current_room_items(&content, &state, &room_id);
     assert_eq!(items.len(), 2);

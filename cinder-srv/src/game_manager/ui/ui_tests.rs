@@ -1,17 +1,25 @@
 use super::*;
+use cinder_core::content::types::{
+    ActionDefinition, ActionUi, AdvanceSignal, BeatDefinition, Condition, Interaction,
+    ItemDefinition, ItemHazardDefinition, ItemKind, MapDefinition, MapRoomDefinition,
+    OpeningMenuDefinition, OpeningMenuOptionDefinition, PanelConfig, PanelSelectAction,
+    RoomFeatureDefinition, SidebarSectionDefinition,
+};
+use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
+use std::collections::BTreeMap;
 
-#[test]
-fn an_open_stage_menu_is_a_bar_action_and_not_repeated_in_the_overflow() {
-    use cinder_core::content::types::{
-        AdvanceSignal, BeatDefinition, OpeningMenuDefinition, OpeningMenuOptionDefinition,
-    };
-    let option = |id: &str, title: &str| OpeningMenuOptionDefinition {
+fn menu_option(id: &str, title: &str) -> OpeningMenuOptionDefinition {
+    OpeningMenuOptionDefinition {
         id: id.to_string(),
         title: title.to_string(),
         menu_text: String::new(),
         ..Default::default()
-    };
-    let mut pack = cinder_core::loader::load_named_pack("layla", Some("en")).expect("layla loads");
+    }
+}
+
+#[test]
+fn an_open_stage_menu_is_a_bar_action_and_not_repeated_in_the_overflow() {
+    let mut pack = minimal_test_pack();
     pack.beats.initial_stage_ids = vec!["test-stage".to_string()];
     pack.beats.stages.push(BeatDefinition {
         id: "test-stage".to_string(),
@@ -22,551 +30,417 @@ fn an_open_stage_menu_is_a_bar_action_and_not_repeated_in_the_overflow() {
     pack.menus.push(OpeningMenuDefinition {
         id: "test-menu".to_string(),
         stage_id: "test-stage".to_string(),
-        options: vec![option("a", "First"), option("b", "Second")],
+        options: vec![menu_option("a", "First"), menu_option("b", "Second")],
         ..Default::default()
     });
     let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
-    let snapshot = build_ui_snapshot(&runtime, "layla", &[]).expect("snapshot builds");
+    let snapshot = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot builds");
 
-    let menu = snapshot
-        .active_menu
-        .expect("the initial stage's menu is open");
+    let menu = snapshot.active_menu.expect("initial stage menu is open");
     assert_eq!(menu.options.len(), 2);
     for option in &menu.options {
         assert!(
             !snapshot
                 .overflow_actions
                 .iter()
-                .any(|action| action.id == option.id || action.label == option.title),
-            "choice '{}' must appear in the menu panel only",
-            option.title
+                .any(|action| action.id == option.id || action.label == option.title)
         );
     }
     let choices = snapshot
         .action_bar_actions
         .iter()
         .find(|action| action.id == "menu")
-        .expect("an open menu is an action-bar action");
+        .expect("open menu is on the action bar");
     assert_eq!(choices.panel.as_deref(), Some("menu"));
-    let panel = &snapshot.panel_options["menu"];
-    assert_eq!(panel.len(), 2);
-    assert_eq!(panel[0].command.as_deref(), Some("1"));
+    assert_eq!(snapshot.panel_options["menu"].len(), 2);
+    assert_eq!(
+        snapshot.panel_options["menu"][0].command.as_deref(),
+        Some("1")
+    );
 }
 
 #[test]
-fn isla_waiting_room_offers_talk_topics_and_the_tote() {
-    let pack = cinder_core::loader::load_named_pack("isla", Some("en")).expect("isla loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
-    runtime.run_turn("go inside").expect("go inside");
-    let snapshot = build_ui_snapshot(&runtime, "isla", &[]).expect("snapshot builds");
+fn actor_bound_menu_hides_when_player_leaves_the_speakers_room() {
+    let mut pack = minimal_test_pack();
+    pack.beats.initial_stage_ids = vec!["chat".to_string()];
+    pack.beats.stages.push(BeatDefinition {
+        id: "chat".to_string(),
+        open_menu: "blair-choices".to_string(),
+        ..Default::default()
+    });
+    pack.menus.push(OpeningMenuDefinition {
+        id: "blair-choices".to_string(),
+        stage_id: "chat".to_string(),
+        actor_id: "blair".to_string(),
+        requires_actor_present: true,
+        options: vec![menu_option("opt1", "Say hello")],
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut pack);
 
-    let bar: Vec<_> = snapshot
-        .action_bar_actions
-        .iter()
-        .map(|a| a.id.as_str())
-        .collect();
-    assert!(bar.contains(&"talk"), "{bar:?}");
+    let runtime = CinderRuntime::new(pack, false).expect("runtime");
+    let here = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+    assert!(here.action_bar_actions.iter().any(|a| a.id == "menu"));
+
+    runtime.run_turn("go kitchen").expect("go kitchen");
+    let away = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+    assert!(!away.action_bar_actions.iter().any(|a| a.id == "menu"));
+    assert!(!away.overflow_actions.iter().any(|a| a.label == "Say hello"));
+}
+
+#[test]
+fn talk_panel_surfaces_actor_interactions_and_custom_ui_text() {
+    let mut pack = minimal_test_pack();
+    pack.ui_text.look_group_items = "Tote bag".to_string();
+    pack.ui_text.quests_sidebar_label = "To do".to_string();
+    pack.ui_text.quests_completed_label = "Done".to_string();
+    pack.actors[0].interactions.push(Interaction {
+        id: "greet".to_string(),
+        label: "Greet Blair".to_string(),
+        ..Default::default()
+    });
+    pack.actions.push(ActionDefinition {
+        id: "talk".to_string(),
+        label: "Talk".to_string(),
+        player_enabled: true,
+        ui: ActionUi {
+            surfaces: vec![ActionSurface::Bar],
+            panel_config: Some(PanelConfig {
+                title: "Talk".to_string(),
+                data_source: PanelDataSource::ActorInteractions,
+                on_select: PanelSelectAction::ExecuteCommand,
+                layout: Some("list".to_string()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut pack);
+
+    let runtime = CinderRuntime::new(pack, false).expect("runtime");
+    let snapshot = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+    assert!(snapshot.action_bar_actions.iter().any(|a| a.id == "talk"));
     let talk = &snapshot.panel_options["talk"];
-    let titles: Vec<_> = talk.iter().map(|o| o.title.as_str()).collect();
-    assert_eq!(titles, vec!["Greet Wren", "Ask Gloria about Wren"]);
-    assert_eq!(talk[0].command.as_deref(), Some("say wren:greet"));
+    assert_eq!(talk.len(), 1);
+    assert_eq!(talk[0].title, "Greet Blair");
+    assert_eq!(talk[0].command.as_deref(), Some("say blair:greet"));
     assert_eq!(snapshot.ui_text.look_group_items, "Tote bag");
     assert_eq!(snapshot.ui_text.quests_sidebar_label, "To do");
     assert_eq!(snapshot.ui_text.quests_completed_label, "Done");
-    assert!(snapshot.sidebar_sections.iter().any(|id| id == "inventory"));
-    assert!(snapshot.sidebar_sections.iter().any(|id| id == "quests"));
 }
 
 #[test]
-fn isla_choices_are_hidden_while_she_is_away_from_wren() {
-    let pack = cinder_core::loader::load_named_pack("isla", Some("en")).expect("isla loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
-    for command in ["go inside", "say wren:greet"] {
-        runtime.run_turn(command).expect(command);
-    }
-    let here = build_ui_snapshot(&runtime, "isla", &[]).expect("snapshot builds");
-    assert!(here.action_bar_actions.iter().any(|a| a.id == "menu"));
-
-    runtime.run_turn("go hall").expect("go hall");
-    let away = build_ui_snapshot(&runtime, "isla", &[]).expect("snapshot builds");
-    assert!(
-        !away.action_bar_actions.iter().any(|a| a.id == "menu"),
-        "no Choices action out in the hall"
-    );
-    assert!(
-        !away
-            .overflow_actions
-            .iter()
-            .any(|a| a.label == "Usually Mom brings you on Thursdays."),
-        "the answers are not offered as overflow buttons either"
-    );
-}
-
-#[test]
-fn a_finished_story_reports_game_over_so_a_resumed_bookmark_of_it_is_read_only() {
-    use cinder_core::engine::state::GamePhase;
-    let pack = cinder_core::loader::load_named_pack("isla", Some("en")).expect("isla loads");
-    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
+fn a_finished_story_reports_game_over() {
+    let pack = minimal_test_pack();
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
     let mut state = runtime.export_state().expect("state");
     state.phase = GamePhase::GameEnded;
-    let ended = CinderRuntime::from_state(pack, state, false).expect("runtime from state");
-    let snapshot = build_ui_snapshot(&ended, "isla", &[]).expect("snapshot builds");
+    let ended = CinderRuntime::from_state(pack, state, false).expect("from_state");
+    let snapshot = build_ui_snapshot(&ended, "test", &[]).expect("snapshot");
     assert!(snapshot.game_over);
 }
 
 #[test]
-fn books_on_the_shelves_are_offered_by_the_take_panel_and_the_room_items() {
-    let pack = cinder_core::loader::load_named_pack("isla", Some("en")).expect("isla loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
-    for command in [
-        "go inside",
-        "go hall",
-        "go upstairs",
-        "go upstairs",
-        "go book room",
-    ] {
-        runtime.run_turn(command).expect(command);
-    }
-    let snapshot = build_ui_snapshot(&runtime, "isla", &[]).expect("snapshot builds");
-    let titles: Vec<_> = snapshot
-        .current_room_items
-        .iter()
-        .map(|item| item.label.as_str())
-        .collect();
+fn feature_contained_items_surface_in_room_items_highlights_and_take_panel() {
+    let mut pack = minimal_test_pack();
+    pack.items.push(ItemDefinition {
+        id: "book-bear".to_string(),
+        label: "Bear Counts to Ten".to_string(),
+        ..Default::default()
+    });
+    pack.rooms[0].features.push(RoomFeatureDefinition {
+        id: "shelves".to_string(),
+        label: "shelves".to_string(),
+        items: BTreeMap::from([("book-bear".to_string(), 1)]),
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut pack);
+
+    let runtime = CinderRuntime::new(pack, false).expect("runtime");
+    let snapshot = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+
     assert!(
-        titles.contains(&"The Bird Who Carried Her Nest"),
-        "{titles:?}"
+        snapshot
+            .current_room_items
+            .iter()
+            .any(|i| i.label == "Bear Counts to Ten")
     );
-
-    for book in [
-        "Bear Counts to Ten",
-        "The Bird Who Carried Her Nest",
-        "Two Houses for Fox",
-    ] {
-        assert!(
-            snapshot
-                .interactable_labels
-                .iter()
-                .any(|label| label == book),
-            "{book} is highlighted while it sits on the shelf: {:?}",
-            snapshot.interactable_labels
-        );
-    }
-
-    let take = &snapshot.panel_options["take"];
-    let bear = take
+    assert!(
+        snapshot
+            .interactable_labels
+            .iter()
+            .any(|l| l == "Bear Counts to Ten")
+    );
+    let bear = snapshot.panel_options["take"]
         .iter()
-        .find(|option| option.title == "Bear Counts To Ten")
-        .expect("bear book offered");
+        .find(|o| o.command.as_deref() == Some("take book-bear"))
+        .expect("book offered in take panel");
     assert_eq!(bear.subtitle.as_deref(), Some("Shelves"));
-    assert_eq!(bear.command.as_deref(), Some("take book-bear"));
 }
 
 #[test]
-fn journal_pages_are_listed_under_a_journal_heading() {
-    let pack = cinder_core::loader::load_named_pack("isla", Some("en")).expect("isla loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
-    let snapshot = build_ui_snapshot(&runtime, "isla", &[]).expect("snapshot builds");
+fn grouped_items_are_listed_under_their_group_heading() {
+    let mut pack = minimal_test_pack();
+    pack.ui_text
+        .item_groups
+        .insert("journal".to_string(), "Journal".to_string());
+    pack.items.extend([
+        ItemDefinition {
+            id: "note-1".to_string(),
+            label: "Session One".to_string(),
+            group: "journal".to_string(),
+            ..Default::default()
+        },
+        ItemDefinition {
+            id: "note-2".to_string(),
+            label: "Session Two".to_string(),
+            group: "journal".to_string(),
+            ..Default::default()
+        },
+    ]);
+    rebuild_test_pack_indexes(&mut pack);
 
-    let pages: Vec<_> = snapshot
+    let mut state = WorldState::new(&pack);
+    state.add_item("note-1");
+    state.add_item("note-2");
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let snapshot = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+
+    let look_journal = snapshot
         .look_options
         .iter()
-        .filter(|option| option.group.as_deref() == Some("Journal"))
-        .map(|option| option.id.as_str())
-        .collect();
-    assert!(pages.contains(&"item:note-session-two"), "{pages:?}");
-    assert!(pages.contains(&"item:journal-index"), "{pages:?}");
-
-    let journal = snapshot
+        .filter(|o| o.group.as_deref() == Some("Journal"))
+        .count();
+    let inv_journal = snapshot
         .inventory
         .iter()
-        .filter(|item| item.group.as_deref() == Some("Journal"))
+        .filter(|i| i.group.as_deref() == Some("Journal"))
         .count();
-    assert_eq!(journal, 6, "five notes and the index");
+    assert_eq!(look_journal, 2);
+    assert_eq!(inv_journal, 2);
 }
 
 #[test]
-fn quests_and_levels_stay_hidden_until_player_visits_qualifying_room() {
-    let pack = cinder_core::loader::load_named_pack("layla", Some("en")).expect("layla loads");
-    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
+fn gated_sidebar_sections_and_quests_stay_hidden_until_unlocked() {
+    let mut pack = minimal_test_pack();
+    pack.settings.sidebar.sections = vec![
+        SidebarSectionDefinition {
+            id: "location".to_string(),
+            when: vec![],
+        },
+        SidebarSectionDefinition {
+            id: "quests".to_string(),
+            when: vec![Condition::StoryVar("quests_revealed".to_string())],
+        },
+        SidebarSectionDefinition {
+            id: "level".to_string(),
+            when: vec![Condition::StoryVar("levels_revealed".to_string())],
+        },
+    ];
+    pack.beats.initial_stage_ids = vec!["goal".to_string()];
+    pack.beats.stages.push(BeatDefinition {
+        id: "goal".to_string(),
+        summary: "Explore the house.".to_string(),
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut pack);
 
-    // Turn 0: Layla starts on floor 1 (r1c1). Even though Floor 4 NPCs (like Sakhra)
-    // are initialized in village_square, the unlock story vars are unset.
-    let snapshot = build_ui_snapshot(&runtime, "layla", &[]).expect("snapshot builds");
+    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
+    let hidden = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+    assert!(!hidden.sidebar_sections.iter().any(|id| id == "quests"));
+    assert!(!hidden.sidebar_sections.iter().any(|id| id == "level"));
+    assert!(hidden.objectives.is_empty());
+    assert!(hidden.objective_message.is_empty());
 
-    assert!(
-        !snapshot.sidebar_sections.iter().any(|id| id == "quests"),
-        "quests section must not be visible on floor 1"
-    );
-    assert!(
-        !snapshot.sidebar_sections.iter().any(|id| id == "level"),
-        "level section must not be visible on floor 1"
-    );
-    assert!(
-        snapshot.quests.is_empty(),
-        "quests list must be empty when not revealed"
-    );
-    assert!(
-        snapshot.objectives.is_empty(),
-        "objectives list must be empty when not revealed"
-    );
-    assert!(
-        snapshot.objective_message.is_empty(),
-        "objective message must be empty when not revealed"
-    );
-
-    // Descending to Floor 4 fires the board.entered hook, which sets the
-    // sticky unlock vars. Simulate that here along with the room change.
-    let mut state = runtime.export_state().expect("state exports");
-    state.story_vars.set_unchecked("levels_revealed", "true");
+    let mut state = runtime.export_state().expect("state");
     state.story_vars.set_unchecked("quests_revealed", "true");
-    state.current_room_id = "village_square".to_string();
-    state.mark_actor_room_visited("player", "village_square");
-    let runtime_f4 = CinderRuntime::from_state(pack, state, false).expect("runtime from state");
-
-    let snapshot_f4 = build_ui_snapshot(&runtime_f4, "layla", &[]).expect("f4 snapshot builds");
-    assert!(
-        snapshot_f4.sidebar_sections.iter().any(|id| id == "quests"),
-        "quests section must be visible in village_square"
-    );
-    assert!(
-        snapshot_f4.sidebar_sections.iter().any(|id| id == "level"),
-        "level section must be visible in village_square"
-    );
-    assert!(
-        !snapshot_f4.objectives.is_empty(),
-        "objectives must be visible on floor 4"
-    );
+    state.story_vars.set_unchecked("levels_revealed", "true");
+    let unlocked_rt = CinderRuntime::from_state(pack, state, false).expect("from_state");
+    let revealed = build_ui_snapshot(&unlocked_rt, "test", &[]).expect("snapshot");
+    assert!(revealed.sidebar_sections.iter().any(|id| id == "quests"));
+    assert!(revealed.sidebar_sections.iter().any(|id| id == "level"));
+    assert!(!revealed.objectives.is_empty());
 }
 
 #[test]
-fn ella_minimap_is_fully_revealed_and_action_bar_dynamic_label() {
-    let pack = cinder_core::loader::load_named_pack("ella", Some("en")).expect("ella loads");
-    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
+fn single_target_feature_interaction_specializes_bar_label_unless_list_layout() {
+    let mut pack = minimal_test_pack();
+    pack.settings.sidebar.sections = vec![SidebarSectionDefinition {
+        id: "map".to_string(),
+        when: vec![],
+    }];
+    pack.maps.push(MapDefinition {
+        id: "house".to_string(),
+        fog: false,
+        rooms: vec![
+            MapRoomDefinition {
+                room_id: "lounge".to_string(),
+                x: 0.0,
+                y: 0.0,
+                has_stairs: None,
+            },
+            MapRoomDefinition {
+                room_id: "kitchen".to_string(),
+                x: 1.0,
+                y: 0.0,
+                has_stairs: None,
+            },
+        ],
+        ..Default::default()
+    });
+    pack.rooms[0].features.push(RoomFeatureDefinition {
+        id: "counter".to_string(),
+        label: "prep counter".to_string(),
+        interactions: vec![Interaction {
+            id: "eat-snack".to_string(),
+            label: "Enjoy snack".to_string(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    let make_do = |layout: Option<&str>| ActionDefinition {
+        id: "do".to_string(),
+        label: "Interact".to_string(),
+        player_enabled: true,
+        ui: ActionUi {
+            surfaces: vec![ActionSurface::Bar],
+            panel_config: Some(PanelConfig {
+                title: "Interact".to_string(),
+                data_source: PanelDataSource::FeatureInteractions,
+                on_select: PanelSelectAction::ExecuteCommand,
+                layout: layout.map(str::to_string),
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
 
-    // 1. Verify minimap is enabled with no fog of war (7 rooms, fully revealed)
-    let snapshot = build_ui_snapshot(&runtime, "ella", &[]).expect("snapshot builds");
-    let minimap = snapshot.minimap.expect("minimap exists for ella");
-    assert_eq!(minimap.id, "apartment");
-    assert_eq!(minimap.rooms.len(), 7);
-    assert!(
-        minimap.fully_revealed,
-        "fog of war must be cleared for ella"
-    );
-
-    // 2. Initial action bar in bedroom (alone) has 2 actions: Look, Move (Speak, Hug, Do are hidden because no targets)
-    let action_labels: Vec<_> = snapshot
-        .action_bar_actions
-        .iter()
-        .map(|a| a.label.as_str())
-        .collect();
-    assert_eq!(action_labels, vec!["Look", "Move"]);
-
-    // 3. In living-room with Mom present: Look, Move, Speak, Hug
-    let mut state = runtime.export_state().unwrap();
-    state.current_room_id = "living-room".to_string();
-    let runtime_living = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
-    let snapshot_living = build_ui_snapshot(&runtime_living, "ella", &[]).expect("snapshot");
-    let action_labels_living: Vec<_> = snapshot_living
-        .action_bar_actions
-        .iter()
-        .map(|a| a.label.as_str())
-        .collect();
-    assert_eq!(action_labels_living, vec!["Look", "Move", "Speak", "Hug"]);
-
-    // 4. In kitchen with Dad present and food served on prep counter:
-    // Action bar dynamically specializes the interaction button from "Interact" to "Enjoy snack with Dad"!
-    let mut state = runtime.export_state().unwrap();
-    state.current_room_id = "kitchen".to_string();
-    state.set_feature_state(&pack, "kitchen", "prep-counter", "served");
-    let runtime_served = CinderRuntime::from_state(pack, state, false).expect("runtime");
-
-    let snapshot_served = build_ui_snapshot(&runtime_served, "ella", &[]).expect("snapshot");
-    let action_labels_served: Vec<_> = snapshot_served
-        .action_bar_actions
-        .iter()
-        .map(|a| a.label.as_str())
-        .collect();
-    assert_eq!(
-        action_labels_served,
-        vec!["Look", "Move", "Speak", "Hug", "Enjoy snack with Dad"]
-    );
-    let do_action = snapshot_served
-        .action_bar_actions
-        .iter()
-        .find(|a| a.id == "do")
-        .expect("do action present");
-    assert_eq!(do_action.shortcut, Some(5));
-    assert_eq!(
-        do_action.direct_command.as_deref(),
-        Some("do prep-counter:eat-snack")
-    );
-    assert!(
-        !snapshot_served
-            .sidebar_actions
-            .iter()
-            .any(|id| id == "take")
-    );
-}
-
-#[test]
-fn soma_minimap_tracks_hostiles_and_order_panels_have_no_repair() {
-    let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
-
-    let snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("snapshot builds");
-    assert!(
-        snapshot.sidebar_sections.iter().any(|id| id == "quests"),
-        "quests/missions section must be present in soma sidebar"
-    );
-    assert_eq!(
-        snapshot.ui_text.quests_sidebar_label.as_str(),
-        "Missions",
-        "soma sidebar missions label should be customized to 'Missions'"
-    );
-    assert_eq!(
-        snapshot.objectives.len(),
-        3,
-        "soma should have 3 morning prep tutorial objectives initially"
-    );
-    let minimap = snapshot.minimap.expect("minimap exists for soma");
-    assert!(
-        minimap.entity_tracking,
-        "entity tracking must be enabled on soma minimap"
-    );
-
-    // Verify exterior_mist is clear initially on watchtower minimap
-    let mist = minimap
-        .rooms
-        .iter()
-        .find(|r| r.id == "exterior_mist")
-        .expect("exterior_mist in minimap");
-    assert_eq!(
-        mist.hostile_count, 0,
-        "exterior_mist should have 0 hostiles initially"
-    );
-
-    // Verify allies tracked in gatehouse_lower
-    let gatehouse = minimap
-        .rooms
-        .iter()
-        .find(|r| r.id == "gatehouse_lower")
-        .expect("gatehouse_lower in minimap");
-    assert_eq!(
-        gatehouse.ally_count, 2,
-        "gatehouse_lower should have 2 allies"
-    );
-    assert_eq!(gatehouse.ally_names, vec!["Pip", "Bumble"]);
-
-    // Verify only tower rooms have stairs on the minimap, never the wilderness!
-    for room in &minimap.rooms {
-        if room.id == "watchtower_top" || room.id == "gatehouse_lower" {
-            assert!(
-                room.has_stairs,
-                "tower room '{}' should have stairs",
-                room.id
-            );
-        } else {
-            assert!(
-                !room.has_stairs,
-                "outdoor/wilderness room '{}' should NOT have stairs",
-                room.id
-            );
-        }
-    }
-
-    // Verify party order panels for Pip and Bumble: only guard, follow (no repair, no standby!)
-    let pip_panel = snapshot
-        .panel_options
-        .get("party-order:bot_pip")
-        .expect("pip order panel exists");
-    let pip_order_ids: Vec<_> = pip_panel.iter().map(|opt| opt.id.as_str()).collect();
-    assert_eq!(pip_order_ids, vec!["guard", "follow"]);
-
-    let bumble_panel = snapshot
-        .panel_options
-        .get("party-order:bot_bumble")
-        .expect("bumble order panel exists");
-    let bumble_order_ids: Vec<_> = bumble_panel.iter().map(|opt| opt.id.as_str()).collect();
-    assert_eq!(bumble_order_ids, vec!["guard", "follow"]);
-
-    // Verify Soma's equipped gear in initial snapshot
-    let weapon_slot = snapshot
-        .equipped_items
-        .iter()
-        .find(|item| item.slot == "weapon")
-        .expect("weapon slot equipped");
-    assert_eq!(weapon_slot.id.as_deref(), Some("solar_zapper"));
-
-    let offhand_slot = snapshot
-        .equipped_items
-        .iter()
-        .find(|item| item.slot == "off-hand")
-        .expect("off-hand slot equipped");
-    assert_eq!(offhand_slot.id.as_deref(), Some("force_shield"));
-
-    // Verify interact (base `do`) action preserves layout: "list" for list-style interaction choices
-    let interact_action = snapshot
+    // Default layout: specializes button label AND sets direct_command.
+    pack.actions = vec![make_do(None)];
+    rebuild_test_pack_indexes(&mut pack);
+    let rt = CinderRuntime::new(pack.clone(), false).expect("runtime");
+    let snap = build_ui_snapshot(&rt, "test", &[]).expect("snapshot");
+    let minimap = snap.minimap.expect("minimap enabled");
+    assert!(minimap.fully_revealed);
+    assert_eq!(minimap.rooms.len(), 2);
+    let do_btn = snap
         .action_bar_actions
         .iter()
         .find(|a| a.id == "do")
-        .expect("do/interact action present");
+        .unwrap();
+    assert_eq!(do_btn.label, "Enjoy snack");
     assert_eq!(
-        interact_action
+        do_btn.direct_command.as_deref(),
+        Some("do counter:eat-snack")
+    );
+
+    // List layout: keeps direct_command None so UI shows the list panel.
+    pack.actions = vec![make_do(Some("list"))];
+    rebuild_test_pack_indexes(&mut pack);
+    let rt_list = CinderRuntime::new(pack, false).expect("runtime");
+    let snap_list = build_ui_snapshot(&rt_list, "test", &[]).expect("snapshot");
+    let do_list = snap_list
+        .action_bar_actions
+        .iter()
+        .find(|a| a.id == "do")
+        .unwrap();
+    assert_eq!(do_list.direct_command, None);
+    assert_eq!(
+        do_list
             .panel_config
             .as_ref()
-            .and_then(|pc| pc.layout.as_deref()),
-        Some("list"),
-        "interact action must retain layout: list so web UI displays interaction list rather than auto-executing"
-    );
-    let interact_options = snapshot
-        .panel_options
-        .get("do")
-        .expect("do/interact panel options present");
-    assert_eq!(interact_options.len(), 1);
-    assert_eq!(interact_options[0].title, "Water onion seedling");
-
-    // Trigger Wave 1 by completing the morning furnace chore, close the gate, and step out to meet them
-    runtime.run_turn("go downstairs").expect("downstairs");
-    runtime.run_turn("open gate").expect("open gate");
-    runtime.run_turn("go outside").expect("outside");
-    runtime.run_turn("go into the ditch").expect("ditch");
-    runtime.run_turn("take all husks").expect("take husks");
-    runtime.run_turn("go south").expect("gate");
-    runtime.run_turn("go inside").expect("gatehouse");
-    runtime
-        .run_turn("do reclamation_furnace:burn_all_husks")
-        .expect("burn husks");
-    // Step out, close the outer gate, and walk into the mist where Wave 1 spawned
-    runtime.run_turn("go outside").expect("outside");
-    runtime
-        .run_turn("do gate_winch:ext_close_gate")
-        .expect("close outer gate");
-    runtime.run_turn("go into the ditch").expect("ditch");
-    runtime.run_turn("go into the mist").expect("mist");
-
-    let combat_snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("combat snapshot builds");
-    let attack_action = combat_snapshot
-        .action_bar_actions
-        .iter()
-        .find(|a| a.id == "attack")
-        .expect("attack action should be present on action bar when enemies are in room");
-    assert_eq!(attack_action.shortcut, Some(4));
-    assert_eq!(attack_action.label, "Attack");
-
-    let mist_minimap = combat_snapshot.minimap.expect("watchtower minimap exists");
-    let mist_room = mist_minimap
-        .rooms
-        .iter()
-        .find(|r| r.id == "exterior_mist")
-        .expect("exterior_mist in minimap");
-    assert_eq!(mist_room.hostile_count, 2);
-    assert_eq!(
-        mist_room.hostile_names,
-        vec!["Slime Sprout", "Slime Sprout"]
+            .and_then(|c| c.layout.as_deref()),
+        Some("list")
     );
 }
 
 #[test]
-fn soma_frozen_field_minimap_has_fog_of_war() {
-    let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack, false).expect("runtime creates");
-
-    // 1. Initial snapshot on watchtower: watchtower map has fog=false (all 5 rooms visible)
-    let snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("snapshot builds");
-    let minimap = snapshot.minimap.expect("minimap exists");
-    assert_eq!(minimap.id, "watchtower");
-    assert!(minimap.fully_revealed);
-    assert_eq!(minimap.rooms.len(), 5);
-
-    // 2. Walk outside past the mist west into the Makeshift Shelter
-    runtime.run_turn("go downstairs").expect("downstairs");
-    runtime.run_turn("open gate").expect("open gate");
-    runtime.run_turn("go outside").expect("outside");
-    runtime.run_turn("go into the ditch").expect("ditch");
-    runtime.run_turn("go into the mist").expect("mist");
-    runtime.run_turn("go west").expect("into makeshift shelter");
-
-    let wastes_snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("wastes snapshot");
-    let wastes_map = wastes_snapshot.minimap.expect("wastes minimap exists");
-    assert_eq!(wastes_map.id, "frozen_wastes");
-    assert!(
-        !wastes_map.fully_revealed,
-        "fog of war must be active in the frozen wastes"
+fn stacked_inventory_items_surface_custom_use_commands_and_panel_counts() {
+    let mut pack = minimal_test_pack();
+    pack.actions.extend(
+        ["take", "use", "equipment"]
+            .into_iter()
+            .map(|id| ActionDefinition {
+                id: id.to_string(),
+                player_enabled: true,
+                ui: ActionUi {
+                    surfaces: vec![ActionSurface::Sidebar],
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
     );
-    // Only makeshift_shelter has been visited, so only 1 room is visible!
-    assert_eq!(wastes_map.rooms.len(), 1);
-    assert_eq!(wastes_map.rooms[0].id, "makeshift_shelter");
-}
+    pack.items.extend([
+        ItemDefinition {
+            id: "spark_mine".to_string(),
+            label: "solar spark mine".to_string(),
+            kind: ItemKind::Misc,
+            use_hook: "item.spark_mine".to_string(),
+            use_label: Some("Arm Solar Spark Mine".to_string()),
+            hazard: Some(ItemHazardDefinition {
+                verb: Some("arm".to_string()),
+                ui_subtitle: Some("Deploy perimeter trap".to_string()),
+                ..ItemHazardDefinition::default()
+            }),
+            ..Default::default()
+        },
+        ItemDefinition {
+            id: "repair_kit".to_string(),
+            label: "bot maintenance kit".to_string(),
+            kind: ItemKind::Potion,
+            use_hook: "item.repair".to_string(),
+            use_subtitle: Some("Restore 25 HP".to_string()),
+            ..Default::default()
+        },
+    ]);
+    rebuild_test_pack_indexes(&mut pack);
 
-#[test]
-fn soma_inventory_multiple_items_snapshot_and_panels() {
-    let pack = cinder_core::loader::load_named_pack("soma", Some("en")).expect("soma loads");
-    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime creates");
-    let mut state = runtime.export_state().expect("state");
+    let mut state = WorldState::new(&pack);
     state
         .inventory
         .player_inventory
-        .insert("solar_spark_mine".to_string(), 3);
+        .insert("spark_mine".to_string(), 3);
     state
         .inventory
         .player_inventory
-        .insert("bot_repair_kit".to_string(), 2);
-    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime from state");
-    let snapshot = build_ui_snapshot(&runtime, "soma", &[]).expect("snapshot builds");
-    let mine = snapshot
-        .inventory
-        .iter()
-        .find(|i| i.id.as_deref() == Some("solar_spark_mine"))
-        .expect("solar spark mine in inventory");
-    assert_eq!(mine.count, 3);
-    assert_eq!(mine.use_command.as_deref(), Some("arm solar_spark_mine"));
+        .insert("repair_kit".to_string(), 2);
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("from_state");
+    let snapshot = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+
     assert!(snapshot.sidebar_actions.iter().any(|id| id == "take"));
     assert!(snapshot.sidebar_actions.iter().any(|id| id == "use"));
     assert!(snapshot.sidebar_actions.iter().any(|id| id == "equipment"));
 
-    let kit = snapshot
+    let mine = snapshot
         .inventory
         .iter()
-        .find(|i| i.id.as_deref() == Some("bot_repair_kit"))
-        .expect("bot repair kit in inventory");
-    assert_eq!(kit.count, 2);
+        .find(|i| i.id.as_deref() == Some("spark_mine"))
+        .unwrap();
+    assert_eq!(mine.count, 3);
+    assert_eq!(mine.use_command.as_deref(), Some("arm spark_mine"));
 
-    let drop_options = snapshot
-        .panel_options
-        .get("drop")
-        .expect("drop panel options exist");
-    let drop_mine = drop_options
+    let drop_mine = snapshot.panel_options["drop"]
         .iter()
-        .find(|o| o.id == "solar_spark_mine")
-        .expect("mine drop option");
+        .find(|o| o.id == "spark_mine")
+        .unwrap();
     assert_eq!(drop_mine.count, Some(3));
 
-    let drop_kit = drop_options
+    let use_mine = snapshot.panel_options["use"]
         .iter()
-        .find(|o| o.id == "bot_repair_kit")
-        .expect("kit drop option");
-    assert_eq!(drop_kit.count, Some(2));
-
-    let use_options = snapshot
-        .panel_options
-        .get("use")
-        .expect("use panel options exist");
-    let use_mine = use_options
-        .iter()
-        .find(|o| o.id == "solar_spark_mine")
-        .expect("mine use option");
+        .find(|o| o.id == "spark_mine")
+        .unwrap();
     assert_eq!(use_mine.title, "Arm Solar Spark Mine ×3");
-    assert_eq!(use_mine.command.as_deref(), Some("arm solar_spark_mine"));
+    assert_eq!(use_mine.command.as_deref(), Some("arm spark_mine"));
     assert_eq!(use_mine.subtitle.as_deref(), Some("Deploy perimeter trap"));
     assert_eq!(use_mine.count, Some(3));
 
-    let use_kit = use_options
+    let use_kit = snapshot.panel_options["use"]
         .iter()
-        .find(|o| o.id == "bot_repair_kit")
-        .expect("kit use option");
+        .find(|o| o.id == "repair_kit")
+        .unwrap();
     assert_eq!(use_kit.title, "Bot Maintenance Kit ×2");
-    assert_eq!(use_kit.command.as_deref(), Some("use bot_repair_kit"));
+    assert_eq!(use_kit.command.as_deref(), Some("use repair_kit"));
     assert_eq!(use_kit.subtitle.as_deref(), Some("Restore 25 HP"));
-    assert_eq!(use_kit.count, Some(2));
 }

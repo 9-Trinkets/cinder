@@ -22,4 +22,8 @@ pub(super) use runtime::{
 pub(super) use shared::{msg, msg_fmt, panel_config_data, title_case};
 
 #[cfg(test)]
-mod panel_tests;
+mod action_bar_tests;
+#[cfg(test)]
+mod take_and_trace_tests;
+#[cfg(test)]
+mod use_panel_tests;

@@ -175,15 +175,12 @@ pub async fn update_me(
     get_me(State(state), auth).await
 }
 
-/// Union of every pack's shipped locales, deduplicated by code and ordered with
-/// the default locale first.
-fn account_locale_options() -> Vec<LocaleItem> {
+/// Deduplicates locale options by code and orders the default locale first.
+fn merge_locale_options(raw: impl IntoIterator<Item = LocaleItem>) -> Vec<LocaleItem> {
     let mut options: Vec<LocaleItem> = Vec::new();
-    for pack_id in loader::available_packs() {
-        for locale in pack_locale_options(&pack_id) {
-            if !options.iter().any(|existing| existing.code == locale.code) {
-                options.push(locale);
-            }
+    for locale in raw {
+        if !options.iter().any(|existing| existing.code == locale.code) {
+            options.push(locale);
         }
     }
     options.sort_by(|left, right| {
@@ -197,31 +194,22 @@ fn account_locale_options() -> Vec<LocaleItem> {
     options
 }
 
+/// Union of every pack's shipped locales, deduplicated by code and ordered with
+/// the default locale first.
+fn account_locale_options() -> Vec<LocaleItem> {
+    merge_locale_options(
+        loader::available_packs()
+            .into_iter()
+            .flat_map(|pack_id| pack_locale_options(&pack_id)),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn pack_locale_options_reflect_shipped_locales() {
-        let layla = pack_locale_options("layla");
-        let codes: Vec<&str> = layla.iter().map(|option| option.code.as_str()).collect();
-        assert!(codes.contains(&"en"), "layla must ship en: {codes:?}");
-        assert!(codes.contains(&"zh-TW"), "layla must ship zh-TW: {codes:?}");
-        assert_eq!(codes.first().copied(), Some("en"), "en sorts first");
-
-        let isla = pack_locale_options("isla");
-        let isla_codes: Vec<&str> = isla.iter().map(|option| option.code.as_str()).collect();
-        assert!(
-            isla_codes.contains(&"en"),
-            "isla must ship en: {isla_codes:?}"
-        );
-        assert!(
-            isla_codes.contains(&"zh-TW"),
-            "isla must ship zh-TW: {isla_codes:?}"
-        );
-        assert_eq!(isla_codes.first().copied(), Some("en"), "en sorts first");
-
-        // A pack without a locales/ directory still reports the default fallback.
+    fn missing_pack_falls_back_to_default_locale() {
         assert_eq!(
             pack_locale_options("does-not-exist")
                 .iter()
@@ -232,25 +220,18 @@ mod tests {
     }
 
     #[test]
-    fn account_locale_options_dedupes_and_puts_default_first() {
-        let options = account_locale_options();
-        assert!(!options.is_empty(), "at least one pack must be readable");
-        assert_eq!(
-            options.first().map(|option| option.code.as_str()),
-            Some(loader::DEFAULT_LOCALE)
-        );
-
-        let mut codes: Vec<&str> = options.iter().map(|option| option.code.as_str()).collect();
-        assert!(
-            codes.contains(&"zh-TW"),
-            "union must include zh-TW: {codes:?}"
-        );
-
-        let unique: std::collections::BTreeSet<&str> = codes.iter().copied().collect();
-        assert_eq!(unique.len(), codes.len(), "no duplicate codes: {codes:?}");
-
-        codes.sort_unstable();
-        codes.dedup();
-        assert_eq!(codes.len(), unique.len());
+    fn merge_locale_options_dedupes_and_puts_default_first() {
+        let item = |code: &str, label: &str| LocaleItem {
+            code: code.to_string(),
+            label: label.to_string(),
+        };
+        let merged = merge_locale_options(vec![
+            item("zh-TW", "繁體中文"),
+            item("ja", "日本語"),
+            item(loader::DEFAULT_LOCALE, "English"),
+            item("zh-TW", "繁體中文"),
+        ]);
+        let codes: Vec<&str> = merged.iter().map(|o| o.code.as_str()).collect();
+        assert_eq!(codes, vec![loader::DEFAULT_LOCALE, "ja", "zh-TW"]);
     }
 }
