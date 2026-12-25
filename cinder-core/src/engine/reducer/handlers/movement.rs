@@ -215,7 +215,7 @@ fn follower_group_message_key(content: &ContentPack, count: usize) -> Option<&'s
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::types::{PackMessage, PackMessageVoice};
+    use crate::content::types::PackMessage;
     use crate::engine::narrative::NarrativeLineKind;
     use crate::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
 
@@ -262,12 +262,7 @@ mod tests {
         content.settings.combat.health_stat_id = "stamina".to_string();
         content.messages.insert(
             "follow.party_follows".to_string(),
-            PackMessage::Voiced {
-                voice: PackMessageVoice::System,
-                text: "{actors} move with you.".to_string(),
-                speaker: None,
-                target: None,
-            },
+            PackMessage::styled(NarrativeLineKind::System, "{actors} move with you."),
         );
         content.messages.insert(
             "follow.actor_follows".to_string(),
@@ -341,9 +336,8 @@ mod tests {
 
     #[test]
     fn player_moved_hook_renders_handler_voiced_line_on_descent() {
-        use crate::content::types::{
-            ChannelKind, ChannelPrivacy, MessagingChannel, PackMessage, PackMessageVoice,
-        };
+        use crate::content::types::{ChannelKind, ChannelPrivacy, MessagingChannel, PackMessage};
+        use crate::engine::narrative::NarrativeLineKind;
         use serde_json::json;
 
         let mut content = minimal_test_pack();
@@ -366,12 +360,10 @@ mod tests {
             .name = "Handler".to_string();
         content.messages.insert(
             "handler.descend.deep_wood".to_string(),
-            PackMessage::Voiced {
-                voice: PackMessageVoice::Handler,
-                text: "Deeper. Of course it goes deeper.".to_string(),
-                speaker: None,
-                target: None,
-            },
+            PackMessage::styled(
+                NarrativeLineKind::Channel,
+                "Deeper. Of course it goes deeper.",
+            ),
         );
         content.hooks.insert(
             "player.moved".to_string(),

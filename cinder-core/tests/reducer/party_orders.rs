@@ -1,5 +1,5 @@
 use super::common::*;
-use cinder_core::content::types::{PackMessage, PackMessageVoice, PartyDefinition};
+use cinder_core::content::types::{PackMessage, PartyDefinition};
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::reducer::apply_events;
@@ -18,48 +18,29 @@ fn party_order_pack() -> cinder_core::content::types::ContentPack {
     }];
     pack.messages.insert(
         "party.order_guard_assigned".to_string(),
-        PackMessage::Voiced {
-            voice: PackMessageVoice::System,
-            text: "{actor} will guard you.".to_string(),
-            speaker: None,
-            target: None,
-        },
+        PackMessage::styled(NarrativeLineKind::System, "{actor} will guard you."),
     );
     pack.messages.insert(
         "party.order_guard_recalled".to_string(),
-        PackMessage::Voiced {
-            voice: PackMessageVoice::System,
-            text: "{actor} returns to your side and takes up guard position.".to_string(),
-            speaker: None,
-            target: None,
-        },
+        PackMessage::styled(
+            NarrativeLineKind::System,
+            "{actor} returns to your side and takes up guard position.",
+        ),
     );
     pack.messages.insert(
         "party.order_follow_assigned".to_string(),
-        PackMessage::Voiced {
-            voice: PackMessageVoice::System,
-            text: "{actor} will follow you.".to_string(),
-            speaker: None,
-            target: None,
-        },
+        PackMessage::styled(NarrativeLineKind::System, "{actor} will follow you."),
     );
     pack.messages.insert(
         "party.order_follow_recalled".to_string(),
-        PackMessage::Voiced {
-            voice: PackMessageVoice::System,
-            text: "{actor} returns to your side and falls in.".to_string(),
-            speaker: None,
-            target: None,
-        },
+        PackMessage::styled(
+            NarrativeLineKind::System,
+            "{actor} returns to your side and falls in.",
+        ),
     );
     pack.messages.insert(
         "party.order_patrol_assigned".to_string(),
-        PackMessage::Voiced {
-            voice: PackMessageVoice::System,
-            text: "{actor} will patrol the area.".to_string(),
-            speaker: None,
-            target: None,
-        },
+        PackMessage::styled(NarrativeLineKind::System, "{actor} will patrol the area."),
     );
     pack
 }
@@ -271,12 +252,10 @@ fn ordering_follower_to_deploy_assigns_deploy_order_and_sets_follows_player_fals
     let mut pack = party_order_pack();
     pack.messages.insert(
         "party.order_deploy_assigned".to_string(),
-        PackMessage::Voiced {
-            voice: PackMessageVoice::System,
-            text: "{actor} will deploy to {target}.".to_string(),
-            speaker: None,
-            target: None,
-        },
+        PackMessage::styled(
+            NarrativeLineKind::System,
+            "{actor} will deploy to {target}.",
+        ),
     );
     let mut state = allied_party_state(&pack);
     let output = apply_events(

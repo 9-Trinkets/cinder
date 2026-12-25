@@ -116,6 +116,9 @@ pub enum WorldEvent {
     NarrativeLine {
         text: String,
     },
+    AuthoredMessage {
+        message: crate::content::types::PackMessage,
+    },
     ActionRejected {
         message: String,
     },

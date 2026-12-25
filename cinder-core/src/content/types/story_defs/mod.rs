@@ -131,7 +131,7 @@ pub struct BeatDefinition {
     #[serde(default)]
     pub protection_rule: Option<ProtectionRuleDefinition>,
     #[serde(default)]
-    pub narrative_lines: Vec<String>,
+    pub narrative_lines: Vec<crate::content::types::messages::PackMessage>,
     #[serde(default)]
     pub elapsed_minutes: u32,
     #[serde(default)]

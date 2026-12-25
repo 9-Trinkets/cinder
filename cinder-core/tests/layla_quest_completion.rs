@@ -11,7 +11,7 @@
 //!    per quest rather than once per beat.
 
 use cinder_core::content::loader::load_named_pack;
-use cinder_core::content::types::{ContentPack, ItemStorageTarget, PackMessageVoice};
+use cinder_core::content::types::{ContentPack, ItemStorageTarget};
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::narrative::{NarrativeLine, NarrativeLineKind};
 use cinder_core::engine::reducer::apply_events;
@@ -143,9 +143,9 @@ fn quest_completion_messages_exist_and_are_handler_voiced() {
             .get(key)
             .unwrap_or_else(|| panic!("{key} must exist"));
         assert_eq!(
-            message.voice(),
-            PackMessageVoice::Handler,
-            "{key} must be handler-voiced so it renders as a Handler comm"
+            message.kind(),
+            NarrativeLineKind::Channel,
+            "{key} must be kind: channel so it renders as a Handler comm"
         );
     }
 }

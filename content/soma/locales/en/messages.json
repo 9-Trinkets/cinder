@@ -24,35 +24,35 @@
   "error.action_on_cooldown": "The solar capacitor is recharging. Ready in {turns} turn(s).",
   "error.target_out_of_range": "{actor} is too far into the mist to snipe.",
   "combat.level_up": {
-    "voice": "speaker",
+    "kind": "speech",
     "speaker": "loudspeaker_klaxon",
     "text": "PROMOTION GRANTED! The Empire congratulates {actor_name} on advancing to Rank {level}!"
   },
   "soma.wave_1_alert": {
-    "voice": "speaker",
+    "kind": "speech",
     "speaker": "loudspeaker_klaxon",
     "text": "ALERT, JUNIOR RANGER! Motion sensors flash amber—Slime Sprouts are wobbling out of the mist toward Watchtower 7! Head to the roof ledge to snipe them, or plant a Solar Spark Mine in the ditch!"
   },
   "soma.wave_2_alert": {
-    "voice": "speaker",
+    "kind": "speech",
     "speaker": "loudspeaker_klaxon",
     "text": "WARNING! A bigger pack—a Slime Stalker and its Sprouts—is surging straight for the iron gate! Hold Watchtower 7, Little Ranger!"
   },
   "soma.crack_husk_megaphone": {
-    "voice": "speaker",
+    "kind": "speech",
     "speaker": "loudspeaker_klaxon",
     "text": "Haha! Silly bio-creeps love hoarding shiny junk from the old wasteland! Don't mind the trinkets, Ranger—toss the husk in the furnace and claim your Star Points!"
   },
   "soma.clue_bot_intro": "In the shadow beside the stalls, Pip is kneeling on the cold stone next to Bumble, small hands trembling against Bumble's battered frame. A frantic, choked whisper slips from behind Pip's collar.",
   "soma.clue_bot_pip_speech": {
-    "voice": "speaker",
+    "kind": "speech",
     "speaker": "bot_pip",
     "target": "bot_bumble",
     "text": "Sam... hold on, please... you're bleeding..."
   },
   "soma.clue_bot_bumble_intro": "Bumble's heavy hand weakly pats Pip's shoulder. A low, gravelly whisper rasps from beneath the iron collar.",
   "soma.clue_bot_bumble_speech": {
-    "voice": "speaker",
+    "kind": "speech",
     "speaker": "bot_bumble",
     "target": "bot_pip",
     "text": "I'm alright, Toby... quiet now. Keep your head down. Don't let the boy hear you..."
@@ -60,7 +60,7 @@
   "soma.clue_bot_soma_reaction": "You press a mitten to your right temple. Your Loyalty Chip must be catching moisture in the snow—picking up scrambled frequency bleed from old radio bands. Command really ought to patch that.",
   "soma.anomaly_collapsed": "A terrible quiet settles over the snow. Realizing Watchtower 7 has stopped firing, any remaining figures turn and disappear back into the gray mist.",
   "soma.bot_orders_instruction": {
-    "voice": "speaker",
+    "kind": "speech",
     "speaker": "loudspeaker_klaxon",
     "text": "ATTENTION RANGER SOMA: Helper Bots Pip and Bumble are stationed here! You can order Bumble to GUARD the gate, or tell Pip to repair cracks and patch up damage!"
   },

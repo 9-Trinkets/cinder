@@ -36,6 +36,11 @@ pub struct ItemDefinition {
     #[serde(default)]
     pub aliases: Vec<String>,
     pub description: String,
+    /// Optional structured transcript lines shown when inspecting this item
+    /// (e.g. prose framing + a styled `note` excerpt). When non-empty, used in
+    /// place of `description` on inspect.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inspect_lines: Vec<super::PackMessage>,
     #[serde(default)]
     pub kind: ItemKind,
     /// Equipment slots this item occupies when equipped (e.g. `["weapon"]`).

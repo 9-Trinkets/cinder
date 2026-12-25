@@ -2,16 +2,16 @@
   "bastion.doors_slam": "一顆鬆脫的螺栓在你靴下喀啦作響。兩人都僵住，猛然轉向門口。你身後，巨大的鐵製防爆門自拱頂轟然墜落，發出震耳欲聾的巨響，氣壓門閂砰地插進花崗岩。出口全數封死。",
   "bastion.entry_scene": "你穿過加固的拱門，進入指揮堡。沉重的蒸氣在拱頂的花崗岩天花板上嘶嘶噴出。前方，馬利克指揮官與哈倫祭司正隔著一張黃銅戰術地圖桌激烈交鋒，渾然不覺你的到來。",
   "civilian.breach_cleared": {
-    "text": "中心已清空。敵人已被逐出停機坪。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "中心已清空。敵人已被逐出停機坪。"
   },
   "civilian.breach_death": {
-    "text": "{actor}倒下了。損失：{deaths}/3。這筆帳記在你頭上，蕾拉。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "{actor}倒下了。損失：{deaths}/3。這筆帳記在你頭上，蕾拉。"
   },
   "civilian.breach_warning": {
-    "text": "中心失守。敵人已經抵達中庭停機坪。三名倒下的祭品，你的救援就失敗。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "中心失守。敵人已經抵達中庭停機坪。三名倒下的祭品，你的救援就失敗。"
   },
   "civilian.reward.brass_yard": "修東西的人感謝修東西的人。收下這枚信物——路上你會用得著。",
   "civilian.reward.glassbank": "你把未來還給了我們。若你來到玻璃鎮，必以家人相待。",
@@ -120,84 +120,84 @@
   "follow.large_party_follows": "你的隊伍緊隨其後。",
   "follow.party_follows": "{actors}跟到你身旁。",
   "handler.clean_shaman_reward": {
-    "text": "哥布林薩滿倒了，四尊石頭沒碎。……及格。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "哥布林薩滿倒了，四尊石頭沒碎。……及格。"
   },
   "handler.descend.deep_wood": {
-    "text": "第二層。森林。軍隊。……還有一個早就壞掉的女人。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "第二層。森林。軍隊。……還有一個早就壞掉的女人。"
   },
   "handler.descend.frost_citadel": {
-    "text": "第五層。霜之城。三支駐軍。撐住。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "第五層。霜之城。三支駐軍。撐住。"
   },
   "handler.descend.the_board": {
-    "text": "第三層。火之間。十二個火窪。別讓牠把火苗撒滿。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "第三層。火之間。十二個火窪。別讓牠把火苗撒滿。"
   },
   "handler.descend.the_village": {
-    "text": "第四層。活人的地盤。把你的石頭收斂點，別一進去就把人嚇死。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "第四層。活人的地盤。把你的石頭收斂點，別一進去就把人嚇死。"
   },
   "handler.drain_tutorial": {
-    "text": "噬紋。踏進圈裡的，都在餵你。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "噬紋。踏進圈裡的，都在餵你。"
   },
   "handler.first_mob_charmed": {
-    "text": "沒殺，圍了牠。……也行。追蹤上線。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "沒殺，圍了牠。……也行。追蹤上線。"
   },
   "handler.first_mob_killed": {
-    "text": "倒了一隻。生命徵象上線。繼續。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "倒了一隻。生命徵象上線。繼續。"
   },
   "handler.first_skill_used": {
-    "text": "熟練度上線了。繼續。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "熟練度上線了。繼續。"
   },
   "handler.floor2_court_cleared": {
-    "text": "王讓出格子了。……及格。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "王讓出格子了。……及格。"
   },
   "handler.floor3_elemental_resolved": {
-    "text": "核心降溫。水閘開了。往下。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "核心降溫。水閘開了。往下。"
   },
   "handler.minimap_unlocked": {
-    "text": "感測接上了。地圖自己看。別迷路。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "感測接上了。地圖自己看。別迷路。"
   },
   "handler.quest.citadel_siege_complete": {
-    "text": "三道指揮訊號全斷。劫掠者正從雪中撤退。你以一個平民中心，扛住了三路夾擊的軍事攻勢。別指望上頭的高聖所會同樣馬虎。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "三道指揮訊號全斷。劫掠者正從雪中撤退。你以一個平民中心，扛住了三路夾擊的軍事攻勢。別指望上頭的高聖所會同樣馬虎。"
   },
   "handler.quest.free_prisoners_complete": {
-    "text": "籠子的數量讀數是零。全都在呼吸。我的預測裡從沒出現過。三道門解鎖了。別逗留。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "籠子的數量讀數是零。全都在呼吸。我的預測裡從沒出現過。三道門解鎖了。別逗留。"
   },
   "handler.quest.save_zayd_complete": {
-    "text": "那男孩已經離開我的名冊，進到你搆得到的範圍。結案。別養成習慣。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "那男孩已經離開我的名冊，進到你搆得到的範圍。結案。別養成習慣。"
   },
   "handler.quest.teleport_scroll_complete": {
-    "text": "取回一事我簽核了。你在裡頭發現的東西，不入紀錄。下一層開了。走。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "取回一事我簽核了。你在裡頭發現的東西，不入紀錄。下一層開了。走。"
   },
   "handler.sensory_enhancer_unlocked": {
-    "text": "感知膠囊。吞下去。地圖會追蹤同伴跟傳送門。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "感知膠囊。吞下去。地圖會追蹤同伴跟傳送門。"
   },
   "handler.spawn_tutorial": {
-    "text": "生紋。把火苗捏成實體。記得你養得起幾隻。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "生紋。把火苗捏成實體。記得你養得起幾隻。"
   },
   "handler.teleport_tutorial": {
-    "text": "很好。傳紋把你的粉筆鉤上錨點。有動力的平台是永久的。其他任何地方，你的錨點容量有限，而且魔粉筆用一次就燒掉。技術越利，能留的錨點越多。別浪費。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "很好。傳紋把你的粉筆鉤上錨點。有動力的平台是永久的。其他任何地方，你的錨點容量有限，而且魔粉筆用一次就燒掉。技術越利，能留的錨點越多。別浪費。"
   },
   "handler.zayd_freed_warning": {
-    "text": "蕾拉。那個祭品在名冊上確認結案了。讓祭品出庫。……那是工作。",
-    "voice": "handler"
+    "kind": "channel",
+    "text": "蕾拉。那個祭品在名冊上確認結案了。讓祭品出庫。……那是工作。"
   },
   "harun.bastion_entry": "運輸車還空擺在吊台上，馬利克。神殿的耐心不是無限的。祭品呢？如果你的士兵連一個男孩都抓不住，大祭司們會去找一個辦得到的指揮官。",
   "item.acquired_inventory": "你撿起了{label}。",
@@ -276,10 +276,16 @@
   "zayd.return_safe": "拉希德長老連自家門檻都沒能走過。他一屁股坐進椅子，一手捂著嘴，一個字也說不出來。小宰德站在他身旁，又小又髒，過了一會兒像個大人那樣拍了拍老翁的肩。接著男孩轉回身，從外套底下掏出一盞凹陷的黃銅燈。",
   "item.spirit-pill.used": "你自銀色膠囊中吞下泛著幽藍光暈的露珠。刺骨的冰涼迅速掠過神經，維度薄幕自眼前悄然掀開。你現在能看見幽靈了。",
   "item.invisibility-potion.used": "你飲下閃爍的藍色藥水。一陣寒意掃過你的皮膚，你自視野中淡去。聖堂的守衛有八個回合看不見你。",
-  "handler.seer_valerius_defeated": {"text": "瓦勒里烏斯倒了。轉化管線的設計者。……蛇頭斷了。", "voice": "handler"},
+  "handler.seer_valerius_defeated": {
+    "kind": "channel",
+    "text": "瓦勒里烏斯倒了。轉化管線的設計者。……蛇頭斷了。"
+  },
   "sanctuary.dragon_defeated_backlash": "二十公尺長的石骨巨龍發出一聲絕望的嘶鳴，胸骨處的縛紋應聲碎裂！整具龐大造物分崩離析，化作漫天飄灑的灰色塵埃與黑曜石碎片。狂暴的魔力反噬如巨浪般重重撞擊在先知瓦勒里烏斯胸口——他狂噴出一大口鮮血，手中的白骨法杖啪的一聲斷裂成三截，整個人狼狽地癱倒在黑曜石祭壇前，失去了所有的造物屏障！",
   "item.bind_scroll_read.learned": "你讀著發光的羊皮紙。縛紋的銀色線條烙進你的腦海。",
-  "handler.bind_tutorial": {"text": "縛紋。把跑的靈魂鉤回來。……那是殼跟人的差別。", "voice": "handler"},
+  "handler.bind_tutorial": {
+    "kind": "channel",
+    "text": "縛紋。把跑的靈魂鉤回來。……那是殼跟人的差別。"
+  },
   "party.order_dismiss_assigned": "你攤開手掌，{actor}像燃盡的餘燼般熄滅，消失了。",
   "party.order_dismiss_refused": "{actor}不是你能遣散的。",
   "party.directive.dismiss.title": "遣散",

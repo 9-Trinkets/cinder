@@ -1,18 +1,24 @@
 use super::ContentPack;
-use crate::content::types::{PackMessage, PackMessageVoice};
+use crate::content::types::PackMessage;
+use crate::engine::narrative::NarrativeLineKind;
 
 impl ContentPack {
+    /// Raw pack-authored message definition, if the pack defines it.
+    pub fn pack_message(&self, key: &str) -> Option<&PackMessage> {
+        self.messages.get(key)
+    }
+
     /// Template for a pack-authored engine message, if the pack defines it.
     pub fn message(&self, key: &str) -> Option<&str> {
         self.messages.get(key).map(|message| message.text())
     }
 
-    /// Who voices a pack-authored engine message. Unknown keys are world
-    /// narration, so packs that never tag a voice keep their current styling.
-    pub fn message_voice(&self, key: &str) -> PackMessageVoice {
+    /// Line kind of a pack-authored engine message. Unknown keys default to
+    /// world narration.
+    pub fn message_kind(&self, key: &str) -> NarrativeLineKind {
         self.messages
             .get(key)
-            .map(PackMessage::voice)
+            .map(PackMessage::kind)
             .unwrap_or_default()
     }
 

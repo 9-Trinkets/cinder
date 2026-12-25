@@ -326,12 +326,9 @@ fn ella_movie_dad_deploys_to_living_room_and_returns_to_kitchen() {
         state.party_order(runtime.content(), "dad"),
         Some("deploy kitchen".to_string())
     );
-    assert!(
-        state
-            .pending_projector_narrative_lines
-            .iter()
-            .any(|line| line.contains("Dad: Give me a minute"))
-    );
+    assert!(state.pending_projector_narrative_lines.iter().any(|line| {
+        line.speaker.as_deref() == Some("Dad") && line.text.contains("Give me a minute")
+    }));
 }
 
 #[test]

@@ -31,10 +31,12 @@ mod speech;
 pub(super) use combat::{handle_hostile_heal, handle_hostile_strike, handle_pair_stat_adjusted};
 pub(super) use directives::handle_actor_command_used_event;
 pub(super) use feedback::{
-    handle_action_rejected, handle_help_shown, handle_narrative_line, handle_unknown_input,
+    handle_action_rejected, handle_authored_message, handle_help_shown, handle_narrative_line,
+    handle_unknown_input,
 };
 pub(crate) use feedback::{
-    handler_speaker_name, push_message, push_rendered_message, rendered_message_line,
+    handler_speaker_name, push_message, push_pack_message, push_rendered_key_text,
+    render_pack_message, rendered_message_line, rendered_message_lines,
 };
 pub(crate) use item_usage::handle_player_used_item;
 pub(super) use items::{

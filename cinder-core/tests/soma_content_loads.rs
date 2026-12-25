@@ -441,14 +441,13 @@ fn soma_full_chapter_1_playthrough_act1_to_act4_escape_ending() {
     assert!(
         post_movie_lines
             .iter()
-            .any(|l| l.contains("Scientist is already gone")),
+            .any(|l| l.text.contains("Scientist is already gone")),
         "Post-blackout lines should reveal the Scientist is gone: {post_movie_lines:?}"
     );
     let parsed_note = post_movie_lines
         .iter()
-        .map(cinder_core::engine::narrative::NarrativeLine::from_authored_text)
         .find(|l| l.kind == cinder_core::engine::narrative::NarrativeLineKind::Note)
-        .expect("Folded Note must parse as NarrativeLineKind::Note");
+        .expect("Folded Note must be emitted as NarrativeLineKind::Note");
     assert_eq!(parsed_note.speaker.as_deref(), Some("Folded Note"));
 
     let awakened = runtime.export_state().unwrap();

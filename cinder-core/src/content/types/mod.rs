@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 
 mod messages;
-pub use messages::{PackMessage, PackMessageVoice};
+pub use messages::PackMessage;
 
 mod settings;
 pub use settings::{

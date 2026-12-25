@@ -57,7 +57,16 @@ pub(crate) fn advance_scripted_sequences_for(
         };
         let delivered = match next_step {
             ScriptedLine::Narrate { line } => {
-                events.push(WorldEvent::NarrativeLine { text: line.clone() });
+                match line {
+                    crate::content::types::PackMessage::Narration(text) => {
+                        events.push(WorldEvent::NarrativeLine { text: text.clone() });
+                    }
+                    styled => {
+                        events.push(WorldEvent::AuthoredMessage {
+                            message: styled.clone(),
+                        });
+                    }
+                }
                 true
             }
             ScriptedLine::Channel {

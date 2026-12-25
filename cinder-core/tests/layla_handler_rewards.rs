@@ -409,9 +409,9 @@ fn handler_boss_and_sigil_lines_are_defined() {
             .get(key)
             .unwrap_or_else(|| panic!("{key} must exist"));
         assert_eq!(
-            msg.voice(),
-            cinder_core::content::types::PackMessageVoice::Handler,
-            "{key} must have voice: handler"
+            msg.kind(),
+            cinder_core::engine::narrative::NarrativeLineKind::Channel,
+            "{key} must have kind: channel"
         );
     }
 }

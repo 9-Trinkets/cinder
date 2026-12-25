@@ -264,7 +264,7 @@ fn layla_zh_tw_prompt_context_and_narrative_lines_are_localized() {
                 &mut untranslated,
                 &mut checked,
                 &format!("beat {} narrative_lines", stage.id),
-                line,
+                line.text(),
             );
         }
     }

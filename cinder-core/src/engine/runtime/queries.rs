@@ -16,7 +16,6 @@ impl CinderRuntime {
     pub fn current_intro_lines(
         &self,
     ) -> Result<Vec<crate::engine::narrative::NarrativeLine>, Box<dyn Error>> {
-        use crate::content::types::{PackMessage, PackMessageVoice};
         use crate::engine::narrative::NarrativeLine;
 
         if !self.content.opening.intro_lines.is_empty() {
@@ -25,32 +24,13 @@ impl CinderRuntime {
                 .opening
                 .intro_lines
                 .iter()
-                .map(|msg| match msg {
-                    PackMessage::Narration(text) => NarrativeLine::narration(text.clone()),
-                    PackMessage::Voiced {
-                        voice,
-                        text,
-                        speaker,
-                        target,
-                    } => match voice {
-                        PackMessageVoice::Speaker => {
-                            let speaker_name = speaker
-                                .as_deref()
-                                .and_then(|id| self.content.actor(id))
-                                .map(|a| a.name.clone())
-                                .or_else(|| speaker.clone())
-                                .unwrap_or_else(|| "Speaker".to_string());
-                            let target_name = target
-                                .as_deref()
-                                .and_then(|id| self.content.actor(id))
-                                .map(|a| a.name.clone())
-                                .or_else(|| target.clone());
-                            NarrativeLine::speech(speaker_name, target_name, text.clone())
-                        }
-                        PackMessageVoice::System => NarrativeLine::system(text.clone()),
-                        PackMessageVoice::Handler => NarrativeLine::narration(text.clone()),
-                        PackMessageVoice::Narration => NarrativeLine::narration(text.clone()),
-                    },
+                .flat_map(|msg| {
+                    crate::engine::reducer::handlers::render_pack_message(
+                        &self.content,
+                        None,
+                        msg,
+                        msg.text().to_string(),
+                    )
                 })
                 .collect();
             Ok(lines)
@@ -268,7 +248,9 @@ impl CinderRuntime {
         Ok(found)
     }
 
-    pub fn consume_pending_projector_narrative_lines(&self) -> Result<Vec<String>, Box<dyn Error>> {
+    pub fn consume_pending_projector_narrative_lines(
+        &self,
+    ) -> Result<Vec<crate::engine::narrative::NarrativeLine>, Box<dyn Error>> {
         let mut state = self
             .state
             .lock()

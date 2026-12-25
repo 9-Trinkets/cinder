@@ -5,7 +5,7 @@
     "actor_not_here": "{actor_name} 現在不在這裡。",
     "actor_unknown": "這裡沒有叫 {target} 的人。",
     "feature_unknown": "這裡沒有你說的 {target}。",
-    "unknown_input": "我現在還看不懂 `{raw_input}`。可以試試 {available_commands}。",
+    "unknown_input": "我現在還看不懂 「{raw_input}」。可以試試 {available_commands}。",
     "dialogue_unavailable": "{actor_name} 現在沒有回應。對話錯誤：{error}"
   },
   "presentation_text": {

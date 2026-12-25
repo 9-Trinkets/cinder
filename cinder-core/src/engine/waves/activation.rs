@@ -31,8 +31,15 @@ pub(crate) fn activate_wave(
     crate::engine::effects::apply_stage_effects(state, content, &wave.on_start_effects, lines);
 
     // Emit narrative lines
-    for line in &wave.narrative_lines {
-        lines.narration(line);
+    for msg in &wave.narrative_lines {
+        let rendered = crate::engine::reducer::render_story_text(msg.text(), state);
+        crate::engine::reducer::handlers::push_pack_message(
+            lines,
+            content,
+            Some(state),
+            msg,
+            rendered,
+        );
     }
     if let Some(msg_key) = &wave.start_message {
         crate::engine::reducer::handlers::push_message(lines, content, msg_key, &[]);

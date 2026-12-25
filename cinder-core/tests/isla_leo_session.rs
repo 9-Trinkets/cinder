@@ -843,7 +843,7 @@ fn the_farewell_shows_what_leo_left_behind_for_each_ending() {
             stage
                 .narrative_lines
                 .iter()
-                .any(|line| line.contains(words)),
+                .any(|line| line.text().contains(words)),
             "{tier}: {:?}",
             stage.narrative_lines
         );
@@ -851,7 +851,7 @@ fn the_farewell_shows_what_leo_left_behind_for_each_ending() {
             stage
                 .narrative_lines
                 .iter()
-                .any(|line| line.starts_with("Claire (to Leo):")),
+                .any(|line| line.speaker() == Some("Claire") && line.target() == Some("Leo")),
             "Claire collects him at the door"
         );
     }

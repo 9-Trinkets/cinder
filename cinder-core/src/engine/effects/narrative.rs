@@ -1,7 +1,9 @@
 use crate::content::types::{ActorSpeechEffect, ContentPack};
 use crate::engine::narrative::{NarrativeLines, PendingCommentaryUpgrade};
 use crate::engine::reducer::handlers::rendered_message_line;
-use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine, WorldState};
+use crate::engine::state::{
+    ConversationMemoryKind, ConversationMemoryLine, WorldState, display_actor_name,
+};
 use serde_json::Value;
 
 pub(super) fn push_effect_message(
@@ -87,18 +89,21 @@ pub(super) fn apply_actor_speech(
     let target_id = target_id.as_deref();
     let actor_name = content
         .actor(actor_id)
-        .map(|actor| actor.name.as_str())
-        .unwrap_or(actor_id);
-    let target_name =
-        target_id.and_then(|target| content.actor(target).map(|actor| actor.name.as_str()));
+        .map(|actor| display_actor_name(state, actor))
+        .unwrap_or_else(|| actor_id.to_string());
+    let target_name = target_id.and_then(|target| {
+        content
+            .actor(target)
+            .map(|actor| display_actor_name(state, actor))
+    });
     if let Some(lines) = lines {
-        lines.speech(actor_name, target_name.map(|s| s.to_string()), &spoken_text);
+        lines.speech(&actor_name, target_name, &spoken_text);
     }
     let target_recipient_id = target_id.unwrap_or(&content.settings.combat.player_actor_id);
     let target_recipient_name = content
         .actor(target_recipient_id)
-        .map(|actor| actor.name.as_str())
-        .unwrap_or(target_recipient_id);
+        .map(|actor| display_actor_name(state, actor))
+        .unwrap_or_else(|| target_recipient_id.to_string());
     state.push_conversation_line(
         actor_id,
         target_recipient_id,
@@ -106,9 +111,9 @@ pub(super) fn apply_actor_speech(
             turn_number: state.clock.turn_number,
             event_sequence: 0,
             speaker_id: actor_id.to_string(),
-            speaker_name: actor_name.to_string(),
+            speaker_name: actor_name,
             kind: ConversationMemoryKind::Speech,
-            target_label: Some(target_recipient_name.to_string()),
+            target_label: Some(target_recipient_name),
             text: spoken_text,
         },
     );

@@ -100,6 +100,9 @@ fn isla_zh_tw_leo_content_integrity() {
         .expect("stage-leo-clinic exists");
     assert!(
         stage.summary.contains("里歐")
-            || stage.narrative_lines.iter().any(|l| l.contains("聽診器"))
+            || stage
+                .narrative_lines
+                .iter()
+                .any(|l| l.text().contains("聽診器"))
     );
 }

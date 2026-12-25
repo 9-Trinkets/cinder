@@ -161,11 +161,21 @@ fn spoken_lines_name_who_is_talking_to_whom() {
     }
     for menu in &pack.menus {
         for option in &menu.options {
-            lines.extend(option.narrative_lines.clone());
+            lines.extend(
+                option
+                    .narrative_lines
+                    .iter()
+                    .map(|msg| msg.text().to_string()),
+            );
         }
     }
     for stage in &pack.beats.stages {
-        lines.extend(stage.narrative_lines.clone());
+        lines.extend(
+            stage
+                .narrative_lines
+                .iter()
+                .map(|msg| msg.text().to_string()),
+        );
     }
     for line in lines {
         let speech = line

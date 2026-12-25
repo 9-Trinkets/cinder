@@ -160,7 +160,7 @@
               "You pop the latch on the supply pod. With a hiss of cold air, the lid springs open!",
               "Inside the padded racks, you collect 2 Solar Spark Mines and 1 Bot Maintenance Kit.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "loudspeaker_klaxon",
                 "text": "Fresh supplies claimed! Keep those mines handy for the ditch, Little Ranger!"
               }
@@ -265,7 +265,7 @@
               "Your hands shake as you jam the heavy iron key into Toby's collar lock and twist. The steel jaws snap open with a loud clack; Toby gasps, clutching his bruised throat as the collar hits the stone.",
               "A second twist springs Sam's heavy shackle loose. Sam wrenches the iron off his neck, drags Toby upright, and grips your shoulder.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "bot_bumble",
                 "text": "We're loose! Open the gate if it's down and get us OUTSIDE—now!"
               }
@@ -501,7 +501,7 @@
             "lines": [
               "You point toward the frost-cracked iron bars. Pip shuffles out from his stall, igniting a sputtering welding torch. Bright blue sparks hiss across the cold steel as Pip reinforces the frame until the gate locks solid at 100% integrity.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "loudspeaker_klaxon",
                 "text": "GOLD STAR MAINTENANCE, RANGER SOMA! Gate integrity restored to 100%!"
               }
@@ -611,7 +611,7 @@
             "lines": [
               "You shove all carried husks into the roaring furnace hopper. Flames flare bright orange as the biomass incinerates with a loud hiss, venting a surge of warmth into the gatehouse.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "loudspeaker_klaxon",
                 "text": "MASS PURGE COMMENDATION! Star Points credited to your Little Ranger account!"
               }
@@ -638,7 +638,7 @@
             "lines": [
               "You heave the first frozen husk into the roaring coals. Flames flare bright orange, sending a wave of pleasant warmth through the stone archway.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "loudspeaker_klaxon",
                 "text": "GREAT START, RANGER! One down, one to go—feed the second frozen husk into the furnace to finish your morning chore!"
               }
@@ -680,7 +680,7 @@
             "lines": [
               "You heave the second frozen husk into the roaring coals. Flames flare bright orange, venting warm heat through the gatehouse.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "loudspeaker_klaxon",
                 "text": "CHORE COMPLETE! +25 STAR POINTS! The Sun thanks you for keeping the clubhouse warm!"
               }
@@ -720,7 +720,7 @@
             "lines": [
               "You drop the rubbery slime sprout husk into the furnace hopper. It vanishes in a burst of orange flame.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "loudspeaker_klaxon",
                 "text": "+50 Star Points! Clean walls make happy rangers!"
               }
@@ -754,7 +754,7 @@
             "lines": [
               "You shove the purple slime stalker husk into the roaring furnace hopper. Flames flare bright orange as the biomass crumbles into gray ash.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "loudspeaker_klaxon",
                 "text": "+100 Star Points! The Empire rewards your devotion to Watchtower 7!"
               }
@@ -1308,7 +1308,7 @@
             "lines": [
               "You step forward and raise your Solar Zapper, shouting for the Rogue Controller to freeze. The cloaked figure slowly lifts both gloved hands—then stiffens, eyes locking onto the stenciled name on your coat.",
               {
-                "voice": "speaker",
+                "kind": "speech",
                 "speaker": "resistance_scientist",
                 "text": "Wait... Soma? Kenji and Keiko's boy? They told us the Empire took you after the raid... Don't shoot! Your parents helped build half of this transmitter. Hold still, kid—"
               },

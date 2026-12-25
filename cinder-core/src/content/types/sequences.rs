@@ -4,16 +4,16 @@
 //! exchange — Layla waking and the handler checking in over comms — but the
 //! mechanism is generic so a beat or hook can queue any sequence.
 
-use super::{Condition, WorldEffect};
+use super::{Condition, PackMessage, WorldEffect};
 use serde::{Deserialize, Serialize};
 
 /// One scripted line in a sequence.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "voice", rename_all = "snake_case")]
 pub enum ScriptedLine {
-    /// Narration in the narrator's voice (Layla's warm second-person
-    /// perception). Rendered as a normal narration line.
-    Narrate { line: String },
+    /// A scripted transcript line (plain narration string or structured
+    /// `PackMessage` such as `speech`, `note`, `channel`, or `system`).
+    Narrate { line: PackMessage },
     /// A message spoken on a declared channel to its hearing audience. The
     /// speaker is explicit so scripts may author lines for the player
     /// character without waiting for freeform input.

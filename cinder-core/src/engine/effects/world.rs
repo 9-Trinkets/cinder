@@ -7,7 +7,7 @@ use crate::engine::hooks::{apply_narrating_world_hook_effects, apply_world_hook_
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::handlers::{
-    handle_item_transferred, push_message, push_rendered_message, rendered_message_line,
+    handle_item_transferred, push_message, push_rendered_key_text, rendered_message_line,
 };
 use crate::engine::state::WorldState;
 use std::collections::BTreeMap;
@@ -225,12 +225,7 @@ fn apply_acquire_item(
                 &[("label", label), ("item", label)],
             )
             .unwrap_or_else(|| format!("You received the {label}."));
-        push_rendered_message(
-            lines,
-            content,
-            line,
-            content.message_voice("item.acquired_inventory"),
-        );
+        push_rendered_key_text(lines, content, Some(state), "item.acquired_inventory", line);
         lines.extend_lines(advance_objective_for_signal(
             state,
             content,
@@ -328,7 +323,7 @@ fn apply_activate_stage(
         && let Some(lines) = lines.as_deref_mut()
     {
         let msg = crate::engine::reducer::render_story_text(&stage.update_message, state);
-        lines.0.push(NarrativeLine::from_authored_text(msg));
+        lines.narration(msg);
     }
     super::apply_world_effects(
         state,

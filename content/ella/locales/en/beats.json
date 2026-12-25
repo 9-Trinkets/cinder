@@ -80,7 +80,11 @@
         "Halfway through, Mom starts laughing about old weekend rentals and the cheap DVDs they used to borrow from the corner store.",
         "Mom and Dad end up laughing about the first movie they ever took you to see, because you fell asleep almost immediately and slept through the entire thing.",
         "By the time the credits roll, the room feels warmer. The three of them have wandered into a pocket of shared memory that makes tomorrow seem farther away for a little while.",
-        "Dad: Give me a minute. I should get these fruit dishes to the sink before they start sticking."
+        {
+          "kind": "speech",
+          "speaker": "Dad",
+          "text": "Give me a minute. I should get these fruit dishes to the sink before they start sticking."
+        }
       ],
       "advance_signals": [
         "room_left:living-room"
@@ -305,11 +309,23 @@
         "A few minutes later, Mom taps softly on the doorframe and Dad appears just behind her.",
         "Mom crosses the room first, cups your face for a second like she is memorizing it, and kisses you good night.",
         "Dad leans down to press a kiss to the top of your head.",
-        "Dad: Get some sleep, kiddo. Morning comes fast.",
+        {
+          "kind": "speech",
+          "speaker": "Dad",
+          "text": "Get some sleep, kiddo. Morning comes fast."
+        },
         "Mom smiles, damp-eyed but steady.",
-        "Mom: We're so proud of you. Tomorrow can be big without you having to hold all of it at once.",
+        {
+          "kind": "speech",
+          "speaker": "Mom",
+          "text": "We're so proud of you. Tomorrow can be big without you having to hold all of it at once."
+        },
         "Dad gives your shoulder a squeeze.",
-        "Dad: Your room is still your room. That part doesn't change.",
+        {
+          "kind": "speech",
+          "speaker": "Dad",
+          "text": "Your room is still your room. That part doesn't change."
+        },
         "They linger for one last second, then leave you with the kind of quiet that only settles over a house after everyone has finally said what they needed to say."
       ],
       "end_game": true

@@ -14,8 +14,18 @@
         "title": "That's okay. We can still have our regular time.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): That's okay. We can still have our regular time.",
-          "Wren (to Isla): Okay.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "That's okay. We can still have our regular time."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Okay."
+          },
           "She looks down at her sneakers and doesn't say anything else."
         ]
       },
@@ -24,9 +34,19 @@
         "title": "Usually Mom brings you on Thursdays.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Usually Mom brings you on Thursdays.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Usually Mom brings you on Thursdays."
+          },
           "She gives a small nod, her hand resting on Biscuit's ear.",
-          "Wren (to Isla): Dad had to drive way across town for a job, so he dropped me off first."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Dad had to drive way across town for a job, so he dropped me off first."
+          }
         ]
       },
       {
@@ -35,7 +55,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You stay quiet beside her while the fish tank filter hums. Wren counts the smooth stones at the bottom under her breath, gets to four, and looks up.",
-          "Wren (to Isla): Mom usually brings me on Thursdays, but Dad had a job way across town."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Mom usually brings me on Thursdays, but Dad had a job way across town."
+          }
         ]
       },
       {
@@ -43,8 +68,18 @@
         "title": "How come Dad brought you instead of Mom?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): How come Dad brought you instead of Mom?",
-          "Wren (to Isla): I don't know. Just because.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "How come Dad brought you instead of Mom?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I don't know. Just because."
+          },
           "She pulls the zipper on Biscuit's bag again, even though it's already shut."
         ]
       }
@@ -65,8 +100,18 @@
         "title": "Are the two bins like Mom's house and Dad's house?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Are the two bins like Mom's house and Dad's house?",
-          "Wren (to Isla): No, they're just boxes for the animals.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Are the two bins like Mom's house and Dad's house?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "No, they're just boxes for the animals."
+          },
           "She takes the cow back out and sets it on the floor between them."
         ]
       },
@@ -76,7 +121,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You pick up the little wooden horse and hold him between the two bins, waiting for her call.",
-          "Wren (to Isla): Put him in the left one. The right one already has three, so it wouldn't be fair.",
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Put him in the left one. The right one already has three, so it wouldn't be fair."
+          },
           "She lines the horse up beside the pig."
         ]
       },
@@ -86,7 +136,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You sit cross-legged near the edge of the rug, facing the shelf so she has room to work. Wren counts the animals in each bin with one finger.",
-          "Wren (to Isla): Five in this one, and five in that one. Now nobody gets left out."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Five in this one, and five in that one. Now nobody gets left out."
+          }
         ]
       },
       {
@@ -94,8 +149,18 @@
         "title": "You're making sure both houses have the exact same number.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): You're making sure both houses have the exact same number.",
-          "Wren (to Isla): Yeah, otherwise one of them gets lonely.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "You're making sure both houses have the exact same number."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Yeah, otherwise one of them gets lonely."
+          },
           "She sets the pig in the left bin and checks both sides again."
         ]
       }
@@ -117,7 +182,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You take the folded napkin from your tote and set it on the low table between you, with a clementine and four square pieces of cracker.",
-          "Wren (to Isla): Four squares. That's the best kind."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Four squares. That's the best kind."
+          }
         ]
       },
       {
@@ -125,8 +195,18 @@
         "title": "How come you only like them in squares?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): How come you only like them in squares?",
-          "Wren (to Isla): I just do.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "How come you only like them in squares?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I just do."
+          },
           "She eyes the napkin on the table for a moment before peeling the clementine in silence, one piece at a time."
         ]
       },
@@ -135,8 +215,18 @@
         "title": "Of course. Eat as much or as little as you want.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Of course. Eat as much or as little as you want.",
-          "Wren (to Isla): Okay, thank you.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Of course. Eat as much or as little as you want."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Okay, thank you."
+          },
           "She eats every piece carefully, wiping the crumbs onto the napkin."
         ]
       },
@@ -145,9 +235,19 @@
         "title": "Brought them from the kitchen for you, already in squares.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Brought them from the kitchen for you, already in squares.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Brought them from the kitchen for you, already in squares."
+          },
           "You unfold the napkin on the low table, showing the clementine and four little square crackers.",
-          "Wren (to Isla): Four squares. You remembered."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Four squares. You remembered."
+          }
         ]
       }
     ]
@@ -168,8 +268,18 @@
         "title": "I forgot to grab snacks today. Can we have them after?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): I forgot to grab snacks today. Can we have them after?",
-          "Wren (to Isla): That's okay. I'm not even that hungry.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "I forgot to grab snacks today. Can we have them after?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "That's okay. I'm not even that hungry."
+          },
           "She sits on the edge of the beanbag with her hands tucked between her knees."
         ]
       },
@@ -178,8 +288,18 @@
         "title": "Let me step into the kitchen and get them for you.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Let me step into the kitchen and get them for you.",
-          "Wren (to Isla): Okay. I'll wait right here with Biscuit."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Let me step into the kitchen and get them for you."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Okay. I'll wait right here with Biscuit."
+          }
         ]
       },
       {
@@ -187,9 +307,24 @@
         "title": "Why do they have to be squares instead of triangles?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Why do they have to be squares instead of triangles?",
-          "Wren (to Isla): Because squares are even.",
-          "Isla (to Wren): I forgot to bring snacks down today. Let's do our story first.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Why do they have to be squares instead of triangles?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Because squares are even."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "I forgot to bring snacks down today. Let's do our story first."
+          },
           "She sits on the edge of the beanbag with her hands tucked between her knees."
         ]
       },
@@ -198,8 +333,18 @@
         "title": "One clementine, and crackers in squares. I'll be right back.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): One clementine, and crackers in squares. I'll be right back.",
-          "Wren (to Isla): Okay. I'll wait right here with Biscuit."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "One clementine, and crackers in squares. I'll be right back."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Okay. I'll wait right here with Biscuit."
+          }
         ]
       }
     ]
@@ -219,8 +364,18 @@
         "title": "What's wrapped up inside the sock?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): What's wrapped up inside the sock?",
-          "Wren (to Isla): Nothing, just Biscuit's stuff.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "What's wrapped up inside the sock?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Nothing, just Biscuit's stuff."
+          },
           "She zips the bag all the way up and tucks it behind her elbow."
         ]
       },
@@ -230,7 +385,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You stay quiet while the radiator knocks in the corner. Wren waits for the sound to stop, her hands resting on the canvas flap.",
-          "Wren (to Isla): Biscuit never gets left at the wrong house, because he comes in the bag with me everywhere."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Biscuit never gets left at the wrong house, because he comes in the bag with me everywhere."
+          }
         ]
       },
       {
@@ -238,8 +398,18 @@
         "title": "Your mom and dad always make sure you have what you need.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Your mom and dad always make sure you have what you need.",
-          "Wren (to Isla): Yeah, I know. Sometimes people forget, though.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Your mom and dad always make sure you have what you need."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Yeah, I know. Sometimes people forget, though."
+          },
           "She keeps one hand flat on top of the bag."
         ]
       },
@@ -248,8 +418,18 @@
         "title": "That way Biscuit has everything he needs, no matter which house you're at.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): That way Biscuit has everything he needs, no matter which house you're at.",
-          "Wren (to Isla): Yeah. He never has to leave anything behind, because it all fits in his bag.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "That way Biscuit has everything he needs, no matter which house you're at."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Yeah. He never has to leave anything behind, because it all fits in his bag."
+          },
           "She sets the bag right against her knee where she can feel it."
         ]
       }
@@ -290,8 +470,18 @@
         "title": "Why do you think she won't set it down in one of the trees?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Why do you think she won't set it down in one of the trees?",
-          "Wren (to Isla): I don't know. Maybe the book says.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Why do you think she won't set it down in one of the trees?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I don't know. Maybe the book says."
+          },
           "She pulls her hand back and fiddles with Biscuit's ear."
         ]
       },
@@ -308,8 +498,18 @@
         "title": "That's a heavy thing to carry back and forth all day.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): That's a heavy thing to carry back and forth all day.",
-          "Wren (to Isla): Yeah, because if you drop it while you're flying, all the twigs come apart.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "That's a heavy thing to carry back and forth all day."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Yeah, because if you drop it while you're flying, all the twigs come apart."
+          },
           "She flexes her fingers once, then rests them on the edge of the page."
         ]
       },
@@ -319,7 +519,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You touch the two trees at the edges of the page. Wren puts her finger right in the middle, on the bird's wing.",
-          "Wren (to Isla): If she puts it in that tree, then the other tree doesn't get to have it."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "If she puts it in that tree, then the other tree doesn't get to have it."
+          }
         ]
       }
     ]
@@ -339,8 +544,18 @@
         "title": "What happens if you forget to check it?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): What happens if you forget to check it?",
-          "Wren (to Isla): I don't forget.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "What happens if you forget to check it?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I don't forget."
+          },
           "She closes the notebook and slides it back into Biscuit's bag."
         ]
       },
@@ -349,8 +564,18 @@
         "title": "Keeping track of the schedule is grown-ups' work, not yours.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Keeping track of the schedule is grown-ups' work, not yours.",
-          "Wren (to Isla): I like doing it, though.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Keeping track of the schedule is grown-ups' work, not yours."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I like doing it, though."
+          },
           "She shuts the notebook and holds it against her knee."
         ]
       },
@@ -359,8 +584,18 @@
         "title": "You check it every single night so you always know which door is next.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): You check it every single night so you always know which door is next.",
-          "Wren (to Isla): Yeah. Because the first week, I told my teacher the wrong house after school. Dad was waiting on the front steps, and Mom was waiting at home, and nobody knew where I was until Aunt Jo came.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "You check it every single night so you always know which door is next."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Yeah. Because the first week, I told my teacher the wrong house after school. Dad was waiting on the front steps, and Mom was waiting at home, and nobody knew where I was until Aunt Jo came."
+          },
           "She smooths the page with her thumb before closing the notebook."
         ]
       },
@@ -370,7 +605,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You look at the careful row of yellow and green squares without rushing her. Wren flips back a page to a green square with a heavy pencil smudge beside it.",
-          "Wren (to Isla): That was the day I mixed up which house it was. Dad waited on the steps and Mom waited at home, and nobody came to school until Aunt Jo picked me up with Mustard."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "That was the day I mixed up which house it was. Dad waited on the steps and Mom waited at home, and nobody came to school until Aunt Jo picked me up with Mustard."
+          }
         ]
       }
     ]
@@ -398,8 +638,18 @@
         "title": "Three in a row is a lot. The grass outside is much better for cartwheels.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Three in a row is a lot. The grass outside is much better for cartwheels.",
-          "Wren (to Isla): Marisol counted them for me. My feet stayed up the whole time.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Three in a row is a lot. The grass outside is much better for cartwheels."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Marisol counted them for me. My feet stayed up the whole time."
+          },
           "After a second she settles back against the cushion and turns the page herself."
         ]
       },
@@ -408,8 +658,18 @@
         "title": "Did the story make you think of something hard?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Did the story make you think of something hard?",
-          "Wren (to Isla): No. I was just talking about recess.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Did the story make you think of something hard?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "No. I was just talking about recess."
+          },
           "She slips off the cushion to straighten a block on the shelf before climbing back on."
         ]
       },
@@ -418,8 +678,18 @@
         "title": "Don't worry, the little bird is going to be just fine.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Don't worry, the little bird is going to be just fine.",
-          "Wren (to Isla): I know.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Don't worry, the little bird is going to be just fine."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I know."
+          },
           "She turns the page quickly without looking at the owl."
         ]
       }
@@ -440,8 +710,18 @@
         "title": "Can you tell me what you whispered to him?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Can you tell me what you whispered to him?",
-          "Wren (to Isla): If I say it out loud, then it's not a secret anymore.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Can you tell me what you whispered to him?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "If I say it out loud, then it's not a secret anymore."
+          },
           "She hugs Biscuit against her front with both arms."
         ]
       },
@@ -450,8 +730,18 @@
         "title": "You can say anything you want in this room. Nobody outside can hear.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): You can say anything you want in this room. Nobody outside can hear.",
-          "Wren (to Isla): Biscuit says he wants to keep it for now.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "You can say anything you want in this room. Nobody outside can hear."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Biscuit says he wants to keep it for now."
+          },
           "She folds his chewed ear down under her thumb."
         ]
       },
@@ -461,7 +751,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You nod once and don't press her. Wren looks down at Biscuit's paws, then speaks very softly.",
-          "Wren (to Isla): When I'm at Dad's apartment, I don't talk about Mom. Their faces always get really quiet when I do."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "When I'm at Dad's apartment, I don't talk about Mom. Their faces always get really quiet when I do."
+          }
         ]
       },
       {
@@ -469,8 +764,18 @@
         "title": "Biscuit's a good keeper of secrets.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Biscuit's a good keeper of secrets.",
-          "Wren (to Isla): Yeah. Because when I'm at Mom's house I don't say Dad, and when I'm at Dad's I don't say Mom. Whenever I do, their faces go all funny and quiet."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Biscuit's a good keeper of secrets."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Yeah. Because when I'm at Mom's house I don't say Dad, and when I'm at Dad's I don't say Mom. Whenever I do, their faces go all funny and quiet."
+          }
         ]
       }
     ]
@@ -490,8 +795,18 @@
         "title": "Do you ever feel tired of carrying things like the bird?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Do you ever feel tired of carrying things like the bird?",
-          "Wren (to Isla): I don't have a nest.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Do you ever feel tired of carrying things like the bird?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I don't have a nest."
+          },
           "She reaches into the crayon basket, touches the red stub, and pulls her hand back."
         ]
       },
@@ -508,8 +823,18 @@
         "title": "She set it down right in the middle, and both trees were still there.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): She set it down right in the middle, and both trees were still there.",
-          "Wren (to Isla): And her wings don't hurt anymore.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "She set it down right in the middle, and both trees were still there."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "And her wings don't hurt anymore."
+          },
           "She rests one finger on the flat ground between the trees in the picture."
         ]
       },
@@ -538,10 +863,25 @@
         "title": "You've been keeping that safe in Biscuit's bag.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): You've been keeping that safe in Biscuit's bag.",
-          "Wren (to Isla): It was Mom's favorite blue cup. I was trying to make her tea one morning because she looked sad, and I carried it with both hands, and I still dropped it by the kitchen door.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "You've been keeping that safe in Biscuit's bag."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "It was Mom's favorite blue cup. I was trying to make her tea one morning because she looked sad, and I carried it with both hands, and I still dropped it by the kitchen door."
+          },
           "She turns the blue porcelain handle over in her fingers.",
-          "Wren (to Isla): Right after it broke, Mom cried and they had a really loud fight in the kitchen. And then Dad moved to the apartment over the bakery.",
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Right after it broke, Mom cried and they had a really loud fight in the kitchen. And then Dad moved to the apartment over the bakery."
+          },
           "She folds the sock back around the handle, very carefully."
         ]
       },
@@ -551,7 +891,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You stay very still beside her. Wren holds the blue handle in both hands while the radiator ticks in the corner.",
-          "Wren (to Isla): It was Mom's favorite cup. I was making tea for her and I dropped it by the kitchen door. Right after that, they had a big loud fight, and then we had two houses."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "It was Mom's favorite cup. I was making tea for her and I dropped it by the kitchen door. Right after that, they had a big loud fight, and then we had two houses."
+          }
         ]
       },
       {
@@ -559,8 +904,18 @@
         "title": "Why did you keep the handle all this time?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Why did you keep the handle all this time?",
-          "Wren (to Isla): Because I didn't want anybody to see it in the trash.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Why did you keep the handle all this time?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Because I didn't want anybody to see it in the trash."
+          },
           "She wraps the handle back up in the sock and pushes it to the bottom of the bag."
         ]
       },
@@ -569,8 +924,18 @@
         "title": "Oh, Wren, breaking a cup didn't make your parents separate.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Oh, Wren, breaking a cup didn't make your parents separate.",
-          "Wren (to Isla): That's what they said too.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Oh, Wren, breaking a cup didn't make your parents separate."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "That's what they said too."
+          },
           "She wraps the handle up in the sock and zips the bag shut."
         ]
       }
@@ -591,8 +956,18 @@
         "title": "Which color balloon is your favorite?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Which color balloon is your favorite?",
-          "Wren (to Isla): The orange one on the next page.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Which color balloon is your favorite?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "The orange one on the next page."
+          },
           "She flips the corner of the page impatiently."
         ]
       },
@@ -602,7 +977,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You tap the balloons along with her, one beat behind so she leads the count.",
-          "Wren (to Isla): Seven, eight! You missed the little one behind his ear."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Seven, eight! You missed the little one behind his ear."
+          }
         ]
       },
       {
@@ -610,8 +990,18 @@
         "title": "Right there in the branches. Good catch.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Right there in the branches. Good catch.",
-          "Wren (to Isla): Bears aren't very good at climbing skinny branches, so he has to reach.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Right there in the branches. Good catch."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Bears aren't very good at climbing skinny branches, so he has to reach."
+          },
           "She counts the rest of the page on her fingers."
         ]
       },
@@ -640,8 +1030,18 @@
         "title": "What happens if you forget to check it?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): What happens if you forget to check it?",
-          "Wren (to Isla): I don't forget.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "What happens if you forget to check it?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I don't forget."
+          },
           "She closes the notebook and slides it back into Biscuit's bag."
         ]
       },
@@ -650,8 +1050,18 @@
         "title": "You check it every single night so you always know which door is next.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): You check it every single night so you always know which door is next.",
-          "Wren (to Isla): Yeah. Because the first week, I told my teacher the wrong house after school. Dad was waiting on the front steps, and Mom was waiting at home, and nobody knew where I was until Aunt Jo came.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "You check it every single night so you always know which door is next."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Yeah. Because the first week, I told my teacher the wrong house after school. Dad was waiting on the front steps, and Mom was waiting at home, and nobody knew where I was until Aunt Jo came."
+          },
           "She smooths the page with her thumb before closing the notebook."
         ]
       },
@@ -660,8 +1070,18 @@
         "title": "Keeping track of the schedule is grown-ups' work, not yours.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Keeping track of the schedule is grown-ups' work, not yours.",
-          "Wren (to Isla): I like doing it, though.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Keeping track of the schedule is grown-ups' work, not yours."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "I like doing it, though."
+          },
           "She shuts the notebook and holds it against her knee."
         ]
       },
@@ -671,7 +1091,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You look at the careful row of yellow and green squares without rushing her. Wren flips back a page to a green square with a heavy pencil smudge beside it.",
-          "Wren (to Isla): That was the day I mixed up which house it was. Dad waited on the steps and Mom waited at home, and nobody came to school until Aunt Jo picked me up with Mustard."
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "That was the day I mixed up which house it was. Dad waited on the steps and Mom waited at home, and nobody came to school until Aunt Jo picked me up with Mustard."
+          }
         ]
       }
     ]
@@ -691,8 +1116,18 @@
         "title": "We can flip back to the first page if you want Bear to have them back.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): We can flip back to the first page if you want Bear to have them back.",
-          "Wren (to Isla): Yeah. Turn back to where he still has all ten."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "We can flip back to the first page if you want Bear to have them back."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Yeah. Turn back to where he still has all ten."
+          }
         ]
       },
       {
@@ -700,8 +1135,18 @@
         "title": "Does it make you sad that he let them go?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Does it make you sad that he let them go?",
-          "Wren (to Isla): No, it's just a drawing."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Does it make you sad that he let them go?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "No, it's just a drawing."
+          }
         ]
       },
       {
@@ -717,8 +1162,18 @@
         "title": "All ten of them went up together.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): All ten of them went up together.",
-          "Wren (to Isla): At least none of them popped. And if you start the book over, he gets them back."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "All ten of them went up together."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "At least none of them popped. And if you start the book over, he gets them back."
+          }
         ]
       }
     ]
@@ -746,7 +1201,12 @@
         "title": "We don't have to read this one. We can close it right now.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): We don't have to read this one. We can close it right now.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "We don't have to read this one. We can close it right now."
+          },
           "You close the book and set it face down beside the beanbag. Wren slides off the cushion, goes back to the bins, and starts sorting the animals again."
         ]
       },
@@ -755,8 +1215,18 @@
         "title": "Let's just look at the first page and see what happens.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Let's just look at the first page and see what happens.",
-          "Wren (to Isla): No, thank you.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Let's just look at the first page and see what happens."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "No, thank you."
+          },
           "She gets up, walks back to the bins, and starts moving animals from one to the other. You close the book."
         ]
       }
@@ -777,8 +1247,18 @@
         "title": "Did you feel like today was a good visit?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Did you feel like today was a good visit?",
-          "Wren (to Isla): It was okay."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Did you feel like today was a good visit?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "It was okay."
+          }
         ]
       },
       {
@@ -786,9 +1266,24 @@
         "title": "Everything will be right here in the same place next Thursday.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): Everything will be right here in the same place next Thursday.",
-          "Wren (to Isla): Even the little horse and the crayons?",
-          "Isla (to Wren): Even the little horse and the crayons."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Everything will be right here in the same place next Thursday."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Even the little horse and the crayons?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Even the little horse and the crayons."
+          }
         ]
       },
       {
@@ -804,8 +1299,18 @@
         "title": "That's just the five-minute warning. The timer will chime when it's time to go.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Wren): That's just the five-minute warning. The timer will chime when it's time to go.",
-          "Wren (to Isla): Okay. Good."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "That's just the five-minute warning. The timer will chime when it's time to go."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Okay. Good."
+          }
         ]
       }
     ]
@@ -885,8 +1390,18 @@
         "title": "How come you keep checking if the snail is asleep?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): How come you keep checking if the snail is asleep?",
-          "Leo (to Isla): Nurses don't ask that. Nurses say, Yes, Doctor.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "How come you keep checking if the snail is asleep?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Nurses don't ask that. Nurses say, Yes, Doctor."
+          },
           "He turns on his heel and heads for the hall without waiting for an answer."
         ]
       },
@@ -895,8 +1410,18 @@
         "title": "Nurse Isla, reporting for duty, Doctor.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Nurse Isla, reporting for duty, Doctor.",
-          "Leo (to Isla): Good. I'm the Chief Doctor. You're the nurse. Follow me.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Nurse Isla, reporting for duty, Doctor."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Good. I'm the Chief Doctor. You're the nurse. Follow me."
+          },
           "He gives the snail a quick salute on his way past the tank."
         ]
       },
@@ -905,8 +1430,18 @@
         "title": "How are you feeling about being here today?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): How are you feeling about being here today?",
-          "Leo (to Isla): I feel like opening a clinic. Come on.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "How are you feeling about being here today?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "I feel like opening a clinic. Come on."
+          },
           "He is already halfway to the hall."
         ]
       },
@@ -915,8 +1450,18 @@
         "title": "The clinic is ready for you, Doctor.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): The clinic is ready for you, Doctor.",
-          "Leo (to Isla): I always lead. Nurses follow. Write that down.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "The clinic is ready for you, Doctor."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "I always lead. Nurses follow. Write that down."
+          },
           "You pat your pockets for a pencil. Leo sighs and heads for the hall anyway."
         ]
       }
@@ -937,8 +1482,18 @@
         "title": "Why are we playing hospital today?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Why are we playing hospital today?",
-          "Leo (to Isla): It's not playing. It's a real clinic. Write the names.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Why are we playing hospital today?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "It's not playing. It's a real clinic. Write the names."
+          },
           "You write the names."
         ]
       },
@@ -948,7 +1503,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You print FROG, OWL and LAMB in a column down the paper. Leo reads over your arm and taps each name with the end of the crayon.",
-          "Leo (to Isla): Good letters. Now we do vitals."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Good letters. Now we do vitals."
+          }
         ]
       },
       {
@@ -956,8 +1516,18 @@
         "title": "We could do something else if you'd like.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): We could do something else if you'd like.",
-          "Leo (to Isla): No. The patients are here. Write the names.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "We could do something else if you'd like."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "No. The patients are here. Write the names."
+          },
           "He taps the paper until you do."
         ]
       },
@@ -966,9 +1536,19 @@
         "title": "Frog, Owl, Lamb. Yes, Doctor.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Frog, Owl, Lamb. Yes, Doctor.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Frog, Owl, Lamb. Yes, Doctor."
+          },
           "You print the three names across the top of the paper. Leo reads over your arm and nods at each one.",
-          "Leo (to Isla): Good letters. Now we do vitals."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Good letters. Now we do vitals."
+          }
         ]
       }
     ]
@@ -990,7 +1570,12 @@
         "narrative_lines": [
           "You pick a cushion up off the beanbag and hold it out toward the lamb.",
           "Leo takes the cushion out of your hand and drops it behind him.",
-          "Leo (to Isla): Nobody lies down. I said."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Nobody lies down. I said."
+          }
         ]
       },
       {
@@ -999,7 +1584,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You write ALL PATIENTS SITTING UP across the top of the chart. Leo watches the crayon the whole way across.",
-          "Leo (to Isla): Underline it."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Underline it."
+          }
         ]
       },
       {
@@ -1007,8 +1597,18 @@
         "title": "What happens to a patient who lies down?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): What happens to a patient who lies down?",
-          "Leo (to Isla): They get worse. I said. Nurses listen.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "What happens to a patient who lies down?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "They get worse. I said. Nurses listen."
+          },
           "He pulls the owl a little straighter against the wall."
         ]
       },
@@ -1017,8 +1617,18 @@
         "title": "All patients stay sitting up in this clinic.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): All patients stay sitting up in this clinic.",
-          "Leo (to Isla): Yes. Basic'ly that's the first rule. Write it on the chart.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "All patients stay sitting up in this clinic."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Yes. Basic'ly that's the first rule. Write it on the chart."
+          },
           "You write it across the top, and he checks every letter."
         ]
       }
@@ -1039,8 +1649,18 @@
         "title": "Why do you take his temperature first?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Why do you take his temperature first?",
-          "Leo (to Isla): Because that's how it's done. Obviously.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Why do you take his temperature first?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Because that's how it's done. Obviously."
+          },
           "He grabs a pretzel stick anyway, checks the frog, and eats it."
         ]
       },
@@ -1051,7 +1671,12 @@
         "narrative_lines": [
           "You hold out a pretzel stick, tip first, the way a nurse hands over a thermometer.",
           "Leo takes it and holds it to the frog's mouth.",
-          "Leo (to Isla): Ninety-eight. He's still warm.",
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Ninety-eight. He's still warm."
+          },
           "He bites the thermometer in half and chews."
         ]
       },
@@ -1060,8 +1685,18 @@
         "title": "We can just have snack and talk, if you want.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): We can just have snack and talk, if you want.",
-          "Leo (to Isla): This is a clinic snack. It's different.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "We can just have snack and talk, if you want."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "This is a clinic snack. It's different."
+          },
           "He takes a pretzel stick, checks the frog's temperature, and eats it without a word."
         ]
       },
@@ -1070,9 +1705,19 @@
         "title": "Pretzel sticks and oat cookies, Doctor. Right here.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Pretzel sticks and oat cookies, Doctor. Right here.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Pretzel sticks and oat cookies, Doctor. Right here."
+          },
           "You set them on the low table. Leo takes one pretzel stick and holds it to the frog's mouth.",
-          "Leo (to Isla): Ninety-eight. He's still warm.",
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Ninety-eight. He's still warm."
+          },
           "He bites the thermometer in half and chews."
         ]
       }
@@ -1094,8 +1739,18 @@
         "title": "Why does the staff need supplies right now?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Why does the staff need supplies right now?",
-          "Leo (to Isla): Because they do. Never mind. Next patient.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Why does the staff need supplies right now?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Because they do. Never mind. Next patient."
+          },
           "He turns back to the frog."
         ]
       },
@@ -1104,8 +1759,18 @@
         "title": "I'll go and get them right away, Doctor.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): I'll go and get them right away, Doctor.",
-          "Leo (to Isla): Hurry up. The staff is hungry."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "I'll go and get them right away, Doctor."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Hurry up. The staff is hungry."
+          }
         ]
       },
       {
@@ -1113,8 +1778,18 @@
         "title": "We can skip snack today.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): We can skip snack today.",
-          "Leo (to Isla): Fine. The frog doesn't eat anyway.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "We can skip snack today."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Fine. The frog doesn't eat anyway."
+          },
           "He turns back to the frog."
         ]
       },
@@ -1124,7 +1799,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You stand and head for the door. Leo calls after you.",
-          "Leo (to Isla): Pretzel sticks! And the oat cookies!"
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Pretzel sticks! And the oat cookies!"
+          }
         ]
       }
     ]
@@ -1144,8 +1824,18 @@
         "title": "Everybody gets white hairs when they're older, Leo.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Everybody gets white hairs when they're older, Leo.",
-          "Leo (to Isla): Pop had a whole head of them.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Everybody gets white hairs when they're older, Leo."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Pop had a whole head of them."
+          },
           "He pulls the frog against his chest."
         ]
       },
@@ -1154,9 +1844,19 @@
         "title": "Regular tired goes away after you sleep.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Regular tired goes away after you sleep.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Regular tired goes away after you sleep."
+          },
           "You write OWL, WRINKLES, and FROG, 3 WHITE HAIRS on the back of the chart.",
-          "Leo (to Isla): Put regular tired at the bottom. In green.",
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Put regular tired at the bottom. In green."
+          },
           "He takes the green crayon and prints REGULAR TIRED under your line."
         ]
       },
@@ -1166,7 +1866,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You write OWL, WRINKLES, and then FROG, 3 WHITE HAIRS, on the back of the chart. Leo checks that the three is a three.",
-          "Leo (to Isla): Put regular tired at the bottom. In green.",
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Put regular tired at the bottom. In green."
+          },
           "He takes the green crayon and prints REGULAR TIRED under your line."
         ]
       },
@@ -1175,8 +1880,18 @@
         "title": "Do you check their hair every day?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Do you check their hair every day?",
-          "Leo (to Isla): Nurse. That's not a chart question.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Do you check their hair every day?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Nurse. That's not a chart question."
+          },
           "He flips the chart back over and taps the front."
         ]
       }
@@ -1217,8 +1932,18 @@
         "title": "Do you ever stay awake like Little Owl?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Do you ever stay awake like Little Owl?",
-          "Leo (to Isla): It's a book, Nurse. Turn the page.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Do you ever stay awake like Little Owl?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "It's a book, Nurse. Turn the page."
+          },
           "He pulls the frog a little closer."
         ]
       },
@@ -1235,8 +1960,18 @@
         "title": "Little Owl watches so nobody falls.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Little Owl watches so nobody falls.",
-          "Leo (to Isla): Yes. That's his whole job. Don't skip any pages."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Little Owl watches so nobody falls."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Yes. That's his whole job. Don't skip any pages."
+          }
         ]
       },
       {
@@ -1246,7 +1981,12 @@
         "narrative_lines": [
           "You tap the branch in the picture, right next to his finger.",
           "Leo moves his finger to a dark knot near the end of the branch.",
-          "Leo (to Isla): There. That's the weak spot."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "There. That's the weak spot."
+          }
         ]
       }
     ]
@@ -1266,8 +2006,18 @@
         "title": "Little Owl can rest now, Leo.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Little Owl can rest now, Leo.",
-          "Leo (to Isla): You don't know that. Nobody checked.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Little Owl can rest now, Leo."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "You don't know that. Nobody checked."
+          },
           "He straightens the frog against his knee."
         ]
       },
@@ -1278,7 +2028,12 @@
         "narrative_lines": [
           "You wait while Leo makes a long siren and holds the frog's stomach with both hands.",
           "When he runs out of breath, he flops back on the cushion.",
-          "Leo (to Isla): Frog is stable now."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Frog is stable now."
+          }
         ]
       },
       {
@@ -1286,10 +2041,25 @@
         "title": "Where's the siren, Doctor?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Where's the siren, Doctor?",
-          "Leo (to Isla): WEEOO WEEOO! Hold his stomach. Don't let the truck out.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Where's the siren, Doctor?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "WEEOO WEEOO! Hold his stomach. Don't let the truck out."
+          },
           "You hold the frog steady while Leo makes a siren that rattles the window. When he runs out of breath, he flops back on the cushion.",
-          "Leo (to Isla): Okay. The truck is out. Frog is stable."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Okay. The truck is out. Frog is stable."
+          }
         ]
       },
       {
@@ -1297,8 +2067,18 @@
         "title": "Let's finish reading this page first, Leo.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Let's finish reading this page first, Leo.",
-          "Leo (to Isla): No! The fire truck is still IN there!",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Let's finish reading this page first, Leo."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "No! The fire truck is still IN there!"
+          },
           "He grabs the frog by both feet and shakes it at you. Then he lets it drop into his lap."
         ]
       }
@@ -1319,8 +2099,18 @@
         "title": "Your mom is only tired from work, Leo.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Your mom is only tired from work, Leo.",
-          "Leo (to Isla): You don't know that.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Your mom is only tired from work, Leo."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "You don't know that."
+          },
           "He pulls the frog against his chest and turns the page himself."
         ]
       },
@@ -1329,8 +2119,18 @@
         "title": "Do you drop the bin every time she closes her eyes?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Do you drop the bin every time she closes her eyes?",
-          "Leo (to Isla): That's not a nurse question. You're off the chart.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Do you drop the bin every time she closes her eyes?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "That's not a nurse question. You're off the chart."
+          },
           "He reaches across and turns the page himself."
         ]
       },
@@ -1347,8 +2147,18 @@
         "title": "When she says Pop's words, you make sure she wakes up.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): When she says Pop's words, you make sure she wakes up.",
-          "Leo (to Isla): Yes. Every time. Even if I have to drop the whole bin.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "When she says Pop's words, you make sure she wakes up."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Yes. Every time. Even if I have to drop the whole bin."
+          },
           "He sets the frog back upright against his knee."
         ]
       }
@@ -1369,8 +2179,18 @@
         "title": "Everybody just needs a good night's rest, Leo.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Everybody just needs a good night's rest, Leo.",
-          "Leo (to Isla): That's not an answer.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Everybody just needs a good night's rest, Leo."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "That's not an answer."
+          },
           "He turns the book around to face himself."
         ]
       },
@@ -1379,8 +2199,18 @@
         "title": "Breathing happens all by itself while we sleep, all night long.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Breathing happens all by itself while we sleep, all night long.",
-          "Leo (to Isla): Automatic. Write that on the chart.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Breathing happens all by itself while we sleep, all night long."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Automatic. Write that on the chart."
+          },
           "He watches while you print it in red crayon."
         ]
       },
@@ -1389,8 +2219,18 @@
         "title": "What made you want to know that?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): What made you want to know that?",
-          "Leo (to Isla): It's in the book, Nurse. Turn the page.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "What made you want to know that?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "It's in the book, Nurse. Turn the page."
+          },
           "There are no more pages. He studies the end paper instead."
         ]
       },
@@ -1399,9 +2239,19 @@
         "title": "Your own chest is doing it right now.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Your own chest is doing it right now.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Your own chest is doing it right now."
+          },
           "Leo presses his palm flat against his coat and holds it there.",
-          "Leo (to Isla): Automatic. Write that on the chart."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Automatic. Write that on the chart."
+          }
         ]
       }
     ]
@@ -1421,8 +2271,18 @@
         "title": "Do you do that every night?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Do you do that every night?",
-          "Leo (to Isla): Nurse. The patient's eye needs checking.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Do you do that every night?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Nurse. The patient's eye needs checking."
+          },
           "He aims the beam back at the frog and does not look up."
         ]
       },
@@ -1440,8 +2300,18 @@
         "title": "You don't have to check on your parents, Leo.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): You don't have to check on your parents, Leo.",
-          "Leo (to Isla): Somebody has to. I said.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "You don't have to check on your parents, Leo."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Somebody has to. I said."
+          },
           "He clips the light back on his zipper and zips the coat up to his chin."
         ]
       },
@@ -1450,8 +2320,18 @@
         "title": "You stand watch in the hall so you can see them breathing.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): You stand watch in the hall so you can see them breathing.",
-          "Leo (to Isla): Two seconds. Then I go back to bed.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "You stand watch in the hall so you can see them breathing."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Two seconds. Then I go back to bed."
+          },
           "He squeezes the light once more, and the beam holds steady on the frog's eye."
         ]
       }
@@ -1472,8 +2352,18 @@
         "title": "Why does it matter when you count them?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Why does it matter when you count them?",
-          "Leo (to Isla): Because it does. Turn the page."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Why does it matter when you count them?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Because it does. Turn the page."
+          }
         ]
       },
       {
@@ -1482,7 +2372,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You count the band-aids along the counter with him, pointing at each one.",
-          "Leo (to Isla): Twelve. We agree. Write that down."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Twelve. We agree. Write that down."
+          }
         ]
       },
       {
@@ -1490,7 +2385,12 @@
         "title": "Band-aids after, Doctor, I'll write that down.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Band-aids after, Doctor, I'll write that down.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Band-aids after, Doctor, I'll write that down."
+          },
           "You write BAND-AIDS AFTER on the chart. Leo reads it twice."
         ]
       },
@@ -1500,7 +2400,12 @@
         "menu_text": "",
         "narrative_lines": [
           "You wait. Leo counts every animal in the line, then counts them again.",
-          "Leo (to Isla): Seven. Rabbit needs more band-aids."
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Seven. Rabbit needs more band-aids."
+          }
         ]
       }
     ]
@@ -1528,8 +2433,18 @@
         "title": "I'm sure Doctor Rabbit checked everybody before the book started.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): I'm sure Doctor Rabbit checked everybody before the book started.",
-          "Leo (to Isla): You can't be sure. It's not in the book."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "I'm sure Doctor Rabbit checked everybody before the book started."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "You can't be sure. It's not in the book."
+          }
         ]
       },
       {
@@ -1537,8 +2452,18 @@
         "title": "Doctor Rabbit could use a Chief Doctor like you.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Doctor Rabbit could use a Chief Doctor like you.",
-          "Leo (to Isla): I'm busy. I have my own clinic.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Doctor Rabbit could use a Chief Doctor like you."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "I'm busy. I have my own clinic."
+          },
           "He tucks the frog under his arm."
         ]
       },
@@ -1547,8 +2472,18 @@
         "title": "Do you worry about whether doctors check people?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Do you worry about whether doctors check people?",
-          "Leo (to Isla): It's a rabbit, Nurse. Rabbits aren't real doctors."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Do you worry about whether doctors check people?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "It's a rabbit, Nurse. Rabbits aren't real doctors."
+          }
         ]
       }
     ]
@@ -1568,8 +2503,18 @@
         "title": "What part of the book felt wrong?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): What part of the book felt wrong?",
-          "Leo (to Isla): All of it. No more books today, Nurse.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "What part of the book felt wrong?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "All of it. No more books today, Nurse."
+          },
           "He holds the stethoscope to the frog's chest and counts under his breath."
         ]
       },
@@ -1586,8 +2531,18 @@
         "title": "Sleeping isn't the same thing.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Sleeping isn't the same thing.",
-          "Leo (to Isla): No.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Sleeping isn't the same thing."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "No."
+          },
           "He holds the stethoscope to the frog's chest again and counts under his breath."
         ]
       }
@@ -1608,8 +2563,18 @@
         "title": "Did you like being the doctor today?",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Did you like being the doctor today?",
-          "Leo (to Isla): Doctors don't like. They just do it."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Did you like being the doctor today?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Doctors don't like. They just do it."
+          }
         ]
       },
       {
@@ -1617,8 +2582,18 @@
         "title": "Last rounds, Doctor, then I'll finish the chart.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): Last rounds, Doctor, then I'll finish the chart.",
-          "Leo (to Isla): Good. Check the lamb. I did the frog already."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Last rounds, Doctor, then I'll finish the chart."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Good. Check the lamb. I did the frog already."
+          }
         ]
       },
       {
@@ -1634,8 +2609,18 @@
         "title": "That's the five-minute warning before we finish up.",
         "menu_text": "",
         "narrative_lines": [
-          "Isla (to Leo): That's the five-minute warning before we finish up.",
-          "Leo (to Isla): Okay. Then I have five minutes of rounds."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "That's the five-minute warning before we finish up."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Okay. Then I have five minutes of rounds."
+          }
         ]
       }
     ]

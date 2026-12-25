@@ -6,25 +6,25 @@
   "intro_lines": [
     "The cold wind howls across the icy roof ledge of the Great Wall. You stand at the top of Watchtower 7 in your crisp white jacket and bright yellow trousers, the Loyalty Chip behind your right temple humming with a warm, cheerful electronic pulse. Above your head, the big brass horn painted with a smiling yellow sun crackles to life with a jaunty brass chime.",
     {
-      "voice": "speaker",
+      "kind": "speech",
       "speaker": "loudspeaker_klaxon",
       "text": "RISE AND SHINE, JUNIOR SUN-CADET SOMA! The Solar Dawn smiles on another GLORIOUS day at Watchtower Seven! Are you ready to zap some icky bio-creeps and earn your shiny Star Badges?!"
     },
     "You snap a proud salute into the biting gale, heels clicking sharply against the frost. Your vision sparkles with a dancing cartoon sun projected by your Loyalty Chip, though the chill seeps right through your thin gloves.",
     {
-      "voice": "speaker",
+      "kind": "speech",
       "speaker": "loudspeaker_klaxon",
       "text": "Remember your Sun-Ranger Handbook, Rule One: Keep that big iron gate downstairs locked tight so the gooey bug-monsters don't spoil our clubhouse! Remember: if any intruders breach the lower gatehouse, the emergency foundation core detonates!"
     },
     "Down through the floor grate, you can hear the heavy iron security gate groaning in the draft. Deep beneath your feet, the steady, rhythmic thrum of the emergency foundation core hums in the bedrock, keeping Watchtower Seven safe and sound.",
     {
-      "voice": "speaker",
+      "kind": "speech",
       "speaker": "loudspeaker_klaxon",
       "text": "Rule Two: When slimy creeps waddle out of the mist, blast 'em with your trusty Solar Zapper from the sniper rail, or head downstairs and let Helper-Bots Pip and Bumble show 'em who's boss!"
     },
     "You pat the bright yellow casing of your trusty Solar Zapper slung over your shoulder, eager for action. Down below in their stalls, you hear Pip and Bumble humming quietly, ready to defend the tower at your command.",
     {
-      "voice": "speaker",
+      "kind": "speech",
       "speaker": "loudspeaker_klaxon",
       "text": "Rule Three: Shove those icky purple husks right into the happy furnace to feed the Big Yellow Sun and rank up to Super-Cadet! Overnight freeze report: two inert bio-sponges collapsed in the ditch outside! Retrieve them and feed the Happy Hearth Furnace to earn your morning +25 Star Points! But first, check your desk, tend your station, and make sure Pip welds any overnight frost cracks on the gate!"
     },

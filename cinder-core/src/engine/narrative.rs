@@ -211,133 +211,6 @@ impl NarrativeLine {
             pending_comms_upgrade: None,
         }
     }
-
-    pub fn from_authored_text(text: impl Into<String>) -> Self {
-        let text = text.into();
-        if let Some((header, body)) = parse_authored_note(&text) {
-            Self::note(header, body)
-        } else if let Some((speaker, target, speech)) = parse_authored_speech(&text) {
-            Self::speech(speaker, target, speech)
-        } else {
-            Self::narration(text)
-        }
-    }
-
-    /// Parses an authored line while also recognizing multi-word actor names
-    /// declared in `content.actors` (e.g. `Loudspeaker Klaxon: ...`).
-    pub fn from_authored_text_for_pack(
-        content: &crate::content::types::ContentPack,
-        text: impl Into<String>,
-    ) -> Self {
-        let text = text.into();
-        if let Some((header, body)) = parse_authored_note(&text) {
-            return Self::note(header, body);
-        }
-        let trimmed = text.trim();
-        if let Some((prefix, body)) = split_speech_prefix_body(trimmed)
-            && !prefix.is_empty()
-            && !body.is_empty()
-            && let Some(actor) = content
-                .actors
-                .iter()
-                .find(|a| a.name.eq_ignore_ascii_case(prefix))
-        {
-            return Self::speech(actor.name.clone(), None, body.to_string());
-        }
-        Self::from_authored_text(text)
-    }
-}
-
-/// Attempts to parse an authored written note / excerpt block starting with `> `:
-/// - `> [Folded Note] Soma — ...` -> `(Some("Folded Note"), "Soma — ...")`
-/// - `> Soma — ...` -> `(None, "Soma — ...")`
-/// Subsequent lines inside the same paragraph may also start with `> `.
-pub fn parse_authored_note(text: &str) -> Option<(Option<String>, String)> {
-    let trimmed = text.trim();
-    if !trimmed.starts_with("> ") {
-        return None;
-    }
-    let cleaned_lines: Vec<&str> = trimmed
-        .lines()
-        .map(|line| {
-            let t = line.trim_start();
-            t.strip_prefix("> ").unwrap_or(t)
-        })
-        .collect();
-    let joined = cleaned_lines.join("\n");
-    let joined = joined.trim();
-    if joined.is_empty() {
-        return None;
-    }
-    if let Some(rest) = joined.strip_prefix('[')
-        && let Some((header, body)) = rest.split_once(']')
-    {
-        let header = header.trim();
-        let body = body.trim();
-        if !header.is_empty() && !body.is_empty() {
-            return Some((Some(header.to_string()), body.to_string()));
-        }
-    }
-    Some((None, joined.to_string()))
-}
-
-/// Attempts to parse an authored line as character speech of the form:
-/// - `Speaker (to Target): Text`
-/// - `Speaker（對 Target）：Text`
-/// - Single-name dialogue: `Astrid: Text`
-pub fn parse_authored_speech(text: &str) -> Option<(String, Option<String>, String)> {
-    let (prefix, body) = split_speech_prefix_body(text.trim())?;
-    if prefix.is_empty() || prefix.len() > 64 || prefix.contains('\n') || body.is_empty() {
-        return None;
-    }
-
-    // 1. ASCII or full-width parentheses: `Speaker (to Target)` / `Speaker（對 Target）`
-    if let Some((speaker, target)) = parse_parenthesized_target(prefix, '(', ')', "to ")
-        .or_else(|| parse_parenthesized_target(prefix, '（', '）', "對"))
-    {
-        return Some((
-            speaker.to_string(),
-            Some(target.to_string()),
-            body.to_string(),
-        ));
-    }
-
-    // 2. Single capitalized name word (e.g. `Astrid: ...`, `Einar: ...`):
-    if is_single_capitalized_name(prefix) {
-        return Some((prefix.to_string(), None, body.to_string()));
-    }
-
-    None
-}
-
-fn split_speech_prefix_body(trimmed: &str) -> Option<(&str, &str)> {
-    let (prefix, body) = trimmed
-        .split_once(": ")
-        .or_else(|| trimmed.split_once("："))?;
-    Some((prefix.trim(), body.trim()))
-}
-
-fn parse_parenthesized_target<'a>(
-    prefix: &'a str,
-    open: char,
-    close: char,
-    target_prefix: &str,
-) -> Option<(&'a str, &'a str)> {
-    let (speaker, rest) = prefix.split_once(open)?;
-    let target_part = rest.strip_suffix(close)?;
-    let trimmed_target = target_part.trim();
-    let target = trimmed_target
-        .strip_prefix(target_prefix)
-        .unwrap_or(trimmed_target)
-        .trim();
-    let speaker = speaker.trim();
-    (!speaker.is_empty() && !target.is_empty()).then_some((speaker, target))
-}
-
-fn is_single_capitalized_name(prefix: &str) -> bool {
-    !prefix.contains(' ')
-        && prefix.chars().all(char::is_alphabetic)
-        && prefix.chars().next().is_some_and(char::is_uppercase)
 }
 
 impl From<String> for NarrativeLine {
@@ -358,12 +231,16 @@ impl NarrativeLines {
             for paragraph in text.split("\n\n") {
                 let trimmed = paragraph.trim();
                 if !trimmed.is_empty() {
-                    self.0.push(NarrativeLine::from_authored_text(trimmed));
+                    self.0.push(NarrativeLine::narration(trimmed));
                 }
             }
         } else {
-            self.0.push(NarrativeLine::from_authored_text(text));
+            self.0.push(NarrativeLine::narration(text));
         }
+    }
+
+    pub fn note(&mut self, header: Option<String>, text: impl Into<String>) {
+        self.0.push(NarrativeLine::note(header, text));
     }
 
     pub fn heading(&mut self, text: impl Into<String>) {

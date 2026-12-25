@@ -136,8 +136,16 @@
       "summary": "Head west past the mist to inspect the Makeshift Shelter.",
       "beat_note": "After Wave 1 clears, Command drops a bonus mine pod on the roof for future waves and dispatches Soma to investigate a heat signature west of the mist.",
       "narrative_lines": [
-        "Loudspeaker Klaxon: SECTOR CLEAR, LITTLE RANGER! Great zapping! I dropped a bonus Supply Pod with fresh Solar Spark Mines onto the roof ledge whenever you need them for the next wave.",
-        "Loudspeaker Klaxon: While things are quiet, long-range scanners spotted a tiny heat blip just west of the mist—probably a slimy bio-nest! Go take a quick peek at the Makeshift Shelter, then report back inside Watchtower 7!"
+        {
+          "kind": "speech",
+          "speaker": "Loudspeaker Klaxon",
+          "text": "SECTOR CLEAR, LITTLE RANGER! Great zapping! I dropped a bonus Supply Pod with fresh Solar Spark Mines onto the roof ledge whenever you need them for the next wave."
+        },
+        {
+          "kind": "speech",
+          "speaker": "Loudspeaker Klaxon",
+          "text": "While things are quiet, long-range scanners spotted a tiny heat blip just west of the mist—probably a slimy bio-nest! Go take a quick peek at the Makeshift Shelter, then report back inside Watchtower 7!"
+        }
       ],
       "update_message": "Sector clear! Head west past the mist to inspect the Makeshift Shelter.",
       "advance_signals": [
@@ -216,7 +224,11 @@
       "beat_note": "After Wave 2 breaks, Command detects an unauthorized radio transmitter north of the mist and orders Soma to destroy it.",
       "narrative_lines": [
         "The perimeter falls eerily quiet. Overhead, the brass megaphone spits a harsh burst of static—its usual cheerful bounce suddenly tight and urgent.",
-        "Loudspeaker Klaxon: PRIORITY DIRECTIVE, RANGER SOMA! An illegal jamming signal just flared up north of the mist! A rogue bio-controller is hiding in the Signal Clearing. March out there and silence that beacon immediately!"
+        {
+          "kind": "speech",
+          "speaker": "Loudspeaker Klaxon",
+          "text": "PRIORITY DIRECTIVE, RANGER SOMA! An illegal jamming signal just flared up north of the mist! A rogue bio-controller is hiding in the Signal Clearing. March out there and silence that beacon immediately!"
+        }
       ],
       "update_message": "New order from Command: Go north past the mist to the Signal Clearing and silence the rogue signal.",
       "advance_signals": [
@@ -268,7 +280,11 @@
         "You wake up face-down in freezing snow. How long were you out? The wind cuts right through your coat. The sky is flat iron gray.",
         "You press a shaking mitten to your right temple. The warm hum of the Loyalty Chip is gone—replaced by a cold, tender ache.",
         "The clearing is empty. The Scientist is already gone, leaving only hurried bootprints fading east into the whiteout and a dead, frost-rimed radio box. Weighted beneath a spent battery lies a folded scrap of paper. You pick it up with numb fingers.",
-        "> [Folded Note] Soma — Command will notice your Loyalty Chip went dark any minute now. Go back to Watchtower 7, free the prisoners locked in your gatehouse, and run east past the mist before they blow the post. Follow the trail. — Friends of Kenji & Keiko",
+        {
+          "kind": "note",
+          "title": "Folded Note",
+          "text": "Soma — Command will notice your Loyalty Chip went dark any minute now. Go back to Watchtower 7, free the prisoners locked in your gatehouse, and run east past the mist before they blow the post. Follow the trail. — Friends of Kenji & Keiko"
+        },
         "You look down at the 'Solar Zapper' lying beside your knee. Beneath the chipped yellow paint is a cold, heavy bolt-action infantry rifle smelling of burnt powder. There were never any monsters."
       ],
       "update_message": "Your Loyalty Chip is dead. Walk back to Watchtower 7 and free the prisoners in the gatehouse.",
@@ -302,13 +318,29 @@
         "You step into the freezing gatehouse and stop dead.",
         "There are no yellow helper bots in the stalls. Chained to the stone wall by heavy iron shock collars are two shivering, hollowed-out human beings—a gaunt young man with frostbitten hands and a broad-shouldered older man with a gray beard.",
         "The younger one flinches backward against the stone, pressing his bruised hands over his face.",
-        "Toby: Please—don't shoot. My name is Toby. We're not robots.",
+        {
+          "kind": "speech",
+          "speaker": "Toby",
+          "text": "Please—don't shoot. My name is Toby. We're not robots."
+        },
         "The older man shifts in front of him, then stops, squinting at the faint red scorch mark behind your right temple. His gravelly voice drops low.",
-        "Sam: Easy, Toby... look at his temple. His chip is off. I'm Sam, kid—and you just woke up at the worst possible second.",
+        {
+          "kind": "speech",
+          "speaker": "Sam",
+          "text": "Easy, Toby... look at his temple. His chip is off. I'm Sam, kid—and you just woke up at the worst possible second."
+        },
         "Above your head, the brass megaphone clicks. Every trace of cartoon cheer is gone, replaced by a flat, ice-cold automated voice.",
-        "Loudspeaker Klaxon: LOYALTY SIGNAL LOST. WATCHTOWER 7 SENTRY COMPROMISED. PROTOCOL ZERO INITIATED. SUB-FLOOR DEMOLITION CHARGES ARMED.",
+        {
+          "kind": "speech",
+          "speaker": "Loudspeaker Klaxon",
+          "text": "LOYALTY SIGNAL LOST. WATCHTOWER 7 SENTRY COMPROMISED. PROTOCOL ZERO INITIATED. SUB-FLOOR DEMOLITION CHARGES ARMED."
+        },
         "Sam rattles his heavy chain toward the yellow locker.",
-        "Sam: The collar master key is in that locker! Grab it, get these collars off us, raise the gate, and RUN!"
+        {
+          "kind": "speech",
+          "speaker": "Sam",
+          "text": "The collar master key is in that locker! Grab it, get these collars off us, raise the gate, and RUN!"
+        }
       ],
       "update_message": "PROTOCOL ZERO ARMED! Grab the Collar Master Key from the locker, unlock Toby and Sam's collars, open the gate, and escape outside!",
       "advance_signals": [
@@ -358,7 +390,11 @@
         "Fifty paces clear of the ditch, Sam tackles both of you flat into a snowbank. A blinding column of orange fire and shattered granite rips Watchtower 7 off the spine of the Great Wall, swallowing the peeling yellow paint, the furnace, and the megaphone in a thunderclap of black smoke.",
         "When the ringing in your ears fades, snow is falling softly over the quiet ruin. Toby sits up shivering, rubbing his raw neck where the iron collar sat for months. Sam climbs slowly to his feet and pulls you up by the arm.",
         "Sam looks down at you in the cold gray light, his voice steady.",
-        "Sam: You did good, Soma. You got us out. Where do we go now?",
+        {
+          "kind": "speech",
+          "speaker": "Sam",
+          "text": "You did good, Soma. You got us out. Where do we go now?"
+        },
         "You pull the Scientist's crumpled note from your mitten and look out across the frozen wastes, where faint bootprints lead east into the mist."
       ],
       "end_game": true

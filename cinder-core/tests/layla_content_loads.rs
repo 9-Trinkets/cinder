@@ -1010,20 +1010,20 @@ fn layla_shipped_pack_invariants_and_wiring() {
         Some("You pick up {label}.")
     );
     assert_eq!(
-        pack.message_voice("item.acquired_inventory"),
-        cinder_core::content::types::PackMessageVoice::Narration
+        pack.message_kind("item.acquired_inventory"),
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
     );
     assert_eq!(
-        pack.message_voice("item.consumed_use"),
-        cinder_core::content::types::PackMessageVoice::Narration
+        pack.message_kind("item.consumed_use"),
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
     );
     assert_eq!(
-        pack.message_voice("item.takedenied"),
-        cinder_core::content::types::PackMessageVoice::Narration
+        pack.message_kind("item.takedenied"),
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
     );
     assert_eq!(
-        pack.message_voice("combat.attack_hit"),
-        cinder_core::content::types::PackMessageVoice::Narration
+        pack.message_kind("combat.attack_hit"),
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
     );
     let player_party = pack.settings.player_party().expect("player party authored");
     assert_eq!(

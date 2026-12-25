@@ -9,7 +9,6 @@ use crate::content::types::{BeatDefinition, ContentPack};
 use crate::engine::effects::apply_stage_effects_into as apply_stage_effects;
 use crate::engine::events::ObservationMode;
 use crate::engine::narrative::NarrativeLine;
-use crate::engine::reducer::handlers::rendered_message_line;
 use crate::engine::reducer::observation::render_room_observation;
 use crate::engine::state::{GamePhase, VariableScope, WorldState};
 use std::collections::BTreeMap;
@@ -94,11 +93,12 @@ fn advance_single_active_stage(
         .completed_stage_ids
         .insert(current_stage_id.to_string());
     if let Some(key) = current_stage.completion_message.as_deref() {
-        if let Some(line) = rendered_message_line(content, key, &[]) {
-            messages.push(line);
-        } else if !key.is_empty() {
+        let rendered = super::handlers::rendered_message_lines(content, Some(state), key, &[]);
+        if !rendered.is_empty() {
+            messages.extend(rendered);
+        } else if !key.is_empty() && content.pack_message(key).is_none() {
             let text = super::observation::render_story_text(key, state);
-            messages.push(NarrativeLine::from_authored_text(text));
+            messages.push(NarrativeLine::narration(text));
         }
     }
     apply_stage_effects(state, content, &current_stage.completion_effects, messages);
@@ -160,25 +160,24 @@ fn transition_to_next_stage(
         .entry(next_stage_id.to_string())
         .or_insert(state.clock.current_time_minutes);
 
-    let rendered_lines = next_stage
+    let rendered_lines: Vec<NarrativeLine> = next_stage
         .narrative_lines
         .iter()
-        .map(|line| super::observation::render_story_text(line, state))
-        .collect::<Vec<_>>();
+        .flat_map(|msg| {
+            let text = super::observation::render_story_text(msg.text(), state);
+            super::handlers::render_pack_message(content, Some(state), msg, text)
+        })
+        .collect();
 
     if let Some(movie_id) = movie_id {
         state.pending_projector_sequence_id = Some(movie_id);
         if next_stage.lines_before_movie {
-            for line in rendered_lines {
-                messages.push(authored_beat_narrative_line(content, line));
-            }
+            messages.extend(rendered_lines);
         } else {
             state.pending_projector_narrative_lines = rendered_lines;
         }
     } else {
-        for line in rendered_lines {
-            messages.push(authored_beat_narrative_line(content, line));
-        }
+        messages.extend(rendered_lines);
     }
 
     if !next_stage.open_menu.is_empty() {
@@ -196,10 +195,6 @@ fn transition_to_next_stage(
         state.stages_completed += 1;
         state.phase = GamePhase::GameEnded;
     }
-}
-
-fn authored_beat_narrative_line(content: &ContentPack, line: String) -> NarrativeLine {
-    NarrativeLine::from_authored_text_for_pack(content, line)
 }
 
 fn resolve_stage_movie_id(

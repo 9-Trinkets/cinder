@@ -47,9 +47,9 @@ pub struct OpeningMenuDefinition {
     #[serde(default)]
     pub multi_selection_host_var_keys: Vec<String>,
     #[serde(default)]
-    pub opening_narrative_lines: Vec<String>,
+    pub opening_narrative_lines: Vec<crate::content::types::PackMessage>,
     #[serde(default)]
-    pub narrative_lines: Vec<String>,
+    pub narrative_lines: Vec<crate::content::types::PackMessage>,
     #[serde(default)]
     pub options: Vec<OpeningMenuOptionDefinition>,
 }
@@ -66,7 +66,7 @@ pub struct OpeningMenuOptionDefinition {
     pub title: String,
     pub menu_text: String,
     #[serde(default)]
-    pub narrative_lines: Vec<String>,
+    pub narrative_lines: Vec<crate::content::types::PackMessage>,
     #[serde(default)]
     pub room_id: String,
     #[serde(default)]

@@ -1,6 +1,7 @@
 use super::super::context::ReduceCtx;
 use super::super::handlers::{
-    handle_action_rejected, handle_help_shown, handle_narrative_line, handle_unknown_input,
+    handle_action_rejected, handle_authored_message, handle_help_shown, handle_narrative_line,
+    handle_unknown_input,
 };
 use crate::engine::events::WorldEvent;
 
@@ -8,6 +9,10 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
     match event {
         WorldEvent::NarrativeLine { text } => {
             handle_narrative_line(ctx, text);
+            true
+        }
+        WorldEvent::AuthoredMessage { message } => {
+            handle_authored_message(ctx, message);
             true
         }
         WorldEvent::ActionRejected { message } => {

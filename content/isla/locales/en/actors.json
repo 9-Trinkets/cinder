@@ -48,10 +48,25 @@
         "label": "Greet Wren",
         "lines": [
           "You sit down in the low chair beside hers, leaving a little room between you. She doesn't look up right away, just turns her stuffed rabbit so he can see the fish tank.",
-          "Isla (to Wren): Hi, Wren. Looks like Rabbit's got the best seat for the fish.",
-          "Wren (to Isla): His name's Biscuit. He likes watching the snail.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Wren",
+            "text": "Hi, Wren. Looks like Rabbit's got the best seat for the fish."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "His name's Biscuit. He likes watching the snail."
+          },
           "She unzips the small canvas bag on her lap, checks a little notebook inside, and zips it back up.",
-          "Wren (to Isla): Today's Thursday, right? My dad brought me today.",
+          {
+            "kind": "speech",
+            "speaker": "Wren",
+            "target": "Isla",
+            "text": "Today's Thursday, right? My dad brought me today."
+          },
           "Her feet don't quite reach the floor. Down by the chair legs, her sneakers are lined up with the toes exactly even."
         ]
       }
@@ -81,10 +96,25 @@
         "label": "Greet Leo",
         "lines": [
           "You push through the green door. Leo is at the fish tank in his puffy red coat, one finger flat against the glass beside the snail.",
-          "Isla (to Leo): Hi, Leo. Did the snail move yet?",
-          "Leo (to Isla): I'm checking if he's asleep or stuck. You can't tell from the outside.",
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Leo",
+            "text": "Hi, Leo. Did the snail move yet?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "I'm checking if he's asleep or stuck. You can't tell from the outside."
+          },
           "He gives the glass one more tap, then turns around.",
-          "Leo (to Isla): Okay. The clinic is open today. Did you get the patients READY?"
+          {
+            "kind": "speech",
+            "speaker": "Leo",
+            "target": "Isla",
+            "text": "Okay. The clinic is open today. Did you get the patients READY?"
+          }
         ]
       }
     ]
@@ -115,9 +145,24 @@
           "!wren_left_waiting_room"
         ],
         "lines": [
-          "Isla (to Gloria): How's she doing out here?",
-          "Gloria (to Isla): She came up to the desk twice to ask me if today was really Thursday. I told her yes both times, sweetheart.",
-          "Gloria (to Isla): Since then she's just been sitting there counting the stones in the fish tank. The snail doesn't seem to mind the company."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Gloria",
+            "text": "How's she doing out here?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Gloria",
+            "target": "Isla",
+            "text": "She came up to the desk twice to ask me if today was really Thursday. I told her yes both times, sweetheart."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Gloria",
+            "target": "Isla",
+            "text": "Since then she's just been sitting there counting the stones in the fish tank. The snail doesn't seem to mind the company."
+          }
         ]
       },
       {
@@ -128,9 +173,24 @@
           "!leo_left_waiting_room"
         ],
         "lines": [
-          "Isla (to Gloria): Has he been waiting long?",
-          "Gloria (to Isla): Ten minutes, hon. He's been at that tank the whole time trying to decide if the snail is asleep or stuck.",
-          "Gloria (to Isla): Then he made me check his coat zipper. It was fine."
+          {
+            "kind": "speech",
+            "speaker": "Isla",
+            "target": "Gloria",
+            "text": "Has he been waiting long?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Gloria",
+            "target": "Isla",
+            "text": "Ten minutes, hon. He's been at that tank the whole time trying to decide if the snail is asleep or stuck."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Gloria",
+            "target": "Isla",
+            "text": "Then he made me check his coat zipper. It was fine."
+          }
         ]
       }
     ]

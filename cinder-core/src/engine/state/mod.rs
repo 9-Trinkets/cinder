@@ -128,7 +128,7 @@ pub struct WorldState {
     #[serde(default)]
     pub pending_menu_selections: Vec<String>,
     pub pending_projector_sequence_id: Option<String>,
-    pub pending_projector_narrative_lines: Vec<String>,
+    pub pending_projector_narrative_lines: Vec<crate::engine::narrative::NarrativeLine>,
     #[serde(default)]
     pub pending_paced_reveal: bool,
     pub story_vars: VariableStore,

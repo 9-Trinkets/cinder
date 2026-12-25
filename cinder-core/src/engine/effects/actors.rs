@@ -4,7 +4,7 @@ use crate::content::types::{
     ContentPack, SetStanceByTagEffect, TransformationTrigger, WorldEffect,
 };
 use crate::engine::narrative::NarrativeLines;
-use crate::engine::reducer::handlers::push_rendered_message;
+use crate::engine::reducer::handlers::push_rendered_key_text;
 use crate::engine::state::{ActorStance, SpawnActorConfig, SpawnActorOutcome, WorldState};
 
 pub(super) fn try_apply_actor_effect(
@@ -283,7 +283,7 @@ fn apply_spawn_actor(
                             ("intel", scaler_val_str.as_str()),
                         ],
                     ) {
-                        push_rendered_message(lines, content, line, content.message_voice(key));
+                        push_rendered_key_text(lines, content, Some(state), key, line);
                     }
                 }
             }
@@ -300,7 +300,7 @@ fn apply_spawn_actor(
                             ("max", max_str.as_str()),
                         ],
                     ) {
-                        push_rendered_message(lines, content, line, content.message_voice(key));
+                        push_rendered_key_text(lines, content, Some(state), key, line);
                     }
                 }
             }

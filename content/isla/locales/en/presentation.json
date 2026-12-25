@@ -5,7 +5,7 @@
     "actor_not_here": "{actor_name} isn't here right now.",
     "actor_unknown": "You don't see anyone called {target} here.",
     "feature_unknown": "You don't notice anything called {target} here.",
-    "unknown_input": "I don't know how to `{raw_input}` yet. Try {available_commands}.",
+    "unknown_input": "I don't know how to '{raw_input}' yet. Try {available_commands}.",
     "dialogue_unavailable": "{actor_name} doesn't answer right now. Dialogue error: {error}"
   },
   "presentation_text": {

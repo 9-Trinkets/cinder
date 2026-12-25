@@ -6,7 +6,7 @@ use serde_json::json;
 use std::collections::BTreeSet;
 
 use super::combat::actor_display_name;
-use super::handlers::push_rendered_message;
+use super::handlers::push_rendered_key_text;
 
 /// Equips one unit of the action's item. Multi-slot items (e.g. two-hand
 /// weapons) occupy every declared slot; the previous occupants of all those
@@ -82,12 +82,7 @@ pub(super) fn apply_equip(
         }
     }
     if let Some(line) = render_equipment_message(content, state, "equipment.equipped", item) {
-        push_rendered_message(
-            lines,
-            content,
-            line,
-            content.message_voice("equipment.equipped"),
-        );
+        push_rendered_key_text(lines, content, Some(state), "equipment.equipped", line);
     }
 }
 
@@ -109,12 +104,7 @@ pub(super) fn apply_unequip(
     }
     state.add_item(item_id);
     if let Some(line) = render_equipment_message(content, state, "equipment.unequipped", item) {
-        push_rendered_message(
-            lines,
-            content,
-            line,
-            content.message_voice("equipment.unequipped"),
-        );
+        push_rendered_key_text(lines, content, Some(state), "equipment.unequipped", line);
     }
 }
 

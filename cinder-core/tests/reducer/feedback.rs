@@ -26,21 +26,11 @@ pub fn handler_feedback_pack() -> ContentPack {
     pack.messages = BTreeMap::from([
         (
             "item.acquired_inventory".to_string(),
-            PackMessage::Voiced {
-                voice: cinder_core::content::types::PackMessageVoice::Handler,
-                text: "{label} logged as ready.".to_string(),
-                speaker: None,
-                target: None,
-            },
+            PackMessage::styled(NarrativeLineKind::Channel, "{label} logged as ready."),
         ),
         (
             "item.acquired_room".to_string(),
-            PackMessage::Voiced {
-                voice: cinder_core::content::types::PackMessageVoice::System,
-                text: "OBJECT REGISTERED: {label}.".to_string(),
-                speaker: None,
-                target: None,
-            },
+            PackMessage::styled(NarrativeLineKind::System, "OBJECT REGISTERED: {label}."),
         ),
         (
             "item.consumed_use".to_string(),

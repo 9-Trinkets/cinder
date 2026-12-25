@@ -1,13 +1,14 @@
-use crate::content::types::{ContentPack, ItemStorageTarget, PackMessageVoice};
+use crate::content::types::{ContentPack, ItemStorageTarget};
 use crate::engine::hook_ids;
 use crate::engine::hooks::apply_narrating_world_hook_effects;
-use crate::engine::narrative::NarrativeLines;
+use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::command_effects::{trigger_placement_hooks, trigger_surrounded_hooks};
 use crate::engine::reducer::context::ReduceCtx;
+use crate::engine::reducer::observation::render_story_text;
 use crate::engine::state::{GamePhase, WorldState};
 
-use super::feedback::{push_message, push_rendered_message};
+use super::feedback::{push_message, push_pack_message, rendered_message_lines};
 
 pub(crate) fn handle_item_acquired(
     ctx: &mut ReduceCtx<'_>,
@@ -28,10 +29,10 @@ pub(crate) fn handle_item_acquired(
     state.add_item_to_storage(item_id, storage, &room_id);
     match storage {
         ItemStorageTarget::PlayerInventory => {
-            if let Some((line, voice)) =
-                render_acquired_line(content, item_id, "item.acquired_inventory", label)
+            for line in
+                render_acquired_lines(content, state, item_id, "item.acquired_inventory", label)
             {
-                push_rendered_message(lines, content, line, voice);
+                lines.0.push(line);
             }
             lines.extend_lines(advance_objective_for_signal(
                 state,
@@ -76,11 +77,10 @@ pub(crate) fn on_item_placed_in_room(
             );
         }
     }
-    if let Some(label) = announce_acquired_label
-        && let Some((line, voice)) =
-            render_acquired_line(content, item_id, "item.acquired_room", label)
-    {
-        push_rendered_message(lines, content, line, voice);
+    if let Some(label) = announce_acquired_label {
+        for line in render_acquired_lines(content, state, item_id, "item.acquired_room", label) {
+            lines.0.push(line);
+        }
     }
     let is_teleport_anchor = item.is_some_and(|item_def| item_def.teleport_anchor);
     if is_teleport_anchor && !content.is_permanent_teleport_room(room_id) {
@@ -311,27 +311,21 @@ pub(crate) fn handle_player_dropped_item(ctx: &mut ReduceCtx<'_>, item_id: &str)
 /// `item.<id>.<generic key>` to override the message; an empty override
 /// suppresses the line entirely. Returns the rendered text together with the
 /// voice of whichever key (specific or generic) supplies it.
-fn render_acquired_line(
+fn render_acquired_lines(
     content: &ContentPack,
+    state: &WorldState,
     item_id: &str,
     generic_key: &str,
     label: &str,
-) -> Option<(String, PackMessageVoice)> {
+) -> Vec<NarrativeLine> {
     let specific_key = format!(
         "item.{item_id}.{}",
         generic_key.strip_prefix("item.").unwrap_or(generic_key)
     );
     if content.message(&specific_key).is_some() {
-        let text = content.render_message(&specific_key, &[("label", label)])?;
-        if text.trim().is_empty() {
-            return None;
-        }
-        return Some((text, content.message_voice(&specific_key)));
+        return rendered_message_lines(content, Some(state), &specific_key, &[("label", label)]);
     }
-    Some((
-        content.render_message(generic_key, &[("label", label)])?,
-        content.message_voice(generic_key),
-    ))
+    rendered_message_lines(content, Some(state), generic_key, &[("label", label)])
 }
 
 pub(crate) fn handle_item_consumed(
@@ -367,7 +361,14 @@ pub(crate) fn handle_item_observed(ctx: &mut ReduceCtx<'_>, item_id: &str) {
     let content = ctx.content;
     let lines = &mut *ctx.lines;
     if let Some(item) = content.item(item_id) {
-        lines.narration(item.description.clone());
+        if !item.inspect_lines.is_empty() {
+            for msg in &item.inspect_lines {
+                let rendered = render_story_text(msg.text(), state);
+                push_pack_message(lines, content, Some(state), msg, rendered);
+            }
+        } else {
+            lines.narration(item.description.clone());
+        }
     } else {
         lines.narration(content.presentation.error_text.feature_unknown.clone());
     }

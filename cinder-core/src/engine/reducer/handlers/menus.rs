@@ -15,11 +15,10 @@ pub(crate) fn handle_menu_opened(
     state.active_menu_id = Some(menu_id.to_string());
     state.pending_menu_selections.clear();
     if let Some(menu) = content.menu(menu_id) {
-        lines.extend_narration(
-            menu.opening_narrative_lines
-                .iter()
-                .map(|line| render_story_text(line, state)),
-        );
+        for msg in &menu.opening_narrative_lines {
+            let rendered = render_story_text(msg.text(), state);
+            super::feedback::push_pack_message(lines, content, Some(state), msg, rendered);
+        }
     }
     lines.extend_lines(advance_objective_for_signal(
         state,
@@ -47,7 +46,7 @@ pub(crate) fn handle_menu_choice_made(
         state.pending_menu_selections.clear();
         if option_id != "done" {
             let option_lines = menu_choice_narration(content, state, menu, option_id, title);
-            lines.extend_narration(option_lines);
+            lines.extend_lines(option_lines);
         }
     }
     apply_world_hook_effects(
@@ -185,7 +184,7 @@ fn menu_choice_narration(
     menu: &crate::content::types::OpeningMenuDefinition,
     option_id: &str,
     title: &str,
-) -> Vec<String> {
+) -> Vec<crate::engine::narrative::NarrativeLine> {
     let option_lines = menu
         .options
         .iter()
@@ -195,17 +194,18 @@ fn menu_choice_narration(
     menu.narrative_lines
         .iter()
         .chain(option_lines.iter())
-        .map(|line| {
-            render_dynamic_story_text(
+        .flat_map(|msg| {
+            let rendered = render_dynamic_story_text(
                 &content.render_template(
-                    line,
+                    msg.text(),
                     &[
                         ("selection_title", title),
                         (menu.selection_var_key.as_str(), title),
                     ],
                 ),
                 state,
-            )
+            );
+            super::feedback::render_pack_message(content, Some(state), msg, rendered)
         })
         .collect()
 }

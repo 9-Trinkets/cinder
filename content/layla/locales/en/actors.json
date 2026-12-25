@@ -2711,7 +2711,9 @@
     "id": "zayd",
     "name": "Zayd",
     "room_id": "steam_prison_cage",
-    "unlocked_when": ["zayd_rescued"],
+    "unlocked_when": [
+      "zayd_rescued"
+    ],
     "aliases": [
       "zayd",
       "boy",
@@ -3635,7 +3637,9 @@
     "id": "commander_astrid",
     "name": "Commander Astrid",
     "room_id": "courtyard_center",
-    "unlocked_when": ["courtyard_cages_opened"],
+    "unlocked_when": [
+      "courtyard_cages_opened"
+    ],
     "aliases": [
       "astrid",
       "commander",
@@ -3690,7 +3694,9 @@
     "id": "einar",
     "name": "Einar",
     "room_id": "courtyard_center",
-    "unlocked_when": ["courtyard_cages_opened"],
+    "unlocked_when": [
+      "courtyard_cages_opened"
+    ],
     "aliases": [
       "einar",
       "healer",
@@ -3752,7 +3758,9 @@
     "id": "nivi_olsen",
     "name": "Nivi Olsen",
     "room_id": "courtyard_center",
-    "unlocked_when": ["courtyard_cages_opened"],
+    "unlocked_when": [
+      "courtyard_cages_opened"
+    ],
     "aliases": [
       "nivi",
       "nivi olsen",
@@ -3786,7 +3794,9 @@
     "id": "eliska_novakova",
     "name": "Eliška Nováková",
     "room_id": "courtyard_center",
-    "unlocked_when": ["courtyard_cages_opened"],
+    "unlocked_when": [
+      "courtyard_cages_opened"
+    ],
     "aliases": [
       "eliska",
       "eliška",
@@ -3822,7 +3832,9 @@
     "id": "amaru_quispe",
     "name": "Amaru Quispe",
     "room_id": "courtyard_center",
-    "unlocked_when": ["courtyard_cages_opened"],
+    "unlocked_when": [
+      "courtyard_cages_opened"
+    ],
     "aliases": [
       "amaru",
       "amaru quispe",
@@ -3856,7 +3868,9 @@
     "id": "abeni_adeyemi",
     "name": "Abeni Adeyemi",
     "room_id": "courtyard_center",
-    "unlocked_when": ["courtyard_cages_opened"],
+    "unlocked_when": [
+      "courtyard_cages_opened"
+    ],
     "aliases": [
       "abeni",
       "abeni adeyemi",
@@ -3890,7 +3904,9 @@
     "id": "chen_yu_xin",
     "name": "Chen Yu-xin",
     "room_id": "courtyard_center",
-    "unlocked_when": ["courtyard_cages_opened"],
+    "unlocked_when": [
+      "courtyard_cages_opened"
+    ],
     "aliases": [
       "yu-xin",
       "yuxin",
@@ -4222,13 +4238,33 @@
         ],
         "lines": [
           "The halfling woman freezes at the sound of your footsteps. Her hand slides toward a small knife in the soil. You stop, keep your hands low and open, and speak slowly.",
-          "Layla (to Orva): The arrow always finds home.",
+          {
+            "kind": "speech",
+            "speaker": "Layla",
+            "target": "Orva",
+            "text": "The arrow always finds home."
+          },
           "For a moment Orva does not move. Then her shoulders drop, and her eyes fill. She pulls a silver hairpin from inside her collar and holds it against her chest.",
-          "Orva (to Layla): He is alive? He told you that? Then you are not one of theirs.",
+          {
+            "kind": "speech",
+            "speaker": "Orva",
+            "target": "Layla",
+            "text": "He is alive? He told you that? Then you are not one of theirs."
+          },
           "She wipes her face with the back of her hand. Then she bends over the plants, catches a bead of glowing dew in a thumb-sized silver capsule, and snaps it shut.",
-          "Orva (to Layla): Swallow this before you go down. Down there the people are not people any more, and you will not see them without it.",
+          {
+            "kind": "speech",
+            "speaker": "Orva",
+            "target": "Layla",
+            "text": "Swallow this before you go down. Down there the people are not people any more, and you will not see them without it."
+          },
           "She crosses to the iron door, takes a key from a cord at her neck, and turns it. The bar lifts, the chain falls away, and the door swings in on a narrow stair.",
-          "Orva (to Layla): I know these stairs, and I know what the seer's circle does to the people it breaks. You will need someone who can mend you. I am coming with you.",
+          {
+            "kind": "speech",
+            "speaker": "Orva",
+            "target": "Layla",
+            "text": "I know these stairs, and I know what the seer's circle does to the people it breaks. You will need someone who can mend you. I am coming with you."
+          },
           "She presses the capsule into your hand, picks her porcelain mask out of the soil and tucks it into her belt. The glowing plants dim behind her as she steps to your side."
         ],
         "effects": [
@@ -4522,9 +4558,19 @@
         ],
         "lines": [
           "She stops scrubbing at once, puts a hand on her chest, and bows exactly as far as the rule says.",
-          "Servant No. 2 (to Layla): May the sanctuary be spotless.",
+          {
+            "kind": "speech",
+            "speaker": "Servant No. 2",
+            "target": "Layla",
+            "text": "May the sanctuary be spotless."
+          },
           "She waits, perfectly still, for the answer.",
-          "Layla (to Servant No. 2): Wash away the dust of the world.",
+          {
+            "kind": "speech",
+            "speaker": "Layla",
+            "target": "Servant No. 2",
+            "text": "Wash away the dust of the world."
+          },
           "Her shoulders loosen a little, and she goes back to her root. She does not look at you again, but her whisper starts over from the beginning."
         ]
       }
@@ -4584,10 +4630,25 @@
         ],
         "lines": [
           "Her hand flies to her pocket. A few dry crumbs fall onto the stone.",
-          "Servant No. 4 (to Layla): Please do not tell. I only kept a little. The sisters took my bread because I missed one prayer, and I was so hungry.",
-          "Layla (to Servant No. 4): I will not tell anyone.",
+          {
+            "kind": "speech",
+            "speaker": "Servant No. 4",
+            "target": "Layla",
+            "text": "Please do not tell. I only kept a little. The sisters took my bread because I missed one prayer, and I was so hungry."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Layla",
+            "target": "Servant No. 4",
+            "text": "I will not tell anyone."
+          },
           "She stares at you for a long moment, then speaks in a rush.",
-          "Servant No. 4 (to Layla): Number Seven never goes hungry. She comes in from outside at dawn, and her feet are covered in black mud. It smells like the mountain. Nobody else smells like that.",
+          {
+            "kind": "speech",
+            "speaker": "Servant No. 4",
+            "target": "Layla",
+            "text": "Number Seven never goes hungry. She comes in from outside at dawn, and her feet are covered in black mud. It smells like the mountain. Nobody else smells like that."
+          },
           "She presses a finger to her mask where her lips would be, and bends over the basin."
         ]
       }
@@ -4647,9 +4708,24 @@
         ],
         "lines": [
           "She counts the stalks under her breath and does not look up. You wait.",
-          "Servant No. 6 (to Layla): You are looking at the cells. Everyone looks at the cells.",
-          "Layla (to Servant No. 6): Is something wrong with one of them?",
-          "Servant No. 6 (to Layla): Seven's bed is cold every morning. She goes out when the bell rings its third time. I count. I count everything. I have never told anyone.",
+          {
+            "kind": "speech",
+            "speaker": "Servant No. 6",
+            "target": "Layla",
+            "text": "You are looking at the cells. Everyone looks at the cells."
+          },
+          {
+            "kind": "speech",
+            "speaker": "Layla",
+            "target": "Servant No. 6",
+            "text": "Is something wrong with one of them?"
+          },
+          {
+            "kind": "speech",
+            "speaker": "Servant No. 6",
+            "target": "Layla",
+            "text": "Seven's bed is cold every morning. She goes out when the bell rings its third time. I count. I count everything. I have never told anyone."
+          },
           "She ties the knot, and starts another bundle."
         ]
       }

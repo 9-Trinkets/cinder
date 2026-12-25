@@ -229,42 +229,8 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
 
     let interaction = found.interaction;
     for msg in &interaction.lines {
-        match msg {
-            crate::content::types::PackMessage::Narration(text) => {
-                lines.narration(render_story_text(text, state));
-            }
-            crate::content::types::PackMessage::Voiced {
-                voice,
-                text,
-                speaker,
-                target,
-            } => {
-                let rendered = render_story_text(text, state);
-                match voice {
-                    crate::content::types::PackMessageVoice::Speaker => {
-                        let speaker_name = speaker
-                            .as_deref()
-                            .and_then(|id| content.actor(id))
-                            .map(|a| a.name.as_str())
-                            .or(speaker.as_deref())
-                            .unwrap_or("Speaker");
-                        let target_name = target
-                            .as_deref()
-                            .and_then(|id| content.actor(id))
-                            .map(|a| a.name.clone())
-                            .or_else(|| target.clone());
-                        lines.speech(speaker_name, target_name, rendered);
-                    }
-                    crate::content::types::PackMessageVoice::System => {
-                        lines.system(rendered);
-                    }
-                    crate::content::types::PackMessageVoice::Handler
-                    | crate::content::types::PackMessageVoice::Narration => {
-                        lines.narration(rendered);
-                    }
-                }
-            }
-        }
+        let rendered = render_story_text(msg.text(), state);
+        super::feedback::push_pack_message(lines, content, Some(state), msg, rendered);
     }
     state
         .story_vars

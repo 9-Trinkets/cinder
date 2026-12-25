@@ -45,7 +45,7 @@ pub struct WaveDefinition {
     #[serde(default)]
     pub on_start_effects: Vec<WorldEffect>,
     #[serde(default)]
-    pub narrative_lines: Vec<String>,
+    pub narrative_lines: Vec<super::PackMessage>,
     #[serde(default)]
     pub start_message: Option<String>,
     #[serde(default)]

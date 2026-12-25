@@ -115,37 +115,16 @@ pub(crate) fn run_pending_commentary_upgrades(
             party_members: party_members.clone(),
         };
 
-        let mut commentary_summary = None;
         let handler_name = handler_speaker_name(content);
-        if let Ok(commentary_lines) = dialogue.generate_transition_commentary(&request) {
-            let valid_lines: Vec<String> = commentary_lines
-                .into_iter()
-                .map(|l| normalize_utterance(&l, handler_name.as_deref()))
-                .filter(|l| !l.is_empty())
-                .collect();
-            if !(valid_lines.is_empty()
-                || (valid_lines.len() == 1 && valid_lines[0] == fallback_text.trim()))
-            {
-                commentary_summary = Some(valid_lines[0].clone());
-                lines.0[index].text = valid_lines[0].clone();
-                if let Some(name) = &handler_name {
-                    lines.0[index].speaker = Some(name.clone());
-                }
-
-                let mut insert_at = index + 1;
-                for extra_line in valid_lines.iter().skip(1) {
-                    let extra = match &handler_name {
-                        Some(name) => {
-                            NarrativeLine::channel_with_speaker(name.clone(), None, extra_line)
-                        }
-                        None => NarrativeLine::channel(extra_line),
-                    };
-                    lines.0.insert(insert_at, extra);
-                    insert_at += 1;
-                }
-                shift += valid_lines.len().saturating_sub(1);
-            }
-        }
+        let commentary_summary = apply_commentary_upgrade(
+            dialogue,
+            &request,
+            &fallback_text,
+            handler_name.as_deref(),
+            lines,
+            index,
+            &mut shift,
+        );
 
         // Record the completed area's transition milestone if not already present
         if !state.transition_summaries.contains_key(&completed_area_id) {
@@ -167,6 +146,44 @@ pub(crate) fn run_pending_commentary_upgrades(
             );
         }
     }
+}
+
+fn apply_commentary_upgrade(
+    dialogue: &dyn DialogueGenerator,
+    request: &TransitionCommentaryRequest,
+    fallback_text: &str,
+    handler_name: Option<&str>,
+    lines: &mut NarrativeLines,
+    index: usize,
+    shift: &mut usize,
+) -> Option<String> {
+    let commentary_lines = dialogue.generate_transition_commentary(request).ok()?;
+    let valid_lines: Vec<String> = commentary_lines
+        .into_iter()
+        .map(|l| normalize_utterance(&l, handler_name))
+        .filter(|l| !l.is_empty())
+        .collect();
+    if valid_lines.is_empty() || (valid_lines.len() == 1 && valid_lines[0] == fallback_text.trim())
+    {
+        return None;
+    }
+
+    lines.0[index].text = valid_lines[0].clone();
+    if let Some(name) = handler_name {
+        lines.0[index].speaker = Some(name.to_string());
+    }
+
+    let mut insert_at = index + 1;
+    for extra_line in valid_lines.iter().skip(1) {
+        let extra = match handler_name {
+            Some(name) => NarrativeLine::channel_with_speaker(name, None, extra_line),
+            None => NarrativeLine::channel(extra_line),
+        };
+        lines.0.insert(insert_at, extra);
+        insert_at += 1;
+    }
+    *shift += valid_lines.len().saturating_sub(1);
+    Some(valid_lines[0].clone())
 }
 
 pub(crate) fn run_pending_comms_upgrades(

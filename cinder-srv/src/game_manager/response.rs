@@ -75,15 +75,7 @@ pub fn consume_projector_sequence(runtime: &CinderRuntime, paced: bool) -> Optio
     let narrative_lines = runtime
         .consume_pending_projector_narrative_lines()
         .ok()
-        .unwrap_or_default()
-        .into_iter()
-        .map(|line| {
-            cinder_core::engine::narrative::NarrativeLine::from_authored_text_for_pack(
-                runtime.content(),
-                line,
-            )
-        })
-        .collect();
+        .unwrap_or_default();
     let frames = sequence
         .frames
         .into_iter()
