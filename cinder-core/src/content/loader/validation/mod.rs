@@ -141,8 +141,7 @@ mod tests {
 
     #[test]
     fn loader_reports_every_skill_error_in_one_pass() {
-        let mut pack =
-            crate::content::loader::load_named_pack("layla", Some("en")).expect("layla loads");
+        let mut pack = crate::engine::test_fixtures::minimal_test_pack();
         pack.skills.skills.push(SkillDefinition::default()); // empty id
         pack.skills.skills.push(SkillDefinition {
             id: "dup".to_string(),

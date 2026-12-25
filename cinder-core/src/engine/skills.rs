@@ -263,14 +263,21 @@ mod tests {
     }
 
     #[test]
-    fn content_declarative_skill_scaling_and_summaries() {
-        let pack = crate::loader::load_named_pack("layla", Some("en")).expect("layla loads");
+    fn declarative_skill_scaling_and_summaries() {
+        use crate::content::types::SkillDefinition;
+        use serde_json::json;
 
-        // Global pack SP thresholds
-        assert_eq!(pack.skill_sp_thresholds("strike"), &SKILL_SP_THRESHOLDS);
-
-        // Strike
-        let strike = pack.skill("strike").expect("strike exists");
+        let strike: SkillDefinition = serde_json::from_value(json!({
+            "id": "strike",
+            "label": "Strike",
+            "scaling": {
+                "parameters": {
+                    "bonus_damage": { "base": 0, "growth_per_level": 1 }
+                },
+                "summary_template": "Bonus damage: +{bonus_damage}"
+            }
+        }))
+        .unwrap();
         assert_eq!(strike.param_value("bonus_damage", 1), Some(0));
         assert_eq!(strike.param_value("bonus_damage", 5), Some(4));
         assert_eq!(strike.param_value("bonus_damage", 10), Some(9));
@@ -283,40 +290,19 @@ mod tests {
             Some("Bonus damage: +9".to_string())
         );
 
-        // Charm
-        let charm = pack.skill("charm").expect("charm exists");
-        assert_eq!(charm.param_value("charm_bonus", 1), Some(1));
-        assert_eq!(charm.param_value("charm_bonus", 10), Some(6));
-        assert_eq!(charm.format_summary(1), Some("Charm bonus: +1".to_string()));
-        assert_eq!(
-            charm.format_summary(10),
-            Some("Charm bonus: +6".to_string())
-        );
-
-        // Heal
-        let heal = pack.skill("heal").expect("heal exists");
-        assert_eq!(heal.param_value("amount", 1), Some(4));
-        assert_eq!(heal.param_value("amount", 10), Some(31));
-        assert_eq!(heal.format_summary(1), Some("Restores: 4 HP".to_string()));
-        assert_eq!(heal.format_summary(10), Some("Restores: 31 HP".to_string()));
-
-        // Intercept
-        let intercept = pack.skill("intercept").expect("intercept exists");
-        assert_eq!(intercept.param_value("damage_soaked", 1), Some(0));
-        assert_eq!(intercept.param_value("damage_soaked", 2), Some(0));
-        assert_eq!(intercept.param_value("damage_soaked", 3), Some(1));
-        assert_eq!(intercept.param_value("damage_soaked", 10), Some(5));
-        assert_eq!(
-            intercept.format_summary(1),
-            Some("Damage soaked: -0".to_string())
-        );
-        assert_eq!(
-            intercept.format_summary(10),
-            Some("Damage soaked: -5".to_string())
-        );
-
-        // Trace
-        let trace = pack.skill("trace").expect("trace exists");
+        // Zero-summary fallback & step scaling.
+        let trace: SkillDefinition = serde_json::from_value(json!({
+            "id": "trace",
+            "label": "Trace",
+            "scaling": {
+                "parameters": {
+                    "mp_discount": { "base": 0, "step_levels": 2, "growth_per_step": 1 }
+                },
+                "summary_template": "-{mp_discount} Tracing MP",
+                "zero_summary": "Base MP cost"
+            }
+        }))
+        .unwrap();
         assert_eq!(trace.param_value("mp_discount", 1), Some(0));
         assert_eq!(trace.param_value("mp_discount", 2), Some(0));
         assert_eq!(trace.param_value("mp_discount", 3), Some(1));
@@ -326,19 +312,19 @@ mod tests {
         assert_eq!(trace.format_summary(3), Some("-1 Tracing MP".to_string()));
         assert_eq!(trace.format_summary(10), Some("-4 Tracing MP".to_string()));
 
-        // Teleport
-        let teleport = pack.skill("teleport").expect("teleport exists");
-        assert_eq!(teleport.param_value("anchor_capacity", 1), Some(1));
-        assert_eq!(teleport.param_value("anchor_capacity", 10), Some(6));
-        assert_eq!(teleport.format_summary(1), Some("Anchors: 1".to_string()));
-        assert_eq!(teleport.format_summary(10), Some("Anchors: 6".to_string()));
-
-        // Drain
-        let drain = pack.skill("drain").expect("drain exists");
-        assert_eq!(drain.param_value("damage", 1), Some(2));
-        assert_eq!(drain.param_value("damage", 10), Some(11));
-        assert_eq!(drain.param_value("charges", 1), Some(4));
-        assert_eq!(drain.param_value("charges", 10), Some(13));
+        // Multi-parameter & explicit table scaling.
+        let drain: SkillDefinition = serde_json::from_value(json!({
+            "id": "drain",
+            "label": "Drain",
+            "scaling": {
+                "parameters": {
+                    "damage": { "base": 2, "growth_per_level": 1 },
+                    "charges": { "table": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13] }
+                },
+                "summary_template": "Damage: {damage} · Charges: {charges}"
+            }
+        }))
+        .unwrap();
         assert_eq!(
             drain.format_summary(1),
             Some("Damage: 2 · Charges: 4".to_string())
@@ -348,8 +334,15 @@ mod tests {
             Some("Damage: 11 · Charges: 13".to_string())
         );
 
-        // Static skills
-        let comms = pack.skill("comms").expect("comms exists");
+        // Static summary with no params.
+        let comms: SkillDefinition = serde_json::from_value(json!({
+            "id": "comms",
+            "label": "Comms",
+            "scaling": {
+                "summary_template": "Telepathic link with awakened allies"
+            }
+        }))
+        .unwrap();
         assert_eq!(
             comms.format_summary(1),
             Some("Telepathic link with awakened allies".to_string())

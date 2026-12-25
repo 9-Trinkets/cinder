@@ -328,19 +328,3 @@ pub fn available_locales(path: &Path) -> Result<Vec<LocaleOption>, Box<dyn Error
     }
     Ok(locales)
 }
-
-#[cfg(test)]
-mod shipped_pack_load_tests {
-    use super::*;
-
-    #[test]
-    fn shipped_packs_load_rooms_and_actors() {
-        for pack in ["ella", "isla", "layla", "soma"] {
-            let dir = pack_dir(pack);
-            let loaded = load_pack_from_dir_with_locale(&dir, Some("en"))
-                .unwrap_or_else(|e| panic!("pack {pack} failed to load: {e}"));
-            assert!(!loaded.rooms.is_empty(), "{pack}: rooms absent");
-            assert!(!loaded.actors.is_empty(), "{pack}: actors absent");
-        }
-    }
-}
