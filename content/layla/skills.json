@@ -376,12 +376,7 @@
         "player_enabled": true,
         "target_mode": "none",
         "outcome_mode": "event",
-        "content_event": {
-          "id": "layla.traced",
-          "event_text": "Layla crouches and draws a line of chalk across the floor. It glows, pale and steady, and stays.",
-          "hook_id": "",
-          "signals": []
-        },
+        "event_text": "Layla crouches and draws a line of chalk across the floor. It glows, pale and steady, and stays.",
         "item_creation": {
           "creates_item": "charm-sigil",
           "craftable_items": [

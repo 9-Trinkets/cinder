@@ -77,9 +77,9 @@ pub use command_defs::{
 
 mod action_defs;
 pub use action_defs::{
-    ActionAvailability, ActionContentEvent, ActionDefinition, ActionItemCreation, ActionNpc,
-    ActionPlayerCommand, ActionPlayerInput, ActionUi, ActionVerbKind, ActionsDefinition,
-    PanelConfig, PanelDataSource, PanelSelectAction,
+    ActionAvailability, ActionDefinition, ActionItemCreation, ActionNpc, ActionPlayerCommand,
+    ActionPlayerInput, ActionUi, ActionVerbKind, ActionsDefinition, PanelConfig, PanelDataSource,
+    PanelSelectAction,
 };
 
 mod content_pack;

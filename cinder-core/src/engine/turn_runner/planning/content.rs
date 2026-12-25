@@ -8,19 +8,6 @@ use crate::engine::item_creation::{
     render_item_creation_rejection,
 };
 use crate::engine::turn_policies::{command_availability_issue, command_unavailable_message};
-use std::collections::BTreeMap;
-
-fn content_event_for_command(
-    action: &ActionDefinition,
-    payload: BTreeMap<String, String>,
-) -> WorldEvent {
-    let event_id = action
-        .content_event
-        .as_ref()
-        .map(|ce| ce.id.clone())
-        .unwrap_or_else(|| action.id.clone());
-    WorldEvent::ContentEvent { event_id, payload }
-}
 
 fn craftable_matches_input(content: &ContentPack, craftable_id: &str, input_val: &str) -> bool {
     if craftable_id.eq_ignore_ascii_case(input_val) {
@@ -139,15 +126,17 @@ pub(super) fn plan_content_command(
         return false;
     }
 
-    let Some(payload) = build_command_payload(content, metadata, input, context, planned) else {
+    if !validate_required_input(content, metadata, input, context, planned) {
         return false;
-    };
+    }
 
-    // Content event (narrative) first, then item events
-    if action.content_event.is_some() {
-        planned
-            .events
-            .push(content_event_for_command(action, payload));
+    if !action.event_text.is_empty() {
+        planned.events.push(WorldEvent::NarrativeLine {
+            text: crate::engine::reducer::render_story_text(
+                &action.event_text,
+                context.planner_state,
+            ),
+        });
     }
 
     if let Some(item_id) = plan.resolved_id {
@@ -157,16 +146,15 @@ pub(super) fn plan_content_command(
     metadata.advances_time
 }
 
-fn build_command_payload(
+fn validate_required_input(
     content: &ContentPack,
     metadata: &crate::content::types::ActionPlayerCommand,
     input: Option<&str>,
     context: &PlanningContext<'_>,
     planned: &mut PlannedTurn,
-) -> Option<BTreeMap<String, String>> {
-    let mut payload = BTreeMap::new();
+) -> bool {
     let Some(input_metadata) = &metadata.input else {
-        return Some(payload);
+        return true;
     };
     let value = input.unwrap_or_default().trim();
     if input_metadata.required && value.is_empty() {
@@ -179,12 +167,9 @@ fn build_command_payload(
                 ],
             ),
         });
-        return None;
+        return false;
     }
-    if !value.is_empty() {
-        payload.insert(input_metadata.payload_key.clone(), value.to_string());
-    }
-    Some(payload)
+    true
 }
 
 fn append_created_item_events(

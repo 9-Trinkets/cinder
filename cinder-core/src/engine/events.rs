@@ -1,7 +1,6 @@
 use crate::content::types::{ItemStorageTarget, PartyOrderKind};
 use crate::engine::messaging::ChannelMessage;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -185,10 +184,6 @@ pub enum WorldEvent {
     InteractionUsed {
         owner: String,
         interaction_id: String,
-    },
-    ContentEvent {
-        event_id: String,
-        payload: BTreeMap<String, String>,
     },
     ActorRelationshipUpdated {
         actor_id: String,

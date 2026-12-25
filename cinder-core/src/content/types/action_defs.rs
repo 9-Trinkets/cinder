@@ -112,24 +112,6 @@ pub struct ActionNpc {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct ActionContentEvent {
-    #[serde(default)]
-    pub id: String,
-    #[serde(default)]
-    pub event_text: String,
-    #[serde(default)]
-    pub player_event_text: String,
-    #[serde(default)]
-    pub target_player_event_text: String,
-    #[serde(default)]
-    pub hook_id: String,
-    #[serde(default)]
-    pub signals: Vec<String>,
-    #[serde(default)]
-    pub open_menu: String,
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ActionPlayerInput {
     #[serde(default)]
     pub payload_key: String,
@@ -236,8 +218,6 @@ pub struct ActionDefinition {
     pub target_player_event_text: String,
     #[serde(default)]
     pub hook_id: String,
-    #[serde(default)]
-    pub content_event: Option<ActionContentEvent>,
     #[serde(default)]
     pub player_command: Option<ActionPlayerCommand>,
     #[serde(default)]

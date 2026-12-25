@@ -1,6 +1,6 @@
 use super::super::actor_commands::ActorCommandContext;
 use super::super::context::ReduceCtx;
-use super::super::handlers::{apply_content_event, handle_actor_command_used_event};
+use super::super::handlers::handle_actor_command_used_event;
 use crate::engine::events::WorldEvent;
 use crate::engine::state::GamePhase;
 
@@ -33,10 +33,6 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
                     freeform_text: freeform_text.as_deref(),
                 },
             );
-            true
-        }
-        WorldEvent::ContentEvent { event_id, payload } => {
-            apply_content_event(ctx, event_id, payload);
             true
         }
         WorldEvent::StoryVarSet { key, value } => {

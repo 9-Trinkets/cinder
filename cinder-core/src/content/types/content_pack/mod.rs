@@ -94,13 +94,6 @@ impl ContentPack {
         self.action(command_id)
     }
 
-    pub fn content_event(&self, event_id: &str) -> Option<&ActionContentEvent> {
-        self.actions
-            .iter()
-            .filter_map(|action| action.content_event.as_ref())
-            .find(|event| event.id == event_id)
-    }
-
     pub fn action(&self, action_id: &str) -> Option<&ActionDefinition> {
         self.action_index.get(action_id).map(|&i| &self.actions[i])
     }
