@@ -58,29 +58,18 @@ export function usePlayBootstrap({
     if (initialized.current || !token || !id) return
     initialized.current = true
     setInitializing(true)
-
-    const titleEntries: Line[] = []
-    if (playState?.title) {
-      titleEntries.push({ text: `== ${playState.title} ==`, kind: 'heading', key: allocateKey() })
-    }
-    setLines(titleEntries)
+    setLines([])
 
     const hydrateLines = (pending: PendingLine[], shouldPace: boolean): boolean => {
       if (shouldPace && pending.length > 1) {
         const chunks = chunkPacedLines(pending)
         if (chunks.length > 1) {
-          setLines([
-            ...titleEntries,
-            ...chunks[0].map(line => ({ ...line, key: allocateKey() })),
-          ])
+          setLines(chunks[0].map(line => ({ ...line, key: allocateKey() })))
           setPacedChunks(chunks.slice(1))
           return true
         }
       }
-      setLines([
-        ...titleEntries,
-        ...pending.map(line => ({ ...line, key: allocateKey() })),
-      ])
+      setLines(pending.map(line => ({ ...line, key: allocateKey() })))
       return false
     }
 
@@ -107,9 +96,8 @@ export function usePlayBootstrap({
             return false
           }
         } else if (playState?.intro_text) {
-          setLines([
-            ...titleEntries,
-            ...playState.intro_text
+          setLines(
+            playState.intro_text
               .split(/\n\s*\n/)
               .map(paragraph => paragraph.trim())
               .filter(Boolean)
@@ -118,7 +106,7 @@ export function usePlayBootstrap({
                 kind: 'narration' as const,
                 key: allocateKey(),
               })),
-          ])
+          )
         }
         return true
       })

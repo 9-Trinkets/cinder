@@ -1,6 +1,6 @@
 use crate::content::types::{ActorDefinition, ContentPack, RoomDefinition};
 use crate::engine::events::ObservationMode;
-use crate::engine::narrative::NarrativeLines;
+use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::{WorldState, display_actor_name};
 
 pub(super) fn actors_in_room<'a>(
@@ -82,8 +82,12 @@ pub(super) fn render_room_observation(
     );
     let mut lines = NarrativeLines::default();
     lines.heading(room.title.clone());
-    if !body_text.trim().is_empty() {
-        lines.narration(body_text);
+    let body_trimmed = body_text.trim();
+    if !body_trimmed.is_empty() {
+        // Keep the full room observation (description, features, items, people,
+        // and exits) in a single narration line so RoomCard renders and highlights
+        // the entire room description as one unit.
+        lines.0.push(NarrativeLine::narration(body_trimmed));
     }
     Some(lines)
 }

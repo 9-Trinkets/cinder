@@ -36,12 +36,20 @@ export const RoomCard = memo(function RoomCard({
       </header>
 
       {body && (
-        <div className="text-base leading-[1.8] text-text font-prose whitespace-pre-wrap">
-          <HighlightedText
-            text={body}
-            query={searchQuery ?? ''}
-            interactableLabels={interactableLabels ?? []}
-          />
+        <div className="space-y-4 text-base leading-[1.8] text-text font-prose">
+          {body
+            .split(/\n\s*\n/)
+            .map(paragraph => paragraph.trim())
+            .filter(Boolean)
+            .map((paragraph, i) => (
+              <p key={i} className="whitespace-pre-wrap">
+                <HighlightedText
+                  text={paragraph}
+                  query={searchQuery ?? ''}
+                  interactableLabels={interactableLabels ?? []}
+                />
+              </p>
+            ))}
         </div>
       )}
     </article>

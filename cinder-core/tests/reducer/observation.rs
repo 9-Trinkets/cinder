@@ -366,3 +366,40 @@ fn room_observation_switches_to_defeat_override_description_once_actor_falls() {
     .to_text();
     assert!(after.contains("empty now"), "got: {after}");
 }
+
+#[test]
+fn room_observation_keeps_body_features_and_people_in_one_narration_line() {
+    let mut pack = reducer_test_pack();
+    pack.presentation.presentation_text.room_observation = "{body}{features}{people}".to_string();
+    pack.presentation.presentation_text.features = "\n\nYou notice: {features}.".to_string();
+    pack.presentation.presentation_text.people = "\n\nPeople here: {people}.".to_string();
+    let mut state = WorldState::new(&pack);
+
+    let outcome = apply_events(
+        &mut state,
+        &pack,
+        &[TimestampedWorldEvent::now(
+            WorldEvent::CurrentRoomObserved {
+                room_id: LOUNGE_ID.to_string(),
+                mode: ObservationMode::Summary,
+            },
+        )],
+    );
+
+    assert_eq!(
+        outcome.lines.0.len(),
+        2,
+        "expected Heading + single Narration line, got: {:?}",
+        outcome.lines.0
+    );
+    assert_eq!(
+        outcome.lines.0[0].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Heading
+    );
+    assert_eq!(
+        outcome.lines.0[1].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Narration
+    );
+    assert!(outcome.lines.0[1].text.contains("You notice:"));
+    assert!(outcome.lines.0[1].text.contains("People here:"));
+}

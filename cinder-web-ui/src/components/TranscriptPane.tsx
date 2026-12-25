@@ -55,6 +55,7 @@ function groupTranscriptLines(lines: Line[]): TranscriptItem[] {
 }
 
 const TranscriptPane = memo(function TranscriptPane({
+  title,
   lines,
   busyLabel,
   gameOver,
@@ -65,6 +66,7 @@ const TranscriptPane = memo(function TranscriptPane({
   channelHeaderLabel,
   overlay,
 }: {
+  title?: string
   lines: Line[]
   busyLabel: string | null
   gameOver: boolean
@@ -142,6 +144,13 @@ const TranscriptPane = memo(function TranscriptPane({
         className="flex-1 overflow-y-auto px-4 sm:px-6 py-6"
       >
         <div className="max-w-2xl mx-auto w-full space-y-4">
+          {title && (
+            <header className="pb-4 border-b border-subtle/60">
+              <h1 className="text-2xl sm:text-3xl font-bold font-prose text-text tracking-tight">
+                {title}
+              </h1>
+            </header>
+          )}
           {transcriptItems.map((item, idx) =>
             item.type === 'room_card' ? (
               <RoomCard
