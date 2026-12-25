@@ -1,13 +1,13 @@
-//! Features with a state and interactions, checked on a pack with a lamp and a
-//! door added in the test, so they do not depend on any pack's story.
+//! Features with a state and interactions, checked on a synthetic pack with a
+//! lamp and a shelf so they do not depend on any shipped pack's story.
 
-use cinder_core::content::loader::load_named_pack;
 use cinder_core::content::types::{
-    Condition, ContentPack, FeatureDescription, Interaction, PanelDataSource,
-    RoomFeatureDefinition, WorldEffect,
+    ActionDefinition, Condition, ContentPack, FeatureDescription, Interaction, ItemDefinition,
+    PanelDataSource, RoomFeatureDefinition, WorldEffect,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
+use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
 
 fn feature_is(feature: &str, state: &str) -> Condition {
     Condition::FeatureIs {
@@ -75,20 +75,22 @@ fn lamp() -> RoomFeatureDefinition {
 }
 
 fn pack() -> ContentPack {
-    let mut pack = load_named_pack("isla", Some("en")).expect("isla loads");
-    pack.rooms
-        .iter_mut()
-        .find(|room| room.id == "playroom")
-        .expect("playroom")
-        .features
-        .push(lamp());
+    let mut pack = minimal_test_pack();
+    pack.actions.push(ActionDefinition {
+        id: "take".to_string(),
+        player_enabled: true,
+        ..ActionDefinition::default()
+    });
+    pack.presentation.presentation_text.feature_items =
+        "\n\nAvailable at the {feature_label}: {items}.".to_string();
+    pack.rooms[0].features.push(lamp());
+    rebuild_test_pack_indexes(&mut pack);
     pack
 }
 
-fn runtime_in_the_playroom() -> CinderRuntime {
+fn runtime_in_lounge() -> CinderRuntime {
     let pack = pack();
-    let mut state = WorldState::new(&pack);
-    state.current_room_id = "playroom".to_string();
+    let state = WorldState::new(&pack);
     CinderRuntime::from_state(pack, state, false).expect("runtime")
 }
 
@@ -102,16 +104,15 @@ fn do_titles(runtime: &CinderRuntime) -> Vec<String> {
 }
 
 fn lamp_state(runtime: &CinderRuntime) -> Option<String> {
-    let pack = pack();
     runtime
         .export_state()
         .expect("state")
-        .feature_state(&pack, "playroom", "test-lamp")
+        .feature_state(runtime.content(), "lounge", "test-lamp")
 }
 
 #[test]
 fn a_feature_starts_in_its_first_state_and_offers_what_fits_it() {
-    let runtime = runtime_in_the_playroom();
+    let runtime = runtime_in_lounge();
     assert_eq!(lamp_state(&runtime).as_deref(), Some("bright"));
     assert_eq!(
         do_titles(&runtime),
@@ -121,7 +122,7 @@ fn a_feature_starts_in_its_first_state_and_offers_what_fits_it() {
 
 #[test]
 fn choosing_an_interaction_plays_its_lines_and_changes_the_state() {
-    let runtime = runtime_in_the_playroom();
+    let runtime = runtime_in_lounge();
     let text = runtime.run_turn("do test-lamp:dim").expect("do").text();
     assert!(text.contains("You turn the dial down."), "{text}");
     assert_eq!(lamp_state(&runtime).as_deref(), Some("dim"));
@@ -134,7 +135,7 @@ fn choosing_an_interaction_plays_its_lines_and_changes_the_state() {
 
 #[test]
 fn a_feature_reads_differently_in_each_state() {
-    let runtime = runtime_in_the_playroom();
+    let runtime = runtime_in_lounge();
     let bright = runtime.run_turn("look at test lamp").expect("look").text();
     assert!(bright.contains("A lamp."), "{bright}");
     runtime.run_turn("do test-lamp:dim").expect("dim");
@@ -144,7 +145,7 @@ fn a_feature_reads_differently_in_each_state() {
 
 #[test]
 fn an_interaction_can_be_typed_by_its_label() {
-    let runtime = runtime_in_the_playroom();
+    let runtime = runtime_in_lounge();
     let text = runtime
         .run_turn("do Dim the lamp")
         .expect("do by label")
@@ -154,7 +155,7 @@ fn an_interaction_can_be_typed_by_its_label() {
 
 #[test]
 fn a_one_time_interaction_is_not_offered_again() {
-    let runtime = runtime_in_the_playroom();
+    let runtime = runtime_in_lounge();
     runtime.run_turn("do test-lamp:switch-off").expect("off");
     assert_eq!(lamp_state(&runtime).as_deref(), Some("off"));
     assert!(
@@ -166,7 +167,7 @@ fn a_one_time_interaction_is_not_offered_again() {
 
 #[test]
 fn an_interaction_that_is_not_on_offer_cannot_be_used() {
-    let runtime = runtime_in_the_playroom();
+    let runtime = runtime_in_lounge();
     let text = runtime
         .run_turn("do test-lamp:brighten")
         .expect("do")
@@ -178,32 +179,26 @@ fn an_interaction_that_is_not_on_offer_cannot_be_used() {
 #[test]
 fn a_feature_state_gates_an_exit() {
     let mut pack = pack();
-    let playroom = pack
-        .rooms
-        .iter_mut()
-        .find(|room| room.id == "playroom")
-        .expect("playroom");
-    playroom.exits[0].when = vec![feature_is("test-lamp", "dim")];
-    let mut state = WorldState::new(&pack);
-    state.current_room_id = "playroom".to_string();
+    pack.rooms[0].exits[0].when = vec![feature_is("test-lamp", "dim")];
+    let state = WorldState::new(&pack);
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
-    let blocked = runtime.run_turn("go hall").expect("go").text();
-    assert!(!blocked.contains("Ground-Floor Hall"), "{blocked}");
+    let blocked = runtime.run_turn("go kitchen").expect("go").text();
+    assert!(!blocked.contains("== Kitchen =="), "{blocked}");
     runtime.run_turn("do test-lamp:dim").expect("dim");
-    let open = runtime.run_turn("go hall").expect("go").text();
-    assert!(open.contains("Ground-Floor Hall"), "{open}");
+    let open = runtime.run_turn("go kitchen").expect("go").text();
+    assert!(open.contains("== Kitchen =="), "{open}");
 }
 
 #[test]
 fn feature_state_is_saved_with_the_game() {
-    let runtime = runtime_in_the_playroom();
+    let runtime = runtime_in_lounge();
     runtime.run_turn("do test-lamp:dim").expect("dim");
     let state = runtime.export_state().expect("state");
     let json = serde_json::to_string(&state).expect("serializes");
     let loaded: WorldState = serde_json::from_str(&json).expect("loads");
     assert_eq!(
         loaded
-            .feature_state(&pack(), "playroom", "test-lamp")
+            .feature_state(runtime.content(), "lounge", "test-lamp")
             .as_deref(),
         Some("dim")
     );
@@ -220,7 +215,7 @@ fn an_older_save_has_every_feature_in_its_starting_state() {
     let loaded: WorldState = serde_json::from_value(json).expect("an old save still loads");
     assert_eq!(
         loaded
-            .feature_state(&pack, "playroom", "test-lamp")
+            .feature_state(&pack, "lounge", "test-lamp")
             .as_deref(),
         Some("bright")
     );
@@ -229,20 +224,21 @@ fn an_older_save_has_every_feature_in_its_starting_state() {
 #[test]
 fn the_do_action_is_hidden_where_nothing_can_be_done() {
     let pack = pack();
-    let state = WorldState::new(&pack);
-    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "kitchen".to_string();
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
     assert!(
         runtime
             .panel_options(&PanelDataSource::FeatureInteractions)
             .expect("options")
             .is_empty(),
-        "the porch has no operable features"
+        "the kitchen has no operable features"
     );
 }
 
 #[test]
 fn an_interaction_can_be_typed_as_one_of_its_aliases() {
-    let runtime = runtime_in_the_playroom();
+    let runtime = runtime_in_lounge();
     let text = runtime.run_turn("lights down").expect("alias").text();
     assert!(text.contains("You turn the dial down."), "{text}");
     assert_eq!(lamp_state(&runtime).as_deref(), Some("dim"));
@@ -251,11 +247,7 @@ fn an_interaction_can_be_typed_as_one_of_its_aliases() {
 #[test]
 fn an_interaction_that_needs_an_item_is_offered_for_that_item() {
     let mut pack = pack();
-    let lamp = pack
-        .rooms
-        .iter_mut()
-        .find(|room| room.id == "playroom")
-        .expect("playroom")
+    let lamp = pack.rooms[0]
         .features
         .iter_mut()
         .find(|feature| feature.id == "test-lamp")
@@ -275,7 +267,6 @@ fn an_interaction_that_needs_an_item_is_offered_for_that_item() {
         ..Default::default()
     });
     let mut state = WorldState::new(&pack);
-    state.current_room_id = "playroom".to_string();
     assert!(
         cinder_core::engine::interactions::item_interactions(&pack, &state, "test-bulb").is_empty(),
         "not offered until the item is carried"
@@ -290,30 +281,39 @@ fn an_interaction_that_needs_an_item_is_offered_for_that_item() {
 #[test]
 fn an_interaction_can_restock_a_shelf() {
     let mut pack = pack();
-    pack.rooms
-        .iter_mut()
-        .find(|room| room.id == "playroom")
-        .expect("playroom")
-        .features
-        .push(RoomFeatureDefinition {
-            id: "test-shelf".to_string(),
-            label: "test shelf".to_string(),
-            aliases: vec!["test shelf".to_string()],
-            inspect_text: "A shelf.".to_string(),
-            items: [("snack".to_string(), 1)].into_iter().collect(),
-            interactions: vec![Interaction {
-                id: "restock".to_string(),
-                label: "Restock the shelf".to_string(),
-                effects: vec![WorldEffect::SetFeatureItems {
-                    feature: "playroom/test-shelf".to_string(),
-                    items: [("book-owl".to_string(), 1)].into_iter().collect(),
-                }],
-                ..Default::default()
+    pack.items.extend([
+        ItemDefinition {
+            id: "snack".to_string(),
+            label: "clementine and crackers".to_string(),
+            aliases: vec!["snack".to_string()],
+            ..Default::default()
+        },
+        ItemDefinition {
+            id: "book-owl".to_string(),
+            label: "The Little Owl Who Kept Watch".to_string(),
+            aliases: vec!["owl book".to_string()],
+            ..Default::default()
+        },
+    ]);
+    pack.rooms[0].features.push(RoomFeatureDefinition {
+        id: "test-shelf".to_string(),
+        label: "test shelf".to_string(),
+        aliases: vec!["test shelf".to_string()],
+        inspect_text: "A shelf.".to_string(),
+        items: [("snack".to_string(), 1)].into_iter().collect(),
+        interactions: vec![Interaction {
+            id: "restock".to_string(),
+            label: "Restock the shelf".to_string(),
+            effects: vec![WorldEffect::SetFeatureItems {
+                feature: "lounge/test-shelf".to_string(),
+                items: [("book-owl".to_string(), 1)].into_iter().collect(),
             }],
             ..Default::default()
-        });
-    let mut state = WorldState::new(&pack);
-    state.current_room_id = "playroom".to_string();
+        }],
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut pack);
+    let state = WorldState::new(&pack);
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
 
     let before = runtime.run_turn("look at test shelf").expect("look").text();

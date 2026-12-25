@@ -1,16 +1,13 @@
 //! Shared reducer integration-test fixtures.
 
-use cinder_core::content::loader::load_pack_from_dir;
 use cinder_core::content::types::{
     ActionDefinition, ActorDefinition, ActorPromptContext, CommandEffect, CommandInputMode,
     ContentPack, ContentSettingsDefinition, OpeningDefinition, PresentationDefinition,
     RoomDefinition, RoomExitDefinition, RoomFeatureDefinition, StatDefinition, StatsDefinition,
 };
+pub use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
 use serde_json::json;
-use std::collections::{BTreeMap, HashMap};
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::collections::BTreeMap;
 
 pub const ACTOR_A_ID: &str = "alex";
 pub const ACTOR_A_NAME: &str = "Alex";
@@ -288,34 +285,6 @@ pub fn effect_hook(effects: Vec<serde_json::Value>) -> serde_json::Value {
     })
 }
 
-pub fn rebuild_test_pack_indexes(pack: &mut ContentPack) {
-    pack.room_index = pack
-        .rooms
-        .iter()
-        .enumerate()
-        .map(|(index, room)| (room.id.clone(), index))
-        .collect::<HashMap<_, _>>();
-    pack.actor_index = pack
-        .actors
-        .iter()
-        .enumerate()
-        .map(|(index, actor)| (actor.id.clone(), index))
-        .collect::<HashMap<_, _>>();
-    pack.action_index = pack
-        .actions
-        .iter()
-        .enumerate()
-        .map(|(index, action)| (action.id.clone(), index))
-        .collect::<HashMap<_, _>>();
-    pack.skill_index = pack
-        .skills
-        .skills
-        .iter()
-        .enumerate()
-        .map(|(index, skill)| (skill.id.clone(), index))
-        .collect::<HashMap<_, _>>();
-}
-
 pub fn equipment_test_pack() -> ContentPack {
     let mut pack = reducer_test_pack();
     pack.settings.combat = cinder_core::content::types::CombatSettingsDefinition {
@@ -381,68 +350,4 @@ pub fn equipment_test_pack() -> ContentPack {
     }
     rebuild_test_pack_indexes(&mut pack);
     pack
-}
-
-pub fn minimal_test_pack() -> ContentPack {
-    let base = TestPackDir::new();
-    let locale_dir = base.path().join("locales").join("en");
-    fs::create_dir_all(&locale_dir).expect("create locale dir");
-    fs::write(base.path().join("settings.json"), "{}").expect("write settings");
-    fs::write(locale_dir.join("ui.json"), "{}").expect("write ui");
-    fs::write(locale_dir.join("system.json"), minimal_system_text_json()).expect("write system");
-    fs::write(locale_dir.join("opening.json"), OPENING_JSON).expect("write opening");
-    fs::write(locale_dir.join("rooms.json"), ROOMS_JSON).expect("write rooms");
-    fs::write(locale_dir.join("actors.json"), ACTORS_JSON).expect("write actors");
-    fs::write(base.path().join("stats.json"), STATS_JSON).expect("write stats");
-    load_pack_from_dir(base.path()).expect("load synthetic pack")
-}
-
-struct TestPackDir {
-    path: PathBuf,
-}
-
-impl TestPackDir {
-    fn new() -> Self {
-        static NEXT_ID: AtomicU64 = AtomicU64::new(0);
-
-        let unique = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("target")
-            .join("test-data")
-            .join(format!("reducer-pack-{}-{unique}", std::process::id()));
-        fs::create_dir_all(&path).expect("create reducer test pack directory");
-        Self { path }
-    }
-
-    fn path(&self) -> &Path {
-        &self.path
-    }
-}
-
-impl Drop for TestPackDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.path);
-    }
-}
-
-const OPENING_JSON: &str = r#"{
-  "id": "opening", "title": "Test Opening", "start_room_id": "lounge",
-  "start_time_minutes": 1080, "intro_text": "Intro", "help_text": "Help"
-}"#;
-const ROOMS_JSON: &str = r#"[
- {"id":"lounge","title":"Lounge","summary":"A shared lounge.","inspect_text":"A shared lounge.","features":[],"exits":[{"room_id":"kitchen","label":"Kitchen","aliases":["kitchen"]}]},
- {"id":"kitchen","title":"Kitchen","summary":"A warm kitchen.","inspect_text":"A warm kitchen.","features":[],"exits":[{"room_id":"lounge","label":"Lounge","aliases":["lounge"]}]}
-]"#;
-const ACTORS_JSON: &str = r#"[
- {"id":"blair","name":"Blair","room_id":"lounge","initial_stats":{"confidence":3,"stamina":6,"hunger":5},"prompt_context":{}},
- {"id":"casey","name":"Casey","room_id":"lounge","initial_stats":{"confidence":7,"stamina":7,"hunger":4},"prompt_context":{}}
-]"#;
-const STATS_JSON: &str = r#"{
- "actor":{"hunger":{"default":0},"stamina":{"default":0},"confidence":{"default":0}},
- "pair":{"safety":{"default":0},"attraction":{"default":0},"connection":{"default":0}}
-}"#;
-fn minimal_system_text_json() -> &'static str {
-    r#"{
- "dialogue_system_prompt":"","dialogue_section_character":"","dialogue_section_setting":"","dialogue_section_current_beat":"","dialogue_section_subtext":"","dialogue_section_recent_memory":"","dialogue_latest_line_label":"","dialogue_section_response":"","dialogue_no_direct_question":"","dialogue_no_character_facts":"","dialogue_no_setting_facts":"","dialogue_no_current_beat_facts":"","dialogue_no_subtext_facts":"","dialogue_no_recent_memory":"","dialogue_response_fallback":"","menu_intent_system_prompt":"","menu_section_title":"","menu_id_label":"","menu_offered_by_label":"","menu_intent_guidance_label":"","menu_available_options_label":"","menu_section_setting":"","menu_section_current_beat":"","menu_section_recent_memory":"","menu_latest_line_label":"","menu_decision_label":"","menu_no_direct_request":"","menu_no_authored_options":"","menu_decision_instruction":"","prompt_time_note":"","prompt_current_room_note":"","prompt_visible_features_note":"","prompt_people_here_note":"","prompt_exits_note":"","prompt_current_speaker_note":"","prompt_shared_room_note":"","prompt_latest_words_note":"","prompt_address_other_person_note":""
-}"#
 }

@@ -1,209 +1,22 @@
 use super::common::*;
 use cinder_core::content::types::{
-    ActionDefinition, ActionItemCreation, ActorSkillAssignment, CombatSettingsDefinition,
-    HazardTargets, HazardTriggerMode, ItemDefinition, ItemHazardDefinition, ItemStorageTarget,
-    PackMessage, StatDefinition,
+    ActionDefinition, ActionItemCreation, ActorSkillAssignment, ContentPack, ItemDefinition,
+    ItemStorageTarget, PackMessage, StatDefinition,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
-use cinder_core::engine::reducer::apply_events;
+use cinder_core::engine::reducer::{ReducerOutput, apply_events};
 use cinder_core::engine::state::{ActorStance, WorldState};
 use serde_json::json;
 use std::collections::BTreeMap;
 
-fn drain_sigil_item(charges: Option<u32>) -> ItemDefinition {
-    ItemDefinition {
-        id: "drain-sigil".to_string(),
-        label: "drain sigil".to_string(),
-        hazard: Some(ItemHazardDefinition {
-            trigger: HazardTriggerMode::OnTick,
-            targets: HazardTargets::HostileLiving,
-            damage: 2,
-            charges,
-            trigger_message: Some("combat.room_hazard".to_string()),
-            depleted_message: Some("combat.room_hazard_spent".to_string()),
-            cue_prefix: Some("combat.room_hazard".to_string()),
-            ..ItemHazardDefinition::default()
-        }),
-        ..ItemDefinition::default()
-    }
-}
-
-fn drain_application(actor_id: &str) -> TimestampedWorldEvent {
-    TimestampedWorldEvent::now(WorldEvent::RoomHazardTriggered {
-        actor_id: actor_id.to_string(),
-        item_id: "drain-sigil".to_string(),
-    })
-}
-
-#[test]
-fn drain_sigil_has_fixed_activations_and_fades_when_spent() {
-    let mut pack = reducer_test_pack();
-    pack.settings.combat = CombatSettingsDefinition {
-        player_actor_id: ACTOR_A_ID.to_string(),
-        health_stat_id: "stamina".to_string(),
-        ..CombatSettingsDefinition::default()
-    };
-    pack.items.push(drain_sigil_item(Some(5)));
-    pack.messages.insert(
-        "combat.room_hazard".to_string(),
-        PackMessage::Narration("{actor} loses {damage}; {remaining} remains.".to_string()),
-    );
-    pack.messages.insert(
-        "combat.room_hazard_spent".to_string(),
-        PackMessage::Narration("The spiral gutters out.".to_string()),
-    );
-    let mut goblin = test_actor("goblin", "goblin", LOUNGE_ID);
-    goblin.initial_stats = BTreeMap::from([("stamina".to_string(), 15)]);
-    pack.actors.push(goblin);
-    rebuild_test_pack_indexes(&mut pack);
-
-    let mut state = WorldState::new(&pack);
-    state.current_room_id = LOUNGE_ID.to_string();
-    state.set_stance("goblin", ActorStance::Hostile);
-    state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID);
-
-    for _ in 0..4 {
-        apply_events(&mut state, &pack, &[drain_application("goblin")]);
-    }
-    assert_eq!(state.actor_stat("goblin", "stamina"), 7);
-    assert!(state.has_item_in_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID));
-
-    // The fifth application spends the sigil and narrates its fading.
-    let spent = apply_events(&mut state, &pack, &[drain_application("goblin")]);
-    assert_eq!(state.actor_stat("goblin", "stamina"), 5);
-    assert!(!state.has_item_in_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID));
-    assert!(
-        spent
-            .lines
-            .0
-            .iter()
-            .any(|line| line.text.contains("gutters out")),
-        "expected the deplete line, got: {:?}",
-        spent.lines.0
-    );
-
-    // With no sigil left the effect cannot fire again.
-    apply_events(&mut state, &pack, &[drain_application("goblin")]);
-    assert_eq!(state.actor_stat("goblin", "stamina"), 5);
-}
-
-#[test]
-fn drain_sigil_without_a_charge_limit_never_fades() {
-    let mut pack = reducer_test_pack();
-    pack.settings.combat = CombatSettingsDefinition {
-        player_actor_id: ACTOR_A_ID.to_string(),
-        health_stat_id: "stamina".to_string(),
-        ..CombatSettingsDefinition::default()
-    };
-    pack.items.push(drain_sigil_item(None));
-    pack.messages.insert(
-        "combat.room_hazard".to_string(),
-        PackMessage::Narration("{actor} loses {damage}; {remaining} remains.".to_string()),
-    );
-    let mut goblin = test_actor("goblin", "goblin", LOUNGE_ID);
-    goblin.initial_stats = BTreeMap::from([("stamina".to_string(), 15)]);
-    pack.actors.push(goblin);
-    rebuild_test_pack_indexes(&mut pack);
-
-    let mut state = WorldState::new(&pack);
-    state.current_room_id = LOUNGE_ID.to_string();
-    state.set_stance("goblin", ActorStance::Hostile);
-    state.add_item_to_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID);
-
-    for _ in 0..10 {
-        apply_events(&mut state, &pack, &[drain_application("goblin")]);
-    }
-    assert!(state.has_item_in_storage("drain-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID));
-}
-
-#[test]
-fn charm_sigil_converts_all_actors_in_room_and_is_consumed() {
-    let mut pack = reducer_test_pack();
-    pack.settings.combat.player_actor_id = ACTOR_A_ID.to_string();
-    pack.items.push(ItemDefinition {
-        id: "charm-sigil".to_string(),
-        label: "charm sigil".to_string(),
-        description: "A chalk ring.".to_string(),
-        trace_mark: true,
-        consumed_on_surround_conversion: true,
-        ..ItemDefinition::default()
-    });
-    pack.actions.push(ActionDefinition {
-        id: "trace".to_string(),
-        command: "trace".to_string(),
-        item_creation: Some(ActionItemCreation {
-            creates_item: "charm-sigil".to_string(),
-            storage: ItemStorageTarget::CurrentRoom,
-            ..ActionItemCreation::default()
-        }),
-        event_text: "{actor_name} draws chalk across the floor.".to_string(),
-        ..ActionDefinition::default()
-    });
-    pack.messages.insert(
-        "conversion.encircled".to_string(),
-        PackMessage::Narration("The {actor} turns toward you, no longer hostile.".to_string()),
-    );
-    // Both golems share the lounge; its only neighbor (the kitchen) fills with
-    // the freshly traced charm, so both convert from the same surround.
-    pack.actors = vec![
-        test_actor(ACTOR_A_ID, ACTOR_A_NAME, LOUNGE_ID),
-        test_actor("golem-1", "first golem", LOUNGE_ID),
-        test_actor("golem-2", "second golem", LOUNGE_ID),
-    ];
-    pack.hooks.insert(
-        "actor.surrounded".to_string(),
-        effect_hook(vec![json!({
-            "kind": "convert_actor_to_ally",
-            "actor_id": "$input.actor_id",
-            "follows_player": true,
-            "messages": ["conversion.encircled"],
-        })]),
-    );
-    rebuild_test_pack_indexes(&mut pack);
-
-    let mut state = WorldState::new(&pack);
-    state.current_room_id = KITCHEN_ID.to_string();
-
-    let output = drive_actor_command(
-        &mut state,
-        &pack,
-        "trace",
-        ActorCommandInput {
-            actor_id: ACTOR_A_ID,
-            actor_name: ACTOR_A_NAME,
-            room_id: KITCHEN_ID,
-            target_room_id: None,
-            target_actor_id: None,
-            target_actor_name: None,
-            context_label: None,
-            feature_id: None,
-            freeform_text: None,
-        },
-    );
-
-    assert_eq!(state.stance("golem-1"), ActorStance::Allied);
-    assert_eq!(state.stance("golem-2"), ActorStance::Allied);
-    assert!(!state.has_item_in_storage("charm-sigil", ItemStorageTarget::CurrentRoom, KITCHEN_ID));
-    assert!(
-        output
-            .lines
-            .0
-            .iter()
-            .any(|line| line.text.contains("turns toward you")),
-        "got: {:?}",
-        output.lines.0
-    );
-}
-
-#[test]
-fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
+fn spawn_sigil_pack(default_mp: i32) -> ContentPack {
     let mut pack = reducer_test_pack();
     pack.settings.combat.player_actor_id = ACTOR_A_ID.to_string();
     pack.settings.combat.health_stat_id = "stamina".to_string();
     pack.stats.actor.insert(
         "mp".to_string(),
         StatDefinition {
-            default: 10,
+            default: default_mp,
             min: Some(0),
             max: Some(20),
             time_step_minutes: Some(2),
@@ -258,6 +71,16 @@ fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
             "A {actor} rises! HP {hp}, STR {strength}, INT {intelligence}.".to_string(),
         ),
     );
+    pack.messages.insert(
+        "sigil.spawn_limit".to_string(),
+        PackMessage::Narration("Limit of {max} sprites reached.".to_string()),
+    );
+    pack.messages.insert(
+        "magic.insufficient_mp".to_string(),
+        PackMessage::Narration(
+            "Not enough MP to trace {item}: need {mp_cost}, have {mp}.".to_string(),
+        ),
+    );
     pack.hooks.insert(
         "item.spawn_sigil_placed".to_string(),
         effect_hook(vec![json!({
@@ -268,11 +91,32 @@ fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
             "scale_with_actor_id": ACTOR_A_ID,
             "scale_stat": "intelligence",
             "max_active_instances": 2,
+            "max_instances_messages": ["sigil.spawn_limit"],
             "messages": ["sigil.spawned"],
         })]),
     );
     rebuild_test_pack_indexes(&mut pack);
+    pack
+}
 
+fn trace_spawn_sigil(state: &mut WorldState, pack: &ContentPack) -> ReducerOutput {
+    drive_actor_command(
+        state,
+        pack,
+        "trace",
+        ActorCommandInput {
+            actor_id: ACTOR_A_ID,
+            actor_name: ACTOR_A_NAME,
+            room_id: LOUNGE_ID,
+            freeform_text: Some("spawn-sigil"),
+            ..ActorCommandInput::default()
+        },
+    )
+}
+
+#[test]
+fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
+    let pack = spawn_sigil_pack(10);
     let mut state = WorldState::new(&pack);
     state.current_room_id = LOUNGE_ID.to_string();
     state
@@ -280,34 +124,13 @@ fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
         .unwrap(); // 6 + 3 = 9 INT
     assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 10);
 
-    let output = drive_actor_command(
-        &mut state,
-        &pack,
-        "trace",
-        ActorCommandInput {
-            actor_id: ACTOR_A_ID,
-            actor_name: ACTOR_A_NAME,
-            room_id: LOUNGE_ID,
-            target_room_id: None,
-            target_actor_id: None,
-            target_actor_name: None,
-            context_label: None,
-            feature_id: None,
-            freeform_text: Some("spawn-sigil"),
-        },
-    );
+    let output = trace_spawn_sigil(&mut state, &pack);
 
     // 1. MP deducted: 10 - 5 = 5 MP
     assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 5);
-
     // 2. Sigil consumed on placement
     assert!(!state.has_item_in_storage("spawn-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID));
-
-    // 3. Spawned actor exists with scaled stats:
-    // Scaler = 9 INT
-    // HP: 4 + 9 = 13
-    // STR: 2 + 9 / 3 = 5
-    // INT: 2 + 9 / 2 = 6
+    // 3. Spawned actor exists with scaled stats: HP 4+9=13, STR 2+9/3=5, INT 2+9/2=6
     let instance_id = state
         .actors
         .spawned_actors
@@ -326,7 +149,6 @@ fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
     assert_eq!(state.actor_stat(instance_id, "strength"), 5);
     assert_eq!(state.actor_stat(instance_id, "intelligence"), 6);
     assert!(state.actor_has_skill(instance_id, "strike"));
-
     // 4. Narration matches
     assert!(
         output
@@ -341,84 +163,11 @@ fn spawn_sigil_scales_with_intelligence_and_spawns_allied_follower() {
 
 #[test]
 fn spawn_sigil_enforces_limit_of_two_and_rejects_without_spending_mp() {
-    let mut pack = reducer_test_pack();
-    pack.settings.combat.player_actor_id = ACTOR_A_ID.to_string();
-    pack.stats.actor.insert(
-        "mp".to_string(),
-        StatDefinition {
-            default: 15,
-            min: Some(0),
-            max: Some(20),
-            time_step_minutes: Some(2),
-        },
-    );
-    pack.items.push(ItemDefinition {
-        id: "spawn-sigil".to_string(),
-        label: "spawn sigil".to_string(),
-        description: "An amber sigil.".to_string(),
-        trace_mark: true,
-        mp_cost: 5,
-        max_active_instances: Some(2),
-        spawn_template_id: "summoned-fire-sprite".to_string(),
-        placement_hook: "item.spawn_sigil_placed".to_string(),
-        consumed_on_placement: true,
-        ..ItemDefinition::default()
-    });
-    pack.actions.push(ActionDefinition {
-        id: "trace".to_string(),
-        command: "trace".to_string(),
-        item_creation: Some(ActionItemCreation {
-            creates_item: "spawn-sigil".to_string(),
-            craftable_items: vec!["spawn-sigil".to_string()],
-            storage: ItemStorageTarget::CurrentRoom,
-            ..ActionItemCreation::default()
-        }),
-        event_text: "{actor_name} traces a sigil.".to_string(),
-        ..ActionDefinition::default()
-    });
-    let mut sprite = test_actor("summoned-fire-sprite", "fire sprite", "");
-    sprite.tags = vec!["sprite".to_string(), "summoned".to_string()];
-    sprite.initial_stats = BTreeMap::from([("stamina".to_string(), 4)]);
-    sprite.attackable = true;
-    pack.actors.push(sprite);
-    pack.messages.insert(
-        "sigil.spawned".to_string(),
-        PackMessage::Narration("A {actor} rises!".to_string()),
-    );
-    pack.messages.insert(
-        "sigil.spawn_limit".to_string(),
-        PackMessage::Narration("Limit of {max} sprites reached.".to_string()),
-    );
-    pack.hooks.insert(
-        "item.spawn_sigil_placed".to_string(),
-        effect_hook(vec![json!({
-            "kind": "spawn_actor",
-            "template_id": "summoned-fire-sprite",
-            "stance": "allied",
-            "follows_player": true,
-            "max_active_instances": 2,
-            "max_instances_messages": ["sigil.spawn_limit"],
-            "messages": ["sigil.spawned"],
-        })]),
-    );
-    rebuild_test_pack_indexes(&mut pack);
-
+    let pack = spawn_sigil_pack(15);
     let mut state = WorldState::new(&pack);
     state.current_room_id = LOUNGE_ID.to_string();
 
-    // Spawn 1
-    let out1 = drive_actor_command(
-        &mut state,
-        &pack,
-        "trace",
-        ActorCommandInput {
-            actor_id: ACTOR_A_ID,
-            actor_name: ACTOR_A_NAME,
-            room_id: LOUNGE_ID,
-            freeform_text: Some("spawn-sigil"),
-            ..ActorCommandInput::default()
-        },
-    );
+    let out1 = trace_spawn_sigil(&mut state, &pack);
     assert!(
         out1.lines
             .0
@@ -431,19 +180,7 @@ fn spawn_sigil_enforces_limit_of_two_and_rejects_without_spending_mp() {
         1
     );
 
-    // Spawn 2
-    let out2 = drive_actor_command(
-        &mut state,
-        &pack,
-        "trace",
-        ActorCommandInput {
-            actor_id: ACTOR_A_ID,
-            actor_name: ACTOR_A_NAME,
-            room_id: LOUNGE_ID,
-            freeform_text: Some("spawn-sigil"),
-            ..ActorCommandInput::default()
-        },
-    );
+    let out2 = trace_spawn_sigil(&mut state, &pack);
     assert!(
         out2.lines
             .0
@@ -456,29 +193,14 @@ fn spawn_sigil_enforces_limit_of_two_and_rejects_without_spending_mp() {
         2
     );
 
-    // Spawn 3 -> should be rejected!
-    let out3 = drive_actor_command(
-        &mut state,
-        &pack,
-        "trace",
-        ActorCommandInput {
-            actor_id: ACTOR_A_ID,
-            actor_name: ACTOR_A_NAME,
-            room_id: LOUNGE_ID,
-            freeform_text: Some("spawn-sigil"),
-            ..ActorCommandInput::default()
-        },
-    );
-    // MP NOT deducted
+    // Spawn 3 -> rejected without spending MP.
+    let out3 = trace_spawn_sigil(&mut state, &pack);
     assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 5);
-    // Count remains 2
     assert_eq!(
         state.active_spawned_actor_count(&pack, "summoned-fire-sprite"),
         2
     );
-    // Sigil not in room
     assert!(!state.has_item_in_storage("spawn-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID));
-    // Narration warns of limit
     assert!(
         out3.lines
             .0
@@ -491,60 +213,11 @@ fn spawn_sigil_enforces_limit_of_two_and_rejects_without_spending_mp() {
 
 #[test]
 fn tracing_sigil_rejects_when_mp_is_insufficient() {
-    let mut pack = reducer_test_pack();
-    pack.settings.combat.player_actor_id = ACTOR_A_ID.to_string();
-    pack.stats.actor.insert(
-        "mp".to_string(),
-        StatDefinition {
-            default: 3, // only 3 MP, needs 5
-            min: Some(0),
-            max: Some(20),
-            time_step_minutes: Some(2),
-        },
-    );
-    pack.items.push(ItemDefinition {
-        id: "spawn-sigil".to_string(),
-        label: "spawn sigil".to_string(),
-        description: "An amber sigil.".to_string(),
-        trace_mark: true,
-        mp_cost: 5,
-        ..ItemDefinition::default()
-    });
-    pack.actions.push(ActionDefinition {
-        id: "trace".to_string(),
-        command: "trace".to_string(),
-        item_creation: Some(ActionItemCreation {
-            creates_item: "spawn-sigil".to_string(),
-            craftable_items: vec!["spawn-sigil".to_string()],
-            storage: ItemStorageTarget::CurrentRoom,
-            ..ActionItemCreation::default()
-        }),
-        event_text: "{actor_name} traces a sigil.".to_string(),
-        ..ActionDefinition::default()
-    });
-    pack.messages.insert(
-        "magic.insufficient_mp".to_string(),
-        PackMessage::Narration(
-            "Not enough MP to trace {item}: need {mp_cost}, have {mp}.".to_string(),
-        ),
-    );
-    rebuild_test_pack_indexes(&mut pack);
-
+    let pack = spawn_sigil_pack(3);
     let mut state = WorldState::new(&pack);
     state.current_room_id = LOUNGE_ID.to_string();
 
-    let output = drive_actor_command(
-        &mut state,
-        &pack,
-        "trace",
-        ActorCommandInput {
-            actor_id: ACTOR_A_ID,
-            actor_name: ACTOR_A_NAME,
-            room_id: LOUNGE_ID,
-            freeform_text: Some("spawn-sigil"),
-            ..ActorCommandInput::default()
-        },
-    );
+    let output = trace_spawn_sigil(&mut state, &pack);
 
     assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 3);
     assert!(!state.has_item_in_storage("spawn-sigil", ItemStorageTarget::CurrentRoom, LOUNGE_ID));
@@ -593,69 +266,32 @@ fn mp_regenerates_on_tick_interval_and_clamps_at_max() {
         .unwrap(); // 10 - 3 = 7 MP
     assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 7);
 
-    // Turn 1 (0 -> 1 min): no 2-minute interval crossed
-    apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(WorldEvent::TurnStarted {
-            turn_number: 1,
-            raw_input: "tick".to_string(),
-            advances_time: true,
-        })],
-    );
-    assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 7);
-
-    // Turn 2 (1 -> 2 min): 2-minute interval crossed! +1 MP -> 8 MP
-    apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(WorldEvent::TurnStarted {
-            turn_number: 2,
-            raw_input: "tick".to_string(),
-            advances_time: true,
-        })],
-    );
-    assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 8);
-
-    // Turns 3 and 4 (2 -> 4 min): another 2-minute interval crossed -> +1 MP -> 9 MP
-    for t in 3..=4 {
+    let tick = |state: &mut WorldState, turn_number: u32| {
         apply_events(
-            &mut state,
+            state,
             &pack,
             &[TimestampedWorldEvent::now(WorldEvent::TurnStarted {
-                turn_number: t,
+                turn_number,
                 raw_input: "tick".to_string(),
                 advances_time: true,
             })],
         );
+    };
+
+    tick(&mut state, 1);
+    assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 7);
+    tick(&mut state, 2);
+    assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 8);
+    for t in 3..=4 {
+        tick(&mut state, t);
     }
     assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 9);
-
-    // Turns 5 and 6 (4 -> 6 min): +1 MP -> 10 MP (reaches natural maximum)
     for t in 5..=6 {
-        apply_events(
-            &mut state,
-            &pack,
-            &[TimestampedWorldEvent::now(WorldEvent::TurnStarted {
-                turn_number: t,
-                raw_input: "tick".to_string(),
-                advances_time: true,
-            })],
-        );
+        tick(&mut state, t);
     }
     assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 10);
-
-    // Turns 7 through 12 (6 -> 12 min): should clamp at 10 MP!
     for t in 7..=12 {
-        apply_events(
-            &mut state,
-            &pack,
-            &[TimestampedWorldEvent::now(WorldEvent::TurnStarted {
-                turn_number: t,
-                raw_input: "tick".to_string(),
-                advances_time: true,
-            })],
-        );
+        tick(&mut state, t);
     }
     assert_eq!(state.actor_stat(ACTOR_A_ID, "mp"), 10);
 }

@@ -3,6 +3,7 @@
 
 mod commands;
 mod periodic;
+mod periodic_cues;
 mod strikes;
 
 use super::common::*;
