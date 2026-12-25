@@ -462,10 +462,10 @@ fn transition_commentary_two_messages_summary_and_introduction() {
 
     // At least the first two channel lines are the descent commentary (summary and intro)
     assert!(channel_lines.len() >= 2);
-    assert!(channel_lines[0].text.starts_with("Handler:"));
-    assert!(channel_lines[0].text.contains(summary));
-    assert!(channel_lines[1].text.starts_with("Handler:"));
-    assert!(channel_lines[1].text.contains(intro));
+    assert_eq!(channel_lines[0].speaker.as_deref(), Some("Handler"));
+    assert_eq!(channel_lines[0].text, summary);
+    assert_eq!(channel_lines[1].speaker.as_deref(), Some("Handler"));
+    assert_eq!(channel_lines[1].text, intro);
 }
 
 #[test]
@@ -500,10 +500,10 @@ fn transition_commentary_via_switch_room_view() {
         .collect();
 
     assert!(channel_lines.len() >= 2);
-    assert!(channel_lines[0].text.starts_with("Handler:"));
-    assert!(channel_lines[0].text.contains(summary));
-    assert!(channel_lines[1].text.starts_with("Handler:"));
-    assert!(channel_lines[1].text.contains(intro));
+    assert_eq!(channel_lines[0].speaker.as_deref(), Some("Handler"));
+    assert_eq!(channel_lines[0].text, summary);
+    assert_eq!(channel_lines[1].speaker.as_deref(), Some("Handler"));
+    assert_eq!(channel_lines[1].text, intro);
 }
 
 #[test]

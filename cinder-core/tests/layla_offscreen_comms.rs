@@ -112,10 +112,9 @@ fn astrid_reports_contact_when_engaged_offscreen_and_suppresses_raw_narration() 
     );
 
     // 2. Dispatch line from Astrid is delivered as Channel line
-    let dispatch = outcome
-        .lines
-        .iter()
-        .find(|l| l.kind == NarrativeLineKind::Channel && l.text.starts_with("Commander Astrid:"));
+    let dispatch = outcome.lines.iter().find(|l| {
+        l.kind == NarrativeLineKind::Channel && l.speaker.as_deref() == Some("Commander Astrid")
+    });
     assert!(
         dispatch.is_some(),
         "Astrid should send a comms dispatch over Channel: {:?}",
@@ -182,7 +181,10 @@ fn single_reporter_priority_selects_astrid_over_einar() {
         .iter()
         .filter(|l| {
             l.kind == NarrativeLineKind::Channel
-                && (l.text.starts_with("Commander Astrid:") || l.text.starts_with("Einar:"))
+                && matches!(
+                    l.speaker.as_deref(),
+                    Some("Commander Astrid") | Some("Einar")
+                )
         })
         .collect();
 
@@ -193,7 +195,7 @@ fn single_reporter_priority_selects_astrid_over_einar() {
         dispatches
     );
     assert!(
-        dispatches[0].text.starts_with("Commander Astrid:"),
+        dispatches[0].speaker.as_deref() == Some("Commander Astrid"),
         "Astrid should take priority over Einar as commander: {}",
         dispatches[0].text
     );
@@ -312,10 +314,9 @@ fn comms_upgrade_pass_uses_dialogue_generator_voice() {
 
     let outcome = runtime.run_tick().expect("tick runs");
 
-    let dispatch = outcome
-        .lines
-        .iter()
-        .find(|l| l.kind == NarrativeLineKind::Channel && l.text.starts_with("Commander Astrid:"));
+    let dispatch = outcome.lines.iter().find(|l| {
+        l.kind == NarrativeLineKind::Channel && l.speaker.as_deref() == Some("Commander Astrid")
+    });
     assert!(
         dispatch.is_some(),
         "Astrid should send a comms dispatch: {:?}",
@@ -380,7 +381,7 @@ fn siraj_awakened_uses_siraj_persona_and_sanitizes_stage_directions() {
     let dispatch = outcome
         .lines
         .iter()
-        .find(|l| l.kind == NarrativeLineKind::Channel && l.text.starts_with("Siraj:"));
+        .find(|l| l.kind == NarrativeLineKind::Channel && l.speaker.as_deref() == Some("Siraj"));
     assert!(
         dispatch.is_some(),
         "Siraj should send a comms dispatch with his awakened display name: {:?}",
@@ -400,8 +401,9 @@ fn siraj_awakened_uses_siraj_persona_and_sanitizes_stage_directions() {
         "Actual dialogue must be kept: {}",
         line.text
     );
+    assert_eq!(line.speaker.as_deref(), Some("Siraj"));
     assert_eq!(
         line.text,
-        "Siraj: Heavy wounds weaken us at Frost-Leopard. Three foes remain; stand firm, shield the fragile."
+        "Heavy wounds weaken us at Frost-Leopard. Three foes remain; stand firm, shield the fragile."
     );
 }

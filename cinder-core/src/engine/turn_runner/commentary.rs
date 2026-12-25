@@ -2,8 +2,10 @@ use crate::content::types::ContentPack;
 use crate::engine::dialogue::{
     CommsDispatchRequest, DialogueGenerator, TransitionCommentaryRequest, sanitize_comms_dispatch,
 };
-use crate::engine::narrative::{NarrativeLine, NarrativeLines, PendingCommentaryUpgrade};
-use crate::engine::reducer::handler_attributed_line;
+use crate::engine::narrative::{
+    NarrativeLine, NarrativeLines, PendingCommentaryUpgrade, normalize_utterance,
+};
+use crate::engine::reducer::handler_speaker_name;
 use crate::engine::state::{TransitionSummary, WorldState, resolved_actor_prompt_context};
 
 pub(crate) fn run_pending_commentary_upgrades(
@@ -114,27 +116,31 @@ pub(crate) fn run_pending_commentary_upgrades(
         };
 
         let mut commentary_summary = None;
+        let handler_name = handler_speaker_name(content);
         if let Ok(commentary_lines) = dialogue.generate_transition_commentary(&request) {
             let valid_lines: Vec<String> = commentary_lines
                 .into_iter()
-                .map(|l| l.trim().trim_matches('"').trim().to_string())
+                .map(|l| normalize_utterance(&l, handler_name.as_deref()))
                 .filter(|l| !l.is_empty())
                 .collect();
             if !(valid_lines.is_empty()
                 || (valid_lines.len() == 1 && valid_lines[0] == fallback_text.trim()))
             {
                 commentary_summary = Some(valid_lines[0].clone());
-                let attributed_first = handler_attributed_line(content, &valid_lines[0])
-                    .unwrap_or_else(|| valid_lines[0].clone());
-                lines.0[index].text = attributed_first;
+                lines.0[index].text = valid_lines[0].clone();
+                if let Some(name) = &handler_name {
+                    lines.0[index].speaker = Some(name.clone());
+                }
 
                 let mut insert_at = index + 1;
                 for extra_line in valid_lines.iter().skip(1) {
-                    let attributed_extra = handler_attributed_line(content, extra_line)
-                        .unwrap_or_else(|| extra_line.clone());
-                    lines
-                        .0
-                        .insert(insert_at, NarrativeLine::channel(attributed_extra));
+                    let extra = match &handler_name {
+                        Some(name) => {
+                            NarrativeLine::channel_with_speaker(name.clone(), None, extra_line)
+                        }
+                        None => NarrativeLine::channel(extra_line),
+                    };
+                    lines.0.insert(insert_at, extra);
                     insert_at += 1;
                 }
                 shift += valid_lines.len().saturating_sub(1);
@@ -214,7 +220,8 @@ pub(crate) fn run_pending_comms_upgrades(
                 } else {
                     sanitized.as_str()
                 };
-                line.text = format!("{}: {}", upgrade.reporter_name, content_text);
+                line.speaker = Some(upgrade.reporter_name);
+                line.text = content_text.to_string();
             }
         }
     }

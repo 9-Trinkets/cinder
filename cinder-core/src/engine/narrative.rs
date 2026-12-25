@@ -1,3 +1,7 @@
+mod sanitize;
+
+pub use sanitize::{normalize_utterance, strip_outer_quotes};
+
 use serde::{Deserialize, Serialize};
 
 /// How a narrative line should be presented. Styling is decided here, in the
@@ -182,11 +186,15 @@ impl NarrativeLine {
         }
     }
 
-    pub fn comms_dispatch(text: impl Into<String>, upgrade: PendingCommsUpgrade) -> Self {
+    pub fn comms_dispatch(
+        speaker: impl Into<String>,
+        text: impl Into<String>,
+        upgrade: PendingCommsUpgrade,
+    ) -> Self {
         Self {
             kind: NarrativeLineKind::Channel,
             text: text.into(),
-            speaker: None,
+            speaker: Some(speaker.into()),
             target: None,
             pending_commentary_upgrade: None,
             pending_comms_upgrade: Some(upgrade),
@@ -397,8 +405,14 @@ impl NarrativeLines {
         self.0.push(NarrativeLine::speech(speaker, target, text));
     }
 
-    pub fn comms_dispatch(&mut self, text: impl Into<String>, upgrade: PendingCommsUpgrade) {
-        self.0.push(NarrativeLine::comms_dispatch(text, upgrade));
+    pub fn comms_dispatch(
+        &mut self,
+        speaker: impl Into<String>,
+        text: impl Into<String>,
+        upgrade: PendingCommsUpgrade,
+    ) {
+        self.0
+            .push(NarrativeLine::comms_dispatch(speaker, text, upgrade));
     }
 
     /// Extends from a stream of plain strings, each becoming structured narration or speech.
@@ -419,9 +433,9 @@ impl NarrativeLines {
     pub fn to_text(&self) -> String {
         self.0
             .iter()
-            .map(|line| {
-                if line.kind == NarrativeLineKind::Speech || line.kind == NarrativeLineKind::Channel
-                {
+            .map(|line| match line.kind {
+                NarrativeLineKind::Heading => format!("== {} ==", line.text),
+                NarrativeLineKind::Speech | NarrativeLineKind::Channel => {
                     if let Some(speaker) = &line.speaker {
                         if let Some(target) = &line.target {
                             format!("{speaker} (to {target}): {}", line.text)
@@ -431,9 +445,8 @@ impl NarrativeLines {
                     } else {
                         line.text.clone()
                     }
-                } else {
-                    line.text.clone()
                 }
+                _ => line.text.clone(),
             })
             .collect::<Vec<_>>()
             .join("\n\n")

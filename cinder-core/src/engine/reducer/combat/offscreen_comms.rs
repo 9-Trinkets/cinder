@@ -336,7 +336,8 @@ fn emit_comms_dispatch(
         enemies_remaining,
     );
     lines.comms_dispatch(
-        format!("{}: {fallback}", ctx.reporter_name),
+        ctx.reporter_name.clone(),
+        fallback.clone(),
         PendingCommsUpgrade {
             reporter_id: ctx.reporter_id,
             reporter_name: ctx.reporter_name,

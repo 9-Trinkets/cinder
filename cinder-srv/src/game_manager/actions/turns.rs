@@ -160,6 +160,10 @@ pub async fn run_realtime_tick(
             let movie = consume_projector_sequence(runtime, paced);
             let ui_snapshot = build_ui_snapshot(runtime, pack_id, transcript_lines)?;
             let is_game_over = outcome.phase != GamePhase::Active;
+            let movie_lines = movie
+                .as_ref()
+                .map(|m| m.narrative_lines.clone())
+                .unwrap_or_default();
             let response = CommandResponse {
                 lines: outcome.lines.clone(),
                 game_over: is_game_over,
@@ -170,6 +174,7 @@ pub async fn run_realtime_tick(
             let transcript_entries: Vec<PendingTranscriptEntry> = response
                 .lines
                 .iter()
+                .chain(movie_lines.iter())
                 .filter(|line| !line.text.trim().is_empty())
                 .map(|line| PendingTranscriptEntry {
                     role: narrative_role(&line.kind).to_string(),

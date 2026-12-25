@@ -66,33 +66,14 @@ pub trait DialogueGenerator: Send + Sync {
 /// 4. Removing bracketed meta tags ([GIVE: ...])
 /// 5. Trimming stray leading/trailing quotes, dashes, punctuation, and whitespace
 pub fn sanitize_comms_dispatch(raw: &str, reporter_name: &str) -> String {
-    let mut text = raw
-        .trim()
-        .trim_matches('"')
-        .trim_matches('\'')
-        .trim()
-        .to_string();
+    let mut text = crate::engine::narrative::normalize_utterance(raw, Some(reporter_name));
 
-    text = strip_speaker_prefix(text, reporter_name);
     strip_enclosed_spans(&mut text, '[', ']');
     strip_enclosed_spans(&mut text, '*', '*');
     strip_enclosed_spans(&mut text, '(', ')');
 
-    strip_bounding_punctuation(&text).to_string()
-}
-
-fn strip_speaker_prefix(text: String, reporter_name: &str) -> String {
-    let prefix = format!("{reporter_name}:");
-    if let Some(stripped) = text.strip_prefix(&prefix) {
-        stripped.trim().to_string()
-    } else if text
-        .to_ascii_lowercase()
-        .starts_with(&prefix.to_ascii_lowercase())
-    {
-        text[prefix.len()..].trim().to_string()
-    } else {
-        text
-    }
+    let trimmed = strip_bounding_punctuation(&text);
+    crate::engine::narrative::normalize_utterance(trimmed, Some(reporter_name))
 }
 
 fn strip_enclosed_spans(text: &mut String, open: char, close: char) {
@@ -107,7 +88,9 @@ fn strip_enclosed_spans(text: &mut String, open: char, close: char) {
 
 fn strip_bounding_punctuation(text: &str) -> &str {
     text.trim()
-        .trim_start_matches(|c: char| matches!(c, '—' | '-' | ':' | ';' | ',' | '.' | '"' | '\''))
+        .trim_start_matches(|c: char| {
+            matches!(c, '—' | '-' | ':' | '：' | ';' | ',' | '.' | '"' | '\'')
+        })
         .trim_end_matches(|c: char| matches!(c, '"' | '\''))
         .trim()
 }

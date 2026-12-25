@@ -34,7 +34,7 @@ pub(super) use feedback::{
     handle_action_rejected, handle_help_shown, handle_narrative_line, handle_unknown_input,
 };
 pub(crate) use feedback::{
-    handler_attributed_line, push_message, push_rendered_message, rendered_message_line,
+    handler_speaker_name, push_message, push_rendered_message, rendered_message_line,
 };
 pub(crate) use item_usage::handle_player_used_item;
 pub(super) use items::{

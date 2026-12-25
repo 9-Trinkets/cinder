@@ -1,14 +1,6 @@
 use crate::content::types::ContentPack;
+use crate::engine::narrative::strip_outer_quotes;
 use crate::engine::state::WorldState;
-
-const MATCHING_PAIRS: &[(char, char)] = &[
-    ('「', '」'),
-    ('『', '』'),
-    ('“', '”'),
-    ('‘', '’'),
-    ('«', '»'),
-    ('‹', '›'),
-];
 
 pub(crate) fn extract_gift_tags(raw: &str) -> (String, Vec<String>) {
     let (clean, gifts) = parse_give_tags(raw);
@@ -81,77 +73,6 @@ fn normalize_punctuation_and_whitespace(clean: &str) -> String {
         normalized.pop();
     }
     normalized
-}
-
-pub(crate) fn strip_outer_quotes(text: &str) -> String {
-    let mut current = text.trim();
-    for _ in 0..3 {
-        let trimmed = current.trim();
-        let stripped = strip_single_outer_quote(trimmed);
-        if stripped == trimmed {
-            break;
-        }
-        current = stripped;
-    }
-    current.to_string()
-}
-
-fn strip_single_outer_quote(s: &str) -> &str {
-    let trimmed = s.trim();
-    if trimmed.chars().count() < 2 {
-        return trimmed;
-    }
-
-    if let Some(inner) = strip_matching_pair(trimmed) {
-        return inner;
-    }
-
-    if let Some(inner) = strip_symmetric_quote(trimmed) {
-        return inner;
-    }
-
-    trimmed
-}
-
-fn strip_matching_pair(trimmed: &str) -> Option<&str> {
-    for &(open, close) in MATCHING_PAIRS {
-        if !trimmed.starts_with(open) || !trimmed.ends_with(close) {
-            continue;
-        }
-
-        let mut depth = 0;
-        let mut closed_early = false;
-        let chars: Vec<char> = trimmed.chars().collect();
-        for (i, &c) in chars.iter().enumerate() {
-            if c == open {
-                depth += 1;
-            } else if c == close {
-                depth -= 1;
-                if depth == 0 && i < chars.len() - 1 {
-                    closed_early = true;
-                    break;
-                }
-            }
-        }
-        if !closed_early && depth == 0 {
-            let inner = &trimmed[open.len_utf8()..trimmed.len() - close.len_utf8()];
-            return Some(inner.trim());
-        }
-    }
-    None
-}
-
-fn strip_symmetric_quote(trimmed: &str) -> Option<&str> {
-    for &quote in &['"', '\''] {
-        if trimmed.starts_with(quote) && trimmed.ends_with(quote) {
-            let count = trimmed.chars().filter(|&c| c == quote).count();
-            if count == 2 {
-                let inner = &trimmed[quote.len_utf8()..trimmed.len() - quote.len_utf8()];
-                return Some(inner.trim());
-            }
-        }
-    }
-    None
 }
 
 /// Resolves a `[GIVE: ...]` tag to an item the giver can actually hand over.

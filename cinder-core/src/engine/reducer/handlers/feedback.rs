@@ -2,7 +2,6 @@ use super::super::context::ReduceCtx;
 use crate::content::types::{ContentPack, PackMessageVoice};
 use crate::engine::commands::{player_command_help_text, player_command_suggestions};
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
-use crate::engine::reducer::observation::render_actor_speech_line;
 
 pub(crate) fn handle_narrative_line(ctx: &mut ReduceCtx<'_>, text: &str) {
     let content = ctx.content;
@@ -65,14 +64,6 @@ pub(crate) fn handler_speaker_name(content: &ContentPack) -> Option<String> {
         .iter()
         .find(|participant| !content.is_player_actor(participant))?;
     content.actor(speaker_id).map(|actor| actor.name.clone())
-}
-
-/// Render `text` as a handler-attributed comms line ("Handler: <text>" via the
-/// pack's `actor_speech` template), when the pack fronts feedback through a
-/// handler channel. `None` means the caller uses its default styling.
-pub(crate) fn handler_attributed_line(content: &ContentPack, text: &str) -> Option<String> {
-    let speaker_name = handler_speaker_name(content)?;
-    Some(render_actor_speech_line(content, &speaker_name, None, text))
 }
 
 /// Render a pack message key into a styled line, honoring the key's declared

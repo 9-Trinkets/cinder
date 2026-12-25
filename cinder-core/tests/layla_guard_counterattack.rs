@@ -127,7 +127,7 @@ fn guarding_ally_with_comms_transmits_remote_channel_dispatch() {
     // But a channel comms dispatch from Sakhra is delivered!
     let channel_line = outcome.lines.iter().find(|l| {
         l.kind == cinder_core::engine::narrative::NarrativeLineKind::Channel
-            && l.text.starts_with("Sakhra:")
+            && l.speaker.as_deref() == Some("Sakhra")
     });
     assert!(
         channel_line.is_some(),

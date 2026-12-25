@@ -87,17 +87,21 @@ pub(super) async fn fetch_transcript_lines(
     player_id: &Uuid,
 ) -> Result<Vec<String>, String> {
     sqlx::query_scalar::<_, String>(
-        "SELECT CASE
-            WHEN te.role = 'player' THEN '> ' || te.text
-            WHEN te.speaker IS NOT NULL AND te.target IS NOT NULL THEN te.speaker || ' (to ' || te.target || '): ' || te.text
-            WHEN te.speaker IS NOT NULL THEN te.speaker || ': ' || te.text
-            ELSE te.text
-         END
-         FROM transcript_entries te
-         JOIN game_plays s ON s.id = te.play_id
-         WHERE te.play_id = $1 AND s.player_id = $2
-         ORDER BY te.turn_number ASC, te.id ASC
-         LIMIT $3",
+        "SELECT line FROM (
+             SELECT te.turn_number, te.id,
+                 CASE
+                     WHEN te.role = 'player' THEN '> ' || te.text
+                     WHEN te.speaker IS NOT NULL AND te.target IS NOT NULL THEN te.speaker || ' (to ' || te.target || '): ' || te.text
+                     WHEN te.speaker IS NOT NULL THEN te.speaker || ': ' || te.text
+                     ELSE te.text
+                 END AS line
+             FROM transcript_entries te
+             JOIN game_plays s ON s.id = te.play_id
+             WHERE te.play_id = $1 AND s.player_id = $2
+             ORDER BY te.turn_number DESC, te.id DESC
+             LIMIT $3
+         ) recent
+         ORDER BY recent.turn_number ASC, recent.id ASC",
     )
     .bind(play_id)
     .bind(player_id)

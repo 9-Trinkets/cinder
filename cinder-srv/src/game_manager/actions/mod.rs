@@ -331,11 +331,14 @@ mod act_tests {
         continue_ended_act(&runtime, &mut outcome, &mut narrative).expect("continues");
 
         assert_eq!(outcome.phase, GamePhase::Active);
-        let shown: Vec<&str> = narrative.iter().map(|line| line.text.as_str()).collect();
-        let heading = shown
+        let heading = narrative
             .iter()
-            .position(|text| text.contains("== Kitchen =="))
+            .position(|line| {
+                line.kind == cinder_core::engine::narrative::NarrativeLineKind::Heading
+                    && line.text == "Kitchen"
+            })
             .expect("the new act says where Isla is");
+        let shown: Vec<&str> = narrative.iter().map(|line| line.text.as_str()).collect();
         let opening = shown
             .iter()
             .position(|text| text.contains("early February"))

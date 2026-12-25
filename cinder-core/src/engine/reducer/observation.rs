@@ -81,7 +81,7 @@ pub(super) fn render_room_observation(
         ],
     );
     let mut lines = NarrativeLines::default();
-    lines.heading(format!("== {} ==", room.title));
+    lines.heading(room.title.clone());
     if !body_text.trim().is_empty() {
         lines.narration(body_text);
     }

@@ -137,11 +137,7 @@ fn episode_two() -> (CinderRuntime, String) {
         GamePhase::ActEnded
     );
     let lines = runtime.continue_after_act().expect("the act continues");
-    let text = lines
-        .iter()
-        .map(|line| line.text.as_str())
-        .collect::<Vec<_>>()
-        .join("\n");
+    let text = cinder_core::engine::narrative::NarrativeLines(lines).to_text();
     (runtime, text)
 }
 

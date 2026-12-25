@@ -77,21 +77,21 @@ fn extract_object_commentary_messages(
 fn split_plaintext_commentary(trimmed: &str) -> Vec<String> {
     let parts: Vec<String> = trimmed
         .split("\n\n")
-        .map(|p| p.trim().trim_matches('"').trim().to_string())
+        .map(crate::engine::narrative::strip_outer_quotes)
         .filter(|p| !p.is_empty())
         .collect();
     if !parts.is_empty() {
         parts
     } else if !trimmed.is_empty() {
-        vec![trimmed.to_string()]
+        vec![crate::engine::narrative::strip_outer_quotes(trimmed)]
     } else {
         Vec::new()
     }
 }
 
 fn push_clean(messages: &mut Vec<String>, text: &str) {
-    let cleaned = text.trim().trim_matches('"').trim();
+    let cleaned = crate::engine::narrative::strip_outer_quotes(text);
     if !cleaned.is_empty() {
-        messages.push(cleaned.to_string());
+        messages.push(cleaned);
     }
 }
