@@ -1,5 +1,20 @@
+pub mod fallback;
+pub mod materialize;
+mod materialize_rooms;
+pub mod skeleton;
+pub mod spec;
 pub mod types;
 
+pub use fallback::fallback_floor_spec;
+pub use materialize::materialize_floor;
+pub use skeleton::{
+    FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,
+};
+pub use spec::{
+    DUNGEON_FLOOR_GM_SYSTEM_PROMPT, DungeonFloorRequest, GeneratedFloorSpec,
+    GeneratedGuardianFlavor, GeneratedMonsterFlavor, GeneratedNpcFlavor, GeneratedRoomFlavor,
+    PreviousFloorSummary, SkeletonRoomBrief, build_dungeon_floor_prompt, parse_floor_spec,
+};
 pub use types::{GeneratedFloor, GeneratedWorld, PendingTransitionInfo};
 
 use crate::content::types::{ContentPack, ItemStorageTarget};

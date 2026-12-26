@@ -256,6 +256,7 @@ impl CinderRuntime {
 }
 
 mod actor_ticks;
+mod dungeon;
 mod menus;
 mod queries;
 mod quest_queries;

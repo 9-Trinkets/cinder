@@ -23,7 +23,9 @@ const ACTOR_DIALOGUE_ROLE: &str = "actor_dialogue";
 const MENU_INTENT_CLARIFIER_ROLE: &str = "menu_intent_clarifier";
 const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarizer";
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
+const DUNGEON_FLOOR_GM_ROLE: &str = "dungeon_floor_gm";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
+const DUNGEON_FLOOR_GENERATION_TIMEOUT: Duration = Duration::from_secs(25);
 const VALIDATED_ROLE_MAX_ATTEMPTS: usize = 4;
 
 pub struct SynapseDialogueGenerator {
@@ -234,6 +236,32 @@ impl DialogueGenerator for SynapseDialogueGenerator {
             Err(e) => {
                 eprintln!("[cinder] generate_comms_dispatch failed: {e}");
                 Ok(request.fallback_text.clone())
+            }
+        }
+    }
+
+    fn generate_dungeon_floor(
+        &self,
+        request: &crate::engine::dungeon::DungeonFloorRequest,
+    ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
+        let prompt = crate::engine::dungeon::build_dungeon_floor_prompt(request);
+        let system_prompt = crate::engine::dungeon::DUNGEON_FLOOR_GM_SYSTEM_PROMPT.to_string();
+        match self.run_text_role_with_timeout(
+            DUNGEON_FLOOR_GM_ROLE,
+            prompt,
+            system_prompt,
+            DUNGEON_FLOOR_GENERATION_TIMEOUT,
+        ) {
+            Ok(raw) => match crate::engine::dungeon::parse_floor_spec(&raw) {
+                Ok(spec) => Ok(spec),
+                Err(error) => {
+                    eprintln!("[cinder] dungeon floor JSON parse failed ({error}); using fallback");
+                    Ok(crate::engine::dungeon::fallback_floor_spec(request))
+                }
+            },
+            Err(error) => {
+                eprintln!("[cinder] dungeon_floor_gm failed ({error}); using fallback");
+                Ok(crate::engine::dungeon::fallback_floor_spec(request))
             }
         }
     }

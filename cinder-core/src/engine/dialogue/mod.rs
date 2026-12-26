@@ -57,6 +57,13 @@ pub trait DialogueGenerator: Send + Sync {
     fn generate_comms_dispatch(&self, request: &CommsDispatchRequest) -> Result<String, String> {
         Ok(request.fallback_text.clone())
     }
+
+    fn generate_dungeon_floor(
+        &self,
+        request: &crate::engine::dungeon::DungeonFloorRequest,
+    ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
+        Ok(crate::engine::dungeon::fallback_floor_spec(request))
+    }
 }
 
 /// Sanitizes generated comms dispatch text by:

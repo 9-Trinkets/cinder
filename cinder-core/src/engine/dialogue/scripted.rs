@@ -12,6 +12,7 @@ pub struct ScriptedDialogueGenerator {
     memory_summaries: BTreeMap<String, String>,
     transition_commentaries: BTreeMap<String, Vec<String>>,
     comms_dispatches: BTreeMap<String, String>,
+    dungeon_floors: BTreeMap<u32, crate::engine::dungeon::GeneratedFloorSpec>,
     requests: std::sync::Arc<std::sync::Mutex<Vec<DialogueRequest>>>,
     transition_requests: std::sync::Arc<std::sync::Mutex<Vec<TransitionCommentaryRequest>>>,
 }
@@ -41,6 +42,15 @@ impl ScriptedDialogueGenerator {
     pub fn with_comms_dispatch(mut self, reporter_id: &str, message: &str) -> Self {
         self.comms_dispatches
             .insert(reporter_id.to_string(), message.to_string());
+        self
+    }
+
+    pub fn with_dungeon_floor(
+        mut self,
+        floor_number: u32,
+        spec: crate::engine::dungeon::GeneratedFloorSpec,
+    ) -> Self {
+        self.dungeon_floors.insert(floor_number, spec);
         self
     }
 
@@ -123,6 +133,17 @@ impl DialogueGenerator for ScriptedDialogueGenerator {
             Ok(reply.clone())
         } else {
             Ok(request.fallback_text.clone())
+        }
+    }
+
+    fn generate_dungeon_floor(
+        &self,
+        request: &crate::engine::dungeon::DungeonFloorRequest,
+    ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
+        if let Some(spec) = self.dungeon_floors.get(&request.floor_number) {
+            Ok(spec.clone())
+        } else {
+            Ok(crate::engine::dungeon::fallback_floor_spec(request))
         }
     }
 }

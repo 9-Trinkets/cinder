@@ -296,3 +296,127 @@ fn knockout_rescue_restores_vitals_moves_to_rescue_room_and_respawns_monsters() 
             .any(|l| l.text.contains("Guild scouts carry you safely back"))
     );
 }
+
+#[test]
+fn runtime_generates_floor_1_via_scripted_gm_and_descends_to_floor_2() {
+    let mut pack = dungeon_pack();
+    pack.settings.equipment_slots.insert("weapon".to_string());
+    pack.settings.equipment_slots.insert("armor".to_string());
+    pack.settings
+        .equipment_slots
+        .insert("accessory".to_string());
+    pack.stats.actor.insert(
+        "strength".to_string(),
+        StatDefinition {
+            default: 8,
+            min: Some(0),
+            max: Some(99),
+            time_step_minutes: None,
+        },
+    );
+    pack.stats.actor.insert(
+        "defense".to_string(),
+        StatDefinition {
+            default: 4,
+            min: Some(0),
+            max: Some(99),
+            time_step_minutes: None,
+        },
+    );
+    pack.stats.actor.insert(
+        "intelligence".to_string(),
+        StatDefinition {
+            default: 8,
+            min: Some(0),
+            max: Some(99),
+            time_step_minutes: None,
+        },
+    );
+
+    let skel1 = cinder_core::engine::dungeon::build_floor_skeleton(1, 1);
+    let req1 = cinder_core::engine::dungeon::DungeonFloorRequest::from_skeleton(
+        &skel1,
+        1,
+        "en",
+        "Lyra",
+        Vec::new(),
+    );
+    let mut custom_spec = cinder_core::engine::dungeon::fallback_floor_spec(&req1);
+    custom_spec.title = "Amber Glass Spire".to_string();
+    custom_spec.biome = "honey-lit crystal tower".to_string();
+
+    let state = WorldState::new(&pack);
+    let dialogue =
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(1, custom_spec));
+    let mut runtime =
+        CinderRuntime::with_dialogue_generator(pack, state, dialogue).expect("runtime");
+
+    // 1. Trigger descent to uncharted Floor 1
+    runtime
+        .run_turn("do descent_gate:descend_1")
+        .expect("descend");
+    let pending = runtime.pending_transition_info().expect("pending info");
+    assert_eq!(pending.as_ref().map(|p| p.floor_number), Some(1));
+
+    // 2. Generate Floor 1 via scripted AI GM
+    let outcome = runtime.generate_pending_floor().expect("gen floor 1");
+    assert!(!outcome.lines.is_empty());
+    assert_eq!(runtime.current_room_id().unwrap(), "floor_1_entrance");
+    assert!(runtime.pending_transition_info().unwrap().is_none());
+
+    let after_f1 = runtime.export_state().unwrap();
+    let f1 = after_f1.generated_world.floors.get(&1).expect("floor 1");
+    assert_eq!(f1.title, "Amber Glass Spire");
+    assert_eq!(f1.rooms.len(), 7);
+    assert!(!f1.respawnable_actor_ids.is_empty());
+    assert_eq!(f1.spring_feature_keys.len(), 1);
+
+    // 3. Idempotent no-op when nothing is pending
+    let noop = runtime.generate_pending_floor().expect("noop");
+    assert!(noop.lines.is_empty());
+
+    // 4. Simulate defeating Floor 1 Guardian and descending to Floor 2
+    let guardian_id = f1.guardian_actor_id.clone().expect("guardian id");
+    let guardian_room = f1.guardian_room_id.clone();
+    let mut st = runtime.export_state().unwrap();
+    let hydrated_pack = runtime.content().clone();
+    st.current_room_id = guardian_room;
+    st.adjust_actor_stat(&hydrated_pack, &guardian_id, "hp", -999)
+        .unwrap();
+    let mut runtime = CinderRuntime::with_dialogue_generator(
+        hydrated_pack,
+        st,
+        Arc::new(ScriptedDialogueGenerator::default()),
+    )
+    .expect("runtime 2");
+
+    runtime
+        .run_turn("do stairs_down:descend_floor_2")
+        .expect("descend to 2");
+    assert_eq!(
+        runtime
+            .pending_transition_info()
+            .unwrap()
+            .map(|p| p.floor_number),
+        Some(2)
+    );
+
+    runtime.generate_pending_floor().expect("gen floor 2");
+    assert_eq!(runtime.current_room_id().unwrap(), "floor_2_entrance");
+    let after_f2 = runtime.export_state().unwrap();
+    assert_eq!(after_f2.generated_world.floors.len(), 2);
+    assert_eq!(after_f2.story_vars.get("deepest_floor"), Some("2"));
+
+    // Surface Hub gate now exposes fast-travel interactions for Floor 1 and Floor 2
+    let hub_room = runtime
+        .content()
+        .room(&runtime.content().opening.start_room_id)
+        .expect("hub room");
+    let gate = hub_room
+        .features
+        .iter()
+        .find(|f| f.id == "descent_gate")
+        .expect("gate");
+    assert!(gate.interactions.iter().any(|i| i.id == "enter_floor_1"));
+    assert!(gate.interactions.iter().any(|i| i.id == "enter_floor_2"));
+}

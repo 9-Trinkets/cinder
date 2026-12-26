@@ -1,0 +1,126 @@
+use super::CinderRuntime;
+use crate::engine::dungeon::{
+    DungeonFloorRequest, PreviousFloorSummary, build_floor_skeleton, enter_existing_floor,
+    materialize_floor, register_generated_floor,
+};
+use crate::engine::narrative::NarrativeLines;
+use crate::engine::state::{GamePhase, TurnOutcome};
+use std::error::Error;
+use std::sync::Arc;
+
+impl CinderRuntime {
+    /// Generates the pending uncharted dungeon floor (if any), hydrates it onto
+    /// `self.content`, moves the player into its Safe Landing, and returns the
+    /// arrival narration. Idempotent: if the requested floor already exists,
+    /// enters it immediately without invoking the AI GM.
+    pub fn generate_pending_floor(&mut self) -> Result<TurnOutcome, Box<dyn Error>> {
+        let (target_floor, request, skeleton, already_exists, phase) = {
+            let state = self
+                .state
+                .lock()
+                .map_err(|_| "failed to lock runtime state for floor generation")?;
+            let Some(floor_number) = state.pending_floor_generation else {
+                return Ok(TurnOutcome {
+                    lines: Vec::new(),
+                    phase: state.phase.clone(),
+                });
+            };
+            if state.generated_world.floors.contains_key(&floor_number) {
+                (floor_number, None, None, true, state.phase.clone())
+            } else {
+                let player_id = &self.content.settings.combat.player_actor_id;
+                let hero_level = state.actor_level(player_id);
+                let previous_floors: Vec<PreviousFloorSummary> = state
+                    .generated_world
+                    .floors
+                    .values()
+                    .map(|f| PreviousFloorSummary {
+                        floor_number: f.floor_number,
+                        title: f.title.clone(),
+                        biome: f.biome.clone(),
+                        summary: f.summary.clone(),
+                    })
+                    .collect();
+                let seed = u64::from(state.clock.turn_number.wrapping_add(1))
+                    ^ u64::from(state.clock.current_time_minutes)
+                    ^ (u64::from(floor_number).wrapping_mul(0x517C_C1B7_2722_0A95));
+                let skeleton = build_floor_skeleton(floor_number, seed);
+                let req = DungeonFloorRequest::from_skeleton(
+                    &skeleton,
+                    hero_level,
+                    self.content.locale.clone(),
+                    self.content.settings.title.clone(),
+                    previous_floors,
+                );
+                (
+                    floor_number,
+                    Some(req),
+                    Some(skeleton),
+                    false,
+                    state.phase.clone(),
+                )
+            }
+        };
+
+        if already_exists {
+            let mut lines = NarrativeLines::default();
+            {
+                let mut state = self
+                    .state
+                    .lock()
+                    .map_err(|_| "failed to lock runtime state to enter floor")?;
+                if let Some(floor) = state.generated_world.floors.get(&target_floor).cloned() {
+                    enter_existing_floor(
+                        &mut state,
+                        self.content.as_ref(),
+                        &floor,
+                        Some(&mut lines),
+                    );
+                }
+            }
+            return Ok(TurnOutcome {
+                lines: lines.0,
+                phase,
+            });
+        }
+
+        // Run AI GM generation completely outside the state mutex!
+        let req = request.expect("request present for uncharted floor");
+        let skel = skeleton.expect("skeleton present for uncharted floor");
+        let spec = self
+            .dialogue
+            .generate_dungeon_floor(&req)
+            .map_err(|e| format!("failed to generate dungeon floor {target_floor}: {e}"))?;
+        let floor = materialize_floor(&skel, &spec, self.content.as_ref());
+
+        let mut lines = NarrativeLines::default();
+        let (new_phase, updated_pack) = {
+            let mut state = self
+                .state
+                .lock()
+                .map_err(|_| "failed to lock runtime state to commit generated floor")?;
+            register_generated_floor(&mut state, self.content.as_ref(), floor.clone());
+            let mut updated_pack = (*self.content).clone();
+            state.generated_world.apply_to(&mut updated_pack);
+            enter_existing_floor(&mut state, &updated_pack, &floor, Some(&mut lines));
+            (state.phase.clone(), updated_pack)
+        };
+        self.content = Arc::new(updated_pack);
+
+        Ok(TurnOutcome {
+            lines: lines.0,
+            phase: new_phase,
+        })
+    }
+
+    /// Cancels a pending uncharted floor transition (e.g. if the player aborts
+    /// after an error), leaving the player safely in their current room.
+    pub fn cancel_pending_floor_generation(&self) -> Result<GamePhase, Box<dyn Error>> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| "failed to lock runtime state to cancel transition")?;
+        state.pending_floor_generation = None;
+        Ok(state.phase.clone())
+    }
+}
