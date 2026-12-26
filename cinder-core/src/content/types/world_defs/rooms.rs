@@ -2,6 +2,10 @@ use super::super::Condition;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RoomExitDefinition {
@@ -35,6 +39,10 @@ pub struct RoomDefinition {
     /// player can visually observe remote room hazards and lingering effects.
     #[serde(default)]
     pub overlook: bool,
+    /// When true, hostile roaming actors will not wander into this room (e.g.,
+    /// safe waystone landings or sheltered camps).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub safe: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub floor: Option<String>,
     pub features: Vec<RoomFeatureDefinition>,
@@ -59,6 +67,7 @@ impl Default for RoomDefinition {
             summary: String::new(),
             inspect_text: String::new(),
             overlook: false,
+            safe: false,
             floor: None,
             features: Vec::new(),
             exits: Vec::new(),

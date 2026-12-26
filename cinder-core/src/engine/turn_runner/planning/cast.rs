@@ -46,6 +46,15 @@ pub(super) fn plan_cast_skill_command(
 
     let target_actor_id = if skill.cast_is_self_target() {
         None
+    } else if skill.cast_is_all_enemies() {
+        if !room_has_castable_enemy(content, context) {
+            let message = content
+                .render_message("error.no_target", &[])
+                .unwrap_or_else(|| "There is no target here.".to_string());
+            planned.events.push(WorldEvent::ActionRejected { message });
+            return false;
+        }
+        None
     } else {
         match resolve_cast_enemy_target(content, context, target_text, planned) {
             Some(actor_id) => Some(actor_id),
@@ -229,6 +238,22 @@ fn resolve_cast_enemy_target(
         return None;
     }
     Some(resolved.actor_id)
+}
+
+fn room_has_castable_enemy(content: &ContentPack, context: &PlanningContext<'_>) -> bool {
+    let health_stat = &content.settings.combat.health_stat_id;
+    context.planner_state.actors(content).any(|actor| {
+        !content.is_player_actor(&actor.id)
+            && context
+                .planner_state
+                .actor_is_in_room(content, &actor.id, context.current_room_id)
+            && !context
+                .planner_state
+                .actor_is_defeated(&actor.id, health_stat)
+            && !context.planner_state.actor_is_offstage(content, &actor.id)
+            && context.planner_state.stance(&actor.id) != ActorStance::Allied
+            && !context.planner_state.follows_player(&actor.id)
+    })
 }
 
 fn resolve_single_room_enemy(

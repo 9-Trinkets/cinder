@@ -111,6 +111,7 @@ mod tests {
             summary: String::new(),
             inspect_text: String::new(),
             overlook: false,
+            safe: false,
             floor: None,
             features: Vec::new(),
             exits: Vec::new(),

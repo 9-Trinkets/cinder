@@ -54,16 +54,26 @@ fn push_skill_options(
     let summary = skill
         .format_summary(level)
         .unwrap_or_else(|| skill.description.clone());
-    let menu_text = if summary.is_empty() {
+    let cost_suffix = if cost > 0 {
+        format!(" ({cost} {stat_label})")
+    } else {
+        String::new()
+    };
+    let header = if cost > 0 {
         format!("Lv {level} · {cost} {stat_label}")
     } else {
-        format!("Lv {level} · {cost} {stat_label} — {summary}")
+        format!("Lv {level}")
+    };
+    let menu_text = if summary.is_empty() {
+        header
+    } else {
+        format!("{header} — {summary}")
     };
 
     if skill.cast_is_self_target() {
         options.push(PanelOption {
             id: skill.id.clone(),
-            title: format!("{} ({cost} {stat_label})", skill.label),
+            title: format!("{}{cost_suffix}", skill.label),
             command: format!("cast {}", skill.id),
             menu_text,
             group: None,
@@ -71,11 +81,29 @@ fn push_skill_options(
         return;
     }
 
+    if skill.cast_is_all_enemies() {
+        if !targets.is_empty() {
+            let title = if targets.len() == 1 {
+                format!("{}{cost_suffix}", skill.label)
+            } else {
+                format!("{} — All Enemies{cost_suffix}", skill.label)
+            };
+            options.push(PanelOption {
+                id: skill.id.clone(),
+                title,
+                command: format!("cast {}", skill.id),
+                menu_text,
+                group: None,
+            });
+        }
+        return;
+    }
+
     for (target_id, target_name) in targets {
         let title = if targets.len() == 1 {
-            format!("{} ({cost} {stat_label})", skill.label)
+            format!("{}{cost_suffix}", skill.label)
         } else {
-            format!("{} → {target_name} ({cost} {stat_label})", skill.label)
+            format!("{} → {target_name}{cost_suffix}", skill.label)
         };
         options.push(PanelOption {
             id: format!("{}::{target_id}", skill.id),

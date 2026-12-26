@@ -120,6 +120,24 @@ fn exit_label_wander_follows_named_exit() {
 }
 
 #[test]
+fn hostile_patrol_never_enters_safe_rooms() {
+    let mut content = minimal_test_pack();
+    if let Some(kitchen) = content.rooms.iter_mut().find(|r| r.id == "kitchen") {
+        kitchen.safe = true;
+    }
+    let mut state = WorldState::new(&content);
+    let actor_id = content.actors[0].id.clone();
+    state.set_stance(&actor_id, crate::engine::state::ActorStance::Hostile);
+    let order = MovementOrderDefinition {
+        token: "patrol".to_string(),
+        cadence_ticks: 1,
+        ..Default::default()
+    };
+    let dest = order_destination(&content, &state, &content.actors[0], "lounge", &order);
+    assert_ne!(dest.as_deref(), Some("kitchen"));
+}
+
+#[test]
 fn target_rule_stops_when_forbidden_story_var_is_true() {
     let content = minimal_test_pack();
     let mut state = WorldState::new(&content);

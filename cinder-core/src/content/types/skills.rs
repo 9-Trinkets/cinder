@@ -76,6 +76,7 @@ pub enum SkillKind {
 #[serde(rename_all = "snake_case")]
 pub enum SkillTargetMode {
     SingleEnemy,
+    AllEnemies,
     SingleAlly,
     LowestHealthAlly,
     SelfActor,
@@ -232,6 +233,12 @@ pub struct SkillCastDefinition {
     /// Scaling parameter name added to healing amount.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heal_param: Option<String>,
+    /// Optional actor stat restored to the caster when an offensive cast hits (e.g. `"mp"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restore_stat: Option<String>,
+    /// Scaling parameter name supplying the amount restored to `restore_stat` on hit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restore_param: Option<String>,
     /// When true, ignores the target's defense stat.
     #[serde(default)]
     pub armor_pierce: bool,
@@ -318,6 +325,11 @@ impl SkillDefinition {
         };
         matches!(self.target, Some(SkillTargetMode::SelfActor))
             || (cast.heal_param.is_some() && cast.damage_param.is_none())
+    }
+
+    /// Whether casting this skill strikes every living enemy in the room.
+    pub fn cast_is_all_enemies(&self) -> bool {
+        self.is_castable() && matches!(self.target, Some(SkillTargetMode::AllEnemies))
     }
 
     /// Resource cost of casting this skill at `level`.

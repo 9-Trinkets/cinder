@@ -44,16 +44,18 @@ impl MovementStrategy for RandomAdjacentStrategy {
         &self,
         content: &ContentPack,
         state: &WorldState,
-        _actor: &ActorDefinition,
+        actor: &ActorDefinition,
         current_room_id: &str,
     ) -> Option<String> {
         let room = content.room(current_room_id)?;
+        let is_hostile = state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile;
         let neighbors: Vec<_> = room
             .exits
             .iter()
             .filter(|exit| {
                 content.room_is_reachable(&exit.room_id)
                     && content.exit_is_open(state, current_room_id, exit)
+                    && (!is_hostile || !content.room(&exit.room_id).is_some_and(|dest| dest.safe))
             })
             .map(|exit| exit.room_id.clone())
             .collect();

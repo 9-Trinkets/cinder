@@ -42,6 +42,18 @@ pub(in crate::engine::reducer) fn apply_skill_cast(
             cost,
             lines,
         );
+    } else if skill.cast_is_all_enemies() {
+        apply_all_enemies_cast(
+            state,
+            content,
+            actor_id,
+            room_id,
+            &skill,
+            &cast,
+            skill_level,
+            cost,
+            lines,
+        );
     } else if let Some(target_id) = target_actor_id {
         apply_offensive_cast(
             state,
@@ -117,6 +129,66 @@ fn apply_self_heal_cast(
 }
 
 #[allow(clippy::too_many_arguments)]
+fn apply_all_enemies_cast(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    room_id: &str,
+    skill: &SkillDefinition,
+    cast: &SkillCastDefinition,
+    skill_level: u32,
+    cost: i32,
+    lines: &mut NarrativeLines,
+) {
+    let health_stat = &content.settings.combat.health_stat_id;
+    let target_ids: Vec<String> = state
+        .actors(content)
+        .filter(|actor| {
+            !content.is_player_actor(&actor.id)
+                && state.actor_is_in_room(content, &actor.id, room_id)
+                && !state.actor_is_defeated(&actor.id, health_stat)
+                && !state.actor_is_offstage(content, &actor.id)
+                && state.stance(&actor.id) != ActorStance::Allied
+                && !state.follows_player(&actor.id)
+        })
+        .map(|actor| actor.id.clone())
+        .collect();
+    if target_ids.is_empty() {
+        return;
+    }
+    break_cast_invisibility(state, content, actor_id, lines);
+    if cast.sp_reward > 0 {
+        crate::engine::reducer::award_actor_skill_sp(
+            state,
+            content,
+            actor_id,
+            &skill.id,
+            cast.sp_reward,
+            lines,
+        );
+    }
+    let mut restored_once = false;
+    for target_id in &target_ids {
+        let hit = strike_cast_target(
+            state,
+            content,
+            actor_id,
+            target_id,
+            room_id,
+            skill,
+            cast,
+            skill_level,
+            cost,
+            !restored_once,
+            lines,
+        );
+        if hit {
+            restored_once = true;
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn apply_offensive_cast(
     state: &mut WorldState,
     content: &ContentPack,
@@ -132,11 +204,59 @@ fn apply_offensive_cast(
     if state.stance(target_id) == ActorStance::Allied {
         return;
     }
+    break_cast_invisibility(state, content, actor_id, lines);
+    if cast.sp_reward > 0 {
+        crate::engine::reducer::award_actor_skill_sp(
+            state,
+            content,
+            actor_id,
+            &skill.id,
+            cast.sp_reward,
+            lines,
+        );
+    }
+    strike_cast_target(
+        state,
+        content,
+        actor_id,
+        target_id,
+        room_id,
+        skill,
+        cast,
+        skill_level,
+        cost,
+        true,
+        lines,
+    );
+}
+
+fn break_cast_invisibility(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    lines: &mut NarrativeLines,
+) {
     if actor_id == content.settings.combat.player_actor_id && state.is_player_invisible() {
         state.combat.invisible_until_minute = None;
         state.story_vars.set_unchecked("is_invisible", "false");
         lines.narration("Casting breaks your invisibility! You appear in plain sight.");
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn strike_cast_target(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    target_id: &str,
+    room_id: &str,
+    skill: &SkillDefinition,
+    cast: &SkillCastDefinition,
+    skill_level: u32,
+    cost: i32,
+    allow_restore: bool,
+    lines: &mut NarrativeLines,
+) -> bool {
     let combat = &content.settings.combat;
     let stat_power = cast
         .stat_id
@@ -154,17 +274,6 @@ fn apply_offensive_cast(
     let total_damage = resisted_damage(state, content, target_id, damage_kind, raw_damage);
     let target_name = actor_display_name(state, content, target_id);
 
-    if cast.sp_reward > 0 {
-        crate::engine::reducer::award_actor_skill_sp(
-            state,
-            content,
-            actor_id,
-            &skill.id,
-            cast.sp_reward,
-            lines,
-        );
-    }
-
     if raw_damage > 0 && total_damage == 0 {
         if let Some(line) = content.render_message(
             "combat.no_effect",
@@ -172,43 +281,78 @@ fn apply_offensive_cast(
         ) {
             lines.narration(line);
         }
+        wake_neutral_target(state, content, target_id, &target_name, lines);
+        return false;
+    }
+
+    let remaining = adjust_actor_stat(
+        state,
+        content,
+        target_id,
+        &combat.health_stat_id,
+        -total_damage,
+    );
+    let restored = if allow_restore {
+        apply_cast_restore(state, content, actor_id, skill, cast, skill_level)
     } else {
-        let remaining = adjust_actor_stat(
-            state,
-            content,
-            target_id,
-            &combat.health_stat_id,
-            -total_damage,
-        );
-        let key = cast.message_key.as_deref().unwrap_or("combat.skill_hit");
-        let dmg_str = total_damage.to_string();
-        let rem_str = remaining.to_string();
-        let cost_str = cost.to_string();
-        let line = content
-            .render_message(
-                key,
-                &[
-                    ("skill", skill.label.as_str()),
-                    ("actor", target_name.as_str()),
-                    ("damage", dmg_str.as_str()),
-                    ("remaining", rem_str.as_str()),
-                    ("kind", damage_kind),
-                    ("cost", cost_str.as_str()),
-                ],
+        0
+    };
+    let key = cast.message_key.as_deref().unwrap_or("combat.skill_hit");
+    let dmg_str = total_damage.to_string();
+    let rem_str = remaining.to_string();
+    let cost_str = cost.to_string();
+    let restored_str = restored.to_string();
+    let line = content
+        .render_message(
+            key,
+            &[
+                ("skill", skill.label.as_str()),
+                ("actor", target_name.as_str()),
+                ("damage", dmg_str.as_str()),
+                ("remaining", rem_str.as_str()),
+                ("kind", damage_kind),
+                ("cost", cost_str.as_str()),
+                ("restored", restored_str.as_str()),
+            ],
+        )
+        .unwrap_or_else(|| {
+            format!(
+                "You unleash {} on {target_name} for {total_damage} {damage_kind} damage ({remaining} remaining).",
+                skill.label
             )
-            .unwrap_or_else(|| {
-                format!(
-                    "You unleash {} on {target_name} for {total_damage} {damage_kind} damage ({remaining} remaining).",
-                    skill.label
-                )
-            });
-        lines.narration(line);
-        if remaining <= 0 {
-            defeat_actor(state, content, target_id, room_id, lines);
-            return;
-        }
+        });
+    lines.narration(line);
+    if remaining <= 0 {
+        defeat_actor(state, content, target_id, room_id, lines);
+        return true;
     }
     wake_neutral_target(state, content, target_id, &target_name, lines);
+    true
+}
+
+fn apply_cast_restore(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    skill: &SkillDefinition,
+    cast: &SkillCastDefinition,
+    skill_level: u32,
+) -> i32 {
+    let Some(restore_stat) = cast.restore_stat.as_deref() else {
+        return 0;
+    };
+    let gain = cast
+        .restore_param
+        .as_deref()
+        .and_then(|param| skill.param_value(param, skill_level))
+        .unwrap_or(0)
+        .max(0) as i32;
+    if gain <= 0 {
+        return 0;
+    }
+    let before = state.actor_stat(actor_id, restore_stat);
+    let after = adjust_actor_stat(state, content, actor_id, restore_stat, gain);
+    (after - before).max(0)
 }
 
 fn wake_neutral_target(

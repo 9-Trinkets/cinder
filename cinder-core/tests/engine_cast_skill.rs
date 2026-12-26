@@ -337,3 +337,107 @@ fn castable_skills_panel_options_list_self_and_enemy_targets() {
             .any(|o| o.command == "cast starfall iron_golem")
     );
 }
+
+#[test]
+fn all_enemies_cast_hits_every_enemy_and_restore_stat_recovers_mp() {
+    let mut pack = cast_pack();
+    pack.skills.skills.push(SkillDefinition {
+        id: "tempest_arc".to_string(),
+        label: "Tempest Arc".to_string(),
+        kind: Some(SkillKind::Spell),
+        target: Some(SkillTargetMode::AllEnemies),
+        cast: Some(SkillCastDefinition {
+            cost_stat: "mp".to_string(),
+            cost: 8,
+            damage_kind: Some("arcane".to_string()),
+            stat_id: Some("intelligence".to_string()),
+            base_power: 6,
+            armor_pierce: true,
+            sp_reward: 2,
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    pack.skills.skills.push(SkillDefinition {
+        id: "siphon_slash".to_string(),
+        label: "Siphon Slash".to_string(),
+        kind: Some(SkillKind::Attack),
+        target: Some(SkillTargetMode::SingleEnemy),
+        scaling: Some(SkillScalingDefinition {
+            parameters: BTreeMap::from([(
+                "mp_gain".to_string(),
+                SkillParameterScaling {
+                    base: 5,
+                    growth_per_level: 1,
+                    ..Default::default()
+                },
+            )]),
+            summary_template: None,
+            zero_summary: None,
+        }),
+        cast: Some(SkillCastDefinition {
+            cost_stat: "mp".to_string(),
+            cost: 0,
+            damage_kind: Some("physical".to_string()),
+            stat_id: Some("strength".to_string()),
+            base_power: 2,
+            restore_stat: Some("mp".to_string()),
+            restore_param: Some("mp_gain".to_string()),
+            sp_reward: 2,
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    pack.skill_index = pack
+        .skills
+        .skills
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.id.clone(), i))
+        .collect();
+    pack.actors[0]
+        .skills
+        .push(cinder_core::content::types::ActorSkillAssignment::Id(
+            "tempest_arc".to_string(),
+        ));
+    pack.actors[0]
+        .skills
+        .push(cinder_core::content::types::ActorSkillAssignment::Id(
+            "siphon_slash".to_string(),
+        ));
+
+    let state = WorldState::new(&pack);
+    let runtime = CinderRuntime::with_dialogue_generator(
+        pack,
+        state,
+        Arc::new(ScriptedDialogueGenerator::default()),
+    )
+    .expect("runtime");
+
+    // Panel surfaces AoE option cleanly without per-target duplication.
+    let options = runtime
+        .panel_options(&PanelDataSource::CastableSkills)
+        .expect("panel options");
+    let aoe_opts: Vec<_> = options
+        .iter()
+        .filter(|o| o.command == "cast tempest_arc")
+        .collect();
+    assert_eq!(aoe_opts.len(), 1);
+    assert!(aoe_opts[0].title.contains("All Enemies"));
+
+    // Tempest Arc spends 8 MP once and hits BOTH Frost Slime (30 -> 16) and Iron Golem (40 -> 26).
+    runtime.run_turn("cast tempest_arc").expect("cast aoe");
+    let after_aoe = runtime.export_state().expect("state");
+    assert_eq!(after_aoe.actor_stat("player", "mp"), 7);
+    assert_eq!(after_aoe.actor_stat("frost_slime", "hp"), 16);
+    assert_eq!(after_aoe.actor_stat("iron_golem", "hp"), 26);
+    assert_eq!(after_aoe.actor_skill_sp("player", "tempest_arc"), 2);
+
+    // Siphon Slash costs 0 MP, damages Frost Slime, and restores +5 MP (7 -> 12).
+    runtime
+        .run_turn("cast siphon_slash frost_slime")
+        .expect("cast siphon");
+    let after_siphon = runtime.export_state().expect("state");
+    assert!(after_siphon.actor_stat("frost_slime", "hp") < 16);
+    assert_eq!(after_siphon.actor_stat("player", "mp"), 12);
+}
