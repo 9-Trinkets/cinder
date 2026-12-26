@@ -345,3 +345,71 @@ fn give_and_drop_surface_extra_inventory_copies_of_equipped_gear() {
     assert!(give_empty.is_empty());
     assert!(build_drop_panel_options(&content, &state).is_empty());
 }
+
+#[test]
+fn snapshot_surfaces_pending_transition_and_cast_panel_options() {
+    use cinder_core::content::types::{
+        ActionPlayerInput, DungeonSettingsDefinition, SkillCastDefinition, SkillDefinition,
+        SkillKind, SkillTargetMode,
+    };
+
+    let mut pack = minimal_test_pack();
+    pack.settings.dungeon = Some(DungeonSettingsDefinition {
+        hub_room_id: pack.opening.start_room_id.clone(),
+        transition_heading: Some("Entering Floor {floor}".to_string()),
+        transition_subtitle: Some("The maze awaits.".to_string()),
+        ..Default::default()
+    });
+    pack.skills.skills.push(SkillDefinition {
+        id: "mend".to_string(),
+        label: "Mend".to_string(),
+        kind: Some(SkillKind::Heal),
+        target: Some(SkillTargetMode::SelfActor),
+        cast: Some(SkillCastDefinition {
+            cost_stat: "mp".to_string(),
+            cost: 4,
+            heal_param: Some("heal".to_string()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    pack.actions.push(ActionDefinition {
+        id: "cast".to_string(),
+        command: "cast".to_string(),
+        label: "Cast".to_string(),
+        phrases: vec!["cast".to_string()],
+        player_enabled: true,
+        effects: vec![CommandEffect::CastSkill],
+        player_command: Some(ActionPlayerCommand {
+            input: Some(ActionPlayerInput { required: false }),
+            ..Default::default()
+        }),
+        ui: ActionUi {
+            surfaces: vec![ActionSurface::Bar],
+            panel_config: Some(PanelConfig {
+                title: "Cast".to_string(),
+                data_source: PanelDataSource::CastableSkills,
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut pack);
+
+    let mut state = WorldState::new(&pack);
+    let player_id = pack.settings.combat.player_actor_id.clone();
+    state.grant_actor_skill(&player_id, "mend");
+    state.pending_floor_generation = Some(2);
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("from_state");
+    let snapshot = super::super::build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+
+    let transition = snapshot.pending_transition.expect("pending_transition");
+    assert_eq!(transition.floor_number, 2);
+    assert_eq!(transition.heading, "Entering Floor 2");
+    assert!(
+        snapshot.panel_options["cast"]
+            .iter()
+            .any(|o| o.id == "mend")
+    );
+}

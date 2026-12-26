@@ -273,5 +273,8 @@ pub(super) fn build_ui_snapshot(
             Vec::new()
         },
         theme: content.settings.theme.clone(),
+        pending_transition: runtime
+            .pending_transition_info()
+            .map_err(|error| error.to_string())?,
     })
 }

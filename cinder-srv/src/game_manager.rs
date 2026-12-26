@@ -11,7 +11,10 @@ mod db;
 mod response;
 mod ui;
 
-pub use self::actions::{create_play, run_command, run_realtime_tick, set_locale};
+pub use self::actions::{
+    cancel_floor_generation, create_play, generate_floor, run_command, run_realtime_tick,
+    set_locale,
+};
 pub use self::bookmarks::{
     BookmarkInfo, ResumeBookmarkResult, create_bookmark, delete_bookmark, list_pack_bookmarks,
     list_play_bookmarks, resume_bookmark,
@@ -58,7 +61,7 @@ async fn with_runtime<F, R>(
     f: F,
 ) -> Result<R, String>
 where
-    F: Fn(&CinderRuntime, &str, &[String]) -> Result<(R, Vec<PendingTranscriptEntry>), String>
+    F: Fn(&mut CinderRuntime, &str, &[String]) -> Result<(R, Vec<PendingTranscriptEntry>), String>
         + Send
         + Sync
         + 'static,
@@ -79,10 +82,10 @@ where
             tokio::task::spawn_blocking(move || {
                 let content = get_cached_pack(&pack_id, &locale)?;
 
-                let runtime = build_runtime_impl(content, &state_json)?;
+                let mut runtime = build_runtime_impl(content, &state_json)?;
                 let _ = runtime.set_transcript(transcript_lines.clone());
 
-                let (result, transcript_entries) = f(&runtime, &pack_id, &transcript_lines)?;
+                let (result, transcript_entries) = f(&mut runtime, &pack_id, &transcript_lines)?;
 
                 let persisted_locale = runtime.content().locale.clone();
                 let new_state = runtime

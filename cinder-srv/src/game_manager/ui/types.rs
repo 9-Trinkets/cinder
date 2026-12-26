@@ -376,6 +376,10 @@ pub struct UiSnapshot {
     pub current_room_items: Vec<InventoryItem>,
     pub relationship_pairs: Vec<RelationshipPair>,
     pub theme: ThemeDefinition,
+    /// Present when an uncharted dungeon floor awaits AI generation behind the
+    /// full-screen transition overlay.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_transition: Option<cinder_core::engine::dungeon::PendingTransitionInfo>,
 }
 
 #[cfg(test)]

@@ -9,8 +9,8 @@ use bookmarks::{
     list_play_bookmarks_handler, resume_bookmark_handler,
 };
 use plays::{
-    create_play, delete_play_handler, list_plays, play_ui, run_command, run_tick,
-    set_locale_handler, transcript_handler,
+    cancel_transition_handler, create_play, delete_play_handler, generate_floor_handler,
+    list_plays, play_ui, run_command, run_tick, set_locale_handler, transcript_handler,
 };
 use ws::ws_tick_handler;
 
@@ -49,6 +49,14 @@ pub fn routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/api/games", get(list_plays).post(create_play))
         .route("/api/games/{id}/command", post(run_command))
         .route("/api/games/{id}/tick", post(run_tick))
+        .route(
+            "/api/games/{id}/generate-floor",
+            post(generate_floor_handler),
+        )
+        .route(
+            "/api/games/{id}/cancel-transition",
+            post(cancel_transition_handler),
+        )
         .route("/api/games/{id}/ui", get(play_ui))
         .route("/api/games/{id}/transcript", get(transcript_handler))
         .route("/api/games/{id}/locale", post(set_locale_handler))

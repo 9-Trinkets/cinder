@@ -51,8 +51,10 @@ pub async fn run_command(
                 .map(|s| s.active_menu_id.is_some())
                 .unwrap_or(false);
 
+            let pending_transition = runtime.pending_transition_info().ok().flatten();
             if outcome.phase == GamePhase::Active
                 && !menu_active
+                && pending_transition.is_none()
                 && runtime.content().settings.player_actions_advance_time
             {
                 match runtime.run_tick() {
@@ -81,6 +83,7 @@ pub async fn run_command(
             let paced = runtime.consume_pending_paced_reveal().unwrap_or(false);
             let movie = consume_projector_sequence(runtime, paced);
             let ui_snapshot = build_ui_snapshot(runtime, pack_id, transcript_lines)?;
+            let pending_transition = ui_snapshot.pending_transition.clone();
 
             let is_game_over = outcome.phase != GamePhase::Active;
             let response = CommandResponse {
@@ -89,6 +92,7 @@ pub async fn run_command(
                 movie,
                 ui_snapshot: Some(ui_snapshot),
                 paced,
+                pending_transition,
             };
             let transcript_entries = build_transcript_entries(
                 transcript_text.as_deref(),
@@ -164,12 +168,14 @@ pub async fn run_realtime_tick(
                 .as_ref()
                 .map(|m| m.narrative_lines.clone())
                 .unwrap_or_default();
+            let pending_transition = ui_snapshot.pending_transition.clone();
             let response = CommandResponse {
                 lines: outcome.lines.clone(),
                 game_over: is_game_over,
                 movie,
                 ui_snapshot: Some(ui_snapshot),
                 paced,
+                pending_transition,
             };
             let transcript_entries: Vec<PendingTranscriptEntry> = response
                 .lines
@@ -184,6 +190,78 @@ pub async fn run_realtime_tick(
                 })
                 .collect();
             Ok((response, transcript_entries))
+        },
+    )
+    .await
+}
+
+/// Generates a pending uncharted dungeon floor outside any DB lock, persists
+/// the resulting floor overlay + arrival narration, and returns a standard
+/// `CommandResponse`. Idempotent when the requested floor already exists.
+pub async fn generate_floor(
+    pool: &PgPool,
+    play_id: &str,
+    player_id: &str,
+) -> Result<CommandResponse, String> {
+    let play_id = parse_uuid(play_id, "play id")?;
+    let player_id = parse_uuid(player_id, "player id")?;
+    with_runtime(
+        pool,
+        &play_id,
+        &player_id,
+        move |runtime, pack_id, transcript_lines| {
+            let outcome = runtime
+                .generate_pending_floor()
+                .map_err(|e| format!("floor generation error: {e}"))?;
+            for line in &outcome.lines {
+                if !line.text.trim().is_empty() {
+                    let _ = runtime.push_transcript_line(&line.text);
+                }
+            }
+            let ui_snapshot = build_ui_snapshot(runtime, pack_id, transcript_lines)?;
+            let pending_transition = ui_snapshot.pending_transition.clone();
+            let response = CommandResponse {
+                lines: outcome.lines.clone(),
+                game_over: outcome.phase != GamePhase::Active,
+                movie: None,
+                ui_snapshot: Some(ui_snapshot),
+                paced: false,
+                pending_transition,
+            };
+            let entries = build_transcript_entries(None, &outcome.lines, &[]);
+            Ok((response, entries))
+        },
+    )
+    .await
+}
+
+/// Cancels a pending uncharted floor transition, returning the player to their
+/// previous room cleanly.
+pub async fn cancel_floor_generation(
+    pool: &PgPool,
+    play_id: &str,
+    player_id: &str,
+) -> Result<CommandResponse, String> {
+    let play_id = parse_uuid(play_id, "play id")?;
+    let player_id = parse_uuid(player_id, "player id")?;
+    with_runtime(
+        pool,
+        &play_id,
+        &player_id,
+        move |runtime, pack_id, transcript_lines| {
+            let phase = runtime
+                .cancel_pending_floor_generation()
+                .map_err(|e| format!("cancel transition error: {e}"))?;
+            let ui_snapshot = build_ui_snapshot(runtime, pack_id, transcript_lines)?;
+            let response = CommandResponse {
+                lines: Vec::new(),
+                game_over: phase != GamePhase::Active,
+                movie: None,
+                ui_snapshot: Some(ui_snapshot),
+                paced: false,
+                pending_transition: None,
+            };
+            Ok((response, Vec::new()))
         },
     )
     .await

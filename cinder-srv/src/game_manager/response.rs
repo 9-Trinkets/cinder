@@ -53,6 +53,8 @@ pub struct CommandResponse {
     pub ui_snapshot: Option<UiSnapshot>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub paced: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_transition: Option<cinder_core::engine::dungeon::PendingTransitionInfo>,
 }
 
 pub fn consume_projector_sequence(runtime: &CinderRuntime, paced: bool) -> Option<MovieData> {

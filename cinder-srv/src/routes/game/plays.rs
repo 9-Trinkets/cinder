@@ -191,6 +191,28 @@ pub async fn run_tick(
     Ok(Json(resp))
 }
 
+pub async fn generate_floor_handler(
+    State(state): State<Arc<AppState>>,
+    auth: AuthPlayer,
+    Path(play_id): Path<String>,
+) -> Result<Json<game_manager::CommandResponse>, (StatusCode, String)> {
+    let resp = game_manager::generate_floor(&state.pool, &play_id, &auth.id)
+        .await
+        .map_err(internal)?;
+    Ok(Json(resp))
+}
+
+pub async fn cancel_transition_handler(
+    State(state): State<Arc<AppState>>,
+    auth: AuthPlayer,
+    Path(play_id): Path<String>,
+) -> Result<Json<game_manager::CommandResponse>, (StatusCode, String)> {
+    let resp = game_manager::cancel_floor_generation(&state.pool, &play_id, &auth.id)
+        .await
+        .map_err(internal)?;
+    Ok(Json(resp))
+}
+
 pub async fn transcript_handler(
     State(state): State<Arc<AppState>>,
     auth: AuthPlayer,
