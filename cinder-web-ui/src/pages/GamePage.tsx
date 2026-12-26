@@ -5,7 +5,9 @@ import * as api from '../api'
 import ShellMenu from '../components/ShellMenu'
 import Modal from '../components/Modal'
 import TranscriptPane from '../components/TranscriptPane'
+import GameHeader from '../components/GameHeader'
 import FolioPanel from '../components/FolioPanel'
+import StatusPanel from '../components/StatusPanel'
 import MovieModal from '../components/MovieModal'
 import TransitionOverlay from '../components/TransitionOverlay'
 import QuickActionPanel from '../components/QuickActionPanel'
@@ -15,7 +17,7 @@ import { themeVars } from '../utils/theme'
 import { usePlay } from '../hooks/usePlay'
 import { useGameKeyboard } from '../hooks/useGameKeyboard'
 import ActionBar from '../components/ActionBar'
-import { formatClockLabel, useI18n } from '../i18n'
+import { useI18n } from '../i18n'
 
 function canAutoSelectSingleOption(
   actionId: string,
@@ -47,7 +49,7 @@ function canAutoSelectSingleOption(
 export default function GamePage() {
   const navigate = useNavigate()
   const { logout } = useAuth()
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const play = usePlay()
   const {
     uiSnapshot,
@@ -234,82 +236,16 @@ export default function GamePage() {
       style={uiSnapshot?.theme ? themeVars(uiSnapshot.theme) : undefined}
       className="h-dvh flex flex-col bg-surface overflow-hidden"
     >
-      <header className="sticky top-0 z-10 bg-surface flex items-center justify-between gap-3 px-4 py-3 border-b border-subtle shrink-0">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => navigate(`/games/pack/${uiSnapshot?.pack_id}`)}
-            className="text-sm text-muted hover:text-text cursor-pointer"
-          >
-            &larr; {t('hud.back')}
-          </button>
-          <button
-            type="button"
-            onClick={openMenu}
-            disabled={busy}
-            className="text-sm px-2.5 py-1 rounded bg-overlay border border-subtle text-text transition duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
-          >
-            {t('hud.menu')}
-          </button>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowSidebar(s => !s)}
-            className={`hidden lg:inline-flex text-xs font-mono uppercase tracking-wider px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-              showSidebar
-                ? 'border-pine/40 text-foam bg-pine/10'
-                : 'border-subtle text-muted hover:text-text'
-            }`}
-            title={showSidebar ? t('hud.hideFolioSidebar') : t('hud.showFolioSidebar')}
-          >
-            {t('hud.folio')}
-          </button>
-          <button
-            onClick={logout}
-            className="text-sm text-muted transition duration-200 hover:text-love active:scale-[0.98] cursor-pointer"
-          >
-            {t('hud.logout')}
-          </button>
-        </div>
-      </header>
-
-      {uiSnapshot && (
-        <button
-          type="button"
-          onClick={() => setShowFolio(true)}
-          className="lg:hidden w-full text-left px-4 py-2.5 border-b border-subtle/60 bg-canvas/60 hover:bg-overlay/40 transition-colors cursor-pointer flex items-center justify-between"
-          aria-label={t('hud.openStatusFolio')}
-        >
-          <div className="flex items-center gap-2 text-xs text-muted truncate">
-            <span className="font-semibold text-text truncate">
-              {uiSnapshot.current_room_name}
-              {uiSnapshot.current_room_floor ? ` (${uiSnapshot.current_room_floor})` : ''}
-            </span>
-            {uiSnapshot.show_clock !== false && (
-              <>
-                <span className="text-muted/40 font-mono">&bull;</span>
-                <span className="font-mono text-muted shrink-0">
-                  {t('hud.day', { day: uiSnapshot.day_number })}
-                  {uiSnapshot.time_label
-                    ? ` — ${formatClockLabel(uiSnapshot.time_label, locale)}`
-                    : ''}
-                </span>
-              </>
-            )}
-            {uiSnapshot.followed_actor_name && (
-              <>
-                <span className="text-muted/40 font-mono">&bull;</span>
-                <span className="text-foam truncate">
-                  {t('hud.withActor', { name: uiSnapshot.followed_actor_name })}
-                </span>
-              </>
-            )}
-          </div>
-          <span className="text-xs font-mono uppercase tracking-widest text-muted/70 pl-2 shrink-0">
-            {t('hud.folio')} &rsaquo;
-          </span>
-        </button>
-      )}
+      <GameHeader
+        uiSnapshot={uiSnapshot}
+        busy={busy}
+        showSidebar={showSidebar}
+        onBack={() => navigate(`/games/pack/${uiSnapshot?.pack_id}`)}
+        onOpenMenu={openMenu}
+        onOpenFolio={() => setShowFolio(true)}
+        onToggleSidebar={() => setShowSidebar(s => !s)}
+        onLogout={logout}
+      />
 
       <div className="flex-1 flex min-h-0 overflow-hidden">
         <div className="flex-1 flex flex-col overflow-hidden">
@@ -427,8 +363,12 @@ export default function GamePage() {
         </div>
 
         {uiSnapshot && showSidebar && (
-          <aside className="hidden lg:flex lg:w-64 xl:w-72 2xl:w-80 min-h-0 shrink-0 border-l border-subtle p-4 flex-col text-sm overflow-y-auto">
-            <FolioPanel uiSnapshot={uiSnapshot} onOpenPanel={setQuickPanel} />
+          <aside className="hidden lg:flex lg:w-72 xl:w-80 min-h-0 shrink-0 border-l border-subtle px-5 py-5 flex-col text-sm overflow-y-auto">
+            <FolioPanel
+              uiSnapshot={uiSnapshot}
+              onOpenPanel={setQuickPanel}
+              onOpenSheet={() => setShowFolio(true)}
+            />
           </aside>
         )}
       </div>
@@ -453,9 +393,14 @@ export default function GamePage() {
       )}
 
       {showFolio && uiSnapshot && (
-        <Modal title={t('hud.travelersFolio')} onClose={() => setShowFolio(false)}>
-          <FolioPanel
+        <Modal
+          title={t('hud.travelersFolio')}
+          size="wide"
+          onClose={() => setShowFolio(false)}
+        >
+          <StatusPanel
             uiSnapshot={uiSnapshot}
+            alwaysShowMap={!showSidebar}
             onOpenPanel={panel => {
               setShowFolio(false)
               setQuickPanel(panel)

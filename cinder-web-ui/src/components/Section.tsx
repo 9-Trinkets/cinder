@@ -1,32 +1,21 @@
-import { useState } from 'react'
-
 export default function Section({
   title,
-  badge,
-  defaultOpen = false,
+  meta,
   children,
 }: {
   title: string
-  badge?: React.ReactNode
-  defaultOpen?: boolean
+  meta?: React.ReactNode
   children: React.ReactNode
 }) {
-  const [open, setOpen] = useState(defaultOpen)
   return (
-    <div className="border-b border-subtle pb-1">
-      <button
-        type="button"
-        onClick={() => setOpen(open => !open)}
-        className="flex w-full items-center justify-between gap-2 py-2 text-left text-xs uppercase tracking-wider text-muted hover:text-text transition-colors cursor-pointer"
-        aria-expanded={open}
-      >
-        <span className="truncate">{title}</span>
-        <span className="flex items-center gap-2 shrink-0">
-          {badge}
-          <span className={`transition-transform duration-200 ${open ? 'rotate-90' : ''}`}>›</span>
-        </span>
-      </button>
-      {open && <div className="pb-2 space-y-1.5">{children}</div>}
-    </div>
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between gap-3 pb-1.5 border-b border-subtle/60">
+        <h3 className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted truncate">
+          {title}
+        </h3>
+        {meta ? <span className="shrink-0">{meta}</span> : null}
+      </div>
+      <div>{children}</div>
+    </section>
   )
 }

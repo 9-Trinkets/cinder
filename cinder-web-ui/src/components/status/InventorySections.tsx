@@ -3,28 +3,24 @@ import Section from '../Section'
 import { titleize } from '../../utils/text'
 import { useI18n } from '../../i18n'
 
-function CountBadge({ value, accent }: { value: number | string; accent?: 'gold' }) {
-  return (
-    <span
-      className={`normal-case tracking-normal font-mono text-[11px] tabular-nums ${
-        accent === 'gold' ? 'font-semibold text-gold' : 'text-muted'
-      }`}
-    >
-      {value}
-    </span>
-  )
+interface DisplayItem {
+  key: string
+  label: string
+  count: number
+  alwaysShowCount?: boolean
 }
 
-function SidebarItemList({ items }: { items: api.InventoryItem[] }) {
+function SheetItemList({ items }: { items: DisplayItem[] }) {
   return (
-    <ul className="space-y-1">
-      {items.map((item, i) => (
-        <li key={item.id ?? `${item.label}-${i}`} className="flex items-baseline justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate text-text">
-            {titleize(item.label.replace(/_/g, ' '))}
-          </span>
-          {item.count > 1 && (
-            <span className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
+    <ul className="divide-y divide-subtle/35">
+      {items.map(item => (
+        <li
+          key={item.key}
+          className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0 last:pb-0 text-sm"
+        >
+          <span className="min-w-0 truncate text-text">{item.label}</span>
+          {(item.alwaysShowCount || item.count > 1) && (
+            <span className="shrink-0 font-mono text-xs text-muted tabular-nums">
               ×{item.count}
             </span>
           )}
@@ -39,11 +35,14 @@ export function EquippedSection({ items }: { items: api.EquippedItem[] }) {
   if (items.length === 0) return null
 
   return (
-    <Section title={t('hud.equipped')} badge={<CountBadge value={items.length} />}>
-      <ul className="space-y-1">
+    <Section title={t('hud.equipped')}>
+      <ul className="divide-y divide-subtle/35">
         {items.map((item, i) => (
-          <li key={item.id ?? `${item.slot}-${i}`} className="flex items-baseline justify-between gap-2 text-xs">
-            <span className="shrink-0 text-muted">{titleize(item.slot)}</span>
+          <li
+            key={item.id ?? `${item.slot}-${i}`}
+            className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0 last:pb-0 text-sm"
+          >
+            <span className="shrink-0 text-xs text-muted">{titleize(item.slot)}</span>
             <span className="min-w-0 truncate text-right text-text">{item.label}</span>
           </li>
         ))}
@@ -64,82 +63,46 @@ export function InventorySection({
   const { t } = useI18n()
   if (inventory.length === 0 && !currency) return null
 
-  const ungrouped = inventory.filter(item => !item.group)
-  const groups = new Map<string, api.InventoryItem[]>()
-  for (const item of inventory.filter(item => item.group)) {
-    const heading = item.group as string
-    groups.set(heading, [...(groups.get(heading) ?? []), item])
+  const ungrouped: DisplayItem[] = []
+  if (currency) {
+    ungrouped.push({
+      key: '__currency__',
+      label: titleize(currency.label),
+      count: currency.amount,
+      alwaysShowCount: true,
+    })
+  }
+  for (const [i, item] of inventory.filter(it => !it.group).entries()) {
+    ungrouped.push({
+      key: item.id ?? `${item.label}-${i}`,
+      label: titleize(item.label.replace(/_/g, ' ')),
+      count: item.count,
+    })
   }
 
-  const totalUngrouped = ungrouped.reduce((sum, item) => sum + (item.count || 1), 0)
-  const headerBadge = currency ? (
-    <CountBadge value={`${currency.amount} ${currency.label}`} accent="gold" />
-  ) : totalUngrouped > 0 ? (
-    <CountBadge value={totalUngrouped} />
-  ) : undefined
+  const groups = new Map<string, DisplayItem[]>()
+  for (const [i, item] of inventory.filter(it => it.group).entries()) {
+    const heading = item.group as string
+    const entry: DisplayItem = {
+      key: item.id ?? `${item.label}-${i}`,
+      label: titleize(item.label.replace(/_/g, ' ')),
+      count: item.count,
+    }
+    groups.set(heading, [...(groups.get(heading) ?? []), entry])
+  }
 
   return (
-    <>
-      {(ungrouped.length > 0 || currency) && (
-        <Section title={defaultHeading || t('hud.inventory')} badge={headerBadge}>
-          {ungrouped.length > 0 ? (
-            <SidebarItemList items={ungrouped} />
-          ) : (
-            <p className="text-muted text-xs italic">{t('hud.nothingAvailable')}</p>
-          )}
+    <div className="space-y-6">
+      {ungrouped.length > 0 && (
+        <Section title={defaultHeading || t('hud.inventory')}>
+          <SheetItemList items={ungrouped} />
         </Section>
       )}
-      {Array.from(groups.entries()).map(([heading, items]) => {
-        const groupTotal = items.reduce((sum, item) => sum + (item.count || 1), 0)
-        return (
-          <Section key={heading} title={heading} badge={<CountBadge value={groupTotal} />}>
-            <SidebarItemList items={items} />
-          </Section>
-        )
-      })}
-    </>
-  )
-}
-
-export function RoomItemsSection({
-  roomItems,
-  heading,
-}: {
-  roomItems?: api.InventoryItem[]
-  heading?: string
-}) {
-  const { t } = useI18n()
-  if (!roomItems || roomItems.length === 0) return null
-
-  const groups = new Map<string, api.InventoryItem[]>()
-  const order: string[] = []
-  for (const item of roomItems) {
-    const key = item.label
-    if (!groups.has(key)) {
-      groups.set(key, [])
-      order.push(key)
-    }
-    groups.get(key)!.push(item)
-  }
-
-  const consolidatedItems: api.InventoryItem[] = order.map(key => {
-    const list = groups.get(key)!
-    const totalCount = list.reduce((sum, it) => sum + (it.count || 1), 0)
-    return {
-      label: key,
-      count: totalCount,
-      id: list[0].id,
-    }
-  })
-
-  const totalCount = consolidatedItems.reduce((sum, it) => sum + (it.count || 1), 0)
-
-  return (
-    <Section
-      title={heading || t('hud.onTheGround')}
-      badge={<CountBadge value={totalCount} accent="gold" />}
-    >
-      <SidebarItemList items={consolidatedItems} />
-    </Section>
+      {Array.from(groups.entries()).map(([heading, items]) => (
+        <Section key={heading} title={heading}>
+          <SheetItemList items={items} />
+        </Section>
+      ))}
+    </div>
   )
 }

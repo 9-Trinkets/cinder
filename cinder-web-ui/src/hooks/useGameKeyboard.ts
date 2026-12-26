@@ -22,7 +22,7 @@ interface UseGameKeyboardOptions {
   advancePaced: () => void
   clearAtSuggestions: () => void
   setQuickPanel: React.Dispatch<React.SetStateAction<QuickPanel>>
-  setShowFolio: (show: boolean) => void
+  setShowFolio: React.Dispatch<React.SetStateAction<boolean>>
   setShowExitConfirm: (show: boolean) => void
   closeMovie: () => void
   setShowMenu: (show: boolean) => void
@@ -88,9 +88,26 @@ export function useGameKeyboard({
       }
 
       // Focus input on '/' when not already typing
-      if (e.key === '/' && !isInputActive && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === '/' && !isInputActive && !showFolio && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault()
         inputRef.current?.focus()
+        return
+      }
+
+      // Toggle Traveler's Folio sheet on 'c' when not typing or inside another overlay
+      if (
+        (e.key === 'c' || e.key === 'C') &&
+        !isInputActive &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !showMenu &&
+        !showExitConfirm &&
+        !movie
+      ) {
+        e.preventDefault()
+        setQuickPanel(null)
+        setShowFolio(open => !open)
         return
       }
 
@@ -130,6 +147,8 @@ export function useGameKeyboard({
         openMenu()
         return
       }
+
+      if (showFolio || showMenu || showExitConfirm || movie) return
 
       // Check for 1-9 shortcuts
       if (/^[1-9]$/.test(e.key)) {

@@ -30,8 +30,8 @@ export default function Minimap({
   })
 
   return (
-    <div className="space-y-2">
-      <div className="relative overflow-hidden rounded border border-subtle bg-canvas/35 p-1.5">
+    <div className="space-y-2.5">
+      <div className="relative overflow-hidden rounded-lg border border-subtle/60 bg-canvas/35 p-2">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-[0.08]"
@@ -259,16 +259,16 @@ export default function Minimap({
           })}
         </svg>
       </div>
-      <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.12em] text-muted">
-        <span>{map.label}</span>
-        <span>
+      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-muted">
+        <span className="truncate">{map.label}</span>
+        <span className="shrink-0 tabular-nums">
           {map.fully_revealed
             ? uiText.minimap_revealed_label
             : `${map.visited_count} ${uiText.minimap_charted_label}`}
         </span>
       </div>
       {(map.has_teleports || map.has_stairs || map.entity_tracking) && (
-        <div className="flex flex-wrap items-center gap-3 pt-1 border-t border-subtle/50 text-[10px] tracking-wider text-muted">
+        <div className="flex flex-wrap items-center gap-3 pt-1.5 border-t border-subtle/40 text-[11px] text-muted">
           {map.has_teleports && (
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-2 w-2 rounded-full border border-dashed border-[var(--color-foam)] bg-[var(--color-foam)]/30" />

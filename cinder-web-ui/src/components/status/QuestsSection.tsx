@@ -37,9 +37,9 @@ export function QuestsSection({
   }
 
   return (
-    <Section title={heading || t('hud.quests')} defaultOpen>
+    <Section title={heading || t('hud.quests')}>
       {groups.length > 0 ? (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {groups.map((group, idx) => {
             const isMain = group.quest_kind?.toLowerCase() === 'main'
             const isSide = group.quest_kind?.toLowerCase() === 'side'
@@ -49,15 +49,15 @@ export function QuestsSection({
               return (
                 <div
                   key={group.key || idx}
-                  className="rounded-lg bg-overlay/60 p-2.5 border border-subtle"
+                  className="rounded-xl bg-canvas/45 p-3 border border-subtle/70"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="font-semibold text-text text-xs">
+                    <span className="font-semibold text-text text-sm">
                       {group.quest_title || (isMain ? t('hud.mainQuest') : t('hud.sideQuest'))}
                     </span>
                     {group.quest_kind && (
                       <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded font-semibold uppercase tracking-wider ${
+                        className={`text-[10px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider ${
                           isMain
                             ? 'bg-gold/15 text-gold border border-gold/30'
                             : isSide
@@ -73,11 +73,11 @@ export function QuestsSection({
                     {group.items.map((item, itemIdx) => (
                       <div
                         key={item.stage_id || itemIdx}
-                        className={itemIdx > 0 ? 'pt-1.5 border-t border-subtle/40' : ''}
+                        className={itemIdx > 0 ? 'pt-2 border-t border-subtle/40' : ''}
                       >
                         <p className="text-text font-medium text-xs mb-0.5">{item.summary}</p>
                         {item.message && item.message !== item.summary && (
-                          <p className="text-muted text-[11px] leading-relaxed">{item.message}</p>
+                          <p className="text-muted text-xs leading-relaxed">{item.message}</p>
                         )}
                       </div>
                     ))}
@@ -89,18 +89,16 @@ export function QuestsSection({
             return (
               <div
                 key={group.key || idx}
-                className="rounded-lg bg-overlay/40 p-2 border border-subtle/60 space-y-1.5"
+                className="rounded-xl bg-canvas/35 p-3 border border-subtle/60 space-y-2"
               >
                 {group.items.map((item, itemIdx) => (
                   <div
                     key={item.stage_id || itemIdx}
-                    className={itemIdx > 0 ? 'pt-1.5 border-t border-subtle/40' : ''}
+                    className={itemIdx > 0 ? 'pt-2 border-t border-subtle/40' : ''}
                   >
-                    <p className="text-text text-xs leading-relaxed">{item.summary}</p>
+                    <p className="text-text text-sm leading-relaxed">{item.summary}</p>
                     {item.message && item.message !== item.summary && (
-                      <p className="text-muted text-[11px] leading-relaxed mt-0.5">
-                        {item.message}
-                      </p>
+                      <p className="text-muted text-xs leading-relaxed mt-0.5">{item.message}</p>
                     )}
                   </div>
                 ))}
@@ -109,7 +107,7 @@ export function QuestsSection({
           })}
         </div>
       ) : (
-        <p className="text-text text-xs leading-relaxed">
+        <p className="text-text text-sm leading-relaxed">
           {objectiveMessage || t('hud.noActiveQuests')}
         </p>
       )}

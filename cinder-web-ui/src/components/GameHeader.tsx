@@ -1,0 +1,131 @@
+import type * as api from '../api'
+import { formatClockLabel, useI18n } from '../i18n'
+
+interface GameHeaderProps {
+  uiSnapshot: api.UiSnapshot | null
+  busy: boolean
+  showSidebar: boolean
+  onBack: () => void
+  onOpenMenu: () => void
+  onOpenFolio: () => void
+  onToggleSidebar: () => void
+  onLogout: () => void
+}
+
+export default function GameHeader({
+  uiSnapshot,
+  busy,
+  showSidebar,
+  onBack,
+  onOpenMenu,
+  onOpenFolio,
+  onToggleSidebar,
+  onLogout,
+}: GameHeaderProps) {
+  const { t, locale } = useI18n()
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 bg-surface flex items-center justify-between gap-3 px-4 py-3 border-b border-subtle shrink-0">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onBack}
+            className="text-sm text-muted hover:text-text cursor-pointer"
+          >
+            &larr; {t('hud.back')}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            disabled={busy}
+            className="text-sm px-2.5 py-1 rounded bg-overlay border border-subtle text-text transition duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+          >
+            {t('hud.menu')}
+          </button>
+        </div>
+        <div className="flex items-center gap-2.5">
+          {uiSnapshot && (
+            <>
+              <button
+                type="button"
+                onClick={onOpenFolio}
+                className="hidden lg:inline-flex items-center text-xs font-mono uppercase tracking-wider px-2.5 py-1 rounded border border-subtle text-muted hover:text-text hover:border-muted transition-colors cursor-pointer"
+                title={t('hud.folioShortcut')}
+              >
+                {t('hud.folio')}
+              </button>
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                aria-pressed={showSidebar}
+                aria-label={showSidebar ? t('hud.hideFolioSidebar') : t('hud.showFolioSidebar')}
+                title={showSidebar ? t('hud.hideFolioSidebar') : t('hud.showFolioSidebar')}
+                className={`hidden lg:inline-flex items-center justify-center p-1.5 rounded border transition-colors cursor-pointer ${
+                  showSidebar
+                    ? 'border-subtle text-text bg-overlay/50 hover:border-muted'
+                    : 'border-subtle text-muted hover:text-text hover:border-muted'
+                }`}
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  aria-hidden="true"
+                >
+                  <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+                  <line x1="10.5" y1="2.5" x2="10.5" y2="13.5" />
+                </svg>
+              </button>
+            </>
+          )}
+          <button
+            onClick={onLogout}
+            className="text-sm text-muted transition duration-200 hover:text-love active:scale-[0.98] cursor-pointer"
+          >
+            {t('hud.logout')}
+          </button>
+        </div>
+      </header>
+
+      {uiSnapshot && (
+        <button
+          type="button"
+          onClick={onOpenFolio}
+          className="lg:hidden w-full text-left px-4 py-2.5 border-b border-subtle/60 bg-canvas/60 hover:bg-overlay/40 transition-colors cursor-pointer flex items-center justify-between"
+          aria-label={t('hud.openStatusFolio')}
+        >
+          <div className="flex items-center gap-2 text-xs text-muted truncate">
+            <span className="font-semibold text-text truncate">
+              {uiSnapshot.current_room_name}
+              {uiSnapshot.current_room_floor ? ` (${uiSnapshot.current_room_floor})` : ''}
+            </span>
+            {uiSnapshot.show_clock !== false && (
+              <>
+                <span className="text-muted/40 font-mono">&bull;</span>
+                <span className="font-mono text-muted shrink-0">
+                  {t('hud.day', { day: uiSnapshot.day_number })}
+                  {uiSnapshot.time_label
+                    ? ` — ${formatClockLabel(uiSnapshot.time_label, locale)}`
+                    : ''}
+                </span>
+              </>
+            )}
+            {uiSnapshot.followed_actor_name && (
+              <>
+                <span className="text-muted/40 font-mono">&bull;</span>
+                <span className="text-foam truncate">
+                  {t('hud.withActor', { name: uiSnapshot.followed_actor_name })}
+                </span>
+              </>
+            )}
+          </div>
+          <span className="text-xs font-mono uppercase tracking-widest text-muted/70 pl-2 shrink-0">
+            {t('hud.folio')} &rsaquo;
+          </span>
+        </button>
+      )}
+    </>
+  )
+}
