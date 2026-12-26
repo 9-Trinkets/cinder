@@ -21,8 +21,7 @@
       { "id": "skills" },
       { "id": "equipped" },
       { "id": "inventory" },
-      { "id": "room_items" },
-      { "id": "quests" }
+      { "id": "room_items" }
     ]
   },
   "theme": {

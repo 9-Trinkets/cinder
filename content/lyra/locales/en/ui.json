@@ -44,7 +44,6 @@
   "npc_tick_soft_error": "{actor_name} pauses, listening to the echoes.",
   "shell_menu": {
     "items": [
-      { "id": "quests", "label": "Guild Ledger" },
       { "id": "bookmarks", "label": "Bookmarks" },
       { "id": "language", "label": "Language" },
       { "id": "exit", "label": "Exit" }
