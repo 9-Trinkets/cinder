@@ -9,6 +9,10 @@ use std::sync::Arc;
 #[test]
 fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     let pack = load_named_pack("lyra", Some("en")).expect("load lyra pack");
+    assert!(
+        pack.settings.npc_tick_interval_ms > 0,
+        "lyra should enable automatic background NPC ticks"
+    );
     let state = WorldState::new(&pack);
     let mut runtime = CinderRuntime::with_dialogue_generator(
         pack,
@@ -92,14 +96,21 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     );
     assert!(atk_out.lines.iter().any(|l| l.text.contains("You slash")));
 
-    // Monster fights back on the combat tick!
-    let hp_before_tick = runtime.export_state().unwrap().actor_stat("player", "hp");
-    let tick_out = runtime.run_tick().unwrap();
-    let hp_after_tick = runtime.export_state().unwrap().actor_stat("player", "hp");
+    // Monster fights back repeatedly across consecutive combat ticks!
+    let hp_before_tick_1 = runtime.export_state().unwrap().actor_stat("player", "hp");
+    let tick_1 = runtime.run_tick().unwrap();
+    let hp_after_tick_1 = runtime.export_state().unwrap().actor_stat("player", "hp");
     assert!(
-        hp_after_tick < hp_before_tick,
-        "hostile Floor 1 monster should fight back on tick (lines: {:?})",
-        tick_out.lines
+        hp_after_tick_1 < hp_before_tick_1,
+        "hostile Floor 1 monster should fight back on first tick (lines: {:?})",
+        tick_1.lines
+    );
+    let tick_2 = runtime.run_tick().unwrap();
+    let hp_after_tick_2 = runtime.export_state().unwrap().actor_stat("player", "hp");
+    assert!(
+        hp_after_tick_2 < hp_after_tick_1,
+        "hostile Floor 1 monster should keep attacking on subsequent ticks (lines: {:?})",
+        tick_2.lines
     );
 
     runtime

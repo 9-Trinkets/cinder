@@ -7,7 +7,7 @@
     "AI Game Master",
     "Dungeon Crawler"
   ],
-  "npc_tick_interval_ms": 0,
+  "npc_tick_interval_ms": 6000,
   "tick_minutes_per_turn": 1,
   "default_language": "en",
   "show_clock": false,

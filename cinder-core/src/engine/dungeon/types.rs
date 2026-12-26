@@ -90,6 +90,7 @@ fn apply_floor_to_pack(floor: &GeneratedFloor, content: &mut ContentPack) {
                     .push(crate::content::types::ActorSkillAssignment::Id(
                         "strike".to_string(),
                     ));
+                actor.attack_interval_minutes = None;
             }
             let idx = content.actors.len();
             content.actor_index.insert(actor.id.clone(), idx);
@@ -217,5 +218,39 @@ mod tests {
             .collect();
         assert_eq!(floor_1_opts.len(), 1);
         assert!(floor_1_opts[0].repeatable);
+    }
+
+    #[test]
+    fn apply_to_backfills_strike_and_clears_stale_attack_interval_for_legacy_monsters() {
+        let mut pack = minimal_test_pack();
+        pack.skills
+            .skills
+            .push(crate::content::types::SkillDefinition {
+                id: "strike".to_string(),
+                label: "Strike".to_string(),
+                ..Default::default()
+            });
+        pack.skill_index
+            .insert("strike".to_string(), pack.skills.skills.len() - 1);
+
+        let mut floor = sample_floor(1);
+        floor.actors.push(ActorDefinition {
+            id: "floor_1_mob_1".to_string(),
+            name: "Legacy Wyrm".to_string(),
+            room_id: "floor_1_entrance".to_string(),
+            attackable: true,
+            initial_hostile: true,
+            skills: Vec::new(),
+            attack_interval_minutes: Some(4),
+            ..Default::default()
+        });
+
+        let mut world = GeneratedWorld::default();
+        world.floors.insert(1, floor);
+        world.apply_to(&mut pack);
+
+        let mob = pack.actor("floor_1_mob_1").expect("hydrated mob");
+        assert!(mob.skill("strike").is_some());
+        assert_eq!(mob.attack_interval_minutes, None);
     }
 }
