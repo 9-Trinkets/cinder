@@ -180,7 +180,7 @@ pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
     format!(
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
-Room Skeleton (provide one room entry per slot_id):\n{rooms_json}\n\n\
+Room Skeleton (provide one room entry per slot_id; only mention compass directions that appear in that room's exits):\n{rooms_json}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"title\": \"Floor Name\",\n\

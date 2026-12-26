@@ -20,7 +20,7 @@
   "combat.cast_usage": "Cast which art? Available: {skills}.",
   "combat.rescued": "Darkness rushes in as your knees buckle—yet moments later, Guild rescue scouts haul you back through the waystone light. You awaken beside The Hearth, your wounds tended and your pack intact. Below the Gate, the Labyrinth's monsters have stirred anew.",
   "dungeon.descending": "You step down the spiral stairs toward uncharted Floor {floor}...",
-  "dungeon.enter_floor": "=== Floor {floor} — {title} ===",
+  "dungeon.enter_floor": "Floor {floor} — {title}",
   "item.acquired_inventory": "You obtained {label}.",
   "item.acquired_room": "You set down {label}.",
   "item.consumed_use": "You use {label}.",

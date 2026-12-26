@@ -41,7 +41,7 @@ pub(super) fn group_duplicate_names(names: &[String]) -> Vec<String> {
         .collect()
 }
 
-pub(super) fn render_room_observation(
+pub(crate) fn render_room_observation(
     content: &ContentPack,
     state: &WorldState,
     room_id: &str,

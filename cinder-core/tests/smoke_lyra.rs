@@ -38,7 +38,14 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
 
     // 3. Generate Floor 1 behind the transition window
     let arrival = runtime.generate_pending_floor().expect("generate floor 1");
-    assert!(!arrival.lines.is_empty());
+    assert!(arrival.lines.len() >= 2);
+    assert_eq!(
+        arrival.lines[0].kind,
+        cinder_core::engine::narrative::NarrativeLineKind::Heading
+    );
+    assert!(!arrival.lines[0].text.contains("==="));
+    assert!(arrival.lines[1].text.contains("Exits:"));
+    assert!(arrival.lines[1].text.contains("Return Waystone"));
     assert_eq!(runtime.current_room_id().unwrap(), "floor_1_entrance");
 
     let f1 = runtime
@@ -115,10 +122,17 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     runtime.generate_pending_floor().expect("generate floor 2");
     assert_eq!(runtime.current_room_id().unwrap(), "floor_2_entrance");
 
-    // 6. Touch Floor 2 Return Waystone -> returns to Surface & respawns Floor 1 mobs only
-    runtime
+    // 6. Touch Floor 2 Return Waystone -> returns to Surface with RoomCard & respawns mobs only
+    let return_out = runtime
         .run_turn("do return_waystone:return_surface")
         .expect("return to surface");
+    assert!(
+        return_out
+            .lines
+            .iter()
+            .any(|l| l.kind == cinder_core::engine::narrative::NarrativeLineKind::Heading)
+    );
+    assert!(return_out.lines.iter().any(|l| l.text.contains("Exits:")));
     assert_eq!(runtime.current_room_id().unwrap(), "dungeon_gate");
     let final_state = runtime.export_state().unwrap();
     assert!(final_state.actor_stat(&mob_id, "hp") > 0);

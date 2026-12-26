@@ -17,7 +17,6 @@ pub(super) struct FloorIds {
     pub(super) treasure_item_id: String,
     pub(super) relic_item_id: String,
     pub(super) guardian_actor_id: String,
-    pub(super) hub_room_id: String,
     pub(super) player_actor_id: String,
     pub(super) health_stat_id: String,
     pub(super) has_mp: bool,
@@ -31,19 +30,12 @@ pub fn materialize_floor(
     content: &ContentPack,
 ) -> GeneratedFloor {
     let f = skeleton.floor_number;
-    let hub_room_id = content
-        .settings
-        .dungeon
-        .as_ref()
-        .map(|d| d.hub_room_id.clone())
-        .unwrap_or_else(|| content.opening.start_room_id.clone());
     let ids = FloorIds {
         floor_number: f,
         key_item_id: format!("floor_{f}_vault_key"),
         treasure_item_id: format!("floor_{f}_vault_treasure"),
         relic_item_id: format!("floor_{f}_guardian_relic"),
         guardian_actor_id: format!("floor_{f}_guardian"),
-        hub_room_id,
         player_actor_id: content.settings.combat.player_actor_id.clone(),
         health_stat_id: content.settings.combat.health_stat_id.clone(),
         has_mp: content.stats.actor.contains_key("mp"),

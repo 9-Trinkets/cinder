@@ -135,16 +135,9 @@ fn build_waystone_feature(ids: &FloorIds) -> RoomFeatureDefinition {
             NarrativeLineKind::Narration,
             "Warm light wraps around you as the waystone returns you safely to the surface.",
         )],
-        effects: vec![
-            WorldEffect::RespawnDungeonFloors,
-            WorldEffect::MoveActors {
-                actor_id: Some(ids.player_actor_id.clone()),
-                tag: None,
-                stance: None,
-                following_player: true,
-                room_id: ids.hub_room_id.clone(),
-            },
-        ],
+        effects: vec![WorldEffect::DescendToFloor {
+            floor_number: Some(0),
+        }],
         repeatable: true,
         ..Default::default()
     }];

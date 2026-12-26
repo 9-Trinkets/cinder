@@ -61,13 +61,18 @@ pub fn register_generated_floor(
 }
 
 /// Moves the player into an already-generated floor or queues an uncharted
-/// floor for AI generation behind the transition window.
+/// floor for AI generation behind the transition window. Floor `0` returns to
+/// the Surface Hub and respawns regular dungeon monsters.
 pub fn descend_to_floor(
     state: &mut WorldState,
     content: &ContentPack,
     floor_number: Option<u32>,
     lines: Option<&mut NarrativeLines>,
 ) {
+    if floor_number == Some(0) {
+        return_to_surface_hub(state, content, lines);
+        return;
+    }
     let target_floor = floor_number.unwrap_or_else(|| state.generated_world.next_floor_number());
     if let Some(floor) = state.generated_world.floors.get(&target_floor).cloned() {
         enter_existing_floor(state, content, &floor, lines);
@@ -85,7 +90,40 @@ pub fn descend_to_floor(
     }
 }
 
-/// Moves the player into `floor`'s Safe Landing entrance room and narrates arrival.
+/// Returns the player to the configured Surface Hub room, respawns regular
+/// dungeon monsters, and emits a full room observation card.
+pub fn return_to_surface_hub(
+    state: &mut WorldState,
+    content: &ContentPack,
+    lines: Option<&mut NarrativeLines>,
+) {
+    let hub_room_id = content
+        .settings
+        .dungeon
+        .as_ref()
+        .map(|d| d.hub_room_id.clone())
+        .unwrap_or_else(|| content.opening.start_room_id.clone());
+    let player_id = content.settings.combat.player_actor_id.clone();
+    respawn_dungeon_floors(state, content);
+    state.current_room_id = hub_room_id.clone();
+    state.mark_actor_room_visited(&player_id, &hub_room_id);
+    state.set_actor_room(&player_id, &hub_room_id);
+    state.pending_floor_generation = None;
+    state.story_vars.set_unchecked("current_floor", "0");
+    if let Some(lines) = lines
+        && let Some(obs) = crate::engine::reducer::render_room_observation(
+            content,
+            state,
+            &hub_room_id,
+            crate::engine::events::ObservationMode::Summary,
+        )
+    {
+        lines.extend_lines(obs.0);
+    }
+}
+
+/// Moves the player into `floor`'s Safe Landing entrance room and emits a
+/// proper `Heading` + full room observation card (including features & exits).
 pub fn enter_existing_floor(
     state: &mut WorldState,
     content: &ContentPack,
@@ -102,7 +140,7 @@ pub fn enter_existing_floor(
         .set_unchecked("current_floor", &floor.floor_number.to_string());
     if let Some(lines) = lines {
         let floor_str = floor.floor_number.to_string();
-        let line = content
+        let heading = content
             .render_message(
                 "dungeon.enter_floor",
                 &[
@@ -112,11 +150,20 @@ pub fn enter_existing_floor(
                 ],
             )
             .unwrap_or_else(|| format!("Floor {} — {}", floor.floor_number, floor.title));
-        lines.narration(line);
-        if let Some(room) = content.room(&floor.entrance_room_id)
-            && !room.summary.is_empty()
-        {
-            lines.narration(room.summary.clone());
+        if let Some(mut obs) = crate::engine::reducer::render_room_observation(
+            content,
+            state,
+            &floor.entrance_room_id,
+            crate::engine::events::ObservationMode::Summary,
+        ) {
+            if let Some(first) = obs.0.first_mut()
+                && first.kind == crate::engine::narrative::NarrativeLineKind::Heading
+            {
+                first.text = heading;
+            }
+            lines.extend_lines(obs.0);
+        } else {
+            lines.heading(heading);
         }
     }
 }

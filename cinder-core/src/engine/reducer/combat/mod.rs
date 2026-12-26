@@ -90,4 +90,12 @@ pub(super) fn apply_knockout_rescue(
             )
         });
     lines.narration(line);
+    if let Some(obs) = crate::engine::reducer::render_room_observation(
+        content,
+        state,
+        rescue_room_id,
+        crate::engine::events::ObservationMode::Summary,
+    ) {
+        lines.extend_lines(obs.0);
+    }
 }
