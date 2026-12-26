@@ -58,6 +58,18 @@ export function runCommand(token: string, playId: string, input: string, display
   })
 }
 
+export function generateFloor(token: string, playId: string) {
+  return reqAuth<CommandResponse>(`/games/${playId}/generate-floor`, token, {
+    method: 'POST',
+  })
+}
+
+export function cancelTransition(token: string, playId: string) {
+  return reqAuth<CommandResponse>(`/games/${playId}/cancel-transition`, token, {
+    method: 'POST',
+  })
+}
+
 export function fetchPlayUi(token: string, playId: string) {
   return reqAuth<UiSnapshot>(`/games/${playId}/ui`, token)
 }

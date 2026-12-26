@@ -51,12 +51,19 @@ export interface NarrativeLine {
   target?: string
 }
 
+export interface PendingTransitionInfo {
+  floor_number: number
+  heading: string
+  subtitle: string
+}
+
 export interface CommandResponse {
   lines: NarrativeLine[]
   game_over: boolean
   movie: MovieData | null
   ui_snapshot: UiSnapshot | null
   paced?: boolean
+  pending_transition?: PendingTransitionInfo | null
 }
 
 export interface LocaleItem {
@@ -116,6 +123,7 @@ export interface PanelConfigData {
     | 'actor_interactions'
     | 'feature_interactions'
     | 'ranged_targets'
+    | 'castable_skills'
     | (string & {})
   on_select: 'execute_command' | 'prefill_input'
   /** 'list': one option per row, in the player's own words. */
@@ -338,6 +346,7 @@ export interface UiSnapshot {
   current_room_items: InventoryItem[]
   relationship_pairs: RelationshipPair[]
   theme: ThemeDefinition
+  pending_transition?: PendingTransitionInfo | null
   ui_text: {
     language_name: string
     menu_button_label: string

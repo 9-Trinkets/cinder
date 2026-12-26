@@ -7,6 +7,7 @@ import Modal from '../components/Modal'
 import TranscriptPane from '../components/TranscriptPane'
 import FolioPanel from '../components/FolioPanel'
 import MovieModal from '../components/MovieModal'
+import TransitionOverlay from '../components/TransitionOverlay'
 import QuickActionPanel from '../components/QuickActionPanel'
 import ConfirmDialog from '../components/ConfirmDialog'
 import CommandInputBar from '../components/CommandInputBar'
@@ -33,7 +34,8 @@ function canAutoSelectSingleOption(
     panel === 'do' ||
     dataSource === 'feature_interactions' ||
     dataSource === 'actor_interactions' ||
-    dataSource === 'craftable_items'
+    dataSource === 'craftable_items' ||
+    dataSource === 'castable_skills'
   return (
     !isExplicitChoicePanel &&
     actionId !== 'give' &&
@@ -86,6 +88,10 @@ export default function GamePage() {
     movieFrame,
     setMovieFrame,
     closeMovie,
+    pendingTransition,
+    transitionError,
+    retryTransition,
+    cancelPendingTransition,
     isPacing,
     pacedRemainingCount,
     advancePaced,
@@ -474,6 +480,15 @@ export default function GamePage() {
           message={uiSnapshot?.ui_text?.exit_confirm_body || t('hud.leaveBody')}
           onConfirm={() => navigate('/games')}
           onCancel={() => setShowExitConfirm(false)}
+        />
+      )}
+
+      {pendingTransition && (
+        <TransitionOverlay
+          transition={pendingTransition}
+          error={transitionError}
+          onRetry={retryTransition}
+          onCancel={() => void cancelPendingTransition()}
         />
       )}
     </div>
