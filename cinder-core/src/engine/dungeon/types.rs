@@ -75,9 +75,20 @@ fn apply_floor_to_pack(floor: &GeneratedFloor, content: &mut ContentPack) {
     }
     for room in &floor.rooms {
         if !content.room_index.contains_key(&room.id) {
+            let mut room = room.clone();
+            for exit in &mut room.exits {
+                let redundant_prefix = format!("{} — ", exit.label);
+                if exit
+                    .menu_label
+                    .as_deref()
+                    .is_some_and(|label| label.starts_with(&redundant_prefix))
+                {
+                    exit.menu_label = Some(exit.label.clone());
+                }
+            }
             let idx = content.rooms.len();
             content.room_index.insert(room.id.clone(), idx);
-            content.rooms.push(room.clone());
+            content.rooms.push(room);
         }
     }
     let has_strike = content.skill("strike").is_some();
@@ -234,6 +245,15 @@ mod tests {
             .insert("strike".to_string(), pack.skills.skills.len() - 1);
 
         let mut floor = sample_floor(1);
+        floor.rooms[0]
+            .exits
+            .push(crate::content::types::RoomExitDefinition {
+                room_id: "floor_1_encounter_1".to_string(),
+                label: "East".to_string(),
+                aliases: vec!["east".to_string()],
+                menu_label: Some("East — Starlit Tidepool".to_string()),
+                when: Vec::new(),
+            });
         floor.actors.push(ActorDefinition {
             id: "floor_1_mob_1".to_string(),
             name: "Legacy Wyrm".to_string(),
@@ -249,6 +269,8 @@ mod tests {
         world.floors.insert(1, floor);
         world.apply_to(&mut pack);
 
+        let entrance = pack.room("floor_1_entrance").expect("hydrated room");
+        assert_eq!(entrance.exits[0].menu_label.as_deref(), Some("East"));
         let mob = pack.actor("floor_1_mob_1").expect("hydrated mob");
         assert!(mob.skill("strike").is_some());
         assert_eq!(mob.attack_interval_minutes, None);

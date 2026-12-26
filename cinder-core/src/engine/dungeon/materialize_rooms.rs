@@ -37,7 +37,7 @@ pub(super) fn build_floor_rooms(
                 .map(|fl| non_empty(&fl.inspect_text, &summary))
                 .unwrap_or_else(|| summary.clone());
 
-            let exits = build_room_exits(skel_room, &slot_to_room_id, &flavor_by_slot);
+            let exits = build_room_exits(skel_room, &slot_to_room_id);
             let mut features = Vec::new();
             let mut items = BTreeMap::new();
             populate_role_contents(
@@ -80,25 +80,16 @@ pub(super) fn build_floor_rooms(
 fn build_room_exits(
     skel_room: &SkeletonRoom,
     slot_to_room_id: &BTreeMap<&str, &str>,
-    flavor_by_slot: &BTreeMap<&str, &GeneratedRoomFlavor>,
 ) -> Vec<RoomExitDefinition> {
     skel_room
         .exits
         .iter()
-        .map(|exit| {
-            let target_id = slot_to_room_id[exit.to_slot.as_str()].to_string();
-            let target_title = flavor_by_slot
-                .get(exit.to_slot.as_str())
-                .map(|fl| fl.title.as_str())
-                .filter(|t| !t.trim().is_empty())
-                .unwrap_or(exit.direction);
-            RoomExitDefinition {
-                room_id: target_id,
-                label: exit.direction.to_string(),
-                aliases: vec![exit.direction.to_ascii_lowercase()],
-                menu_label: Some(format!("{} — {target_title}", exit.direction)),
-                when: Vec::new(),
-            }
+        .map(|exit| RoomExitDefinition {
+            room_id: slot_to_room_id[exit.to_slot.as_str()].to_string(),
+            label: exit.direction.to_string(),
+            aliases: vec![exit.direction.to_ascii_lowercase()],
+            menu_label: Some(exit.direction.to_string()),
+            when: Vec::new(),
         })
         .collect()
 }

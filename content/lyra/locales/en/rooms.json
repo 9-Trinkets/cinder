@@ -32,13 +32,13 @@
         "room_id": "hearth",
         "label": "East",
         "aliases": ["east", "hearth"],
-        "menu_label": "East — The Hearth"
+        "menu_label": "East"
       },
       {
         "room_id": "dungeon_gate",
         "label": "South",
         "aliases": ["south", "gate", "dungeon"],
-        "menu_label": "South — Descent Gate"
+        "menu_label": "South"
       }
     ]
   },
@@ -128,7 +128,7 @@
         "room_id": "guild_hall",
         "label": "West",
         "aliases": ["west", "guild", "hall"],
-        "menu_label": "West — Adventurers' Guild Hall"
+        "menu_label": "West"
       }
     ]
   },
@@ -166,7 +166,7 @@
         "room_id": "guild_hall",
         "label": "North",
         "aliases": ["north", "guild", "hall"],
-        "menu_label": "North — Adventurers' Guild Hall"
+        "menu_label": "North"
       }
     ]
   }
