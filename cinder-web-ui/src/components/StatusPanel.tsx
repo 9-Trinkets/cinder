@@ -88,6 +88,7 @@ export default function StatusPanel({
     inventory: () => (
       <InventorySection
         inventory={uiSnapshot.inventory}
+        currency={player.currency}
         defaultHeading={uiSnapshot.ui_text.look_group_items}
         canUse={sidebarActions.includes('use')}
         canEquip={sidebarActions.includes('equipment')}

@@ -41,19 +41,21 @@ export function EquippedSection({
 
 export function InventorySection({
   inventory,
+  currency,
   defaultHeading,
   canUse,
   canEquip,
   onCommand,
 }: {
   inventory: api.InventoryItem[]
+  currency?: api.CurrencyBalance
   defaultHeading?: string
   canUse?: boolean
   canEquip?: boolean
   onCommand?: (command: string, display?: string) => void
 }) {
   const { t } = useI18n()
-  if (inventory.length === 0) return null
+  if (inventory.length === 0 && !currency) return null
 
   const ungrouped = inventory.filter(item => !item.group)
   const groups = new Map<string, api.InventoryItem[]>()
@@ -102,10 +104,22 @@ export function InventorySection({
     </ul>
   )
 
+  const currencyBadge = currency ? (
+    <span className="normal-case tracking-normal font-mono text-[11px] font-semibold text-gold tabular-nums">
+      {currency.amount} {currency.label}
+    </span>
+  ) : undefined
+
   return (
     <>
-      {ungrouped.length > 0 && (
-        <Section title={defaultHeading || t('hud.inventory')}>{renderList(ungrouped)}</Section>
+      {(ungrouped.length > 0 || currency) && (
+        <Section title={defaultHeading || t('hud.inventory')} badge={currencyBadge}>
+          {ungrouped.length > 0 ? (
+            renderList(ungrouped)
+          ) : (
+            <p className="text-muted text-xs italic">{t('hud.nothingAvailable')}</p>
+          )}
+        </Section>
       )}
       {Array.from(groups.entries()).map(([heading, items]) => (
         <Section key={heading} title={heading}>
