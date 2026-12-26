@@ -1,4 +1,7 @@
+use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
 use super::skeleton::FloorSkeleton;
+use super::tactics::{FloorTacticalPlan, tactical_catalog_prompt};
+use super::telemetry::PlayerTacticalProfile;
 use serde::{Deserialize, Serialize};
 
 /// Brief summary of an already-discovered floor passed to the AI GM so each
@@ -29,6 +32,18 @@ pub struct DungeonFloorRequest {
     #[serde(default)]
     pub previous_floors: Vec<PreviousFloorSummary>,
     pub rooms: Vec<SkeletonRoomBrief>,
+    /// Persistent story bible carried forward across floors.
+    #[serde(default)]
+    pub chronicle: WorldChronicle,
+    /// Distilled summaries of recent player conversations with NPCs.
+    #[serde(default)]
+    pub recent_conversations: Vec<ConversationDigest>,
+    /// Rolling combat telemetry snapshot so the GM adapts tactics to playstyle.
+    #[serde(default)]
+    pub tactical_profile: PlayerTacticalProfile,
+    /// Threat budget allocated for composing tactical motifs on this floor.
+    #[serde(default)]
+    pub threat_budget: u32,
 }
 
 impl DungeonFloorRequest {
@@ -52,6 +67,7 @@ impl DungeonFloorRequest {
                     .collect(),
             })
             .collect();
+        let threat_budget = super::tactics::floor_threat_budget(skeleton.floor_number, None);
         Self {
             floor_number: skeleton.floor_number,
             hero_level,
@@ -59,7 +75,25 @@ impl DungeonFloorRequest {
             world_title: world_title.into(),
             previous_floors,
             rooms,
+            chronicle: WorldChronicle::default(),
+            recent_conversations: Vec::new(),
+            tactical_profile: PlayerTacticalProfile::default(),
+            threat_budget,
         }
+    }
+
+    pub fn with_campaign_context(
+        mut self,
+        chronicle: WorldChronicle,
+        recent_conversations: Vec<ConversationDigest>,
+        tactical_profile: PlayerTacticalProfile,
+        threat_budget: u32,
+    ) -> Self {
+        self.chronicle = chronicle;
+        self.recent_conversations = recent_conversations;
+        self.tactical_profile = tactical_profile;
+        self.threat_budget = threat_budget;
+        self
     }
 }
 
@@ -83,6 +117,12 @@ pub struct GeneratedFloorSpec {
     pub vault_treasure_slot: String,
     pub spring_name: String,
     pub spring_inspect: String,
+    /// Dynamic tactical doctrine composed from the engine's motif catalog.
+    #[serde(default)]
+    pub tactical_plan: Option<FloorTacticalPlan>,
+    /// Structured progression updates to the campaign's `WorldChronicle`.
+    #[serde(default)]
+    pub chronicle_delta: Option<ChronicleDelta>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -125,13 +165,43 @@ pub struct GeneratedGuardianFlavor {
     pub relic_slot: String,
 }
 
+/// A concrete interactive choice offered by a floor NPC that leaves lasting
+/// marks on `story_vars` and `WorldChronicle`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct GeneratedStoryChoice {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub response_line: String,
+    #[serde(default)]
+    pub story_flag: String,
+    #[serde(default)]
+    pub deed_summary: String,
+    /// Optional item id the player must spend to take this choice (e.g. `"herb_draught"`).
+    #[serde(default)]
+    pub cost_item: Option<String>,
+    /// Optional reward item id granted to the player (e.g. `"mana_crystal"`).
+    #[serde(default)]
+    pub reward_item: Option<String>,
+    /// Optional gold reward granted to the player.
+    #[serde(default)]
+    pub reward_gold: Option<i32>,
+    /// If true, the NPC joins Lyra as an allied companion on this floor.
+    #[serde(default)]
+    pub join_as_ally: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GeneratedNpcFlavor {
+    #[serde(default)]
+    pub recurring_id: Option<String>,
     pub name: String,
     pub inspect_text: String,
     pub greeting: String,
     #[serde(default)]
     pub persona_notes: Vec<String>,
+    #[serde(default)]
+    pub choices: Vec<GeneratedStoryChoice>,
 }
 
 fn default_weapon_slot() -> String {
@@ -153,10 +223,11 @@ fn default_fire() -> String {
 /// System prompt for the AI GM floor-generation role.
 pub const DUNGEON_FLOOR_GM_SYSTEM_PROMPT: &str = "\
 You are the Game Master for a DanMachi-inspired vertical dungeon JRPG.
-Each dungeon floor is a brand-new, memorable biome starkly different from earlier floors.
-You invent evocative titles, concise atmospheric room descriptions (2-3 sentences max),
-themed monsters with clear elemental weaknesses (fire, ice, arcane, or physical), a wandering NPC
-with a distinct personality, a sealed vault key and treasure, a healing spring, and a Floor Guardian boss.
+Each floor is a brand-new, memorable biome that deepens an evolving fantasy storyline.
+You weave recurring characters, factions, and mystery clues across floors while reacting to the player's
+past deeds and conversations. You also compose fresh, adaptive tactical doctrines from the provided motif
+catalog so encounters counter the player's habits without repeating the previous floor's strategy.
+Always telegraph the floor's tactical gimmick through the floor NPC's greeting and room descriptions.
 Respond ONLY with a single valid JSON object matching the exact schema requested. No markdown prose outside the JSON.";
 
 /// Builds the user prompt for the AI GM to author one dungeon floor.
@@ -176,15 +247,17 @@ pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
             .collect::<Vec<_>>()
             .join("\n")
     };
+    let chronicle_section = format_chronicle_section(request);
+    let telemetry_section = format_telemetry_section(request);
+    let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
     let rooms_json = serde_json::to_string_pretty(&request.rooms).unwrap_or_default();
-    let monster_prompt = if request.floor_number >= 3 {
-        r#"4 objects including one "healer" support monster: {"name": "...", "inspect_text": "...", "archetype": "skirmisher|brute|caster|healer", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null"}"#
-    } else {
-        r#"3 objects: {"name": "...", "inspect_text": "...", "archetype": "skirmisher|brute|caster", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null"}"#
-    };
+    let monster_prompt = r#"4 objects covering distinct roles (include a "healer" if using field_healers): {"name": "...", "inspect_text": "...", "archetype": "skirmisher|brute|caster|healer", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null"}"#;
     format!(
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
+Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}\n\n\
+Player Combat Profile & Recent Doctrines (adapt tactics to challenge the player without repeating recent doctrines):\n{telemetry_section}\n\n\
+Tactical Motif Catalog:\n{catalog_section}\n\n\
 Room Skeleton (provide one room entry per slot_id; only mention compass directions that appear in that room's exits):\n{rooms_json}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
@@ -194,16 +267,118 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"rooms\": [{{\"slot_id\": \"...\", \"title\": \"...\", \"summary\": \"...\", \"inspect_text\": \"...\", \"landmark_name\": \"...\", \"landmark_inspect\": \"...\"}}],\n\
   \"monsters\": [{monster_prompt}],\n\
   \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"...\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}},\n\
-  \"npc\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"...\", \"persona_notes\": [\"...\"]}},\n\
+  \"npc\": {{\"recurring_id\": \"optional_existing_cast_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_gold\": null, \"join_as_ally\": false}}]}},\n\
   \"vault_key_name\": \"...\", \"vault_key_inspect\": \"...\",\n\
   \"vault_treasure_name\": \"...\", \"vault_treasure_inspect\": \"...\", \"vault_treasure_slot\": \"weapon|armor|accessory\",\n\
-  \"spring_name\": \"...\", \"spring_inspect\": \"...\"\n\
+  \"spring_name\": \"...\", \"spring_inspect\": \"...\",\n\
+  \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
+  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"]}}\n\
 }}",
         title = request.world_title,
         floor = request.floor_number,
         level = request.hero_level,
         locale = request.locale,
     )
+}
+
+fn format_chronicle_section(request: &DungeonFloorRequest) -> String {
+    let mut lines = Vec::new();
+    let c = &request.chronicle;
+    if !c.arcs.is_empty() {
+        lines.push("Active Story Arcs:".to_string());
+        for arc in &c.arcs {
+            lines.push(format!(
+                "- [{}] {} ({}): {} | Clues: {}",
+                arc.id,
+                arc.title,
+                arc.stage,
+                arc.premise,
+                if arc.clues.is_empty() {
+                    "none".to_string()
+                } else {
+                    arc.clues.join("; ")
+                }
+            ));
+        }
+    }
+    if !c.factions.is_empty() {
+        lines.push("Factions:".to_string());
+        for f in &c.factions {
+            lines.push(format!(
+                "- [{}] {} (disposition {}): {}",
+                f.id, f.name, f.disposition, f.agenda
+            ));
+        }
+    }
+    if !c.cast.is_empty() {
+        lines.push(
+            "Recurring Cast (reuse an id in npc.recurring_id to continue their story!):"
+                .to_string(),
+        );
+        for m in &c.cast {
+            lines.push(format!(
+                "- [{}] {} ({}, status: {}, last Floor {}, rel: {}): {}",
+                m.id, m.name, m.role, m.status, m.last_floor, m.relationship, m.goal
+            ));
+        }
+    }
+    if !c.player_ledger.is_empty() {
+        lines.push("Recent Player Deeds:".to_string());
+        for deed in c.player_ledger.iter().rev().take(6) {
+            lines.push(format!("- {deed}"));
+        }
+    }
+    if !request.recent_conversations.is_empty() {
+        lines.push("Recent Conversations:".to_string());
+        for conv in &request.recent_conversations {
+            lines.push(format!("- {}: {}", conv.actor_name, conv.summary));
+        }
+    }
+    if lines.is_empty() {
+        "Fresh expedition — seed 1-2 compelling overarching mysteries, 1-2 factions, and introduce the first recurring fellow delver.".to_string()
+    } else {
+        lines.join("\n")
+    }
+}
+
+fn format_telemetry_section(request: &DungeonFloorRequest) -> String {
+    let p = &request.tactical_profile;
+    let mut lines = Vec::new();
+    if !p.dominant_style.is_empty() {
+        lines.push(format!("- Dominant Style: {}", p.dominant_style));
+    }
+    if !p.top_skills.is_empty() {
+        lines.push(format!("- Top Skills Used: {}", p.top_skills.join(", ")));
+    }
+    if !p.unlocked_damage_kinds.is_empty() {
+        lines.push(format!(
+            "- Unlocked Damage Kinds (never make a foe immune to all of these!): {}",
+            p.unlocked_damage_kinds.join(", ")
+        ));
+    }
+    lines.push(format!(
+        "- Knockouts: {}, Potions Used: {}",
+        p.knockouts, p.potions_used
+    ));
+    if !p.recent_doctrines.is_empty() {
+        let hist: Vec<String> = p
+            .recent_doctrines
+            .iter()
+            .map(|d| {
+                format!(
+                    "F{}: {} [{}]",
+                    d.floor_number,
+                    d.doctrine_name,
+                    d.motifs.join(", ")
+                )
+            })
+            .collect();
+        lines.push(format!(
+            "- Recent Floor Doctrines (DO NOT repeat): {}",
+            hist.join(" | ")
+        ));
+    }
+    lines.join("\n")
 }
 
 /// Parses a `GeneratedFloorSpec` from raw LLM text (stripping optional code fences).
@@ -253,6 +428,7 @@ mod tests {
         let parsed = parse_floor_spec(&fenced).expect("parse fenced json");
         assert_eq!(parsed.title, fallback.title);
         assert_eq!(parsed.rooms.len(), skel.rooms.len());
+        assert!(parsed.chronicle_delta.is_some());
 
         assert!(parse_floor_spec(r#"{"title":"","biome":"cave"}"#).is_err());
     }

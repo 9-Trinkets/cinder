@@ -235,6 +235,21 @@ pub struct ActorTransformation {
     /// Story variables set in WorldState when the transformation is applied.
     #[serde(default)]
     pub story_vars: std::collections::BTreeMap<String, String>,
+    /// Optional stat adjustments applied immediately when this stage triggers
+    /// (e.g. a boss Phase 2 attack/defense surge).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stat_deltas: BTreeMap<String, i32>,
+    /// Optional runtime elemental resistance overrides replacing the actor's
+    /// authored resistances once transformed (e.g. elemental stance shift).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub resistance_overrides: BTreeMap<String, i32>,
+    /// Optional attack damage kind override once transformed (e.g. `"fire"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack_kind: Option<String>,
+    /// Optional direct narration line rendered when this stage fires (useful for
+    /// procedurally generated bosses without pre-authored message keys).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inline_narration: Option<String>,
 }
 
 fn default_transformation_follows() -> bool {
@@ -255,6 +270,8 @@ pub enum TransformationTrigger {
         #[serde(default = "default_trigger_gte")]
         gte: i32,
     },
+    /// Fires when a living actor's health falls to or below `percent` of its max HP.
+    HealthBelowPercent { percent: u8 },
     /// Requires a story variable to equal `value`.
     StoryVar {
         key: String,

@@ -10,7 +10,7 @@ use super::super::context::ReduceCtx;
 use super::combat_reactions::resolve_post_damage_reactions;
 
 pub(crate) fn handle_hostile_strike(ctx: &mut ReduceCtx<'_>, actor_id: &str) {
-    if !can_hostile_strike(ctx.state, ctx.content, actor_id) {
+    if !super::combat_abilities::hostile_can_act(ctx.state, ctx.content, actor_id) {
         return;
     }
     let Some(target) = select_hostile_target(ctx.content, ctx.state, actor_id) else {
@@ -29,23 +29,6 @@ pub(crate) fn handle_hostile_strike(ctx: &mut ReduceCtx<'_>, actor_id: &str) {
     }
 }
 
-fn can_hostile_strike(state: &WorldState, content: &ContentPack, actor_id: &str) -> bool {
-    let combat = &content.settings.combat;
-    if state.phase != GamePhase::Active
-        || state.stance(actor_id) != ActorStance::Hostile
-        || state.actor_stat(actor_id, &combat.health_stat_id) <= 0
-    {
-        return false;
-    }
-    let next_strike = state
-        .combat
-        .next_hostile_strike_at
-        .get(actor_id)
-        .copied()
-        .unwrap_or(0);
-    state.clock.current_time_minutes >= next_strike
-}
-
 fn strike_actor(ctx: &mut ReduceCtx<'_>, actor_id: &str, target_id: &str) {
     let state = &mut *ctx.state;
     let content = ctx.content;
@@ -56,10 +39,7 @@ fn strike_actor(ctx: &mut ReduceCtx<'_>, actor_id: &str, target_id: &str) {
     let raw_damage = (state.actor_combat_attack(content, actor_id)
         - state.actor_combat_defense(content, target_id))
     .max(combat.minimum_damage);
-    let attack_kind = state
-        .actor(content, actor_id)
-        .map(|actor| actor.attack_kind().to_string())
-        .unwrap_or_else(|| "physical".to_string());
+    let attack_kind = super::combat_abilities::actor_attack_kind(state, content, actor_id);
     let actor_name = actor_display_name(state, content, actor_id);
     let target_name = actor_display_name(state, content, target_id);
 

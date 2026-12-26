@@ -1,6 +1,7 @@
 use super::super::context::ReduceCtx;
 use super::super::handlers::{
-    handle_hostile_heal, handle_hostile_strike, handle_pair_stat_adjusted,
+    handle_hostile_heal, handle_hostile_stat_drain, handle_hostile_strike, handle_hostile_summon,
+    handle_hostile_telegraph_strike, handle_pair_stat_adjusted,
 };
 use super::super::movement::handle_room_hazard_triggered;
 use crate::engine::events::WorldEvent;
@@ -72,6 +73,33 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             message,
         } => {
             handle_hostile_heal(ctx, actor_id, target_id, *amount, message);
+            true
+        }
+        WorldEvent::HostileStatDrain {
+            actor_id,
+            target_id,
+            stat,
+            amount,
+            message,
+        } => {
+            handle_hostile_stat_drain(ctx, actor_id, target_id, stat, *amount, message);
+            true
+        }
+        WorldEvent::HostileTelegraphStrike {
+            actor_id,
+            bonus_damage,
+            message,
+        } => {
+            handle_hostile_telegraph_strike(ctx, actor_id, *bonus_damage, message);
+            true
+        }
+        WorldEvent::HostileSummon {
+            actor_id,
+            template_id,
+            max_active,
+            message,
+        } => {
+            handle_hostile_summon(ctx, actor_id, template_id, *max_active, message);
             true
         }
         WorldEvent::RoomHazardTriggered { actor_id, item_id } => {

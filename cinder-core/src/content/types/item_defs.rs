@@ -185,6 +185,10 @@ pub struct ItemHazardDefinition {
     /// Which actors are affected (defaults to `hostile_living`).
     #[serde(default)]
     pub targets: HazardTargets,
+    /// Optional target stat drained/damaged by this hazard (defaults to `combat.health_stat_id`,
+    /// e.g. `"mp"` for a mana-siphoning floor hazard).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stat: Option<String>,
     /// Base damage dealt when triggered.
     #[serde(default)]
     pub damage: i32,

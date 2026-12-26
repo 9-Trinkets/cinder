@@ -98,6 +98,18 @@ fn validate_autonomous_use(
         (skill.kind, use_.action),
         (Some(SkillKind::Attack), SkillAutonomousAction::Strike)
             | (Some(SkillKind::Heal), SkillAutonomousAction::Heal)
+            | (
+                Some(SkillKind::Attack | SkillKind::Spell | SkillKind::Support),
+                SkillAutonomousAction::StatDrain
+            )
+            | (
+                Some(SkillKind::Attack | SkillKind::Spell),
+                SkillAutonomousAction::TelegraphedStrike
+            )
+            | (
+                Some(SkillKind::Spell | SkillKind::Support),
+                SkillAutonomousAction::Summon
+            )
     );
     if !valid_kind {
         diagnostics.push(format!(
@@ -111,6 +123,18 @@ fn validate_autonomous_use(
             | (
                 SkillAutonomousAction::Heal,
                 SkillAutonomousTarget::LowestHealthHostileAlly
+            )
+            | (
+                SkillAutonomousAction::StatDrain,
+                SkillAutonomousTarget::Player
+            )
+            | (
+                SkillAutonomousAction::TelegraphedStrike,
+                SkillAutonomousTarget::Player
+            )
+            | (
+                SkillAutonomousAction::Summon,
+                SkillAutonomousTarget::Room | SkillAutonomousTarget::Player
             )
     );
     if !valid_target {

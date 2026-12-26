@@ -81,6 +81,17 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     );
     runtime.run_turn("go east").unwrap();
     assert_eq!(runtime.current_room_id().unwrap(), "guild_hall");
+    // Visit the Sanctum of Return north of Guild Hall and speak with Keeper Seraphine
+    runtime.run_turn("go north").unwrap();
+    assert_eq!(runtime.current_room_id().unwrap(), "revival_altar");
+    let rite_out = runtime.run_turn("do seraphine:ask_rite").unwrap();
+    assert!(
+        rite_out.lines.iter().any(|l| l.text.contains("20 Gold")),
+        "expected Seraphine to explain the 20 Gold Rite of Return: {:?}",
+        rite_out.lines
+    );
+    runtime.run_turn("go south").unwrap();
+    assert_eq!(runtime.current_room_id().unwrap(), "guild_hall");
     runtime.run_turn("equip apprentice_spellblade").unwrap();
     runtime.run_turn("equip guild_tunic").unwrap();
     runtime.run_turn("go hearth").unwrap();
@@ -362,7 +373,8 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     assert_eq!(after_descend.actor_stat("player", "mp"), mp_before_descend);
     assert_eq!(after_descend.story_vars.get("current_floor"), Some("1"));
 
-    // 7. Wearing +HP armor (guild_tunic) must still allow lethal mob strikes to trigger Hearth rescue
+    // 7. Wearing +HP armor (guild_tunic) must still allow lethal mob strikes to trigger
+    //    death narration + Altar revival at Sanctum of Return for 20 Gold with gear intact.
     let f1_mob_room = f1
         .actors
         .iter()
@@ -372,7 +384,12 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
         .clone();
     let mut st = runtime.export_state().unwrap();
     let hydrated_pack = runtime.content().clone();
-    st.current_room_id = f1_mob_room;
+    // Ensure Lyra carries enough Gold (35 Gold) to afford Seraphine's 20 Gold revival fee.
+    st.adjust_actor_stat(&hydrated_pack, "player", "gold", 25)
+        .unwrap();
+    let gold_before_death = st.actor_stat("player", "gold");
+    assert!(gold_before_death >= 20);
+    st.current_room_id = f1_mob_room.clone();
     let cur_hp = st.actor_stat("player", "hp");
     st.adjust_actor_stat(&hydrated_pack, "player", "hp", -(cur_hp - 1))
         .unwrap();
@@ -386,11 +403,41 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     let rescue_tick = runtime.run_tick().expect("lethal mob tick");
     assert_eq!(
         runtime.current_room_id().unwrap(),
-        "hearth",
-        "lethal strike with +HP armor equipped must trigger Hearth rescue (lines: {:?})",
+        "revival_altar",
+        "lethal strike with +HP armor equipped and >= 20 Gold must revive at Sanctum of Return (lines: {:?})",
+        rescue_tick.lines
+    );
+    assert!(
+        rescue_tick
+            .lines
+            .iter()
+            .any(|l| l.text.contains("river of pale ash")),
+        "expected mythical death experience narration: {:?}",
+        rescue_tick.lines
+    );
+    assert!(
+        rescue_tick.lines.iter().any(|l| {
+            l.kind == cinder_core::engine::narrative::NarrativeLineKind::Speech
+                && l.speaker.as_deref() == Some("Seraphine")
+        }),
+        "expected Keeper Seraphine revival speech: {:?}",
         rescue_tick.lines
     );
     let after_rescue = runtime.export_state().unwrap();
+    assert_eq!(
+        after_rescue.phase,
+        cinder_core::engine::state::GamePhase::Active
+    );
+    assert_eq!(
+        after_rescue.actor_stat("player", "gold"),
+        gold_before_death - 20,
+        "revival must deduct 20 Gold fee"
+    );
+    assert!(
+        after_rescue.has_item_equipped("apprentice_spellblade")
+            && after_rescue.has_item_equipped("guild_tunic"),
+        "Guild scouts must retrieve the corpse with all gear intact"
+    );
     assert_eq!(
         after_rescue.effective_actor_stat(runtime.content(), "player", "hp"),
         after_rescue.effective_actor_stat_maximum(runtime.content(), "player", "hp")
@@ -415,5 +462,40 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     assert_eq!(
         runtime.export_state().unwrap().actor_stat("player", "gold"),
         gold_before_sell + 15
+    );
+
+    // 9. Dying with less than 20 Gold triggers death experience + permanent Game Over!
+    let mut st = runtime.export_state().unwrap();
+    let hydrated_pack = runtime.content().clone();
+    let current_gold = st.actor_stat("player", "gold");
+    st.adjust_actor_stat(&hydrated_pack, "player", "gold", -(current_gold - 5))
+        .unwrap();
+    assert_eq!(st.actor_stat("player", "gold"), 5);
+    st.current_room_id = f1_mob_room;
+    let cur_hp = st.actor_stat("player", "hp");
+    st.adjust_actor_stat(&hydrated_pack, "player", "hp", -(cur_hp - 1))
+        .unwrap();
+    let runtime = CinderRuntime::with_dialogue_generator(
+        hydrated_pack,
+        st,
+        Arc::new(ScriptedDialogueGenerator::default()),
+    )
+    .expect("runtime with 5 gold and 1 hp");
+    let fatal_tick = runtime.run_tick().expect("fatal mob tick without fee");
+    assert!(
+        fatal_tick
+            .lines
+            .iter()
+            .any(|l| l.text.contains("river of pale ash"))
+    );
+    assert!(
+        fatal_tick
+            .lines
+            .iter()
+            .any(|l| l.text.contains("short of the 20 Gold"))
+    );
+    assert_eq!(
+        runtime.export_state().unwrap().phase,
+        cinder_core::engine::state::GamePhase::GameEnded
     );
 }

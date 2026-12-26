@@ -24,7 +24,7 @@ pub(crate) fn plan_room_hazard_events(
             if !hazard_target_matches(content, state, &actor.id, hazard.targets) {
                 continue;
             }
-            let room_id = state.actor_room_id(&actor.id, &actor.room_id);
+            let room_id = state.actor_current_room_id(content, &actor.id);
             if !room_is_in_tick_scope(&scope_room_ids, room_id) {
                 continue;
             }
@@ -51,7 +51,9 @@ pub(crate) fn hazard_target_matches(
     }
     match targets {
         HazardTargets::HostileLiving => state.stance(actor_id) == ActorStance::Hostile,
-        HazardTargets::AlliedLiving => state.stance(actor_id) == ActorStance::Allied,
+        HazardTargets::AlliedLiving => {
+            content.is_player_actor(actor_id) || state.stance(actor_id) == ActorStance::Allied
+        }
         HazardTargets::AnyLiving => true,
     }
 }

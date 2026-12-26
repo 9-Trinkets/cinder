@@ -46,6 +46,15 @@ pub struct CombatState {
     /// Remaining turns on an action cooldown (action_id -> remaining_turns).
     #[serde(default)]
     pub action_cooldowns: BTreeMap<String, u32>,
+    /// Active telegraphed heavy strikes winding up (actor_id -> minute started).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub telegraphed_attacks: BTreeMap<String, u32>,
+    /// Runtime elemental resistance overrides (e.g. from boss Phase 2 transformations).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub actor_resistance_overrides: BTreeMap<String, BTreeMap<String, i32>>,
+    /// Runtime attack damage-kind overrides (e.g. from boss Phase 2 transformations).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub actor_attack_kind_overrides: BTreeMap<String, String>,
 }
 
 impl WorldState {

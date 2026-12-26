@@ -3,7 +3,7 @@
   "title": "Lyra",
   "start_room_id": "guild_hall",
   "start_time_minutes": 480,
-  "intro_text": "Warm lantern light spills across the oak counters of the Adventurers' Guild Hall. Beneath the city's flagstones, the Great Labyrinth breathes—an uncharted vertical dungeon where every floor shifts into its own living realm.\n\nYour Apprentice Spellblade rests at your hip, humming faintly with mana. Speak with Guild Advisor Elda, rest by The Hearth to the east, or head south to the Descent Gate when you are ready to step into Floor 1.",
+  "intro_text": "Warm lantern light spills across the oak counters of the Adventurers' Guild Hall. Beneath the city's flagstones, the Great Labyrinth breathes—an uncharted vertical dungeon where every floor shifts into its own living realm.\n\nYour Apprentice Spellblade rests at your hip, humming faintly with mana. Speak with Guild Advisor Elda, visit Keeper Seraphine at the Sanctum of Return to the north, trade at the Provisioner's Exchange to the west, rest by The Hearth to the east, or head south to the Descent Gate when you are ready to step into Floor 1.",
   "help_text": "Available commands:\n{available_commands}\n\nTip: Use `cast flame_edge` or `cast mend` in combat, equip new gear from your Inventory, and return to The Hearth whenever you need to recover.",
   "prompt_context": {
     "setting_notes": [

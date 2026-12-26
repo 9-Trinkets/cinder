@@ -1,8 +1,12 @@
+use super::chronicle::WorldChronicle;
+use super::telemetry::CombatTelemetry;
 use crate::content::types::{
-    ActorDefinition, ContentPack, ItemDefinition, MapDefinition, RoomDefinition,
-    TeleportAnchorDefinition,
+    ActorDefinition, ActorMovementRulesDefinition, ContentPack, ItemDefinition, MapDefinition,
+    PartyDefinition, RoomDefinition, TeleportAnchorDefinition, WaveControllerDefinition,
+    WavesDefinition,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// Persistent overlay of AI-generated dungeon floors stored inside `WorldState`.
@@ -12,11 +16,17 @@ pub struct GeneratedWorld {
     /// Discovered dungeon floors keyed by 1-based floor number.
     #[serde(default)]
     pub floors: BTreeMap<u32, GeneratedFloor>,
+    /// Persistent campaign story bible (arcs, factions, recurring cast, deeds).
+    #[serde(default, skip_serializing_if = "WorldChronicle::is_empty")]
+    pub chronicle: WorldChronicle,
+    /// Rolling combat telemetry feeding the adaptive encounter director.
+    #[serde(default, skip_serializing_if = "CombatTelemetry::is_empty")]
+    pub telemetry: CombatTelemetry,
 }
 
 impl GeneratedWorld {
     pub fn is_empty(&self) -> bool {
-        self.floors.is_empty()
+        self.floors.is_empty() && self.chronicle.is_empty() && self.telemetry.is_empty()
     }
 
     /// Returns the next uncharted 1-based floor number (1 when no floors exist).
@@ -59,6 +69,24 @@ pub struct GeneratedFloor {
     pub rooms: Vec<RoomDefinition>,
     pub actors: Vec<ActorDefinition>,
     pub items: Vec<ItemDefinition>,
+    /// Name of the dynamic tactical doctrine composed for this floor.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub doctrine_name: String,
+    /// Tactical motif tags compiled into this floor (tracked to avoid repeats).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tactical_motifs: Vec<String>,
+    /// Generated AI party definitions (bodyguard courts, counterattack squads, warbands).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parties: Vec<PartyDefinition>,
+    /// Generated per-actor movement rules (hunters, patrols, loop sentries).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub movement_actors: BTreeMap<String, ActorMovementRulesDefinition>,
+    /// Generated clock-driven wave controllers (reinforcements, spawner routs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waves: Vec<WaveControllerDefinition>,
+    /// Generated `effect_table` hook rules merged onto pack hooks (e.g. `actor.defeated`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub hooks: BTreeMap<String, Value>,
 }
 
 /// UI metadata describing an in-progress floor transition waiting on generation.
@@ -73,44 +101,125 @@ fn apply_floor_to_pack(floor: &GeneratedFloor, content: &mut ContentPack) {
     if !content.maps.iter().any(|map| map.id == floor.map.id) {
         content.maps.push(floor.map.clone());
     }
+    apply_floor_rooms(floor, content);
+    apply_floor_actors(floor, content);
+    apply_floor_extras(floor, content);
+}
+
+fn apply_floor_rooms(floor: &GeneratedFloor, content: &mut ContentPack) {
     for room in &floor.rooms {
-        if !content.room_index.contains_key(&room.id) {
-            let mut room = room.clone();
-            for exit in &mut room.exits {
-                let redundant_prefix = format!("{} — ", exit.label);
-                if exit
-                    .menu_label
-                    .as_deref()
-                    .is_some_and(|label| label.starts_with(&redundant_prefix))
-                {
-                    exit.menu_label = Some(exit.label.clone());
-                }
-            }
-            let idx = content.rooms.len();
-            content.room_index.insert(room.id.clone(), idx);
-            content.rooms.push(room);
+        if content.room_index.contains_key(&room.id) {
+            continue;
         }
+        let mut room = room.clone();
+        for exit in &mut room.exits {
+            let redundant_prefix = format!("{} — ", exit.label);
+            if exit
+                .menu_label
+                .as_deref()
+                .is_some_and(|label| label.starts_with(&redundant_prefix))
+            {
+                exit.menu_label = Some(exit.label.clone());
+            }
+        }
+        let idx = content.rooms.len();
+        content.room_index.insert(room.id.clone(), idx);
+        content.rooms.push(room);
     }
+}
+
+fn apply_floor_actors(floor: &GeneratedFloor, content: &mut ContentPack) {
     let has_strike = content.skill("strike").is_some();
     for actor in &floor.actors {
-        if !content.actor_index.contains_key(&actor.id) {
-            let mut actor = actor.clone();
-            if has_strike && actor.attackable && actor.skills.is_empty() {
-                actor
-                    .skills
-                    .push(crate::content::types::ActorSkillAssignment::Id(
-                        "strike".to_string(),
-                    ));
-                actor.attack_interval_minutes = None;
-            }
-            let idx = content.actors.len();
-            content.actor_index.insert(actor.id.clone(), idx);
-            content.actors.push(actor);
+        if content.actor_index.contains_key(&actor.id) {
+            continue;
         }
+        let mut actor = actor.clone();
+        if has_strike && actor.attackable && actor.skills.is_empty() {
+            actor
+                .skills
+                .push(crate::content::types::ActorSkillAssignment::Id(
+                    "strike".to_string(),
+                ));
+            actor.attack_interval_minutes = None;
+        }
+        let idx = content.actors.len();
+        content.actor_index.insert(actor.id.clone(), idx);
+        content.actors.push(actor);
     }
+}
+
+fn apply_floor_extras(floor: &GeneratedFloor, content: &mut ContentPack) {
     for item in &floor.items {
         if !content.items.iter().any(|existing| existing.id == item.id) {
             content.items.push(item.clone());
+        }
+    }
+    for party in &floor.parties {
+        if !content
+            .settings
+            .parties
+            .iter()
+            .any(|existing| existing.id == party.id)
+        {
+            content.settings.parties.push(party.clone());
+        }
+    }
+    for (actor_key, rules) in &floor.movement_actors {
+        content
+            .movement
+            .actors
+            .entry(actor_key.clone())
+            .or_insert_with(|| rules.clone());
+    }
+    if !floor.waves.is_empty() {
+        merge_floor_waves(&floor.waves, &mut content.waves);
+    }
+    for (hook_id, hook_value) in &floor.hooks {
+        merge_floor_hook(hook_id, hook_value, &mut content.hooks);
+    }
+}
+
+fn merge_floor_waves(waves: &[WaveControllerDefinition], target: &mut WavesDefinition) {
+    let existing = match target {
+        WavesDefinition::Empty => {
+            *target = WavesDefinition::List(Vec::new());
+            match target {
+                WavesDefinition::List(list) => list,
+                _ => unreachable!(),
+            }
+        }
+        WavesDefinition::List(list) => list,
+        WavesDefinition::Object { controllers } => controllers,
+    };
+    for wave in waves {
+        if !existing.iter().any(|c| c.id == wave.id) {
+            existing.push(wave.clone());
+        }
+    }
+}
+
+fn merge_floor_hook(hook_id: &str, incoming: &Value, target: &mut BTreeMap<String, Value>) {
+    let Some(existing) = target.get_mut(hook_id) else {
+        target.insert(hook_id.to_string(), incoming.clone());
+        return;
+    };
+    let Some(incoming_rules) = incoming
+        .get("input_overlay")
+        .and_then(|o| o.get("rules"))
+        .and_then(Value::as_array)
+    else {
+        return;
+    };
+    if let Some(existing_rules) = existing
+        .get_mut("input_overlay")
+        .and_then(|o| o.get_mut("rules"))
+        .and_then(Value::as_array_mut)
+    {
+        for rule in incoming_rules {
+            if !existing_rules.iter().any(|r| r == rule) {
+                existing_rules.push(rule.clone());
+            }
         }
     }
 }
@@ -189,6 +298,12 @@ mod tests {
             }],
             actors: Vec::new(),
             items: Vec::new(),
+            doctrine_name: String::new(),
+            tactical_motifs: Vec::new(),
+            parties: Vec::new(),
+            movement_actors: BTreeMap::new(),
+            waves: Vec::new(),
+            hooks: BTreeMap::new(),
         }
     }
 

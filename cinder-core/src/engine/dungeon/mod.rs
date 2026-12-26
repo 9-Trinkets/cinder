@@ -1,21 +1,38 @@
+pub mod chronicle;
+mod chronicle_grounding;
 pub mod fallback;
 pub mod materialize;
 mod materialize_actors;
 mod materialize_rooms;
+mod materialize_tactics;
+mod materialize_tactics_builders;
 pub mod skeleton;
 pub mod spec;
+pub mod tactics;
+pub mod telemetry;
 pub mod types;
 
+pub use chronicle::{
+    CastUpdate, ChronicleDelta, ConversationDigest, FactionUpdate, RecurringCharacter, StoryArc,
+    StoryArcUpdate, WorldChronicle, WorldFaction,
+};
+pub use chronicle_grounding::collect_conversation_digests;
 pub use fallback::fallback_floor_spec;
-pub use materialize::materialize_floor;
+pub use materialize::{materialize_floor, materialize_floor_with_context};
 pub use skeleton::{
     FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,
 };
 pub use spec::{
     DUNGEON_FLOOR_GM_SYSTEM_PROMPT, DungeonFloorRequest, GeneratedFloorSpec,
     GeneratedGuardianFlavor, GeneratedMonsterFlavor, GeneratedNpcFlavor, GeneratedRoomFlavor,
-    PreviousFloorSummary, SkeletonRoomBrief, build_dungeon_floor_prompt, parse_floor_spec,
+    GeneratedStoryChoice, PreviousFloorSummary, SkeletonRoomBrief, build_dungeon_floor_prompt,
+    parse_floor_spec,
 };
+pub use tactics::{
+    FloorTacticalPlan, ResolvedTacticalPlan, TacticalTag, ensure_solvable_resistance,
+    floor_threat_budget, resolve_tactical_plan, tactical_catalog_prompt,
+};
+pub use telemetry::{CombatTelemetry, FloorDoctrineHistory, PlayerTacticalProfile};
 pub use types::{GeneratedFloor, GeneratedWorld, PendingTransitionInfo};
 
 use crate::content::types::{ContentPack, ItemStorageTarget};
@@ -44,6 +61,24 @@ pub fn register_generated_floor(
                 state.set_feature_items(&room.id, &feature.id, &feature.items);
             }
         }
+    }
+    for party in &floor.parties {
+        state
+            .parties
+            .entry(party.id.clone())
+            .or_insert_with(|| crate::engine::state::Party {
+                id: party.id.clone(),
+                controller: party.controller,
+                leader: party.leader.clone(),
+                members: party.members.iter().cloned().collect(),
+            });
+    }
+    if !floor.doctrine_name.is_empty() {
+        state.generated_world.telemetry.record_floor_doctrine(
+            floor_number,
+            floor.doctrine_name.clone(),
+            floor.tactical_motifs.clone(),
+        );
     }
     state
         .story_vars
@@ -265,6 +300,7 @@ fn respawn_actor(
     state.combat.actor_stats.insert(actor.id.clone(), stats);
     state.actors.actor_room_overrides.remove(&actor.id);
     state.combat.next_hostile_strike_at.remove(&actor.id);
+    state.combat.telegraphed_attacks.remove(&actor.id);
     state.set_relationship(
         &actor.id,
         ActorRelationship {

@@ -39,9 +39,16 @@ pub(super) fn resisted_damage(
     damage: i32,
 ) -> i32 {
     let resistance = state
-        .actor(content, target_actor_id)
-        .map(|actor| actor.resistances.get(kind).copied().unwrap_or(0))
-        .unwrap_or(0);
+        .combat
+        .actor_resistance_overrides
+        .get(target_actor_id)
+        .and_then(|overrides| overrides.get(kind).copied())
+        .unwrap_or_else(|| {
+            state
+                .actor(content, target_actor_id)
+                .map(|actor| actor.resistances.get(kind).copied().unwrap_or(0))
+                .unwrap_or(0)
+        });
     (damage - resistance).max(0)
 }
 
@@ -58,8 +65,13 @@ fn adjust_actor_stat(
     state.actor_stat(actor_id, stat)
 }
 
-/// Rescues a knocked-out player to `rescue_room_id`, restoring HP and MP,
-/// respawning regular dungeon monsters, and keeping the session active.
+/// Resolves player death when `rescue_room_id` is configured:
+/// 1. Narrates the pack's `death_experience_message` (if any).
+/// 2. If `rescue_fee` is set and the player cannot afford it, narrates
+///    `rescue_unaffordable_message` and transitions to `GamePhase::GameEnded`.
+/// 3. Otherwise deducts the revival fee, restores HP/MP, relocates the player
+///    to `rescue_room_id` with all gear intact, respawns regular dungeon floors,
+///    narrates the revival + optional reviver NPC speech, and renders the room.
 pub(super) fn apply_knockout_rescue(
     state: &mut WorldState,
     content: &ContentPack,
@@ -68,6 +80,26 @@ pub(super) fn apply_knockout_rescue(
 ) {
     let combat = &content.settings.combat;
     let player_id = combat.player_actor_id.clone();
+    let reviver_name = combat
+        .rescue_npc_id
+        .as_deref()
+        .map(|id| actor_display_name(state, content, id))
+        .unwrap_or_else(|| "the Keeper".to_string());
+
+    if let Some(death_line) = combat
+        .death_experience_message
+        .as_deref()
+        .and_then(|key| content.render_message(key, &[("reviver", reviver_name.as_str())]))
+    {
+        lines.narration(death_line);
+    }
+
+    let (fee_paid, remaining_balance, currency_label) =
+        match charge_rescue_fee(state, content, &player_id, &reviver_name, lines) {
+            Some(paid) => paid,
+            None => return,
+        };
+
     let max_hp = state.effective_actor_stat_maximum(content, &player_id, &combat.health_stat_id);
     let _ = state.adjust_actor_stat(content, &player_id, &combat.health_stat_id, max_hp);
     if content.stats.actor.contains_key("mp") {
@@ -78,11 +110,21 @@ pub(super) fn apply_knockout_rescue(
     state.mark_actor_room_visited(&player_id, rescue_room_id);
     state.set_actor_room(&player_id, rescue_room_id);
     state.pending_floor_generation = None;
+    record_rescue_chronicle(state, content, &reviver_name, fee_paid, &currency_label);
     crate::engine::dungeon::respawn_dungeon_floors(state, content);
+
+    let fee_str = fee_paid.to_string();
+    let balance_str = remaining_balance.to_string();
+    let vars = [
+        ("reviver", reviver_name.as_str()),
+        ("fee", fee_str.as_str()),
+        ("balance", balance_str.as_str()),
+        ("currency", currency_label.as_str()),
+    ];
     let line = combat
         .rescue_message
         .as_deref()
-        .and_then(|key| content.render_message(key, &[]))
+        .and_then(|key| content.render_message(key, &vars))
         .unwrap_or_else(|| {
             crate::engine::reducer::observation::render_story_text(
                 &combat.player_defeat_text,
@@ -90,6 +132,21 @@ pub(super) fn apply_knockout_rescue(
             )
         });
     lines.narration(line);
+
+    if let Some(speech) = combat
+        .rescue_npc_speech_message
+        .as_deref()
+        .and_then(|key| content.render_message(key, &vars))
+    {
+        lines
+            .0
+            .push(crate::engine::narrative::NarrativeLine::speech(
+                reviver_name,
+                None,
+                speech,
+            ));
+    }
+
     if let Some(obs) = crate::engine::reducer::render_room_observation(
         content,
         state,
@@ -97,5 +154,105 @@ pub(super) fn apply_knockout_rescue(
         crate::engine::events::ObservationMode::Summary,
     ) {
         lines.extend_lines(obs.0);
+    }
+}
+
+/// Checks and deducts `combat.rescue_fee` if configured. Returns `None` and sets
+/// `GamePhase::GameEnded` when the player cannot afford revival.
+fn charge_rescue_fee(
+    state: &mut WorldState,
+    content: &ContentPack,
+    player_id: &str,
+    reviver_name: &str,
+    lines: &mut crate::engine::narrative::NarrativeLines,
+) -> Option<(u32, u32, String)> {
+    let combat = &content.settings.combat;
+    let Some(fee) = combat.rescue_fee.filter(|&f| f > 0) else {
+        return Some((0, 0, String::new()));
+    };
+    let Some(currency) = content.settings.currency.as_ref() else {
+        return Some((0, 0, String::new()));
+    };
+    let balance = state
+        .effective_actor_stat(content, player_id, &currency.stat_id)
+        .max(0) as u32;
+    if balance < fee {
+        let fee_str = fee.to_string();
+        let balance_str = balance.to_string();
+        let line = combat
+            .rescue_unaffordable_message
+            .as_deref()
+            .and_then(|key| {
+                content.render_message(
+                    key,
+                    &[
+                        ("reviver", reviver_name),
+                        ("fee", fee_str.as_str()),
+                        ("balance", balance_str.as_str()),
+                        ("currency", currency.label.as_str()),
+                    ],
+                )
+            })
+            .unwrap_or_else(|| {
+                crate::engine::reducer::observation::render_story_text(
+                    &combat.player_defeat_text,
+                    state,
+                )
+            });
+        lines.narration(line);
+        state.phase = crate::engine::state::GamePhase::GameEnded;
+        return None;
+    }
+    let _ = state.adjust_actor_stat(content, player_id, &currency.stat_id, -(fee as i32));
+    let remaining = state
+        .effective_actor_stat(content, player_id, &currency.stat_id)
+        .max(0) as u32;
+    Some((fee, remaining, currency.label.clone()))
+}
+
+fn record_rescue_chronicle(
+    state: &mut WorldState,
+    content: &ContentPack,
+    reviver_name: &str,
+    fee_paid: u32,
+    currency_label: &str,
+) {
+    if content.settings.dungeon.is_none() {
+        return;
+    }
+    state.generated_world.telemetry.record_knockout();
+    let deed = if fee_paid > 0 && !currency_label.is_empty() {
+        format!(
+            "Died in the Labyrinth; Guild scouts retrieved the body and {reviver_name} revived Lyra at the altar for {fee_paid} {currency_label}."
+        )
+    } else {
+        "Was knocked out in the Labyrinth and rescued by Guild scouts.".to_string()
+    };
+    state.generated_world.chronicle.record_deed(deed);
+}
+
+pub(super) fn record_dungeon_defeat(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    actor_name: &str,
+    is_allied: bool,
+    is_civilian: bool,
+) {
+    if content.settings.dungeon.is_none() || is_allied || is_civilian {
+        return;
+    }
+    let is_guardian = state
+        .actor(content, actor_id)
+        .is_some_and(|a| a.tags.iter().any(|t| t == "guardian" || t == "boss"));
+    state
+        .generated_world
+        .telemetry
+        .record_enemy_defeated(is_guardian);
+    if is_guardian {
+        state
+            .generated_world
+            .chronicle
+            .record_deed(format!("Defeated Floor Guardian {actor_name}."));
     }
 }

@@ -35,6 +35,14 @@ pub(in crate::engine::reducer) fn defeat_actor(
             .any(|tag| tag == "civilian" || tag == "offering")
     });
     let is_allied = state.stance(actor_id) == crate::engine::state::ActorStance::Allied;
+    super::record_dungeon_defeat(
+        state,
+        content,
+        actor_id,
+        &actor_name,
+        is_allied,
+        is_civilian,
+    );
     if (death_room == state.current_room_id || room_id == state.current_room_id)
         && !is_civilian
         && !is_allied
@@ -99,6 +107,7 @@ pub(in crate::engine::reducer) fn defeat_actor(
             state.set_followed_actor(follower_id, Some(new_leader));
         }
     }
+    state.combat.telegraphed_attacks.remove(actor_id);
     state.set_followed_actor(actor_id, None);
     state.set_relationship(actor_id, ActorRelationship::default());
 }

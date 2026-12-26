@@ -15,6 +15,7 @@
 //! * `directives` — resolving externally-directed commands and content events.
 
 mod combat;
+mod combat_abilities;
 mod combat_reactions;
 mod directives;
 mod feedback;
@@ -30,6 +31,9 @@ mod shop;
 mod speech;
 
 pub(super) use combat::{handle_hostile_heal, handle_hostile_strike, handle_pair_stat_adjusted};
+pub(super) use combat_abilities::{
+    handle_hostile_stat_drain, handle_hostile_summon, handle_hostile_telegraph_strike,
+};
 pub(super) use directives::handle_actor_command_used_event;
 pub(super) use feedback::{
     handle_action_rejected, handle_authored_message, handle_help_shown, handle_narrative_line,

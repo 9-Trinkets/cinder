@@ -1,7 +1,10 @@
 use super::materialize_actors::build_floor_actors;
 use super::materialize_rooms::build_floor_rooms;
+use super::materialize_tactics::apply_tactical_plan;
 use super::skeleton::{FloorRoomRole, FloorSkeleton};
 use super::spec::GeneratedFloorSpec;
+use super::tactics::{floor_threat_budget, resolve_tactical_plan};
+use super::telemetry::PlayerTacticalProfile;
 use super::types::GeneratedFloor;
 use crate::content::types::{
     Condition, ContentPack, ItemDefinition, ItemKind, MapDefinition, MapRoomDefinition,
@@ -26,6 +29,20 @@ pub fn materialize_floor(
     spec: &GeneratedFloorSpec,
     content: &ContentPack,
 ) -> GeneratedFloor {
+    let budget = floor_threat_budget(skeleton.floor_number, None);
+    materialize_floor_with_context(skeleton, spec, content, None, budget)
+}
+
+/// Materializes a floor using adaptive player tactical telemetry and threat
+/// budget constraints so the AI GM's composed tactical doctrine compiles into
+/// native Cinder parties, movement orders, hazards, waves, hooks, and boss phases.
+pub fn materialize_floor_with_context(
+    skeleton: &FloorSkeleton,
+    spec: &GeneratedFloorSpec,
+    content: &ContentPack,
+    profile: Option<&PlayerTacticalProfile>,
+    budget_cap: u32,
+) -> GeneratedFloor {
     let f = skeleton.floor_number;
     let ids = FloorIds {
         floor_number: f,
@@ -38,9 +55,27 @@ pub fn materialize_floor(
         has_mp: content.stats.actor.contains_key("mp"),
     };
 
-    let items = build_floor_items(&ids, spec, content);
-    let (actors, respawnable_actor_ids) = build_floor_actors(skeleton, spec, &ids, content);
-    let (rooms, spring_feature_keys) = build_floor_rooms(skeleton, spec, &ids);
+    let plan = resolve_tactical_plan(f, spec.tactical_plan.as_ref(), profile, budget_cap);
+    let unlocked_damage_kinds: &[String] = profile
+        .map(|p| p.unlocked_damage_kinds.as_slice())
+        .unwrap_or(&[]);
+
+    let mut items = build_floor_items(&ids, spec, content);
+    let (mut actors, respawnable_actor_ids) =
+        build_floor_actors(skeleton, spec, &ids, &plan, unlocked_damage_kinds, content);
+    let (mut rooms, spring_feature_keys) = build_floor_rooms(skeleton, spec, &ids);
+    let tactics = apply_tactical_plan(
+        skeleton,
+        spec,
+        &ids,
+        &plan,
+        unlocked_damage_kinds,
+        content,
+        &mut actors,
+        &mut rooms,
+    );
+    actors.extend(tactics.extra_actors);
+    items.extend(tactics.extra_items);
     let map = build_floor_map(skeleton, spec, &ids.guardian_actor_id);
 
     let entrance_room_id = skeleton
@@ -66,6 +101,12 @@ pub fn materialize_floor(
         rooms,
         actors,
         items,
+        doctrine_name: plan.doctrine_name.clone(),
+        tactical_motifs: plan.motif_strings(),
+        parties: tactics.parties,
+        movement_actors: tactics.movement_actors,
+        waves: tactics.waves,
+        hooks: tactics.hooks,
     }
 }
 

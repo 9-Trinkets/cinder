@@ -88,6 +88,12 @@ pub(crate) fn build_grounded_dialogue_request(
         subtext_notes.push(note);
     }
     subtext_notes.extend(actor_state_notes(content, state, actor_id));
+    subtext_notes.extend(
+        state
+            .generated_world
+            .chronicle
+            .grounding_notes_for_actor(actor_id, &actor.tags),
+    );
     Ok(DialogueRequest {
         actor_id: actor.id.clone(),
         actor_name,

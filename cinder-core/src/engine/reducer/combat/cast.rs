@@ -30,6 +30,13 @@ pub(in crate::engine::reducer) fn apply_skill_cast(
         }
         adjust_actor_stat(state, content, actor_id, &cast.cost_stat, -cost);
     }
+    if content.settings.dungeon.is_some() && content.is_player_actor(actor_id) {
+        state.generated_world.telemetry.record_skill_cast(
+            skill_id,
+            skill.cast_is_self_target(),
+            skill.cast_is_all_enemies(),
+        );
+    }
 
     if skill.cast_is_self_target() {
         apply_self_heal_cast(

@@ -1,13 +1,21 @@
+use super::chronicle::{CastUpdate, ChronicleDelta, FactionUpdate, StoryArcUpdate};
 use super::skeleton::FloorRoomRole;
 use super::spec::{
     DungeonFloorRequest, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor,
-    GeneratedNpcFlavor, GeneratedRoomFlavor, SkeletonRoomBrief,
+    GeneratedNpcFlavor, GeneratedRoomFlavor, GeneratedStoryChoice, SkeletonRoomBrief,
 };
+use super::tactics::{FloorTacticalPlan, resolve_tactical_plan};
 
 /// Deterministic, atmospheric fallback floor generator (offline & test friendly).
 pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> GeneratedFloorSpec {
     let floor = request.floor_number;
     let theme = &FALLBACK_THEMES[((floor.saturating_sub(1)) as usize) % FALLBACK_THEMES.len()];
+    let resolved_tactics = resolve_tactical_plan(
+        floor,
+        None,
+        Some(&request.tactical_profile),
+        request.threat_budget,
+    );
     let rooms = request
         .rooms
         .iter()
@@ -23,6 +31,115 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> GeneratedFloorSpec 
         2 => "armor",
         _ => "accessory",
     };
+
+    // Reintroduce an earlier recurring delver on odd floors >= 3 to demonstrate cast continuity.
+    let returning_cast = (floor >= 3 && floor % 2 == 1)
+        .then(|| request.chronicle.cast.first())
+        .flatten();
+    let (recurring_id, npc_name, npc_inspect, npc_greeting) = if let Some(member) = returning_cast {
+        (
+            Some(member.id.clone()),
+            member.name.clone(),
+            format!(
+                "{} kneels beside a shaded lantern, comparing notes from Floor {} with the {} walls.",
+                member.name, member.last_floor, theme.biome
+            ),
+            format!(
+                "We meet again on Floor {floor}! {} {}",
+                theme.npc_greeting, resolved_tactics.counterplay_hint
+            ),
+        )
+    } else {
+        (
+            Some(theme.npc_id.to_string()),
+            theme.npc_name.to_string(),
+            theme.npc_inspect.to_string(),
+            format!(
+                "{} {}",
+                theme.npc_greeting, resolved_tactics.counterplay_hint
+            ),
+        )
+    };
+
+    let arc_stage = match floor {
+        1 => "foreshadowed",
+        2 => "investigated",
+        3 => "escalated",
+        4 => "climax",
+        _ => "escalated",
+    };
+    let chronicle_delta = ChronicleDelta {
+        arc_updates: vec![StoryArcUpdate {
+            id: "shifting_seal".to_string(),
+            title: "The Shifting Seal of the Labyrinth".to_string(),
+            premise: "Each floor reshapes itself around an older architecture buried far below the Guild.".to_string(),
+            stage: Some(arc_stage.to_string()),
+            new_clue: Some(format!(
+                "Floor {floor} ({}) bears carved waystone sigils matching the surface Descent Gate.",
+                theme.title
+            )),
+        }],
+        faction_updates: vec![FactionUpdate {
+            id: "silver_compass".to_string(),
+            name: "The Silver Compass".to_string(),
+            agenda: "Chart the deep strata before the Guild seals the lower gates.".to_string(),
+            disposition_delta: 0,
+            notes: format!("Scouts reported sightings near Floor {floor} ({}).", theme.title),
+        }],
+        cast_updates: vec![CastUpdate {
+            id: recurring_id
+                .clone()
+                .unwrap_or_else(|| theme.npc_id.to_string()),
+            name: npc_name.clone(),
+            role: "delver".to_string(),
+            goal: format!("Mapping the secrets of Floor {floor} ({}).", theme.title),
+            status: Some("delving".to_string()),
+            relationship: Some("friendly".to_string()),
+            note: Some(format!("Shared floor intel on {} with Lyra.", theme.title)),
+        }],
+        rumors: vec![format!(
+            "Delvers speak of {} below Floor {}—and its guardian {}.",
+            theme.title,
+            floor.saturating_sub(1),
+            theme.guardian
+        )],
+    };
+
+    let npc_choices = vec![
+        GeneratedStoryChoice {
+            id: format!("share_tonic_f{floor}"),
+            label: format!("Share a Herb Draught with {npc_name} (Gain Intel & 20 Gold)"),
+            response_line: format!(
+                "{npc_name} accepts the tonic gratefully, pressing a pouch of Guild coin and floor sketches into your hand."
+            ),
+            story_flag: format!("helped_npc_floor_{floor}"),
+            deed_summary: format!(
+                "Shared supplies with {npc_name} on Floor {floor} ({}).",
+                theme.title
+            ),
+            cost_item: Some("herb_draught".to_string()),
+            reward_item: None,
+            reward_gold: Some(20),
+            join_as_ally: false,
+        },
+        GeneratedStoryChoice {
+            id: format!("press_mystery_f{floor}"),
+            label: format!("Ask {npc_name} about the Labyrinth's shifting seals"),
+            response_line: format!(
+                "{npc_name} lowers their voice: \"Every Guardian down here carries a fragment of the old key. Watch {}—and remember: {}\"",
+                theme.guardian, resolved_tactics.counterplay_hint
+            ),
+            story_flag: format!("investigated_seal_floor_{floor}"),
+            deed_summary: format!(
+                "Investigated the Shifting Seal clue with {npc_name} on Floor {floor}."
+            ),
+            cost_item: None,
+            reward_item: None,
+            reward_gold: None,
+            join_as_ally: false,
+        },
+    ];
+
     GeneratedFloorSpec {
         title: theme.title.to_string(),
         biome: theme.biome.to_string(),
@@ -81,16 +198,19 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> GeneratedFloorSpec 
             relic_slot: relic_slot.to_string(),
         },
         npc: GeneratedNpcFlavor {
-            name: theme.npc_name.to_string(),
-            inspect_text: theme.npc_inspect.to_string(),
-            greeting: theme.npc_greeting.to_string(),
+            recurring_id,
+            name: npc_name,
+            inspect_text: npc_inspect,
+            greeting: npc_greeting,
             persona_notes: vec![
-                format!("A lone delver camping on Floor {floor} ({}).", theme.title),
+                format!("A delver camping on Floor {floor} ({}).", theme.title),
                 format!(
                     "Knows that creatures here are weak to {} magic.",
                     theme.primary_weakness
                 ),
+                format!("Tactical warning: {}", resolved_tactics.counterplay_hint),
             ],
+            choices: npc_choices,
         },
         vault_key_name: theme.key_name.to_string(),
         vault_key_inspect: format!(
@@ -102,6 +222,13 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> GeneratedFloorSpec 
         vault_treasure_slot: vault_slot.to_string(),
         spring_name: theme.spring_name.to_string(),
         spring_inspect: "Pure subterranean mana pools here, restoring body and spirit.".to_string(),
+        tactical_plan: Some(FloorTacticalPlan {
+            motifs: resolved_tactics.motif_strings(),
+            doctrine_name: resolved_tactics.doctrine_name,
+            summary: resolved_tactics.summary,
+            counterplay_hint: resolved_tactics.counterplay_hint,
+        }),
+        chronicle_delta: Some(chronicle_delta),
     }
 }
 
@@ -205,6 +332,7 @@ struct FallbackTheme {
     healer: &'static str,
     guardian: &'static str,
     relic: &'static str,
+    npc_id: &'static str,
     npc_name: &'static str,
     npc_inspect: &'static str,
     npc_greeting: &'static str,
@@ -227,6 +355,7 @@ const FALLBACK_THEMES: [FallbackTheme; 6] = [
         healer: "Spore Mender",
         guardian: "Elder Mossbound Knight",
         relic: "Verdant Crest Charm",
+        npc_id: "kaelen",
         npc_name: "Kaelen the Cartographer",
         npc_inspect: "A young Guild scout sketching corridor walls with charcoal.",
         npc_greeting: "Careful down here—these mossy fiends hate fire!",
@@ -247,6 +376,7 @@ const FALLBACK_THEMES: [FallbackTheme; 6] = [
         healer: "Ember Cantor",
         guardian: "Pyrewarden Colossus",
         relic: "Cinderplate Mantle",
+        npc_id: "bram",
         npc_name: "Bram the Tinker",
         npc_inspect: "A soot-streaked smith examining cooled dwarven pipes.",
         npc_greeting: "Frost cuts clean through the fireborn down here—keep your MP ready.",
@@ -267,6 +397,7 @@ const FALLBACK_THEMES: [FallbackTheme; 6] = [
         healer: "Pearl Acolyte",
         guardian: "Leviathan Glassback",
         relic: "Tidal Prism Ring",
+        npc_id: "nera",
         npc_name: "Nera the Pearl Diver",
         npc_inspect: "A calm delver wringing water from a woven cloak.",
         npc_greeting: "The resonance here amplifies arcane blades. Listen for the spring.",
@@ -287,6 +418,7 @@ const FALLBACK_THEMES: [FallbackTheme; 6] = [
         healer: "Rime Priestess",
         guardian: "Winter Crown Sovereign",
         relic: "Frostbane Saber",
+        npc_id: "mirelle",
         npc_name: "Sister Mirelle",
         npc_inspect: "A lantern-bearing pilgrim warming her gloves over an ember charm.",
         npc_greeting: "Fire melts their armor fast—don't linger in the cold.",
@@ -307,6 +439,7 @@ const FALLBACK_THEMES: [FallbackTheme; 6] = [
         healer: "Pollen Weaver",
         guardian: "Orchid Sovereign",
         relic: "Gilded Briar Cuirass",
+        npc_id: "orin",
         npc_name: "Orin the Botanist",
         npc_inspect: "A wide-eyed scholar pressing glowing petals into a ledger.",
         npc_greeting: "Flame and arcane steel alike slice through these crystal vines.",
@@ -327,6 +460,7 @@ const FALLBACK_THEMES: [FallbackTheme; 6] = [
         healer: "Chrono Cleric",
         guardian: "Chronos Archon",
         relic: "Astrolabe Pendant",
+        npc_id: "vex",
         npc_name: "Vex the Clockmaker",
         npc_inspect: "An eccentric scholar tapping brass gears with a tuning fork.",
         npc_greeting: "Arcane force disrupts their plates—pierce straight through the gears!",

@@ -87,13 +87,31 @@ pub struct CombatSettingsDefinition {
     pub level_label: Option<String>,
     #[serde(default)]
     pub xp_label: Option<String>,
-    /// Optional room id where the player is rescued upon reaching 0 HP instead
-    /// of ending the game (e.g. a Guild Hall or Hearth safety net).
+    /// Optional room id where the player is rescued/revived upon reaching 0 HP
+    /// instead of ending the game (e.g. a Sanctum Altar or Guild Hearth).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rescue_room_id: Option<String>,
-    /// Optional pack message key narrated when rescued on knockout.
+    /// Optional NPC actor id performing the revival at `rescue_room_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rescue_npc_id: Option<String>,
+    /// Optional currency fee charged for revival. If the player holds less than
+    /// this amount when they die, revival fails and the game ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rescue_fee: Option<u32>,
+    /// Optional pack message key narrated first upon player death to describe
+    /// the death experience before revival or game over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub death_experience_message: Option<String>,
+    /// Optional pack message key narrated when rescued/revived on death.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rescue_message: Option<String>,
+    /// Optional pack message key spoken by `rescue_npc_id` upon revival.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rescue_npc_speech_message: Option<String>,
+    /// Optional pack message key narrated when the player cannot afford
+    /// `rescue_fee`, ending the game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rescue_unaffordable_message: Option<String>,
 }
 
 impl Default for CombatSettingsDefinition {
@@ -111,7 +129,12 @@ impl Default for CombatSettingsDefinition {
             level_label: None,
             xp_label: None,
             rescue_room_id: None,
+            rescue_npc_id: None,
+            rescue_fee: None,
+            death_experience_message: None,
             rescue_message: None,
+            rescue_npc_speech_message: None,
+            rescue_unaffordable_message: None,
         }
     }
 }

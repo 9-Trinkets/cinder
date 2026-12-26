@@ -19,6 +19,9 @@ pub(crate) fn handle_player_used_item(
     if item.use_hook.is_empty() || !state.remove_item(item_id) {
         return;
     }
+    if content.settings.dungeon.is_some() && item.kind == crate::content::types::ItemKind::Potion {
+        state.generated_world.telemetry.record_potion_used();
+    }
     let player_id = content.settings.combat.player_actor_id.clone();
     let initial_room_id = state.current_room_id.clone();
 

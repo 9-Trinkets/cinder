@@ -6,6 +6,12 @@
     "fog": false,
     "rooms": [
       {
+        "room_id": "revival_altar",
+        "x": 0.0,
+        "y": -1.0,
+        "has_stairs": false
+      },
+      {
         "room_id": "guild_exchange",
         "x": -1.0,
         "y": 0.0,

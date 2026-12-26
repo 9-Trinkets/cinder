@@ -33,6 +33,9 @@ pub(in crate::engine::reducer) fn apply_attack_target(
     // never reach this point). Packs use it to record run-rule flags, e.g. a
     // clean-floor reward that is forfeited by attacking ordinary mobs.
     if attacker_actor_id == content.settings.combat.player_actor_id {
+        if content.settings.dungeon.is_some() {
+            state.generated_world.telemetry.record_basic_attack();
+        }
         if state.is_player_invisible() {
             state.combat.invisible_until_minute = None;
             state.story_vars.set_unchecked("is_invisible", "false");

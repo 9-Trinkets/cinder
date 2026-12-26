@@ -62,11 +62,6 @@ pub(crate) fn trigger_room_defenses(
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
-    if let Some(actor_id) = triggering_actor_id
-        && !state.is_hostile_actor(content, actor_id)
-    {
-        return;
-    }
     for (item_id, count) in state.loose_room_items(room_id) {
         if count == 0 {
             continue;
@@ -78,6 +73,16 @@ pub(crate) fn trigger_room_defenses(
         else {
             continue;
         };
+        if let Some(actor_id) = triggering_actor_id
+            && !crate::engine::actor_tick::hazard_target_matches(
+                content,
+                state,
+                actor_id,
+                hazard.targets,
+            )
+        {
+            continue;
+        }
         trigger_on_enter_hazard(
             state,
             content,
@@ -122,69 +127,48 @@ pub(crate) fn handle_room_hazard_triggered(ctx: &mut ReduceCtx<'_>, actor_id: &s
         return;
     }
     let health_stat = &content.settings.combat.health_stat_id;
-    if let Err(error) = state.adjust_actor_stat(content, actor_id, health_stat, -damage) {
+    let target_stat = hazard.stat.as_deref().unwrap_or(health_stat.as_str());
+    if !content.stats.actor.contains_key(target_stat) {
+        return;
+    }
+    if target_stat != health_stat && state.effective_actor_stat(content, actor_id, target_stat) <= 0
+    {
+        return;
+    }
+    if let Err(error) = state.adjust_actor_stat(content, actor_id, target_stat, -damage) {
         eprintln!("[cinder] room hazard stat error ({item_id}, {actor_id}): {error}");
         return;
     }
     award_hazard_sp(state, content, hazard, lines);
 
-    let remaining = state.actor_stat(actor_id, health_stat);
+    let remaining = state.effective_actor_stat(content, actor_id, target_stat);
     let actor_name = actor_display_name(state, content, actor_id);
     let perception = perceive_room(state, content, &room_id);
-    let is_boss = content
-        .actor(actor_id)
-        .is_some_and(|a| a.tags.iter().any(|t| t == "boss"));
-
-    if perception.is_current_room {
-        if let Some(key) = hazard.trigger_message.as_deref() {
-            let dmg_str = damage.to_string();
-            let rem_str = remaining.to_string();
-            let item_label = content.item_label(item_id);
-            if let Some(line) = content.render_message(
-                key,
-                &[
-                    ("actor", actor_name.as_str()),
-                    ("damage", dmg_str.as_str()),
-                    ("remaining", rem_str.as_str()),
-                    ("item", item_label),
-                    ("effect_id", item_id),
-                    ("room", perception.room_title),
-                ],
-            ) {
-                lines.narration(line);
-            }
-        }
-    } else if remaining > 0 {
-        maybe_emit_ambient_cue(
+    narrate_on_tick_hazard(
+        state,
+        content,
+        actor_id,
+        item_id,
+        hazard,
+        target_stat,
+        damage,
+        remaining,
+        &actor_name,
+        &room_id,
+        &perception,
+        lines,
+    );
+    if target_stat == health_stat && remaining <= 0 {
+        handle_on_tick_hazard_defeat(
             state,
             content,
+            actor_id,
             item_id,
             hazard,
-            &actor_name,
-            is_boss,
             &room_id,
             &perception,
             lines,
         );
-    }
-
-    if remaining <= 0 {
-        if actor_id == content.settings.combat.player_actor_id {
-            defeat_player_if_dead(state, content, lines);
-        } else {
-            defeat_actor(state, content, actor_id, &room_id, lines);
-        }
-        if !perception.is_current_room {
-            maybe_emit_offscreen_kill_cue(
-                state,
-                content,
-                item_id,
-                hazard,
-                &room_id,
-                &perception,
-                lines,
-            );
-        }
     }
 
     consume_hazard_charge(
@@ -196,6 +180,73 @@ pub(crate) fn handle_room_hazard_triggered(ctx: &mut ReduceCtx<'_>, actor_id: &s
         &perception,
         lines,
     );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn narrate_on_tick_hazard(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    item_id: &str,
+    hazard: &ItemHazardDefinition,
+    target_stat: &str,
+    damage: i32,
+    remaining: i32,
+    actor_name: &str,
+    room_id: &str,
+    perception: &RoomPerception<'_>,
+    lines: &mut NarrativeLines,
+) {
+    if perception.is_current_room {
+        if let Some(key) = hazard.trigger_message.as_deref() {
+            let dmg_str = damage.to_string();
+            let rem_str = remaining.to_string();
+            let item_label = content.item_label(item_id);
+            let stat_upper = target_stat.to_ascii_uppercase();
+            if let Some(line) = content.render_message(
+                key,
+                &[
+                    ("actor", actor_name),
+                    ("damage", dmg_str.as_str()),
+                    ("remaining", rem_str.as_str()),
+                    ("stat", stat_upper.as_str()),
+                    ("item", item_label),
+                    ("effect_id", item_id),
+                    ("room", perception.room_title),
+                ],
+            ) {
+                lines.narration(line);
+            }
+        }
+    } else if remaining > 0 {
+        let is_boss = content
+            .actor(actor_id)
+            .is_some_and(|a| a.tags.iter().any(|t| t == "boss"));
+        maybe_emit_ambient_cue(
+            state, content, item_id, hazard, actor_name, is_boss, room_id, perception, lines,
+        );
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_on_tick_hazard_defeat(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    item_id: &str,
+    hazard: &ItemHazardDefinition,
+    room_id: &str,
+    perception: &RoomPerception<'_>,
+    lines: &mut NarrativeLines,
+) {
+    if actor_id == content.settings.combat.player_actor_id {
+        defeat_player_if_dead(state, content, lines);
+    } else {
+        defeat_actor(state, content, actor_id, room_id, lines);
+    }
+    if !perception.is_current_room {
+        maybe_emit_offscreen_kill_cue(state, content, item_id, hazard, room_id, perception, lines);
+    }
 }
 
 fn trigger_on_enter_hazard(
@@ -244,10 +295,17 @@ fn trigger_on_enter_hazard(
 
     let damage = resolve_hazard_damage(state, content, hazard);
     let health_stat = &content.settings.combat.health_stat_id;
+    let target_stat = hazard.stat.as_deref().unwrap_or(health_stat.as_str());
     for target_id in &targets {
-        let _ = state.adjust_actor_stat(content, target_id, health_stat, -damage);
-        if state.actor_stat(target_id, health_stat) <= 0 {
-            defeat_actor(state, content, target_id, room_id, lines);
+        let _ = state.adjust_actor_stat(content, target_id, target_stat, -damage);
+        if target_stat == health_stat
+            && state.effective_actor_stat(content, target_id, health_stat) <= 0
+        {
+            if target_id == &content.settings.combat.player_actor_id {
+                defeat_player_if_dead(state, content, lines);
+            } else {
+                defeat_actor(state, content, target_id, room_id, lines);
+            }
         }
     }
     award_hazard_sp(state, content, hazard, lines);

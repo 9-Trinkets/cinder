@@ -45,6 +45,27 @@ impl ActorSkillAssignment {
             Self::Configured(config) => config.narration_key.as_deref(),
         }
     }
+
+    pub fn stat(&self) -> Option<&str> {
+        match self {
+            Self::Id(_) => None,
+            Self::Configured(config) => config.stat.as_deref(),
+        }
+    }
+
+    pub fn template_id(&self) -> Option<&str> {
+        match self {
+            Self::Id(_) => None,
+            Self::Configured(config) => config.template_id.as_deref(),
+        }
+    }
+
+    pub fn max_active(&self) -> Option<usize> {
+        match self {
+            Self::Id(_) => None,
+            Self::Configured(config) => config.max_active,
+        }
+    }
 }
 
 /// Actor-specific parameters for an assigned skill.
@@ -57,6 +78,15 @@ pub struct ActorSkillConfig {
     pub level: Option<u32>,
     #[serde(default)]
     pub narration_key: Option<String>,
+    /// Target stat id for `StatDrain` skills (defaults to `"mp"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stat: Option<String>,
+    /// Actor template id spawned by `Summon` skills.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_id: Option<String>,
+    /// Maximum concurrent summoned instances allowed for `Summon` skills.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_active: Option<usize>,
 }
 
 /// Operational kind of a skill.
@@ -91,6 +121,9 @@ pub enum SkillTargetMode {
 pub enum SkillAutonomousAction {
     Strike,
     Heal,
+    StatDrain,
+    TelegraphedStrike,
+    Summon,
 }
 
 impl SkillAutonomousAction {
@@ -98,6 +131,9 @@ impl SkillAutonomousAction {
         match self {
             Self::Strike => "strike",
             Self::Heal => "heal",
+            Self::StatDrain => "stat_drain",
+            Self::TelegraphedStrike => "telegraphed_strike",
+            Self::Summon => "summon",
         }
     }
 }
@@ -108,6 +144,7 @@ impl SkillAutonomousAction {
 pub enum SkillAutonomousTarget {
     Player,
     LowestHealthHostileAlly,
+    Room,
 }
 
 /// One content-authored autonomous activation path. Lower priorities are

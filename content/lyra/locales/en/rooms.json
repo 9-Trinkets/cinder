@@ -3,7 +3,7 @@
     "id": "guild_hall",
     "title": "Adventurers' Guild Hall",
     "summary": "Lanterns hang from high timber rafters above chalkboards covered in floor reports and bounty notices. Guild Advisor Elda works behind the reception desk, keeping watch over the city's delvers.",
-    "inspect_text": "Brass astrolabes and faded dungeon maps line the timber walls. West leads to the Provisioner's Exchange; east lies The Hearth; south leads down a broad archway to the Descent Gate.",
+    "inspect_text": "Brass astrolabes and faded dungeon maps line the timber walls. North opens beneath a hushed basalt arch to the Sanctum of Return; west leads to the Provisioner's Exchange; east lies The Hearth; south leads down a broad archway to the Descent Gate.",
     "floor": "Surface",
     "features": [
       {
@@ -28,6 +28,12 @@
       }
     ],
     "exits": [
+      {
+        "room_id": "revival_altar",
+        "label": "North",
+        "aliases": ["north", "sanctum", "altar", "chapel", "shrine"],
+        "menu_label": "North"
+      },
       {
         "room_id": "guild_exchange",
         "label": "West",
@@ -197,6 +203,43 @@
         "label": "North",
         "aliases": ["north", "guild", "hall"],
         "menu_label": "North"
+      }
+    ]
+  },
+  {
+    "id": "revival_altar",
+    "title": "The Sanctum of Return",
+    "summary": "A vaulted chapel of pale basalt opens beyond the Guild Hall's northern arch. Tall silver braziers burn with cold violet-white flame beside an obsidian slab inlaid with drifting threads of starlit ash, where Keeper Seraphine keeps vigil over fallen delvers.",
+    "inspect_text": "The air carries the crisp scent of river salt, cold incense, and ancient starlight. Guild recovery stretchers rest folded beside the southern archway leading back to the Adventurers' Guild Hall.",
+    "floor": "Surface",
+    "features": [
+      {
+        "id": "ashen_altar",
+        "label": "The Ashen Altar",
+        "aliases": ["altar", "slab", "bier", "flame", "covenant"],
+        "inspect_text": "A smooth obsidian altar veined with silver thread. A pale brass plaque set into its base bears the Covenant of Return: Guild scouts retrieve the fallen whole with all their gear, and Keeper Seraphine binds a severed soul back to flesh for 20 Gold. Fall with less than 20 Gold, and no bell can call you back.",
+        "interactions": [
+          {
+            "id": "read_covenant",
+            "label": "Read the Covenant of Return",
+            "aliases": ["read covenant", "read plaque", "covenant"],
+            "lines": [
+              {
+                "kind": "note",
+                "text": "Covenant of the Pale Thread\n\nI. Should a registered delver perish beneath the Descent Gate, Guild recovery scouts shall retrieve their body with blade, armor, and satchel intact.\nII. Upon the Ashen Altar, the Keeper shall draw the delver's thread back across the River of Ash for an offering of 20 Gold.\nIII. Should the fallen carry fewer than 20 Gold when their breath ceases, the Rite cannot be anchored—and the soul passes forever beyond the reach of the Guild."
+              }
+            ],
+            "repeatable": true
+          }
+        ]
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "guild_hall",
+        "label": "South",
+        "aliases": ["south", "guild", "hall"],
+        "menu_label": "South"
       }
     ]
   }

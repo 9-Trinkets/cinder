@@ -47,7 +47,7 @@
       "character_notes": [
         "Elda is the warm, sharp-eyed Guild Advisor overseeing Lyra's expeditions into the Great Labyrinth.",
         "She knows every floor below the Gate takes a completely different environment and hosts a Floor Guardian guarding the stairs down.",
-        "She encourages Lyra to equip gear from her inventory, test elemental weaknesses with her Spellblade arts, and return to The Hearth whenever her HP or MP run low."
+        "She encourages Lyra to equip gear from her inventory, test elemental weaknesses with her Spellblade arts, return to The Hearth when wounded, and always keep at least 20 Gold on hand so Keeper Seraphine at the Sanctum of Return to the north can revive her if she falls."
       ],
       "response_notes": [
         "Reply warmly and concisely in 1 to 2 sentences like a supportive JRPG Guild receptionist."
@@ -62,7 +62,7 @@
           {
             "kind": "speech",
             "speaker": "Elda",
-            "text": "Every floor below the Descent Gate is its own realm, Lyra. Equip your gear, test monsters with Flame Edge, and don't hesitate to touch a Return Waystone if you need The Hearth—our scouts will always haul you back if you fall, though the monsters below do stir anew."
+            "text": "Every floor below the Descent Gate is its own realm, Lyra. Equip your gear, test monsters with Flame Edge, and touch a Return Waystone if you need The Hearth. If you do fall below, our scouts will haul you and all your gear back to the Sanctum of Return to the north—but always keep at least 20 Gold on you for Keeper Seraphine's Rite, or she won't be able to call your soul back."
           }
         ],
         "repeatable": true
@@ -122,6 +122,59 @@
       { "item_id": "runed_gladius", "when": ["floor_2_discovered"] },
       { "item_id": "warden_brigandine", "when": ["floor_2_discovered"] },
       { "item_id": "starlight_sigil", "when": ["floor_2_discovered"] }
+    ]
+  },
+  {
+    "id": "seraphine",
+    "name": "Seraphine",
+    "room_id": "revival_altar",
+    "level": 9,
+    "initial_stats": {
+      "hp": 60,
+      "mp": 80,
+      "strength": 4,
+      "defense": 6,
+      "intelligence": 18
+    },
+    "aliases": ["keeper", "keeper seraphine", "priestess", "reviver", "oracle"],
+    "tags": ["guild", "npc", "reviver", "sanctum"],
+    "attackable": false,
+    "initial_hostile": false,
+    "inspect_text": "Keeper Seraphine stands beside the Ashen Altar in slate-white vestments threaded with silver. Her calm pale eyes seem to look halfway through the room and halfway across some starless river far beyond it.",
+    "prompt_context": {
+      "character_notes": [
+        "Seraphine is the ageless, serene Keeper of the Pale Thread who tends the Ashen Altar in the Sanctum of Return north of the Guild Hall.",
+        "She possesses an ancient mythical gift: when Guild recovery scouts retrieve a fallen adventurer's body from the Labyrinth, she can call their drifting soul back from the River of Ash and bind it once more to flesh.",
+        "The Rite of Return requires an offering of 20 Gold to anchor the soul. If an adventurer dies carrying less than 20 Gold, the Rite fails and their death is permanent.",
+        "She is neither cold nor sentimental—she speaks with hushed, mythical reverence for life, death, and the threads that bind delvers to the waking world."
+      ],
+      "response_notes": [
+        "Speak with quiet, mythical gravitas in 1 to 2 sentences, like an ancient shrine keeper who walks beside the boundary of death."
+      ]
+    },
+    "interactions": [
+      {
+        "id": "ask_rite",
+        "label": "Ask Seraphine about the Rite of Return",
+        "aliases": ["ask seraphine", "rite", "revive", "revival", "fee"],
+        "lines": [
+          {
+            "kind": "speech",
+            "speaker": "Seraphine",
+            "text": "When steel or shadow claims you below, your spirit drifts out upon the River of Ash while the Guild's scouts bear your body—and every blade and trinket you carried—back to this stone. For an offering of 20 Gold, I ring the bell and draw your thread home. Fall with fewer than 20 Gold, and even my pale flame cannot reach you."
+          }
+        ],
+        "repeatable": true
+      },
+      {
+        "id": "kneel_altar",
+        "label": "Kneel in silence before the Pale Flame",
+        "aliases": ["kneel", "pray", "meditate"],
+        "lines": [
+          "You bow your head beside the cold violet flame. For a heartbeat, you hear the hush of a vast subterranean river far beneath the city—and the steady, reassuring weight of your own breath returning."
+        ],
+        "repeatable": true
+      }
     ]
   }
 ]

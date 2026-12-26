@@ -171,6 +171,12 @@ fn synthetic_floor_1() -> GeneratedFloor {
         ],
         actors: vec![mob, boss],
         items: Vec::new(),
+        doctrine_name: String::new(),
+        tactical_motifs: Vec::new(),
+        parties: Vec::new(),
+        movement_actors: std::collections::BTreeMap::new(),
+        waves: Vec::new(),
+        hooks: std::collections::BTreeMap::new(),
     }
 }
 
@@ -294,6 +300,75 @@ fn knockout_rescue_restores_vitals_moves_to_rescue_room_and_respawns_monsters() 
         out.lines
             .iter()
             .any(|l| l.text.contains("Guild scouts carry you safely back"))
+    );
+}
+
+#[test]
+fn altar_revival_charges_fee_and_ends_game_when_unaffordable() {
+    let mut pack = dungeon_pack();
+    pack.stats.actor.insert(
+        "gold".to_string(),
+        StatDefinition {
+            default: 25,
+            min: Some(0),
+            max: Some(9999),
+            time_step_minutes: None,
+        },
+    );
+    pack.settings.currency = Some(cinder_core::content::types::CurrencySettingsDefinition {
+        stat_id: "gold".to_string(),
+        label: "Gold".to_string(),
+        sell_rate_percent: 50,
+    });
+    pack.settings.combat.rescue_fee = Some(20);
+    pack.settings.combat.death_experience_message = Some("combat.death_exp".to_string());
+    pack.settings.combat.rescue_unaffordable_message = Some("combat.no_gold".to_string());
+    pack.messages.insert(
+        "combat.death_exp".to_string(),
+        cinder_core::content::types::PackMessage::styled(
+            cinder_core::engine::narrative::NarrativeLineKind::Narration,
+            "You drift across a starless river of pale ash.",
+        ),
+    );
+    pack.messages.insert(
+        "combat.no_gold".to_string(),
+        cinder_core::content::types::PackMessage::styled(
+            cinder_core::engine::narrative::NarrativeLineKind::Narration,
+            "Only {balance} {currency} remain—short of the {fee} {currency} toll.",
+        ),
+    );
+
+    let mut state = WorldState::new(&pack);
+    register_generated_floor(&mut state, &pack, synthetic_floor_1());
+    state.generated_world.apply_to(&mut pack);
+    state.current_room_id = "floor_1_hall".to_string();
+    let lethal = [TimestampedWorldEvent::now(WorldEvent::ActorStatAdjusted {
+        actor_id: "player".to_string(),
+        stat: "hp".to_string(),
+        delta: -30,
+    })];
+
+    // First death with 25 Gold: revived with 5 Gold left.
+    let first = apply_events(&mut state, &pack, &lethal);
+    assert_eq!(first.phase, GamePhase::Active);
+    assert_eq!(state.actor_stat("player", "gold"), 5);
+    assert!(
+        first
+            .lines
+            .iter()
+            .any(|l| l.text.contains("river of pale ash"))
+    );
+
+    // Second death with only 5 Gold (< 20): Game Over!
+    state.current_room_id = "floor_1_hall".to_string();
+    let second = apply_events(&mut state, &pack, &lethal);
+    assert_eq!(second.phase, GamePhase::GameEnded);
+    assert_eq!(state.phase, GamePhase::GameEnded);
+    assert!(
+        second
+            .lines
+            .iter()
+            .any(|l| l.text.contains("short of the 20 Gold toll"))
     );
 }
 

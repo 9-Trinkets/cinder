@@ -1,7 +1,8 @@
 use super::CinderRuntime;
 use crate::engine::dungeon::{
-    DungeonFloorRequest, PreviousFloorSummary, build_floor_skeleton, enter_existing_floor,
-    materialize_floor, register_generated_floor,
+    DungeonFloorRequest, PreviousFloorSummary, build_floor_skeleton, collect_conversation_digests,
+    enter_existing_floor, floor_threat_budget, materialize_floor_with_context,
+    register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -45,12 +46,28 @@ impl CinderRuntime {
                     ^ u64::from(state.clock.current_time_minutes)
                     ^ (u64::from(floor_number).wrapping_mul(0x517C_C1B7_2722_0A95));
                 let skeleton = build_floor_skeleton(floor_number, seed);
+                let mut chronicle = state.generated_world.chronicle.clone();
+                chronicle.distill_from_state(self.content.as_ref(), &state);
+                let recent_conversations =
+                    collect_conversation_digests(self.content.as_ref(), &state);
+                let tactical_profile = state
+                    .generated_world
+                    .telemetry
+                    .build_profile(self.content.as_ref(), &state);
+                let threat_budget =
+                    floor_threat_budget(floor_number, Some(&state.generated_world.telemetry));
                 let req = DungeonFloorRequest::from_skeleton(
                     &skeleton,
                     hero_level,
                     self.content.locale.clone(),
                     self.content.settings.title.clone(),
                     previous_floors,
+                )
+                .with_campaign_context(
+                    chronicle,
+                    recent_conversations,
+                    tactical_profile,
+                    threat_budget,
                 );
                 (
                     floor_number,
@@ -91,7 +108,13 @@ impl CinderRuntime {
             .dialogue
             .generate_dungeon_floor(&req)
             .map_err(|e| format!("failed to generate dungeon floor {target_floor}: {e}"))?;
-        let floor = materialize_floor(&skel, &spec, self.content.as_ref());
+        let floor = materialize_floor_with_context(
+            &skel,
+            &spec,
+            self.content.as_ref(),
+            Some(&req.tactical_profile),
+            req.threat_budget,
+        );
 
         let mut lines = NarrativeLines::default();
         let (new_phase, updated_pack) = {
@@ -99,10 +122,25 @@ impl CinderRuntime {
                 .state
                 .lock()
                 .map_err(|_| "failed to lock runtime state to commit generated floor")?;
+            let mut chronicle = state.generated_world.chronicle.clone();
+            chronicle.distill_from_state(self.content.as_ref(), &state);
+            if let Some(delta) = spec.chronicle_delta.as_ref() {
+                chronicle.apply_delta(target_floor, delta);
+            }
+            chronicle.register_floor_npc(
+                target_floor,
+                spec.npc.recurring_id.as_deref(),
+                &spec.npc.name,
+                &spec.npc.persona_notes,
+            );
+            state.generated_world.chronicle = chronicle;
             register_generated_floor(&mut state, self.content.as_ref(), floor.clone());
             let mut updated_pack = (*self.content).clone();
             state.generated_world.apply_to(&mut updated_pack);
             enter_existing_floor(&mut state, &updated_pack, &floor, Some(&mut lines));
+            if !floor.waves.is_empty() {
+                let _ = crate::engine::waves::step_wave_controllers(&mut state, &updated_pack);
+            }
             (state.phase.clone(), updated_pack)
         };
         self.content = Arc::new(updated_pack);

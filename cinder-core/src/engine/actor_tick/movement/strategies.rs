@@ -88,10 +88,15 @@ impl MovementStrategy for TowardPlayerStrategy {
         &self,
         content: &ContentPack,
         state: &WorldState,
-        _actor: &ActorDefinition,
+        actor: &ActorDefinition,
         current_room_id: &str,
     ) -> Option<String> {
-        next_room_toward(content, state, current_room_id, &state.current_room_id)
+        let next = next_room_toward(content, state, current_room_id, &state.current_room_id)?;
+        let is_hostile = state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile;
+        if is_hostile && content.room(&next).is_some_and(|dest| dest.safe) {
+            return None;
+        }
+        Some(next)
     }
 }
 

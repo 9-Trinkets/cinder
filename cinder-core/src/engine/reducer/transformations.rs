@@ -84,6 +84,14 @@ fn trigger_met(
         TransformationTrigger::Stat { stat, gte } => {
             state.effective_actor_stat(content, actor_id, stat) >= *gte
         }
+        TransformationTrigger::HealthBelowPercent { percent } => {
+            let health_stat = &content.settings.combat.health_stat_id;
+            let hp = state.actor_stat(actor_id, health_stat);
+            let max_hp = state
+                .effective_actor_stat_maximum(content, actor_id, health_stat)
+                .max(1);
+            hp > 0 && i64::from(hp) * 100 <= i64::from(max_hp) * i64::from(*percent)
+        }
         TransformationTrigger::StoryVar { key, value } => state.story_vars.get(key) == Some(value),
     }
 }
@@ -130,32 +138,16 @@ fn apply_transformation(
         state.set_actor_stance(content, actor_id, stance, transformation.follows_player);
     }
 
-    let vars: [(&str, &str); 3] = [
-        ("actor_name", original_name.as_str()),
-        ("woken_name", woken_name.as_str()),
-        ("fragment", fragment.as_str()),
-    ];
-    let keys: Vec<&str> = if transformation.narration_keys.is_empty() {
-        WAKE_NARRATION_KEYS.to_vec()
-    } else {
-        transformation
-            .narration_keys
-            .iter()
-            .map(|key| key.as_str())
-            .collect()
-    };
+    apply_transformation_combat_shifts(state, content, actor_id, transformation);
     if !transformation.silent {
-        for key in keys {
-            if key == "transformation.wake.fragment" && fragment.trim().is_empty() {
-                continue;
-            }
-            if let Some(line) = content.render_message(key, &vars) {
-                let trimmed = line.trim();
-                if !trimmed.is_empty() && trimmed != "\"\"" {
-                    lines.narration(line);
-                }
-            }
-        }
+        narrate_transformation(
+            content,
+            transformation,
+            &original_name,
+            &woken_name,
+            &fragment,
+            lines,
+        );
     }
 
     for signal in &transformation.signals {
@@ -164,6 +156,81 @@ fn apply_transformation(
 
     for (key, value) in &transformation.story_vars {
         let _ = state.story_vars.set(key, value);
+    }
+}
+
+fn apply_transformation_combat_shifts(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    transformation: &ActorTransformation,
+) {
+    for (stat, delta) in &transformation.stat_deltas {
+        let _ = state.adjust_actor_stat(content, actor_id, stat, *delta);
+    }
+    if !transformation.resistance_overrides.is_empty() {
+        state.combat.actor_resistance_overrides.insert(
+            actor_id.to_string(),
+            transformation.resistance_overrides.clone(),
+        );
+    }
+    if let Some(kind) = transformation
+        .attack_kind
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        state
+            .combat
+            .actor_attack_kind_overrides
+            .insert(actor_id.to_string(), kind.to_string());
+    }
+}
+
+fn narrate_transformation(
+    content: &ContentPack,
+    transformation: &ActorTransformation,
+    original_name: &str,
+    woken_name: &str,
+    fragment: &str,
+    lines: &mut NarrativeLines,
+) {
+    if let Some(inline) = transformation
+        .inline_narration
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let rendered = inline
+            .replace("{actor_name}", original_name)
+            .replace("{woken_name}", woken_name);
+        lines.narration(rendered);
+        return;
+    }
+    let vars = [
+        ("actor_name", original_name),
+        ("woken_name", woken_name),
+        ("fragment", fragment),
+    ];
+    let keys: Vec<&str> = if transformation.narration_keys.is_empty() {
+        WAKE_NARRATION_KEYS.to_vec()
+    } else {
+        transformation
+            .narration_keys
+            .iter()
+            .map(String::as_str)
+            .collect()
+    };
+    for key in keys {
+        if key == "transformation.wake.fragment" && fragment.trim().is_empty() {
+            continue;
+        }
+        if let Some(line) = content.render_message(key, &vars) {
+            let trimmed = line.trim();
+            if !trimmed.is_empty() && trimmed != "\"\"" {
+                lines.narration(line);
+            }
+        }
     }
 }
 

@@ -253,6 +253,142 @@
           }
         }
       ]
+    },
+    {
+      "id": "intercept",
+      "label": "Vanguard Intercept",
+      "kind": "defend",
+      "target": "single_ally",
+      "description": "Steps in front of physical attacks aimed at a sworn leader, absorbing the blow.",
+      "scaling": {
+        "parameters": {
+          "damage_soaked": { "table": [1, 1, 2, 2, 3, 3, 4, 4, 5, 6] }
+        },
+        "summary_template": "Damage soaked: -{damage_soaked}"
+      }
+    },
+    {
+      "id": "mana_siphon",
+      "label": "Aether Siphon",
+      "kind": "spell",
+      "target": "single_enemy",
+      "description": "Drains ambient mana directly from an adventurer's reserves.",
+      "autonomous": [
+        {
+          "id": "hostile-mana-siphon",
+          "priority": 14,
+          "action": "stat_drain",
+          "target": "player",
+          "rule": {
+            "rule": "effect_table",
+            "rule_config": {
+              "cases_path": "rules",
+              "next_on_match": "complete",
+              "next_on_default": "complete",
+              "default_payload_template": {
+                "effects": []
+              }
+            },
+            "input_overlay": {
+              "rules": [
+                {
+                  "conditions": [
+                    { "path": "actor.stance", "operator": "equal", "value": "hostile" },
+                    { "path": "actor.alive", "operator": "equal", "value": true },
+                    { "path": "world.cooldown_elapsed", "operator": "equal", "value": true },
+                    { "path": "world.opposing_party_actor_in_room", "operator": "equal", "value": true }
+                  ],
+                  "payload_template": {
+                    "kind": "stat_drain"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "telegraphed_cleave",
+      "label": "Sundering Wind-Up",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Gathers overwhelming force for one turn before unleashing a heavy strike.",
+      "autonomous": [
+        {
+          "id": "hostile-telegraph-cleave",
+          "priority": 12,
+          "action": "telegraphed_strike",
+          "target": "player",
+          "rule": {
+            "rule": "effect_table",
+            "rule_config": {
+              "cases_path": "rules",
+              "next_on_match": "complete",
+              "next_on_default": "complete",
+              "default_payload_template": {
+                "effects": []
+              }
+            },
+            "input_overlay": {
+              "rules": [
+                {
+                  "conditions": [
+                    { "path": "actor.stance", "operator": "equal", "value": "hostile" },
+                    { "path": "actor.alive", "operator": "equal", "value": true },
+                    { "path": "world.cooldown_elapsed", "operator": "equal", "value": true },
+                    { "path": "world.opposing_party_actor_in_room", "operator": "equal", "value": true }
+                  ],
+                  "payload_template": {
+                    "kind": "telegraphed_strike"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "call_minion",
+      "label": "Labyrinth Summon",
+      "kind": "support",
+      "target": "room",
+      "description": "Calls forth a lesser dungeon creature to reinforce the chamber.",
+      "autonomous": [
+        {
+          "id": "hostile-call-minion",
+          "priority": 11,
+          "action": "summon",
+          "target": "room",
+          "rule": {
+            "rule": "effect_table",
+            "rule_config": {
+              "cases_path": "rules",
+              "next_on_match": "complete",
+              "next_on_default": "complete",
+              "default_payload_template": {
+                "effects": []
+              }
+            },
+            "input_overlay": {
+              "rules": [
+                {
+                  "conditions": [
+                    { "path": "actor.stance", "operator": "equal", "value": "hostile" },
+                    { "path": "actor.alive", "operator": "equal", "value": true },
+                    { "path": "world.cooldown_elapsed", "operator": "equal", "value": true },
+                    { "path": "world.opposing_party_actor_in_room", "operator": "equal", "value": true }
+                  ],
+                  "payload_template": {
+                    "kind": "summon"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

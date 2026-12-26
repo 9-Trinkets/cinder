@@ -82,6 +82,13 @@ pub(crate) fn handle_item_sold(
         (u64::from(total_value) * u64::from(sold) / u64::from(count.max(1))) as u32
     };
     let _ = state.adjust_actor_stat(content, actor_id, &currency.stat_id, payout as i32);
+    if content.settings.dungeon.is_some() && payout >= 40 {
+        let label = content.item_label(item_id);
+        state.generated_world.chronicle.record_deed(format!(
+            "Appraised and sold {label} for {payout} {}.",
+            currency.label
+        ));
+    }
 
     let new_balance = state
         .effective_actor_stat(content, actor_id, &currency.stat_id)

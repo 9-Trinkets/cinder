@@ -231,6 +231,28 @@ pub enum WorldEvent {
         amount: i32,
         message: String,
     },
+    /// A hostile actor drains a resource stat (e.g. MP) from the target.
+    HostileStatDrain {
+        actor_id: String,
+        target_id: String,
+        stat: String,
+        amount: i32,
+        message: String,
+    },
+    /// A hostile actor either winds up a telegraphed heavy strike (tick 1) or
+    /// unleashes the charged blow (tick 2).
+    HostileTelegraphStrike {
+        actor_id: String,
+        bonus_damage: i32,
+        message: String,
+    },
+    /// A hostile actor summons a minion from an authored/generated template.
+    HostileSummon {
+        actor_id: String,
+        template_id: String,
+        max_active: usize,
+        message: String,
+    },
     /// A room hazard item (`trigger: on_tick`) applies to an actor sharing its
     /// room. The reducer looks up the item's hazard spec, revalidates its
     /// target and room presence, and resolves damage, cues, and charge depletion.
