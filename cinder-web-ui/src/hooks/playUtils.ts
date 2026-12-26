@@ -16,6 +16,17 @@ export function findPanelConfig(
     uiSnapshot?.action_bar_actions.find(a => a.panel === panelName)?.panel_config ??
     uiSnapshot?.overflow_actions.find(a => a.panel === panelName)?.panel_config
   if (configured) return configured
+  if (panelName === 'shop-buy' || panelName === 'shop-sell') {
+    const currency = uiSnapshot?.player?.currency
+    const suffix = currency ? ` — ${currency.amount} ${currency.label}` : ''
+    const isBuy = panelName === 'shop-buy'
+    return {
+      title: `${t(isBuy ? 'hud.shopBuyTitle' : 'hud.shopSellTitle')}${suffix}`,
+      prompt: t(isBuy ? 'hud.shopBuyPrompt' : 'hud.shopSellPrompt'),
+      data_source: 'shop',
+      on_select: 'execute_command',
+    }
+  }
   if (panelName.startsWith('cast-target:')) {
     const skillId = panelName.slice('cast-target:'.length)
     const skillLabel =
@@ -48,6 +59,35 @@ export function findPanelConfig(
     data_source: 'actors_in_room',
     on_select: 'execute_command',
   }
+}
+
+export function describePanelPick(
+  uiSnapshot: api.UiSnapshot | null,
+  panelName: string,
+  option: api.PanelOptionData,
+  t: Translate,
+): string | undefined {
+  const title = option.title?.trim()
+  if (!title) return undefined
+  if (panelName === 'shop-buy') {
+    return t('hud.buyItem', { item: title })
+  }
+  if (panelName === 'shop-sell') {
+    return title.startsWith('Sell All') ? title : t('hud.sellItem', { item: title })
+  }
+  if (panelName.startsWith('cast-target:')) {
+    const skillId = panelName.slice('cast-target:'.length)
+    const skillLabel =
+      uiSnapshot?.skills?.find(s => s.id === skillId)?.label ??
+      uiSnapshot?.panel_options?.cast?.find(o => o.id === skillId)?.title ??
+      skillId
+    return t('hud.castOn', { skill: skillLabel, target: title })
+  }
+  if (findPanelConfig(uiSnapshot, panelName, t)?.layout === 'list') return ''
+  const action =
+    uiSnapshot?.action_bar_actions.find(a => a.panel === panelName || a.id === panelName) ??
+    uiSnapshot?.overflow_actions.find(a => a.panel === panelName || a.id === panelName)
+  return action?.label ? `${action.label} ${title}` : title
 }
 
 export type PendingLine = {

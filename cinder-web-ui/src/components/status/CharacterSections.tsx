@@ -66,6 +66,12 @@ export function VitalsSection({ player }: { player: api.PlayerStatus }) {
           )}
         </div>
       )}
+      {player.currency && (
+        <div className="flex items-baseline justify-between text-xs pt-1.5 border-t border-overlay/40">
+          <span className="text-muted">{player.currency.label}</span>
+          <span className="text-gold font-semibold tabular-nums">{player.currency.amount}</span>
+        </div>
+      )}
       {player.stats.length > 0 && (
         <ul className="space-y-0.5 pt-1 border-t border-overlay/30">
           {player.stats.map(stat => (

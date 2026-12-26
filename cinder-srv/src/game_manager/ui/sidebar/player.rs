@@ -1,7 +1,7 @@
 use cinder_core::content::types::ContentPack;
 use cinder_core::engine::state::WorldState;
 
-use super::super::{PlayerSkillItem, PlayerStatus, StatValue};
+use super::super::{CurrencyBalance, PlayerSkillItem, PlayerStatus, StatValue};
 
 pub(crate) fn build_player_skills(
     state: &WorldState,
@@ -81,11 +81,26 @@ pub(crate) fn build_player_status(state: &WorldState, content: &ContentPack) -> 
     } else {
         (None, None)
     };
+    let currency_stat_id = content
+        .settings
+        .currency
+        .as_ref()
+        .map(|c| c.stat_id.as_str());
+    let currency = content.settings.currency.as_ref().map(|c| CurrencyBalance {
+        label: c.label.clone(),
+        amount: state
+            .effective_actor_stat(content, player_id, &c.stat_id)
+            .max(0) as u32,
+    });
     let mut stats = content
         .stats
         .actor
         .iter()
-        .filter(|(stat_id, _)| *stat_id != health_stat && (stat_id.as_str() != "mp" || !has_mp))
+        .filter(|(stat_id, _)| {
+            *stat_id != health_stat
+                && (stat_id.as_str() != "mp" || !has_mp)
+                && currency_stat_id != Some(stat_id.as_str())
+        })
         .map(|(stat_id, _)| StatValue {
             id: stat_id.clone(),
             value: state.effective_actor_stat(content, player_id, stat_id),
@@ -111,6 +126,7 @@ pub(crate) fn build_player_status(state: &WorldState, content: &ContentPack) -> 
         mp_max,
         attack,
         defense,
+        currency,
         stats,
         level,
         xp,

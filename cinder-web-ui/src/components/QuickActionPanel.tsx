@@ -56,6 +56,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
   const isDeploySubpanel = panel.startsWith('party-order-deploy:')
   const deployMemberId = isDeploySubpanel ? panel.slice('party-order-deploy:'.length) : null
   const isCastTargetSubpanel = panel.startsWith('cast-target:')
+  const isShopSubpanel = panel === 'shop-buy' || panel === 'shop-sell'
 
   const title = isSubgroupStep2
     ? selectedSubgroup.title
@@ -101,6 +102,22 @@ const QuickActionPanel = memo(function QuickActionPanel({
                 onClick={() => setSelectedGiveItem(null)}
                 className="text-xs text-muted hover:text-text px-2 py-0.5 rounded-md border border-subtle hover:border-muted cursor-pointer transition-colors"
                 title={t('hud.chooseDifferentItem')}
+              >
+                &larr; {t('hud.back')}
+              </button>
+            )}
+            {isShopSubpanel && (
+              <button
+                type="button"
+                onClick={() =>
+                  onSelectOption(panel, {
+                    id: 'back',
+                    title: t('hud.back'),
+                    panel: 'shop',
+                  })
+                }
+                className="text-xs text-muted hover:text-text px-2 py-0.5 rounded-md border border-subtle hover:border-muted cursor-pointer transition-colors"
+                title={t('hud.backToShop')}
               >
                 &larr; {t('hud.back')}
               </button>

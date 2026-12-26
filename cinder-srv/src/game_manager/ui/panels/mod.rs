@@ -4,6 +4,7 @@ pub(crate) mod options;
 pub(crate) mod overflow;
 pub(crate) mod runtime;
 pub(crate) mod shared;
+pub(crate) mod shop;
 
 pub(crate) use super::PanelOptionData;
 

@@ -118,6 +118,13 @@ pub struct StatValue {
     pub value: i32,
 }
 
+/// Player's currency purse display (when `settings.currency` is configured).
+#[derive(Clone, Serialize)]
+pub struct CurrencyBalance {
+    pub label: String,
+    pub amount: u32,
+}
+
 /// The player's vitals and other stats for the sidebar.
 #[derive(Clone, Serialize)]
 pub struct PlayerStatus {
@@ -131,6 +138,8 @@ pub struct PlayerStatus {
     pub attack: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub defense: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub currency: Option<CurrencyBalance>,
     pub stats: Vec<StatValue>,
     /// The player's (per-actor) level.
     pub level: u32,

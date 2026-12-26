@@ -54,6 +54,9 @@ pub(crate) fn build_panel_options(
                 PanelDataSource::CastableSkills => {
                     build_castable_skill_panels(content, state, &mut panel_options)
                 }
+                PanelDataSource::Shop => {
+                    super::shop::build_shop_panels(content, state, &mut panel_options)
+                }
                 data_source => runtime
                     .panel_options(data_source)
                     .map_err(|error| error.to_string())?

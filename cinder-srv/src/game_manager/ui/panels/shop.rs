@@ -1,0 +1,245 @@
+use super::super::PanelOptionData;
+use cinder_core::content::types::{ContentPack, ItemDefinition};
+use cinder_core::engine::shop::{
+    available_shop_listings, currency_settings, player_currency, room_merchant,
+    sellable_inventory_items,
+};
+use cinder_core::engine::state::WorldState;
+use std::collections::BTreeMap;
+
+/// Builds the two-step merchant panel (`shop` -> `shop-buy` / `shop-sell`).
+pub(super) fn build_shop_panels(
+    content: &ContentPack,
+    state: &WorldState,
+    panel_options: &mut BTreeMap<String, Vec<PanelOptionData>>,
+) -> Vec<PanelOptionData> {
+    let Some(currency) = currency_settings(content) else {
+        return Vec::new();
+    };
+    let Some(merchant) = room_merchant(content, state, &state.current_room_id) else {
+        return Vec::new();
+    };
+    let balance = player_currency(content, state);
+    let listings = available_shop_listings(content, state, merchant);
+    let sellable = sellable_inventory_items(content, state);
+
+    let buy_options: Vec<PanelOptionData> = listings
+        .iter()
+        .map(|(_, item, price)| {
+            let affordable = balance >= *price;
+            let subtitle = if !affordable {
+                Some(format!("Need {price} {} (have {balance})", currency.label))
+            } else {
+                Some(item_shop_summary(content, item))
+            };
+            PanelOptionData {
+                id: item.id.clone(),
+                title: format!("{} ({price} {})", item.label, currency.label),
+                subtitle,
+                command: affordable.then(|| format!("buy {}", item.id)),
+                disabled: !affordable,
+                selected: false,
+                group: None,
+                panel: None,
+                count: None,
+            }
+        })
+        .collect();
+
+    let mut sell_options = Vec::new();
+    for (item, count, unit_price) in &sellable {
+        let is_trade_good = item.tags.iter().any(|t| t == "trade_good");
+        if *count > 1 && is_trade_good {
+            let total = unit_price.saturating_mul(*count);
+            sell_options.push(PanelOptionData {
+                id: format!("all:{}", item.id),
+                title: format!("Sell All {} (+{total} {})", item.label, currency.label),
+                subtitle: Some(format!("{count} × {unit_price} {}", currency.label)),
+                command: Some(format!("sell all {}", item.id)),
+                disabled: false,
+                selected: false,
+                group: None,
+                panel: None,
+                count: Some(*count),
+            });
+        }
+        sell_options.push(PanelOptionData {
+            id: item.id.clone(),
+            title: format!("{} (+{unit_price} {})", item.label, currency.label),
+            subtitle: Some(format!("Sell 1 for {unit_price} {}", currency.label)),
+            command: Some(format!("sell {}", item.id)),
+            disabled: false,
+            selected: false,
+            group: None,
+            panel: None,
+            count: (*count > 1).then_some(*count),
+        });
+    }
+
+    let buy_count = buy_options.len();
+    let sell_count: u32 = sellable.iter().map(|(_, count, _)| *count).sum();
+    panel_options.insert("shop-buy".to_string(), buy_options);
+    panel_options.insert("shop-sell".to_string(), sell_options);
+
+    vec![
+        PanelOptionData {
+            id: "buy".to_string(),
+            title: "Buy".to_string(),
+            subtitle: Some(format!(
+                "{buy_count} items available · {balance} {}",
+                currency.label
+            )),
+            command: None,
+            disabled: buy_count == 0,
+            selected: false,
+            group: None,
+            panel: (buy_count > 0).then(|| "shop-buy".to_string()),
+            count: None,
+        },
+        PanelOptionData {
+            id: "sell".to_string(),
+            title: "Sell".to_string(),
+            subtitle: if sell_count == 0 {
+                Some("No sellable items in pack".to_string())
+            } else {
+                Some(format!("{sell_count} sellable in pack"))
+            },
+            command: None,
+            disabled: sell_count == 0,
+            selected: false,
+            group: None,
+            panel: (sell_count > 0).then(|| "shop-sell".to_string()),
+            count: None,
+        },
+    ]
+}
+
+fn item_shop_summary(content: &ContentPack, item: &ItemDefinition) -> String {
+    if !item.stat_bonuses.is_empty() {
+        let mut parts: Vec<String> = item
+            .stat_bonuses
+            .iter()
+            .map(|(stat, bonus)| format!("{} {:+}", content.stat_label(stat), bonus))
+            .collect();
+        parts.sort();
+        return parts.join(", ");
+    }
+    if let Some(sub) = item
+        .use_subtitle
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+    {
+        return sub.to_string();
+    }
+    item.description.clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::build_shop_panels;
+    use cinder_core::content::types::{
+        ActorDefinition, CurrencySettingsDefinition, DropSpec, ItemDefinition, ItemKind,
+        ShopListing, StatDefinition,
+    };
+    use cinder_core::engine::state::WorldState;
+    use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn builds_two_step_buy_and_sell_subpanels_with_affordability_and_sell_all() {
+        let mut pack = minimal_test_pack();
+        let room_id = pack.opening.start_room_id.clone();
+        pack.settings.currency = Some(CurrencySettingsDefinition {
+            stat_id: "gold".to_string(),
+            label: "Gold".to_string(),
+            sell_rate_percent: 50,
+        });
+        pack.stats.actor.insert(
+            "gold".to_string(),
+            StatDefinition {
+                default: 25,
+                min: Some(0),
+                max: Some(999_999),
+                time_step_minutes: None,
+            },
+        );
+        pack.items.push(ItemDefinition {
+            id: "tonic".to_string(),
+            label: "Herb Draught".to_string(),
+            kind: ItemKind::Potion,
+            use_subtitle: Some("Restore 18 HP".to_string()),
+            value: Some(15),
+            ..Default::default()
+        });
+        pack.items.push(ItemDefinition {
+            id: "expensive_sword".to_string(),
+            label: "Runed Gladius".to_string(),
+            kind: ItemKind::Weapon,
+            value: Some(100),
+            ..Default::default()
+        });
+        pack.items.push(ItemDefinition {
+            id: "magic_stone".to_string(),
+            label: "Magic Stone".to_string(),
+            kind: ItemKind::Misc,
+            tags: vec!["trade_good".to_string()],
+            value: Some(15),
+            ..Default::default()
+        });
+        let mut player = ActorDefinition {
+            id: pack.settings.combat.player_actor_id.clone(),
+            name: "Lyra".to_string(),
+            room_id: room_id.clone(),
+            ..Default::default()
+        };
+        player.initial_stats.insert("gold".to_string(), 25);
+        player
+            .initial_inventory
+            .insert("magic_stone".to_string(), DropSpec::Always(3));
+        let merchant = ActorDefinition {
+            id: "maren".to_string(),
+            name: "Maren".to_string(),
+            room_id,
+            shop_inventory: vec![
+                ShopListing {
+                    item_id: "tonic".to_string(),
+                    price: None,
+                    when: Vec::new(),
+                },
+                ShopListing {
+                    item_id: "expensive_sword".to_string(),
+                    price: None,
+                    when: Vec::new(),
+                },
+            ],
+            ..Default::default()
+        };
+        pack.actors = vec![player, merchant];
+        rebuild_test_pack_indexes(&mut pack);
+
+        let state = WorldState::new(&pack);
+        let mut panels = BTreeMap::new();
+        let top = build_shop_panels(&pack, &state, &mut panels);
+
+        assert_eq!(top.len(), 2);
+        assert_eq!(top[0].panel.as_deref(), Some("shop-buy"));
+        assert_eq!(top[1].panel.as_deref(), Some("shop-sell"));
+
+        let buy = &panels["shop-buy"];
+        assert_eq!(buy.len(), 2);
+        assert!(!buy[0].disabled);
+        assert_eq!(buy[0].command.as_deref(), Some("buy tonic"));
+        assert!(buy[1].disabled);
+        assert_eq!(buy[1].command, None);
+
+        let sell = &panels["shop-sell"];
+        assert!(
+            sell.iter()
+                .any(|o| o.command.as_deref() == Some("sell all magic_stone"))
+        );
+        assert!(
+            sell.iter()
+                .any(|o| o.command.as_deref() == Some("sell magic_stone"))
+        );
+    }
+}

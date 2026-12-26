@@ -7,7 +7,12 @@ import { useI18n } from '../i18n'
 import { useNpcTicks } from './useNpcTicks'
 import { toErrorMessage } from '../utils/error'
 import type { Line } from '../components/TranscriptLine'
-import { type MenuView, type QuickPanel, findPanelConfig } from './playUtils'
+import {
+  type MenuView,
+  type QuickPanel,
+  findPanelConfig,
+  describePanelPick,
+} from './playUtils'
 import { useTranscriptScroll } from './useTranscriptScroll'
 import { usePacedDelivery } from './usePacedDelivery'
 import { usePlayBookmarks } from './usePlayBookmarks'
@@ -265,25 +270,6 @@ export function usePlay() {
   }
 
   /** A readable echo for a panel pick (e.g. 攻擊 白石魔像) instead of the raw command id. */
-  function describePanelPick(panelName: string, option: api.PanelOptionData): string | undefined {
-    const title = option.title?.trim()
-    if (!title) return undefined
-    if (panelName.startsWith('cast-target:')) {
-      const skillId = panelName.slice('cast-target:'.length)
-      const skillLabel =
-        uiSnapshot?.skills?.find(s => s.id === skillId)?.label ??
-        uiSnapshot?.panel_options?.cast?.find(o => o.id === skillId)?.title ??
-        skillId
-      return t('hud.castOn', { skill: skillLabel, target: title })
-    }
-    // List options carry their own line in the content, so nothing is echoed.
-    if (getPanelConfig(panelName)?.layout === 'list') return ''
-    const action =
-      uiSnapshot?.action_bar_actions.find(a => a.panel === panelName || a.id === panelName) ??
-      uiSnapshot?.overflow_actions.find(a => a.panel === panelName || a.id === panelName)
-    return action?.label ? `${action.label} ${title}` : title
-  }
-
   function handleSelectPanelOption(panelName: string, option: api.PanelOptionData) {
     if (option.panel) {
       setQuickPanel(option.panel)
@@ -297,12 +283,16 @@ export function usePlay() {
     const config = getPanelConfig(panelName)
     setQuickPanel(null)
     if (!config) {
-      if (option.command) void execCommand(option.command, describePanelPick(panelName, option))
+      if (option.command) {
+        void execCommand(option.command, describePanelPick(uiSnapshot, panelName, option, t))
+      }
       return
     }
     switch (config.on_select) {
       case 'execute_command':
-        if (option.command) void execCommand(option.command, describePanelPick(panelName, option))
+        if (option.command) {
+          void execCommand(option.command, describePanelPick(uiSnapshot, panelName, option, t))
+        }
         break
       case 'prefill_input':
         setInput(`@${option.title} `)

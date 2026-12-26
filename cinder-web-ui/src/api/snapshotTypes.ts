@@ -227,6 +227,11 @@ export interface StatValue {
   value: number
 }
 
+export interface CurrencyBalance {
+  label: string
+  amount: number
+}
+
 export interface PlayerStatus {
   hp: number
   hp_max: number
@@ -234,6 +239,7 @@ export interface PlayerStatus {
   mp_max?: number
   attack?: number
   defense?: number
+  currency?: CurrencyBalance
   stats: StatValue[]
   level: number
   xp: number
