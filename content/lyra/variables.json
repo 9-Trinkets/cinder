@@ -1,0 +1,17 @@
+{
+  "job": {
+    "var_type": "string",
+    "default": "spellblade",
+    "scope": "game"
+  },
+  "deepest_floor": {
+    "var_type": "int",
+    "default": "0",
+    "scope": "game"
+  },
+  "current_floor": {
+    "var_type": "int",
+    "default": "0",
+    "scope": "game"
+  }
+}

@@ -1,0 +1,173 @@
+[
+  {
+    "id": "guild_hall",
+    "title": "Adventurers' Guild Hall",
+    "summary": "Lanterns hang from high timber rafters above chalkboards covered in floor reports and bounty notices. Guild Advisor Elda works behind the reception desk, keeping watch over the city's delvers.",
+    "inspect_text": "Brass astrolabes and faded dungeon maps line the timber walls. East lies The Hearth; south leads down a broad archway to the Descent Gate.",
+    "floor": "Surface",
+    "features": [
+      {
+        "id": "adventurer_ledger",
+        "label": "Adventurer Ledger",
+        "aliases": ["ledger", "board", "notices"],
+        "inspect_text": "A thick leather-bound register recording your Spellblade discipline and your deepest charted floor (Floor {deepest_floor}).",
+        "interactions": [
+          {
+            "id": "read_ledger",
+            "label": "Check Guild Ledger",
+            "aliases": ["read ledger", "check ledger"],
+            "lines": [
+              {
+                "kind": "note",
+                "text": "Guild Registry — Adventurer: Lyra · Discipline: Spellblade · Deepest Floor Reached: {deepest_floor}.\n\nField Notes: Exploit elemental weaknesses with Flame Edge, Frost Crescent, and Starfall Slash. Defeat each Floor Guardian to unseal the stairs deeper."
+              }
+            ],
+            "repeatable": true
+          }
+        ]
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "hearth",
+        "label": "East",
+        "aliases": ["east", "hearth"],
+        "menu_label": "East — The Hearth"
+      },
+      {
+        "room_id": "dungeon_gate",
+        "label": "South",
+        "aliases": ["south", "gate", "dungeon"],
+        "menu_label": "South — Descent Gate"
+      }
+    ]
+  },
+  {
+    "id": "hearth",
+    "title": "The Hearth",
+    "summary": "A stone fireplace crackles beside woven armchairs and a Guild supply rack. The scent of roasted sage and warm tea fills the quiet alcove.",
+    "inspect_text": "Soft emberlight warms the timber floor. Delvers rest here between expeditions and draw spare tonics before descending again.",
+    "floor": "Surface",
+    "features": [
+      {
+        "id": "warm_hearth",
+        "label": "Warm Hearth",
+        "aliases": ["fireplace", "fire", "hearth", "rest"],
+        "inspect_text": "Steady golden embers radiate comforting warmth. Resting here restores all HP and MP.",
+        "interactions": [
+          {
+            "id": "rest_hearth",
+            "label": "Rest by the Hearth (Restore HP & MP)",
+            "aliases": ["rest", "sleep"],
+            "lines": [
+              "You sit beside the crackling fire, letting the warmth knit every bruise and refill your mana to full."
+            ],
+            "effects": [
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "hp",
+                "delta": 9999
+              },
+              {
+                "kind": "adjust_actor_stat",
+                "actor_id": "player",
+                "stat": "mp",
+                "delta": 9999
+              }
+            ],
+            "repeatable": true
+          }
+        ]
+      },
+      {
+        "id": "supply_shelf",
+        "label": "Guild Supply Rack",
+        "aliases": ["shelf", "rack", "supplies"],
+        "inspect_text": "Neat rows of Herb Draughts and Mana Crystals stocked for registered Spellblades.",
+        "interactions": [
+          {
+            "id": "restock_draught",
+            "label": "Claim Emergency Herb Draught",
+            "aliases": ["restock", "take draught"],
+            "when": ["!item:herb_draught"],
+            "lines": [
+              "You tuck a fresh pair of Herb Draughts from the Guild rack into your satchel."
+            ],
+            "effects": [
+              {
+                "kind": "grant_item",
+                "item_id": "herb_draught",
+                "count": 2
+              }
+            ],
+            "repeatable": true
+          },
+          {
+            "id": "restock_crystal",
+            "label": "Claim Emergency Mana Crystal",
+            "aliases": ["restock mana", "take crystal"],
+            "when": ["!item:mana_crystal"],
+            "lines": [
+              "You claim a spare Mana Crystal from the Guild rack."
+            ],
+            "effects": [
+              {
+                "kind": "grant_item",
+                "item_id": "mana_crystal",
+                "count": 1
+              }
+            ],
+            "repeatable": true
+          }
+        ]
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "guild_hall",
+        "label": "West",
+        "aliases": ["west", "guild", "hall"],
+        "menu_label": "West — Adventurers' Guild Hall"
+      }
+    ]
+  },
+  {
+    "id": "dungeon_gate",
+    "title": "The Descent Gate",
+    "summary": "A towering stone arch frames a spiral staircase disappearing into cool, resonant mist. Waystone runes along the lintel shimmer with every floor you have charted.",
+    "inspect_text": "Air from the Labyrinth drifts upward—carrying faint scents of damp stone, ozone, and distant magic.",
+    "floor": "Surface",
+    "features": [
+      {
+        "id": "descent_gate",
+        "label": "Labyrinth Descent Gate",
+        "aliases": ["gate", "stairs", "arch", "labyrinth"],
+        "inspect_text": "Broad stone steps descend into the Labyrinth below. Every floor you discover binds its waystone to this arch for swift travel.",
+        "interactions": [
+          {
+            "id": "descend_floor_1",
+            "label": "Descend into Floor 1 (Uncharted)",
+            "aliases": ["descend", "enter dungeon", "floor 1"],
+            "when": ["!floor_1_discovered"],
+            "effects": [
+              {
+                "kind": "descend_to_floor",
+                "floor_number": 1
+              }
+            ],
+            "repeatable": true
+          }
+        ]
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "guild_hall",
+        "label": "North",
+        "aliases": ["north", "guild", "hall"],
+        "menu_label": "North — Adventurers' Guild Hall"
+      }
+    ]
+  }
+]

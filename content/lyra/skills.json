@@ -1,0 +1,140 @@
+{
+  "sp_thresholds": [0, 8, 20, 36, 56, 80, 110, 145, 185, 230],
+  "skills": [
+    {
+      "id": "strike",
+      "label": "Blade Strike",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "A swift physical slash with your equipped blade.",
+      "scaling": {
+        "parameters": {
+          "bonus_damage": { "base": 0, "growth_per_level": 1 }
+        },
+        "summary_template": "Bonus physical damage: +{bonus_damage}"
+      },
+      "player_action": {
+        "id": "attack",
+        "command": "ATTACK",
+        "label": "Attack",
+        "group": "combat",
+        "phrases": ["attack", "strike", "hit", "slash", "fight"],
+        "player_enabled": true,
+        "outcome_mode": "event",
+        "effects": ["attack_target"],
+        "event_text": "{actor_name} slashes {target_actor_name}.",
+        "player_command": {
+          "target_mode": "actor_reference",
+          "usage": "attack <target>",
+          "example": "attack stalker",
+          "advances_time": true,
+          "input": { "required": false }
+        },
+        "ui": {
+          "surfaces": ["bar"],
+          "order": 30,
+          "shortcut": 3,
+          "tone": "combat",
+          "panel_config": {
+            "title": "Choose a target",
+            "prompt": "Select an enemy to strike",
+            "data_source": "actors_in_room",
+            "on_select": "execute_command"
+          }
+        }
+      }
+    },
+    {
+      "id": "flame_edge",
+      "label": "Flame Edge",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Ignite your steel with crimson mana to cleave a foe with fire.",
+      "unlock_when": ["job=spellblade"],
+      "scaling": {
+        "parameters": {
+          "power": { "base": 4, "growth_per_level": 2 }
+        },
+        "summary_template": "Fire +{power} (STR)"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 4,
+        "damage_kind": "fire",
+        "stat_id": "strength",
+        "damage_param": "power",
+        "sp_reward": 2,
+        "message_key": "combat.skill_flame_edge"
+      }
+    },
+    {
+      "id": "mend",
+      "label": "Mend",
+      "kind": "heal",
+      "target": "self_actor",
+      "description": "Channel warm restorative light to knit wounds and steady your breath.",
+      "unlock_when": ["job=spellblade"],
+      "scaling": {
+        "parameters": {
+          "heal": { "base": 8, "growth_per_level": 3 }
+        },
+        "summary_template": "Heals +{heal} (INT)"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 5,
+        "stat_id": "intelligence",
+        "heal_param": "heal",
+        "sp_reward": 2,
+        "message_key": "combat.skill_mend"
+      }
+    },
+    {
+      "id": "frost_crescent",
+      "label": "Frost Crescent",
+      "kind": "spell",
+      "target": "single_enemy",
+      "description": "Sweep an arc of crystalline frost across an enemy's guard.",
+      "unlock_when": ["job=spellblade"],
+      "scaling": {
+        "parameters": {
+          "power": { "base": 7, "growth_per_level": 3 }
+        },
+        "summary_template": "Ice +{power} (INT)"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 6,
+        "damage_kind": "ice",
+        "stat_id": "intelligence",
+        "damage_param": "power",
+        "sp_reward": 2,
+        "message_key": "combat.skill_frost_crescent"
+      }
+    },
+    {
+      "id": "starfall_slash",
+      "label": "Starfall Slash",
+      "kind": "spell",
+      "target": "single_enemy",
+      "description": "Focus starlight along your blade for an arcane strike that pierces all armor.",
+      "unlock_when": ["job=spellblade"],
+      "scaling": {
+        "parameters": {
+          "power": { "base": 10, "growth_per_level": 4 }
+        },
+        "summary_template": "Arcane +{power} · Pierces DEF"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 9,
+        "damage_kind": "arcane",
+        "stat_id": "intelligence",
+        "damage_param": "power",
+        "armor_pierce": true,
+        "sp_reward": 3,
+        "message_key": "combat.skill_starfall_slash"
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "initial_stage_ids": ["first_delve"],
+  "stages": [
+    {
+      "id": "first_delve",
+      "quest_id": "labyrinth_chart",
+      "quest_title": "Chart the Great Labyrinth",
+      "quest_kind": "main",
+      "summary": "Descend through the Gate to chart Floor 1.",
+      "message": "Head south to the Descent Gate and step down into uncharted Floor 1.",
+      "advance_signals": ["floor_1_discovered"],
+      "next_stage_ids": ["deeper_depths"]
+    },
+    {
+      "id": "deeper_depths",
+      "quest_id": "labyrinth_chart",
+      "quest_title": "Chart the Great Labyrinth",
+      "quest_kind": "main",
+      "summary": "Defeat Floor Guardians to unseal deeper uncharted floors.",
+      "message": "Explore each floor's vaults and springs, defeat its Floor Guardian, and descend ever deeper."
+    }
+  ]
+}

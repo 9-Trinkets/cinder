@@ -1,0 +1,72 @@
+[
+  {
+    "id": "player",
+    "name": "Lyra",
+    "room_id": "guild_hall",
+    "level": 1,
+    "initial_stats": {
+      "hp": 35,
+      "mp": 22,
+      "strength": 7,
+      "defense": 4,
+      "intelligence": 7
+    },
+    "initial_inventory": {
+      "apprentice_spellblade": 1,
+      "guild_tunic": 1,
+      "hearth_pendant": 1,
+      "herb_draught": 2,
+      "mana_crystal": 1
+    },
+    "skills": [
+      "strike",
+      "flame_edge",
+      "mend"
+    ],
+    "inspect_text": "A determined young Spellblade ready to chart the Great Labyrinth.",
+    "prompt_context": {}
+  },
+  {
+    "id": "elda",
+    "name": "Elda",
+    "room_id": "guild_hall",
+    "level": 5,
+    "initial_stats": {
+      "hp": 40,
+      "mp": 20,
+      "strength": 5,
+      "defense": 5,
+      "intelligence": 10
+    },
+    "aliases": ["advisor", "guild advisor", "receptionist"],
+    "tags": ["guild", "npc"],
+    "attackable": false,
+    "initial_hostile": false,
+    "inspect_text": "Guild Advisor Elda wears silver spectacles and a warm smile, her desk stacked with floor charts and waystone records.",
+    "prompt_context": {
+      "character_notes": [
+        "Elda is the warm, sharp-eyed Guild Advisor overseeing Lyra's expeditions into the Great Labyrinth.",
+        "She knows every floor below the Gate takes a completely different environment and hosts a Floor Guardian guarding the stairs down.",
+        "She encourages Lyra to equip gear from her inventory, test elemental weaknesses with her Spellblade arts, and return to The Hearth whenever her HP or MP run low."
+      ],
+      "response_notes": [
+        "Reply warmly and concisely in 1 to 2 sentences like a supportive JRPG Guild receptionist."
+      ]
+    },
+    "interactions": [
+      {
+        "id": "ask_labyrinth",
+        "label": "Ask Elda about the Labyrinth",
+        "aliases": ["ask elda", "advice"],
+        "lines": [
+          {
+            "kind": "speech",
+            "speaker": "Elda",
+            "text": "Every floor below the Descent Gate is its own realm, Lyra. Equip your gear, test monsters with Flame Edge, and don't hesitate to touch a Return Waystone if you need The Hearth—our scouts will always haul you back if you fall, though the monsters below do stir anew."
+          }
+        ],
+        "repeatable": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,49 @@
+{
+  "default": [
+    {
+      "exp_required": 45,
+      "stat_changes": { "hp": 8, "mp": 4, "strength": 2, "defense": 1, "intelligence": 2 },
+      "unlocks": []
+    },
+    {
+      "exp_required": 90,
+      "stat_changes": { "hp": 8, "mp": 5, "strength": 1, "defense": 1, "intelligence": 2 },
+      "unlocks": ["frost_crescent"]
+    },
+    {
+      "exp_required": 150,
+      "stat_changes": { "hp": 10, "mp": 5, "strength": 2, "defense": 2, "intelligence": 2 },
+      "unlocks": []
+    },
+    {
+      "exp_required": 230,
+      "stat_changes": { "hp": 10, "mp": 6, "strength": 2, "defense": 1, "intelligence": 3 },
+      "unlocks": ["starfall_slash"]
+    },
+    {
+      "exp_required": 340,
+      "stat_changes": { "hp": 12, "mp": 6, "strength": 2, "defense": 2, "intelligence": 2 },
+      "unlocks": []
+    },
+    {
+      "exp_required": 480,
+      "stat_changes": { "hp": 12, "mp": 7, "strength": 2, "defense": 2, "intelligence": 3 },
+      "unlocks": []
+    },
+    {
+      "exp_required": 650,
+      "stat_changes": { "hp": 14, "mp": 8, "strength": 3, "defense": 2, "intelligence": 3 },
+      "unlocks": []
+    },
+    {
+      "exp_required": 850,
+      "stat_changes": { "hp": 15, "mp": 8, "strength": 3, "defense": 2, "intelligence": 3 },
+      "unlocks": []
+    },
+    {
+      "exp_required": 1100,
+      "stat_changes": { "hp": 16, "mp": 10, "strength": 3, "defense": 3, "intelligence": 4 },
+      "unlocks": []
+    }
+  ]
+}

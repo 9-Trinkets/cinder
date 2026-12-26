@@ -1,0 +1,54 @@
+[
+  {
+    "id": "apprentice_spellblade",
+    "label": "Apprentice Spellblade",
+    "aliases": ["spellblade", "blade", "sword"],
+    "description": "A balanced steel shortsword etched with a shallow mana fuller along the spine.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "strength": 2,
+      "intelligence": 2
+    }
+  },
+  {
+    "id": "guild_tunic",
+    "label": "Guild Spellweaver Coat",
+    "aliases": ["coat", "tunic", "armor"],
+    "description": "Reinforced navy cloth lined with light leather plates and stitched with the Guild compass crest.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 2,
+      "hp": 5
+    }
+  },
+  {
+    "id": "hearth_pendant",
+    "label": "Hearthstone Charm",
+    "aliases": ["charm", "pendant", "accessory"],
+    "description": "A warm amber stone set in silver wire that steadies your focus in the dark.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "intelligence": 2,
+      "mp": 4
+    }
+  },
+  {
+    "id": "herb_draught",
+    "label": "Herb Draught",
+    "aliases": ["potion", "herb", "draught"],
+    "description": "A bitter-sweet Guild tonic steeped from mountain sage. Restores 18 HP.",
+    "kind": "potion",
+    "use_hook": "item.herb_draught_used"
+  },
+  {
+    "id": "mana_crystal",
+    "label": "Mana Crystal",
+    "aliases": ["crystal", "ether", "mana"],
+    "description": "A thumb-sized azure shard humming with distilled aether. Restores 12 MP.",
+    "kind": "potion",
+    "use_hook": "item.mana_crystal_used"
+  }
+]

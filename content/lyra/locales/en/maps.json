@@ -1,0 +1,28 @@
+[
+  {
+    "id": "surface_hub",
+    "label": "Guildhouse (Surface)",
+    "floor": "Surface",
+    "fog": false,
+    "rooms": [
+      {
+        "room_id": "guild_hall",
+        "x": 0.0,
+        "y": 0.0,
+        "has_stairs": false
+      },
+      {
+        "room_id": "hearth",
+        "x": 1.0,
+        "y": 0.0,
+        "has_stairs": false
+      },
+      {
+        "room_id": "dungeon_gate",
+        "x": 0.0,
+        "y": 1.0,
+        "has_stairs": true
+      }
+    ]
+  }
+]

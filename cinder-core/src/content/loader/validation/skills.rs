@@ -153,7 +153,10 @@ fn validate_actor_skill_assignments(
                 actor.id
             ));
         }
-        if skill.kind == Some(SkillKind::Heal) && assignment.power().is_none() {
+        if skill.kind == Some(SkillKind::Heal)
+            && !skill.is_castable()
+            && assignment.power().is_none()
+        {
             diagnostics.push(format!(
                 "skills require actor '{}' to configure power for heal skill '{}'",
                 actor.id, skill_id

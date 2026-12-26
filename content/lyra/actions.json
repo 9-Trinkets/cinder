@@ -1,0 +1,90 @@
+{
+  "actions": [
+    {
+      "id": "cast",
+      "command": "CAST",
+      "label": "Cast",
+      "group": "combat",
+      "phrases": ["cast", "spell", "skill"],
+      "player_enabled": true,
+      "outcome_mode": "event",
+      "effects": ["cast_skill"],
+      "player_command": {
+        "usage": "cast <skill> [target]",
+        "example": "cast flame_edge",
+        "advances_time": true,
+        "input": { "required": false }
+      },
+      "ui": {
+        "surfaces": ["bar"],
+        "order": 35,
+        "shortcut": 4,
+        "tone": "craft",
+        "panel_config": {
+          "title": "Spellblade Arts",
+          "prompt": "Choose a skill or spell to cast",
+          "data_source": "castable_skills",
+          "on_select": "execute_command"
+        }
+      }
+    },
+    {
+      "id": "do",
+      "player_command": {
+        "example": "do descend"
+      },
+      "ui": {
+        "surfaces": ["bar"],
+        "order": 40,
+        "shortcut": 5
+      }
+    },
+    {
+      "id": "speak",
+      "command": "SPEAK",
+      "label": "Talk",
+      "group": "social",
+      "phrases": ["talk to", "talk", "speak to", "speak"],
+      "player_enabled": true,
+      "outcome_mode": "dialogue",
+      "player_command": {
+        "target_mode": "actor_reference",
+        "usage": "talk to <person> [message]",
+        "example": "talk to Elda",
+        "advances_time": true,
+        "input": { "required": true }
+      },
+      "ui": {
+        "surfaces": ["bar"],
+        "order": 50,
+        "shortcut": 6,
+        "tone": "social",
+        "panel": "talk",
+        "panel_config": {
+          "title": "Speak with",
+          "prompt": "Select someone to talk to",
+          "data_source": "actors_in_room",
+          "on_select": "prefill_input"
+        }
+      }
+    },
+    {
+      "id": "take",
+      "player_command": {
+        "example": "take seal key"
+      }
+    },
+    {
+      "id": "use",
+      "player_command": {
+        "example": "use herb draught"
+      }
+    },
+    {
+      "id": "drop",
+      "player_command": {
+        "example": "drop herb draught"
+      }
+    }
+  ]
+}

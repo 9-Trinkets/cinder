@@ -1,0 +1,77 @@
+{
+  "title": "Lyra",
+  "tagline": "Every floor below the Gate is uncharted—and no two depths are ever the same.",
+  "description": "Beneath the lantern-lit Guild Hall lies the Labyrinth: an endless vertical dungeon where every floor shifts into an unfamiliar realm.\n\nAs Lyra, a solo Spellblade combining honed steel with elemental and restorative magic, descend into AI-woven floors filled with wandering delvers, sealed vaults, healing springs, and towering Floor Guardians.\n\nClaim stronger gear, master your Spellblade arts, and return to the Hearth whenever you need rest—though beware, for the dungeon's monsters always stir anew when you come back down.",
+  "tags": [
+    "JRPG",
+    "AI Game Master",
+    "Dungeon Crawler"
+  ],
+  "npc_tick_interval_ms": 6000,
+  "tick_minutes_per_turn": 1,
+  "default_language": "en",
+  "show_clock": false,
+  "actor_tick_scope": "current_board",
+  "sidebar": {
+    "sections": [
+      { "id": "location" },
+      { "id": "map" },
+      { "id": "vitals" },
+      { "id": "level" },
+      { "id": "skills" },
+      { "id": "equipped" },
+      { "id": "inventory" },
+      { "id": "room_items" },
+      { "id": "quests" }
+    ]
+  },
+  "theme": {
+    "base": "#12131c",
+    "surface": "#1a1c29",
+    "overlay": "#25283a",
+    "muted": "#7d8299",
+    "text": "#e4e6f0",
+    "love": "#d96b6b",
+    "gold": "#e5b869",
+    "rose": "#e09f87",
+    "pine": "#5c9480",
+    "foam": "#7ec4cf",
+    "iris": "#b497e7",
+    "highlight_high": "#31354d",
+    "crafted_highlight": "#e5b869",
+    "crt_glow": "#c9d6f0",
+    "crt_dim": "#525c7a",
+    "crt_bez": "#0c0d14",
+    "font_prose": "ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif",
+    "font_mono": "ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, monospace"
+  },
+  "equipment_slots": [
+    "weapon",
+    "armor",
+    "accessory"
+  ],
+  "combat": {
+    "health_stat_id": "hp",
+    "attack_stat_id": "strength",
+    "defense_stat_id": "defense",
+    "minimum_damage": 1,
+    "default_attack_interval_minutes": 4,
+    "rescue_room_id": "hearth",
+    "rescue_message": "combat.rescued",
+    "level_label": "Lv",
+    "xp_label": "EXP",
+    "xp_distribution": {
+      "recipients": "player_only",
+      "mode": "full_each"
+    },
+    "ally_attack": {
+      "participants": "disabled"
+    }
+  },
+  "dungeon": {
+    "hub_room_id": "dungeon_gate",
+    "gate_feature_id": "descent_gate",
+    "transition_heading": "Descending to Floor {floor}...",
+    "transition_subtitle": "Lantern light fades behind you as an uncharted floor takes shape below."
+  }
+}
