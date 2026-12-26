@@ -198,15 +198,42 @@ impl WorldState {
     }
 
     /// Stat value as gameplay should see it: stored base plus equipped bonuses.
+    /// For resource pools (`hp` and `mp`), equipped bonuses expand the pool's
+    /// maximum rather than adding an undepletable floor to the current value.
     pub fn effective_actor_stat(
         &self,
         content: &ContentPack,
         actor_id: &str,
         stat_key: &str,
     ) -> i32 {
+        if is_resource_pool_stat(content, stat_key) {
+            return self
+                .actor_stat(actor_id, stat_key)
+                .min(self.effective_actor_stat_maximum(content, actor_id, stat_key));
+        }
         let mut value = self.actor_stat(actor_id, stat_key);
         value += self.actor_equipped_stat_bonus(content, actor_id, stat_key);
         value
+    }
+
+    /// Clamps resource pools (`hp` and `mp`) down to their current effective
+    /// maximum (e.g. after unequipping or swapping `+hp`/`+mp` gear).
+    pub fn clamp_resource_pools_to_effective_max(&mut self, content: &ContentPack, actor_id: &str) {
+        let health_stat = content.settings.combat.health_stat_id.clone();
+        for stat_key in [health_stat.as_str(), "mp"] {
+            if !content.stats.actor.contains_key(stat_key) {
+                continue;
+            }
+            let max = self.effective_actor_stat_maximum(content, actor_id, stat_key);
+            let current = self.actor_stat(actor_id, stat_key);
+            if current > max {
+                self.combat
+                    .actor_stats
+                    .entry(actor_id.to_string())
+                    .or_default()
+                    .insert(stat_key.to_string(), max);
+            }
+        }
     }
 
     /// Effective combat attack rating: the actor's effective attack attribute
@@ -315,15 +342,13 @@ impl WorldState {
             .ok_or_else(|| format!("unknown actor stat '{stat_key}'"))?
             .clone();
         let adjusted = self.actor_stat(&actor_id, stat_key) + delta;
-        let clamped = if stat_key == content.settings.combat.health_stat_id || stat_key == "mp" {
-            // The health and mana pools are resources that can be depleted below their
-            // natural maximum (seed + level growth) but never refilled above
-            // it. Clamping positive deltas against the declared content max
-            // lets a heal or regen overshoot the value displayed as max, so cap it at
-            // the actor's natural maximum instead.
+        let clamped = if is_resource_pool_stat(content, stat_key) {
+            // Health and mana pools can deplete all the way to their declared
+            // minimum (0) and refill up to their effective maximum (natural
+            // max + equipped gear bonuses).
             adjusted.clamp(
                 definition.min.unwrap_or(i32::MIN),
-                self.actor_stat_maximum(content, &actor_id, stat_key),
+                self.effective_actor_stat_maximum(content, &actor_id, stat_key),
             )
         } else {
             definition.clamp(adjusted)
@@ -334,5 +359,116 @@ impl WorldState {
             .or_default()
             .insert(stat_key.to_string(), clamped);
         Ok(())
+    }
+}
+
+pub(crate) fn is_resource_pool_stat(content: &ContentPack, stat_key: &str) -> bool {
+    stat_key == content.settings.combat.health_stat_id || stat_key == "mp"
+}
+
+#[cfg(test)]
+mod resource_pool_tests {
+    use crate::content::types::{ItemDefinition, ItemKind, StatDefinition};
+    use crate::engine::state::WorldState;
+    use crate::engine::test_fixtures::minimal_test_pack;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn equipped_hp_and_mp_bonuses_raise_maximum_without_creating_an_undepletable_floor() {
+        let mut pack = minimal_test_pack();
+        pack.settings.combat.health_stat_id = "hp".to_string();
+        pack.settings.equipment_slots.insert("armor".to_string());
+        pack.settings
+            .equipment_slots
+            .insert("accessory".to_string());
+        pack.stats.actor.insert(
+            "hp".to_string(),
+            StatDefinition {
+                default: 35,
+                min: Some(0),
+                max: Some(100),
+                time_step_minutes: None,
+            },
+        );
+        pack.stats.actor.insert(
+            "mp".to_string(),
+            StatDefinition {
+                default: 22,
+                min: Some(0),
+                max: Some(100),
+                time_step_minutes: None,
+            },
+        );
+        pack.items.push(ItemDefinition {
+            id: "tunic".to_string(),
+            label: "Tunic".to_string(),
+            kind: ItemKind::Armor,
+            equip_slots: vec!["armor".to_string()],
+            stat_bonuses: BTreeMap::from([("hp".to_string(), 5)]),
+            ..Default::default()
+        });
+        pack.items.push(ItemDefinition {
+            id: "charm".to_string(),
+            label: "Charm".to_string(),
+            kind: ItemKind::Trinket,
+            equip_slots: vec!["accessory".to_string()],
+            stat_bonuses: BTreeMap::from([("mp".to_string(), 4)]),
+            ..Default::default()
+        });
+
+        let mut state = WorldState::new(&pack);
+        let player_id = pack.settings.combat.player_actor_id.clone();
+        state
+            .inventory
+            .equipment
+            .insert("armor".to_string(), "tunic".to_string());
+        state
+            .inventory
+            .equipment
+            .insert("accessory".to_string(), "charm".to_string());
+
+        // Max expands with gear bonuses; healing reaches full effective max (40 HP, 26 MP).
+        assert_eq!(
+            state.effective_actor_stat_maximum(&pack, &player_id, "hp"),
+            40
+        );
+        assert_eq!(
+            state.effective_actor_stat_maximum(&pack, &player_id, "mp"),
+            26
+        );
+        state
+            .adjust_actor_stat(&pack, &player_id, "hp", 999)
+            .unwrap();
+        state
+            .adjust_actor_stat(&pack, &player_id, "mp", 999)
+            .unwrap();
+        assert_eq!(state.effective_actor_stat(&pack, &player_id, "hp"), 40);
+        assert_eq!(state.effective_actor_stat(&pack, &player_id, "mp"), 26);
+
+        // Taking lethal damage depletes HP all the way to 0 (not stuck at +5 bonus!).
+        state
+            .adjust_actor_stat(&pack, &player_id, "hp", -34)
+            .unwrap();
+        assert_eq!(state.effective_actor_stat(&pack, &player_id, "hp"), 6);
+        state
+            .adjust_actor_stat(&pack, &player_id, "hp", -7)
+            .unwrap();
+        assert_eq!(state.effective_actor_stat(&pack, &player_id, "hp"), 0);
+        assert!(state.actor_is_defeated(&player_id, "hp"));
+
+        // Spending MP depletes all the way to 0 (not stuck at +4 bonus!).
+        state
+            .adjust_actor_stat(&pack, &player_id, "mp", -26)
+            .unwrap();
+        assert_eq!(state.effective_actor_stat(&pack, &player_id, "mp"), 0);
+
+        // Refilling to 40 HP then unequipping tunic clamps back down to 35 HP.
+        state
+            .adjust_actor_stat(&pack, &player_id, "hp", 999)
+            .unwrap();
+        assert_eq!(state.effective_actor_stat(&pack, &player_id, "hp"), 40);
+        state.inventory.equipment.remove("armor");
+        state.clamp_resource_pools_to_effective_max(&pack, &player_id);
+        assert_eq!(state.effective_actor_stat(&pack, &player_id, "hp"), 35);
     }
 }

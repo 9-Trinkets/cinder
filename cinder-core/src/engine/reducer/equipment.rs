@@ -64,8 +64,9 @@ pub(super) fn apply_equip(
     for old_item_id in replaced {
         state.add_item(&old_item_id);
     }
+    let player_id = content.settings.combat.player_actor_id.clone();
+    state.clamp_resource_pools_to_effective_max(content, &player_id);
     if !item.equip_hook.is_empty() {
-        let player_id = content.settings.combat.player_actor_id.clone();
         if let Err(error) = apply_narrating_world_hook_effects(
             state,
             content,
@@ -103,6 +104,8 @@ pub(super) fn apply_unequip(
         state.inventory.equipment.remove(slot);
     }
     state.add_item(item_id);
+    let player_id = content.settings.combat.player_actor_id.clone();
+    state.clamp_resource_pools_to_effective_max(content, &player_id);
     if let Some(line) = render_equipment_message(content, state, "equipment.unequipped", item) {
         push_rendered_key_text(lines, content, Some(state), "equipment.unequipped", line);
     }
@@ -156,6 +159,8 @@ fn render_equipment_message(
                 state.actor_combat_attack(content, &combat.player_actor_id)
             } else if stat_id == "defense" {
                 state.actor_combat_defense(content, &combat.player_actor_id)
+            } else if stat_id == &combat.health_stat_id || stat_id == "mp" {
+                state.effective_actor_stat_maximum(content, &combat.player_actor_id, stat_id)
             } else {
                 state.effective_actor_stat(content, &combat.player_actor_id, stat_id)
             };

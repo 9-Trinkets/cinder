@@ -68,10 +68,10 @@ pub(super) fn apply_knockout_rescue(
 ) {
     let combat = &content.settings.combat;
     let player_id = combat.player_actor_id.clone();
-    let max_hp = state.actor_stat_maximum(content, &player_id, &combat.health_stat_id);
+    let max_hp = state.effective_actor_stat_maximum(content, &player_id, &combat.health_stat_id);
     let _ = state.adjust_actor_stat(content, &player_id, &combat.health_stat_id, max_hp);
     if content.stats.actor.contains_key("mp") {
-        let max_mp = state.actor_stat_maximum(content, &player_id, "mp");
+        let max_mp = state.effective_actor_stat_maximum(content, &player_id, "mp");
         let _ = state.adjust_actor_stat(content, &player_id, "mp", max_mp);
     }
     state.current_room_id = rescue_room_id.to_string();

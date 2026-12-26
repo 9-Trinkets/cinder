@@ -224,4 +224,38 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     assert!(final_state.actor_stat(&mob_id, "hp") > 0);
     assert_eq!(final_state.actor_stat(&guardian_id, "hp"), 0);
     assert_eq!(final_state.generated_world.floors.len(), 2);
+
+    // 7. Wearing +HP armor (guild_tunic) must still allow lethal mob strikes to trigger Hearth rescue
+    let f1_mob_room = f1
+        .actors
+        .iter()
+        .find(|a| a.id == mob_id)
+        .expect("mob")
+        .room_id
+        .clone();
+    let mut st = runtime.export_state().unwrap();
+    let hydrated_pack = runtime.content().clone();
+    st.current_room_id = f1_mob_room;
+    let cur_hp = st.actor_stat("player", "hp");
+    st.adjust_actor_stat(&hydrated_pack, "player", "hp", -(cur_hp - 1))
+        .unwrap();
+    assert_eq!(st.effective_actor_stat(&hydrated_pack, "player", "hp"), 1);
+    let runtime = CinderRuntime::with_dialogue_generator(
+        hydrated_pack,
+        st,
+        Arc::new(ScriptedDialogueGenerator::default()),
+    )
+    .expect("runtime at 1 HP");
+    let rescue_tick = runtime.run_tick().expect("lethal mob tick");
+    assert_eq!(
+        runtime.current_room_id().unwrap(),
+        "hearth",
+        "lethal strike with +HP armor equipped must trigger Hearth rescue (lines: {:?})",
+        rescue_tick.lines
+    );
+    let after_rescue = runtime.export_state().unwrap();
+    assert_eq!(
+        after_rescue.effective_actor_stat(runtime.content(), "player", "hp"),
+        after_rescue.effective_actor_stat_maximum(runtime.content(), "player", "hp")
+    );
 }
