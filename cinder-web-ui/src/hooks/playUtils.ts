@@ -16,6 +16,19 @@ export function findPanelConfig(
     uiSnapshot?.action_bar_actions.find(a => a.panel === panelName)?.panel_config ??
     uiSnapshot?.overflow_actions.find(a => a.panel === panelName)?.panel_config
   if (configured) return configured
+  if (panelName.startsWith('cast-target:')) {
+    const skillId = panelName.slice('cast-target:'.length)
+    const skillLabel =
+      uiSnapshot?.skills?.find(s => s.id === skillId)?.label ??
+      uiSnapshot?.panel_options?.cast?.find(o => o.id === skillId)?.title ??
+      skillId
+    return {
+      title: skillLabel,
+      prompt: t('hud.chooseTargetPrompt'),
+      data_source: 'actors_in_room',
+      on_select: 'execute_command',
+    }
+  }
   if (panelName.startsWith('party-order-deploy:')) {
     const actorId = panelName.slice('party-order-deploy:'.length)
     const deployMember = uiSnapshot?.party.find(item => item.id === actorId)

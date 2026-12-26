@@ -2,9 +2,10 @@ use super::super::{PanelOptionData, PanelOptionGroups, UiContext};
 use super::{msg, msg_fmt, title_case};
 use cinder_core::content::types::{
     ActionDefinition, CommandEffect, ContentPack, ItemStorageTarget, PanelDataSource,
+    SkillDefinition,
 };
 use cinder_core::engine::runtime::{CinderRuntime, PanelOption};
-use cinder_core::engine::state::{ActorStance, WorldState};
+use cinder_core::engine::state::{ActorStance, WorldState, display_actor_name};
 use std::collections::BTreeMap;
 
 /// Actions whose panel options the UI builds generically instead of from the
@@ -49,6 +50,9 @@ pub(crate) fn build_panel_options(
                 }
                 PanelDataSource::FollowActors | PanelDataSource::TeleportAnchors => {
                     map_actor_or_teleport_options(runtime, &panel_config.data_source)?
+                }
+                PanelDataSource::CastableSkills => {
+                    build_castable_skill_panels(content, state, &mut panel_options)
                 }
                 data_source => runtime
                     .panel_options(data_source)
@@ -338,4 +342,135 @@ fn map_actor_or_teleport_options(
         })
         .collect();
     Ok(options)
+}
+
+/// Builds a two-step spell/skill panel: the main `cast` panel lists each known
+/// castable skill once, while single-enemy spells open a `cast-target:<skill>`
+/// subpanel listing the living enemies in the current room.
+fn build_castable_skill_panels(
+    content: &ContentPack,
+    state: &WorldState,
+    panel_options: &mut BTreeMap<String, Vec<PanelOptionData>>,
+) -> Vec<PanelOptionData> {
+    let player_id = &content.settings.combat.player_actor_id;
+    let room_id = &state.current_room_id;
+    let health_stat = &content.settings.combat.health_stat_id;
+    let targets: Vec<(String, String, i32, i32)> = state
+        .actors(content)
+        .filter(|actor| {
+            !content.is_player_actor(&actor.id)
+                && state.actor_is_in_room(content, &actor.id, room_id)
+                && !state.actor_is_defeated(&actor.id, health_stat)
+                && !state.actor_is_offstage(content, &actor.id)
+                && state.stance(&actor.id) != ActorStance::Allied
+                && !state.follows_player(&actor.id)
+        })
+        .map(|actor| {
+            let hp = state.effective_actor_stat(content, &actor.id, health_stat);
+            let max_hp = state.effective_actor_stat_maximum(content, &actor.id, health_stat);
+            (
+                actor.id.clone(),
+                display_actor_name(state, actor),
+                hp,
+                max_hp,
+            )
+        })
+        .collect();
+
+    let mut skill_options = Vec::new();
+    for skill in &content.skills.skills {
+        if !skill.is_castable() || !state.actor_has_skill(player_id, &skill.id) {
+            continue;
+        }
+        if let Some(opt) =
+            build_castable_skill_entry(content, state, player_id, skill, &targets, panel_options)
+        {
+            skill_options.push(opt);
+        }
+    }
+    skill_options
+}
+
+fn build_castable_skill_entry(
+    content: &ContentPack,
+    state: &WorldState,
+    player_id: &str,
+    skill: &SkillDefinition,
+    targets: &[(String, String, i32, i32)],
+    panel_options: &mut BTreeMap<String, Vec<PanelOptionData>>,
+) -> Option<PanelOptionData> {
+    let cast = skill.cast.as_ref()?;
+    let needs_enemies = !skill.cast_is_self_target();
+    if needs_enemies && targets.is_empty() {
+        return None;
+    }
+
+    let level = state.actor_skill_level(player_id, &skill.id);
+    let cost = skill.cast_cost(level);
+    let stat_label = cast.cost_stat.to_ascii_uppercase();
+    let current_resource = state.effective_actor_stat(content, player_id, &cast.cost_stat);
+    let insufficient = cost > 0 && current_resource < cost;
+    let cost_suffix = if cost > 0 {
+        format!(" ({cost} {stat_label})")
+    } else {
+        String::new()
+    };
+    let summary = skill
+        .format_summary(level)
+        .unwrap_or_else(|| skill.description.clone());
+    let subtitle = if insufficient {
+        Some(format!("{cost} {stat_label} (have {current_resource})"))
+    } else if summary.is_empty() {
+        Some(format!("Lv {level}"))
+    } else {
+        Some(format!("Lv {level} — {summary}"))
+    };
+
+    if skill.cast_is_self_target() || skill.cast_is_all_enemies() {
+        let aoe_tag = if skill.cast_is_all_enemies() && targets.len() > 1 {
+            " — All Enemies"
+        } else {
+            ""
+        };
+        return Some(PanelOptionData {
+            id: skill.id.clone(),
+            title: format!("{}{aoe_tag}{cost_suffix}", skill.label),
+            subtitle,
+            command: (!insufficient).then(|| format!("cast {}", skill.id)),
+            disabled: insufficient,
+            selected: false,
+            group: None,
+            panel: None,
+            count: None,
+        });
+    }
+
+    let subpanel_id = format!("cast-target:{}", skill.id);
+    let target_options: Vec<PanelOptionData> = targets
+        .iter()
+        .map(|(target_id, target_name, hp, max_hp)| PanelOptionData {
+            id: target_id.clone(),
+            title: target_name.clone(),
+            subtitle: Some(format!("{hp}/{max_hp} HP")),
+            command: Some(format!("cast {} {target_id}", skill.id)),
+            disabled: false,
+            selected: false,
+            group: None,
+            panel: None,
+            count: None,
+        })
+        .collect();
+    panel_options.insert(subpanel_id.clone(), target_options);
+
+    Some(PanelOptionData {
+        id: skill.id.clone(),
+        title: format!("{}{cost_suffix}", skill.label),
+        subtitle,
+        command: None,
+        disabled: insufficient,
+        selected: false,
+        group: None,
+        panel: (!insufficient).then_some(subpanel_id),
+        count: None,
+    })
 }

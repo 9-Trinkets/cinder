@@ -14,6 +14,7 @@ function OptionCardButton({
   subtitle,
   selected,
   disabled,
+  hasSubpanel,
   currentOrderLabel,
   onClick,
 }: {
@@ -22,6 +23,7 @@ function OptionCardButton({
   subtitle?: string
   selected?: boolean
   disabled?: boolean
+  hasSubpanel?: boolean
   currentOrderLabel: string
   onClick: () => void
 }) {
@@ -34,7 +36,7 @@ function OptionCardButton({
         selected
           ? 'border-gold/50 bg-gold/10 text-text cursor-default'
           : 'border-subtle hover:bg-overlay hover:border-muted cursor-pointer'
-      } disabled:cursor-not-allowed`}
+      } disabled:opacity-50 disabled:cursor-not-allowed`}
     >
       <span className="flex items-center justify-between gap-3">
         <span>
@@ -46,11 +48,13 @@ function OptionCardButton({
           </span>
           {subtitle && <span className="block text-muted text-xs mt-0.5">{subtitle}</span>}
         </span>
-        {selected && (
+        {selected ? (
           <span className="text-gold text-sm" aria-label={currentOrderLabel}>
             ✓
           </span>
-        )}
+        ) : hasSubpanel ? (
+          <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
+        ) : null}
       </span>
     </button>
   )
@@ -319,6 +323,7 @@ export function GenericPanelView({
               }
               selected={opt.selected}
               disabled={busy || opt.disabled}
+              hasSubpanel={Boolean(opt.panel)}
               currentOrderLabel={currentOrderLabel}
               onClick={() => onSelectOption(panel, opt)}
             />

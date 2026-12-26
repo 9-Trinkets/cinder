@@ -350,12 +350,35 @@ fn give_and_drop_surface_extra_inventory_copies_of_equipped_gear() {
 fn snapshot_surfaces_pending_transition_and_cast_panel_options() {
     use cinder_core::content::types::{
         ActionPlayerInput, DungeonSettingsDefinition, SkillCastDefinition, SkillDefinition,
-        SkillKind, SkillTargetMode,
+        SkillKind, SkillTargetMode, StatDefinition,
     };
 
     let mut pack = minimal_test_pack();
+    pack.settings.combat.health_stat_id = "hp".to_string();
+    pack.stats.actor.insert(
+        "hp".to_string(),
+        StatDefinition {
+            default: 20,
+            min: Some(0),
+            max: Some(100),
+            time_step_minutes: None,
+        },
+    );
+    pack.stats.actor.insert(
+        "mp".to_string(),
+        StatDefinition {
+            default: 20,
+            min: Some(0),
+            max: Some(100),
+            time_step_minutes: None,
+        },
+    );
+    let room_id = pack.opening.start_room_id.clone();
+    for actor in &mut pack.actors {
+        actor.room_id = room_id.clone();
+    }
     pack.settings.dungeon = Some(DungeonSettingsDefinition {
-        hub_room_id: pack.opening.start_room_id.clone(),
+        hub_room_id: room_id,
         transition_heading: Some("Entering Floor {floor}".to_string()),
         transition_subtitle: Some("The maze awaits.".to_string()),
         ..Default::default()
@@ -369,6 +392,34 @@ fn snapshot_surfaces_pending_transition_and_cast_panel_options() {
             cost_stat: "mp".to_string(),
             cost: 4,
             heal_param: Some("heal".to_string()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    pack.skills.skills.push(SkillDefinition {
+        id: "flame_edge".to_string(),
+        label: "Flame Edge".to_string(),
+        kind: Some(SkillKind::Attack),
+        target: Some(SkillTargetMode::SingleEnemy),
+        cast: Some(SkillCastDefinition {
+            cost_stat: "mp".to_string(),
+            cost: 4,
+            damage_kind: Some("fire".to_string()),
+            base_power: 4,
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    pack.skills.skills.push(SkillDefinition {
+        id: "tempest_arc".to_string(),
+        label: "Tempest Arc".to_string(),
+        kind: Some(SkillKind::Spell),
+        target: Some(SkillTargetMode::AllEnemies),
+        cast: Some(SkillCastDefinition {
+            cost_stat: "mp".to_string(),
+            cost: 8,
+            damage_kind: Some("arcane".to_string()),
+            base_power: 6,
             ..Default::default()
         }),
         ..Default::default()
@@ -400,6 +451,8 @@ fn snapshot_surfaces_pending_transition_and_cast_panel_options() {
     let mut state = WorldState::new(&pack);
     let player_id = pack.settings.combat.player_actor_id.clone();
     state.grant_actor_skill(&player_id, "mend");
+    state.grant_actor_skill(&player_id, "flame_edge");
+    state.grant_actor_skill(&player_id, "tempest_arc");
     state.pending_floor_generation = Some(2);
     let runtime = CinderRuntime::from_state(pack, state, false).expect("from_state");
     let snapshot = super::super::build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
@@ -407,9 +460,35 @@ fn snapshot_surfaces_pending_transition_and_cast_panel_options() {
     let transition = snapshot.pending_transition.expect("pending_transition");
     assert_eq!(transition.floor_number, 2);
     assert_eq!(transition.heading, "Entering Floor 2");
-    assert!(
-        snapshot.panel_options["cast"]
-            .iter()
-            .any(|o| o.id == "mend")
-    );
+
+    // Step 1 (`cast` panel) lists each castable skill exactly once.
+    let cast_opts = &snapshot.panel_options["cast"];
+    assert_eq!(cast_opts.len(), 3);
+    let mend = cast_opts.iter().find(|o| o.id == "mend").expect("mend");
+    assert_eq!(mend.command.as_deref(), Some("cast mend"));
+    assert_eq!(mend.panel, None);
+
+    let tempest = cast_opts
+        .iter()
+        .find(|o| o.id == "tempest_arc")
+        .expect("tempest_arc");
+    assert_eq!(tempest.command.as_deref(), Some("cast tempest_arc"));
+    assert_eq!(tempest.panel, None);
+
+    let flame = cast_opts
+        .iter()
+        .find(|o| o.id == "flame_edge")
+        .expect("flame_edge");
+    assert_eq!(flame.command, None);
+    assert_eq!(flame.panel.as_deref(), Some("cast-target:flame_edge"));
+
+    // Step 2 (`cast-target:flame_edge`) lists every living enemy in the room.
+    let targets = &snapshot.panel_options["cast-target:flame_edge"];
+    assert_eq!(targets.len(), 2);
+    assert!(targets.iter().all(|t| {
+        t.command
+            .as_deref()
+            .is_some_and(|cmd| cmd.starts_with("cast flame_edge "))
+            && t.subtitle.as_deref().is_some_and(|sub| sub.contains("HP"))
+    }));
 }

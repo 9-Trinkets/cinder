@@ -55,6 +55,7 @@ const QuickActionPanel = memo(function QuickActionPanel({
   const isGiveStep2 = panel === 'give' && selectedGiveItem !== null
   const isDeploySubpanel = panel.startsWith('party-order-deploy:')
   const deployMemberId = isDeploySubpanel ? panel.slice('party-order-deploy:'.length) : null
+  const isCastTargetSubpanel = panel.startsWith('cast-target:')
 
   const title = isSubgroupStep2
     ? selectedSubgroup.title
@@ -100,6 +101,22 @@ const QuickActionPanel = memo(function QuickActionPanel({
                 onClick={() => setSelectedGiveItem(null)}
                 className="text-xs text-muted hover:text-text px-2 py-0.5 rounded-md border border-subtle hover:border-muted cursor-pointer transition-colors"
                 title={t('hud.chooseDifferentItem')}
+              >
+                &larr; {t('hud.back')}
+              </button>
+            )}
+            {isCastTargetSubpanel && (
+              <button
+                type="button"
+                onClick={() =>
+                  onSelectOption(panel, {
+                    id: 'back',
+                    title: t('hud.back'),
+                    panel: 'cast',
+                  })
+                }
+                className="text-xs text-muted hover:text-text px-2 py-0.5 rounded-md border border-subtle hover:border-muted cursor-pointer transition-colors"
+                title={t('hud.backToSkills')}
               >
                 &larr; {t('hud.back')}
               </button>

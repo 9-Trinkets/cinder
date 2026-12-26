@@ -268,6 +268,14 @@ export function usePlay() {
   function describePanelPick(panelName: string, option: api.PanelOptionData): string | undefined {
     const title = option.title?.trim()
     if (!title) return undefined
+    if (panelName.startsWith('cast-target:')) {
+      const skillId = panelName.slice('cast-target:'.length)
+      const skillLabel =
+        uiSnapshot?.skills?.find(s => s.id === skillId)?.label ??
+        uiSnapshot?.panel_options?.cast?.find(o => o.id === skillId)?.title ??
+        skillId
+      return t('hud.castOn', { skill: skillLabel, target: title })
+    }
     // List options carry their own line in the content, so nothing is echoed.
     if (getPanelConfig(panelName)?.layout === 'list') return ''
     const action =
