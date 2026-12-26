@@ -237,6 +237,18 @@ fn resolve_cast_enemy_target(
         });
         return None;
     }
+    if !context
+        .planner_state
+        .actor(content, &resolved.actor_id)
+        .is_some_and(|actor| actor.attackable)
+    {
+        planned.events.push(WorldEvent::ActionRejected {
+            message: content
+                .render_message("error.no_target", &[])
+                .unwrap_or_else(|| "There is no target here.".to_string()),
+        });
+        return None;
+    }
     Some(resolved.actor_id)
 }
 
@@ -244,6 +256,7 @@ fn room_has_castable_enemy(content: &ContentPack, context: &PlanningContext<'_>)
     let health_stat = &content.settings.combat.health_stat_id;
     context.planner_state.actors(content).any(|actor| {
         !content.is_player_actor(&actor.id)
+            && actor.attackable
             && context
                 .planner_state
                 .actor_is_in_room(content, &actor.id, context.current_room_id)
@@ -267,6 +280,7 @@ fn resolve_single_room_enemy(
         .actors(content)
         .filter(|actor| {
             !content.is_player_actor(&actor.id)
+                && actor.attackable
                 && context.planner_state.actor_is_in_room(
                     content,
                     &actor.id,

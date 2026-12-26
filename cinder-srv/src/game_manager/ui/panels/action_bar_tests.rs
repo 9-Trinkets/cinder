@@ -91,6 +91,9 @@ fn action_bar_shortcuts_are_sequential_and_hide_actor_actions_in_empty_rooms() {
             Some(PanelDataSource::ActorsInRoom),
         ),
     ];
+    if let Some(blair) = content.actors.iter_mut().find(|a| a.id == "blair") {
+        blair.attackable = true;
+    }
     rebuild_test_pack_indexes(&mut content);
 
     let mut state = WorldState::new(&content);
@@ -101,6 +104,13 @@ fn action_bar_shortcuts_are_sequential_and_hide_actor_actions_in_empty_rooms() {
     for (idx, action) in bar.iter().enumerate() {
         assert_eq!(action.shortcut, Some((idx + 1) as u8));
     }
+
+    // Move the attackable enemy out while leaving non-attackable NPC `casey`:
+    // attack hides while speak remains available.
+    state.set_actor_room("blair", "kitchen");
+    let (npc_bar, _, _) = build_action_bar_items(&content, &state, &[]);
+    let npc_ids: Vec<&str> = npc_bar.iter().map(|a| a.id.as_str()).collect();
+    assert_eq!(npc_ids, vec!["look", "move", "speak"]);
 
     // Move to a room with no other actors: attack and speak hide cleanly.
     state.current_room_id = "empty_room".to_string();
@@ -355,27 +365,21 @@ fn snapshot_surfaces_pending_transition_and_cast_panel_options() {
 
     let mut pack = minimal_test_pack();
     pack.settings.combat.health_stat_id = "hp".to_string();
-    pack.stats.actor.insert(
-        "hp".to_string(),
-        StatDefinition {
-            default: 20,
-            min: Some(0),
-            max: Some(100),
-            time_step_minutes: None,
-        },
-    );
-    pack.stats.actor.insert(
-        "mp".to_string(),
-        StatDefinition {
-            default: 20,
-            min: Some(0),
-            max: Some(100),
-            time_step_minutes: None,
-        },
-    );
+    for stat in ["hp", "mp"] {
+        pack.stats.actor.insert(
+            stat.to_string(),
+            StatDefinition {
+                default: 20,
+                min: Some(0),
+                max: Some(100),
+                time_step_minutes: None,
+            },
+        );
+    }
     let room_id = pack.opening.start_room_id.clone();
     for actor in &mut pack.actors {
         actor.room_id = room_id.clone();
+        actor.attackable = true;
     }
     pack.settings.dungeon = Some(DungeonSettingsDefinition {
         hub_room_id: room_id,
@@ -482,13 +486,13 @@ fn snapshot_surfaces_pending_transition_and_cast_panel_options() {
     assert_eq!(flame.command, None);
     assert_eq!(flame.panel.as_deref(), Some("cast-target:flame_edge"));
 
-    // Step 2 (`cast-target:flame_edge`) lists every living enemy in the room.
+    // Step 2 (`cast-target:flame_edge`) lists every living enemy without leaking numeric HP.
     let targets = &snapshot.panel_options["cast-target:flame_edge"];
     assert_eq!(targets.len(), 2);
     assert!(targets.iter().all(|t| {
         t.command
             .as_deref()
             .is_some_and(|cmd| cmd.starts_with("cast flame_edge "))
-            && t.subtitle.as_deref().is_some_and(|sub| sub.contains("HP"))
+            && t.subtitle.is_none()
     }));
 }

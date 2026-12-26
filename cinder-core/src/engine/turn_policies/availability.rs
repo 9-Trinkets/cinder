@@ -304,6 +304,7 @@ fn has_available_castable_skill(content: &ContentPack, state: &WorldState, room_
     let health_stat = &content.settings.combat.health_stat_id;
     state.actors(content).any(|actor| {
         !content.is_player_actor(&actor.id)
+            && actor.attackable
             && state.actor_is_in_room(content, &actor.id, room_id)
             && !state.actor_is_defeated(&actor.id, health_stat)
             && !state.actor_is_offstage(content, &actor.id)
@@ -323,13 +324,16 @@ fn has_available_room_actor_target(
         if content.is_player_actor(&actor.id)
             || !state.actor_is_in_room(content, &actor.id, room_id)
             || state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+            || state.actor_is_offstage(content, &actor.id)
         {
             return false;
         }
         if is_attack {
             let relationship = state.relationship(&actor.id);
-            // Attack never targets party members (allies or followers).
-            relationship.stance != ActorStance::Allied && !relationship.follows_player
+            // Attack only targets attackable actors and never party members (allies or followers).
+            actor.attackable
+                && relationship.stance != ActorStance::Allied
+                && !relationship.follows_player
         } else {
             true
         }

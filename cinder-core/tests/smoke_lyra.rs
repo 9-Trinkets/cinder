@@ -22,8 +22,41 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     .expect("boot lyra runtime");
 
     // 1. Start in Guild Hall at Lv 1 with only Blade Strike + Flame Edge unlocked.
+    // Elda is a non-attackable NPC, so Attack and offensive-only Cast stay hidden while Talk is available.
     assert_eq!(runtime.current_room_id().unwrap(), "guild_hall");
     let start_state = runtime.export_state().unwrap();
+    let attack_action = runtime.content().action("attack").expect("attack action");
+    let cast_action = runtime.content().action("cast").expect("cast action");
+    let speak_action = runtime.content().action("speak").expect("speak action");
+    assert!(
+        !cinder_core::engine::turn_policies::action_is_available(
+            runtime.content(),
+            &start_state,
+            attack_action,
+            "guild_hall",
+        ),
+        "Attack should be hidden in Guild Hall with only non-attackable NPC Elda"
+    );
+    assert!(
+        !cinder_core::engine::turn_policies::action_is_available(
+            runtime.content(),
+            &start_state,
+            cast_action,
+            "guild_hall",
+        ),
+        "Cast should be hidden in Guild Hall at Lv 1 with no self-target skills or attackable foes"
+    );
+    assert!(cinder_core::engine::turn_policies::action_is_available(
+        runtime.content(),
+        &start_state,
+        speak_action,
+        "guild_hall",
+    ));
+    let elda_look = runtime.run_turn("look elda").unwrap().text();
+    assert!(
+        !elda_look.contains("unscathed") && !elda_look.contains("HP"),
+        "looking at non-attackable NPC Elda should not append combat health prose: {elda_look}"
+    );
     assert!(start_state.actor_has_skill("player", "strike"));
     assert!(start_state.actor_has_skill("player", "flame_edge"));
     assert!(!start_state.actor_has_skill("player", "mend"));
@@ -109,6 +142,12 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     )
     .expect("runtime in encounter room");
 
+    let mob_look_full = runtime.run_turn(&format!("look {mob_id}")).unwrap().text();
+    assert!(
+        mob_look_full.contains("looks unscathed") && !mob_look_full.contains("HP"),
+        "looking at a full-health mob should describe it as unscathed without numeric HP: {mob_look_full}"
+    );
+
     let mob_hp_before = runtime.export_state().unwrap().actor_stat(&mob_id, "hp");
     let atk_out = runtime.run_turn(&format!("attack {mob_id}")).unwrap();
     assert!(
@@ -120,6 +159,14 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
         atk_out.lines
     );
     assert!(atk_out.lines.iter().any(|l| l.text.contains("You slash")));
+    assert!(
+        !atk_out
+            .lines
+            .iter()
+            .any(|l| l.text.contains("HP remaining") || l.text.contains("damage")),
+        "combat narration should use literary impact instead of numeric damage/HP: {:?}",
+        atk_out.lines
+    );
 
     // Monster fights back repeatedly across consecutive combat ticks!
     let hp_before_tick_1 = runtime.export_state().unwrap().actor_stat("player", "hp");
@@ -130,6 +177,14 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
         "hostile Floor 1 monster should fight back on first tick (lines: {:?})",
         tick_1.lines
     );
+    assert!(
+        !tick_1
+            .lines
+            .iter()
+            .any(|l| l.text.contains("HP remaining") || l.text.contains("damage")),
+        "hostile strike narration should avoid numeric HP/damage: {:?}",
+        tick_1.lines
+    );
     let tick_2 = runtime.run_tick().unwrap();
     let hp_after_tick_2 = runtime.export_state().unwrap().actor_stat("player", "hp");
     assert!(
@@ -138,12 +193,27 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
         tick_2.lines
     );
 
-    runtime
+    let flame_out = runtime
         .run_turn(&format!("cast flame_edge {mob_id}"))
         .unwrap();
+    assert!(
+        !flame_out
+            .lines
+            .iter()
+            .any(|l| l.text.contains("HP remaining") || l.text.contains("damage")),
+        "spell narration should avoid numeric HP/damage: {:?}",
+        flame_out.lines
+    );
     let after_flame = runtime.export_state().unwrap();
     assert!(after_flame.actor_stat(&mob_id, "hp") < mob_hp_before);
     assert!(after_flame.actor_skill_sp("player", "flame_edge") > 0);
+    if after_flame.actor_stat(&mob_id, "hp") > 0 {
+        let mob_look_hurt = runtime.run_turn(&format!("look {mob_id}")).unwrap().text();
+        assert!(
+            !mob_look_hurt.contains("looks unscathed") && !mob_look_hurt.contains("HP"),
+            "looking at a damaged mob should reflect its wounded condition descriptively: {mob_look_hurt}"
+        );
+    }
 
     // 5. Defeat Floor 1 Guardian -> levels Lyra up to Lv 2+, unlocking Mend, then descend to Floor 2
     let guardian_id = f1.guardian_actor_id.clone().expect("guardian");

@@ -28,6 +28,7 @@ fn attackable_room_targets(
         .actors(&runtime.content)
         .filter(|actor| {
             !runtime.content.is_player_actor(&actor.id)
+                && actor.attackable
                 && state.actor_is_in_room(&runtime.content, &actor.id, room_id)
                 && !state.actor_is_defeated(&actor.id, health_stat)
                 && !state.actor_is_offstage(&runtime.content, &actor.id)

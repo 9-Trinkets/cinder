@@ -168,11 +168,19 @@ fn narrate_actor_damage_in_room(
     let combat = &content.settings.combat;
     let damage_str = damage.to_string();
     let remaining_text = remaining.to_string();
+    let target_max_hp =
+        state.effective_actor_stat_maximum(content, target_id, &combat.health_stat_id);
+    let impact =
+        crate::engine::combat_prose::describe_damage_impact(content, damage, target_max_hp);
+    let condition =
+        crate::engine::combat_prose::describe_health_condition(content, remaining, target_max_hp);
     let replacements = [
         ("actor", actor_name),
         ("target", target_name),
         ("damage", damage_str.as_str()),
         ("remaining", remaining_text.as_str()),
+        ("impact", impact.as_str()),
+        ("condition", condition.as_str()),
     ];
     let message = if target_id == combat.player_actor_id {
         "combat.hostile_strike"
@@ -430,12 +438,22 @@ fn render_hostile_heal_message(
     message: &str,
 ) -> String {
     let combat = &content.settings.combat;
-    let amount_str = if actual_healed > 0 {
-        actual_healed.to_string()
+    let effective_healed = if actual_healed > 0 {
+        actual_healed
     } else {
-        amount.to_string()
+        amount
     };
+    let amount_str = effective_healed.to_string();
     let remaining_str = remaining.to_string();
+    let target_max_hp =
+        state.effective_actor_stat_maximum(content, target_id, &combat.health_stat_id);
+    let recovery = crate::engine::combat_prose::describe_heal_magnitude(
+        content,
+        effective_healed,
+        target_max_hp,
+    );
+    let condition =
+        crate::engine::combat_prose::describe_health_condition(content, remaining, target_max_hp);
     let actor_name = actor_display_name(state, content, actor_id);
     let is_self = actor_id == target_id;
     let target_name = if is_self {
@@ -450,6 +468,8 @@ fn render_hostile_heal_message(
         ("amount", amount_str.as_str()),
         ("remaining", remaining_str.as_str()),
         ("stat", combat.health_stat_id.as_str()),
+        ("recovery", recovery.as_str()),
+        ("condition", condition.as_str()),
     ];
 
     let custom_line = if !message.is_empty() {
@@ -476,9 +496,9 @@ fn render_hostile_heal_message(
         })
         .unwrap_or_else(|| {
             if is_self {
-                format!("{actor_name} restores {amount_str} health to itself. ({remaining_str} HP remaining)")
+                format!("{actor_name} channels restorative magic into itself, {recovery}.")
             } else {
-                format!("{actor_name} restores {amount_str} health to {target_name}. ({remaining_str} HP remaining)")
+                format!("{actor_name} channels restorative magic into {target_name}, {recovery}.")
             }
         })
 }

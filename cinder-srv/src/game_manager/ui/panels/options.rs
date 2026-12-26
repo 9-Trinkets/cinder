@@ -41,7 +41,7 @@ pub(crate) fn build_panel_options(
                 .unwrap_or(&action.command);
             let options = match &panel_config.data_source {
                 PanelDataSource::ActorsInRoom => {
-                    map_actor_target_options(runtime, state, action, phrase)?
+                    map_actor_target_options(runtime, content, state, action, phrase)?
                 }
                 PanelDataSource::RangedTargets => map_ranged_target_options(runtime, phrase)?,
                 PanelDataSource::Exits => map_exit_panel_options(runtime)?,
@@ -75,17 +75,23 @@ pub(crate) fn build_panel_options(
     Ok(panel_options)
 }
 
-/// Whether an in-room actor is a legal attack target: never allies or followers.
-fn is_hostile_target(state: &WorldState, option: &PanelOption) -> bool {
+/// Whether an in-room actor is a legal attack target: explicitly attackable
+/// and never an ally or follower.
+fn is_attackable_target(content: &ContentPack, state: &WorldState, option: &PanelOption) -> bool {
     let actor_id = option.id.strip_prefix("actor:").unwrap_or(&option.id);
     let relationship = state.relationship(actor_id);
-    relationship.stance != ActorStance::Allied && !relationship.follows_player
+    state
+        .actor(content, actor_id)
+        .is_some_and(|actor| actor.attackable)
+        && relationship.stance != ActorStance::Allied
+        && !relationship.follows_player
 }
 
 /// Options for a panel backed by actors in the room. Attack panels additionally
-/// hide allies and followers so the player can't strike their own party.
+/// hide non-attackable NPCs, allies, and followers.
 fn map_actor_target_options(
     runtime: &CinderRuntime,
+    content: &ContentPack,
     state: &WorldState,
     action: &ActionDefinition,
     phrase: &str,
@@ -95,7 +101,7 @@ fn map_actor_target_options(
         .panel_options(&PanelDataSource::ActorsInRoom)
         .map_err(|error| error.to_string())?
         .into_iter()
-        .filter(|option| !is_attack || is_hostile_target(state, option))
+        .filter(|option| !is_attack || is_attackable_target(content, state, option))
         .map(|option| {
             let actor_id = option
                 .id
@@ -358,26 +364,18 @@ fn build_castable_skill_panels(
     let player_id = &content.settings.combat.player_actor_id;
     let room_id = &state.current_room_id;
     let health_stat = &content.settings.combat.health_stat_id;
-    let targets: Vec<(String, String, i32, i32)> = state
+    let targets: Vec<(String, String)> = state
         .actors(content)
         .filter(|actor| {
             !content.is_player_actor(&actor.id)
+                && actor.attackable
                 && state.actor_is_in_room(content, &actor.id, room_id)
                 && !state.actor_is_defeated(&actor.id, health_stat)
                 && !state.actor_is_offstage(content, &actor.id)
                 && state.stance(&actor.id) != ActorStance::Allied
                 && !state.follows_player(&actor.id)
         })
-        .map(|actor| {
-            let hp = state.effective_actor_stat(content, &actor.id, health_stat);
-            let max_hp = state.effective_actor_stat_maximum(content, &actor.id, health_stat);
-            (
-                actor.id.clone(),
-                display_actor_name(state, actor),
-                hp,
-                max_hp,
-            )
-        })
+        .map(|actor| (actor.id.clone(), display_actor_name(state, actor)))
         .collect();
 
     let mut skill_options = Vec::new();
@@ -399,7 +397,7 @@ fn build_castable_skill_entry(
     state: &WorldState,
     player_id: &str,
     skill: &SkillDefinition,
-    targets: &[(String, String, i32, i32)],
+    targets: &[(String, String)],
     panel_options: &mut BTreeMap<String, Vec<PanelOptionData>>,
 ) -> Option<PanelOptionData> {
     let cast = skill.cast.as_ref()?;
@@ -451,10 +449,10 @@ fn build_castable_skill_entry(
     let subpanel_id = format!("cast-target:{}", skill.id);
     let target_options: Vec<PanelOptionData> = targets
         .iter()
-        .map(|(target_id, target_name, hp, max_hp)| PanelOptionData {
+        .map(|(target_id, target_name)| PanelOptionData {
             id: target_id.clone(),
             title: target_name.clone(),
-            subtitle: Some(format!("{hp}/{max_hp} HP")),
+            subtitle: None,
             command: Some(format!("cast {} {target_id}", skill.id)),
             disabled: false,
             selected: false,

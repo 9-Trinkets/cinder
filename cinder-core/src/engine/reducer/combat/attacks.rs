@@ -112,12 +112,26 @@ pub(in crate::engine::reducer) fn apply_attack_target(
             &combat.health_stat_id,
             -total_damage,
         );
+        let target_max_hp =
+            state.effective_actor_stat_maximum(content, target_actor_id, &combat.health_stat_id);
+        let impact = crate::engine::combat_prose::describe_damage_impact(
+            content,
+            total_damage,
+            target_max_hp,
+        );
+        let condition = crate::engine::combat_prose::describe_health_condition(
+            content,
+            remaining,
+            target_max_hp,
+        );
         if let Some(line) = content.render_message(
             "combat.attack_hit",
             &[
                 ("actor", target_name.as_str()),
                 ("damage", total_damage.to_string().as_str()),
                 ("remaining", remaining.to_string().as_str()),
+                ("impact", impact.as_str()),
+                ("condition", condition.as_str()),
             ],
         ) {
             lines.narration(line);

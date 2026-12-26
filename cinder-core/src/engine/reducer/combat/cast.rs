@@ -92,6 +92,9 @@ fn apply_self_heal_cast(
     let before = state.actor_stat(actor_id, health_stat);
     let after = adjust_actor_stat(state, content, actor_id, health_stat, heal_amount);
     let restored = (after - before).max(0);
+    let max_hp = state.effective_actor_stat_maximum(content, actor_id, health_stat);
+    let recovery = crate::engine::combat_prose::describe_heal_magnitude(content, restored, max_hp);
+    let condition = crate::engine::combat_prose::describe_health_condition(content, after, max_hp);
     if cast.sp_reward > 0 {
         crate::engine::reducer::award_actor_skill_sp(
             state,
@@ -116,15 +119,11 @@ fn apply_self_heal_cast(
                 ("amount", amount_str.as_str()),
                 ("remaining", remaining_str.as_str()),
                 ("cost", cost_str.as_str()),
+                ("recovery", recovery.as_str()),
+                ("condition", condition.as_str()),
             ],
         )
-        .unwrap_or_else(|| {
-            format!(
-                "You cast {}, restoring {restored} {} (now {after}).",
-                skill.label,
-                health_stat.to_uppercase()
-            )
-        });
+        .unwrap_or_else(|| format!("You cast {}, {recovery}.", skill.label));
     lines.narration(line);
 }
 
@@ -145,6 +144,7 @@ fn apply_all_enemies_cast(
         .actors(content)
         .filter(|actor| {
             !content.is_player_actor(&actor.id)
+                && actor.attackable
                 && state.actor_is_in_room(content, &actor.id, room_id)
                 && !state.actor_is_defeated(&actor.id, health_stat)
                 && !state.actor_is_offstage(content, &actor.id)
@@ -201,7 +201,11 @@ fn apply_offensive_cast(
     cost: i32,
     lines: &mut NarrativeLines,
 ) {
-    if state.stance(target_id) == ActorStance::Allied {
+    if state.stance(target_id) == ActorStance::Allied
+        || !state
+            .actor(content, target_id)
+            .is_some_and(|actor| actor.attackable)
+    {
         return;
     }
     break_cast_invisibility(state, content, actor_id, lines);
@@ -292,6 +296,12 @@ fn strike_cast_target(
         &combat.health_stat_id,
         -total_damage,
     );
+    let target_max_hp =
+        state.effective_actor_stat_maximum(content, target_id, &combat.health_stat_id);
+    let impact =
+        crate::engine::combat_prose::describe_damage_impact(content, total_damage, target_max_hp);
+    let condition =
+        crate::engine::combat_prose::describe_health_condition(content, remaining, target_max_hp);
     let restored = if allow_restore {
         apply_cast_restore(state, content, actor_id, skill, cast, skill_level)
     } else {
@@ -313,11 +323,13 @@ fn strike_cast_target(
                 ("kind", damage_kind),
                 ("cost", cost_str.as_str()),
                 ("restored", restored_str.as_str()),
+                ("impact", impact.as_str()),
+                ("condition", condition.as_str()),
             ],
         )
         .unwrap_or_else(|| {
             format!(
-                "You unleash {} on {target_name} for {total_damage} {damage_kind} damage ({remaining} remaining).",
+                "You unleash {} on {target_name}, landing {impact}.",
                 skill.label
             )
         });

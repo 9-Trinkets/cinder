@@ -49,6 +49,9 @@ fn equipment_pack() -> ContentPack {
 fn target_pack() -> ContentPack {
     let mut pack = minimal_test_pack();
     pack.settings.combat.health_stat_id = "stamina".to_string();
+    for actor in &mut pack.actors {
+        actor.attackable = true;
+    }
     pack.items.extend([
         ItemDefinition {
             id: "charm-sigil".to_string(),
@@ -188,6 +191,15 @@ fn attack_hides_with_no_attackable_target() {
     state.set_follows_player("blair", true);
     defeat(&pack, &mut state, "casey");
     assert!(!is_avail(&pack, &state, "attack"));
+
+    // Only non-attackable NPCs present -> attack hidden, speak still available.
+    let mut npc_pack = target_pack();
+    for actor in &mut npc_pack.actors {
+        actor.attackable = false;
+    }
+    let state = live_in_lounge(&npc_pack);
+    assert!(!is_avail(&npc_pack, &state, "attack"));
+    assert!(is_avail(&npc_pack, &state, "speak"));
 }
 
 #[test]

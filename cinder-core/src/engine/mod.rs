@@ -2,6 +2,7 @@ pub mod actor_tick;
 pub mod actor_turn;
 pub mod behavior;
 mod combat_cooldowns;
+pub mod combat_prose;
 mod combat_targets;
 pub mod commands;
 pub mod conditions;

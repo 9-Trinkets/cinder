@@ -76,7 +76,7 @@ pub(crate) fn handle_actor_observed(ctx: &mut ReduceCtx<'_>, actor_id: &str) {
     let state = &mut *ctx.state;
     let content = ctx.content;
     let lines = &mut *ctx.lines;
-    if let Some(actor) = content.actor(actor_id) {
+    if let Some(actor) = state.actor(content, actor_id).cloned() {
         let inspect = if let Some(rename) = content
             .applied_transformation(state, actor_id)
             .and_then(|transformation| transformation.rename.as_ref())
@@ -86,7 +86,34 @@ pub(crate) fn handle_actor_observed(ctx: &mut ReduceCtx<'_>, actor_id: &str) {
         } else {
             actor.inspect_text.as_str()
         };
-        lines.narration(render_story_text(inspect, state));
+        let mut text = render_story_text(inspect, state);
+        if actor.attackable {
+            let health_stat = &content.settings.combat.health_stat_id;
+            let hp = state.effective_actor_stat(content, actor_id, health_stat);
+            let max_hp = state.effective_actor_stat_maximum(content, actor_id, health_stat);
+            if max_hp > 0 {
+                let condition =
+                    crate::engine::combat_prose::describe_health_condition(content, hp, max_hp);
+                let actor_name = crate::engine::reducer::command_effects::actor_display_name(
+                    state, content, actor_id,
+                );
+                let status = content
+                    .render_message(
+                        "observation.actor_condition",
+                        &[
+                            ("actor", actor_name.as_str()),
+                            ("condition", condition.as_str()),
+                        ],
+                    )
+                    .unwrap_or_else(|| format!("{actor_name} {condition}."));
+                if text.trim().is_empty() {
+                    text = status;
+                } else {
+                    text = format!("{text} {status}");
+                }
+            }
+        }
+        lines.narration(text);
     } else {
         lines.narration(content.presentation.error_text.actor_unknown.clone());
     }
