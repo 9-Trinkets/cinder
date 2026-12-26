@@ -42,7 +42,7 @@ export default function Minimap({
         />
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="relative block h-auto max-h-52 w-full"
+          className="relative block h-auto max-h-44 w-full"
           role="img"
           aria-label={
             map.fully_revealed && map.total_count !== null

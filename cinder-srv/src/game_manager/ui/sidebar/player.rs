@@ -92,14 +92,19 @@ pub(crate) fn build_player_status(state: &WorldState, content: &ContentPack) -> 
             .effective_actor_stat(content, player_id, &c.stat_id)
             .max(0) as u32,
     });
+    let attack_stat = content.settings.combat.attack_stat_id.as_str();
+    let defense_stat = content.settings.combat.defense_stat_id.as_str();
     let mut stats = content
         .stats
         .actor
         .iter()
         .filter(|(stat_id, _)| {
-            *stat_id != health_stat
-                && (stat_id.as_str() != "mp" || !has_mp)
-                && currency_stat_id != Some(stat_id.as_str())
+            let id = stat_id.as_str();
+            id != health_stat.as_str()
+                && (id != "mp" || !has_mp)
+                && currency_stat_id != Some(id)
+                && id != attack_stat
+                && id != defense_stat
         })
         .map(|(stat_id, _)| StatValue {
             id: stat_id.clone(),
@@ -152,5 +157,49 @@ mod tests {
         assert_eq!(status.level_label.as_deref(), Some("Rank"));
         assert_eq!(status.xp_label.as_deref(), Some("Star Points"));
         assert!(!status.stats.iter().any(|s| s.id == "score"));
+    }
+
+    #[test]
+    fn player_status_omits_attack_defense_and_currency_from_extra_stats() {
+        use cinder_core::content::types::{CurrencySettingsDefinition, StatDefinition};
+
+        let mut pack = minimal_test_pack();
+        pack.settings.combat.attack_stat_id = "strength".to_string();
+        pack.settings.combat.defense_stat_id = "defense".to_string();
+        pack.settings.currency = Some(CurrencySettingsDefinition {
+            stat_id: "gold".to_string(),
+            label: "Gold".to_string(),
+            sell_rate_percent: 50,
+        });
+        for (id, default) in [
+            ("strength", 6),
+            ("defense", 4),
+            ("gold", 25),
+            ("intelligence", 8),
+        ] {
+            pack.stats.actor.insert(
+                id.to_string(),
+                StatDefinition {
+                    default,
+                    min: Some(0),
+                    max: None,
+                    time_step_minutes: None,
+                },
+            );
+        }
+        let state = WorldState::new(&pack);
+
+        let status = build_player_status(&state, &pack);
+        assert_eq!(status.attack, Some(6));
+        assert_eq!(status.defense, Some(4));
+        assert_eq!(status.currency.as_ref().map(|c| c.amount), Some(25));
+        let extra_ids: Vec<&str> = status.stats.iter().map(|s| s.id.as_str()).collect();
+        assert!(extra_ids.contains(&"intelligence"));
+        for omitted in ["strength", "defense", "gold", "hp"] {
+            assert!(
+                !extra_ids.contains(&omitted),
+                "{omitted} should not be duplicated in extra stats: {extra_ids:?}"
+            );
+        }
     }
 }

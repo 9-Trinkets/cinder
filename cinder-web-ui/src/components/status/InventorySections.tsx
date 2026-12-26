@@ -3,35 +3,48 @@ import Section from '../Section'
 import { titleize } from '../../utils/text'
 import { useI18n } from '../../i18n'
 
-export function EquippedSection({
-  items,
-  canUnequip,
-  onCommand,
-}: {
-  items: api.EquippedItem[]
-  canUnequip?: boolean
-  onCommand?: (command: string, display?: string) => void
-}) {
+function CountBadge({ value, accent }: { value: number | string; accent?: 'gold' }) {
+  return (
+    <span
+      className={`normal-case tracking-normal font-mono text-[11px] tabular-nums ${
+        accent === 'gold' ? 'font-semibold text-gold' : 'text-muted'
+      }`}
+    >
+      {value}
+    </span>
+  )
+}
+
+function SidebarItemList({ items }: { items: api.InventoryItem[] }) {
+  return (
+    <ul className="space-y-1">
+      {items.map((item, i) => (
+        <li key={item.id ?? `${item.label}-${i}`} className="flex items-baseline justify-between gap-2 text-xs">
+          <span className="min-w-0 truncate text-text">
+            {titleize(item.label.replace(/_/g, ' '))}
+          </span>
+          {item.count > 1 && (
+            <span className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
+              ×{item.count}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function EquippedSection({ items }: { items: api.EquippedItem[] }) {
   const { t } = useI18n()
   if (items.length === 0) return null
 
   return (
-    <Section title={t('hud.equipped')}>
+    <Section title={t('hud.equipped')} badge={<CountBadge value={items.length} />}>
       <ul className="space-y-1">
         {items.map((item, i) => (
-          <li key={i} className="text-text text-xs flex items-center justify-between gap-2 py-0.5">
-            <span>
-              • <span className="text-muted">{item.slot}:</span> {item.label}
-            </span>
-            {canUnequip && onCommand && item.id ? (
-              <button
-                type="button"
-                onClick={() => onCommand(`unequip ${item.id}`, `${t('hud.unequip')} ${item.label}`)}
-                className="shrink-0 text-[10px] px-1.5 py-0.5 rounded border border-subtle bg-surface hover:bg-overlay hover:border-muted text-muted hover:text-text transition-colors cursor-pointer"
-              >
-                {t('hud.unequip')}
-              </button>
-            ) : null}
+          <li key={item.id ?? `${item.slot}-${i}`} className="flex items-baseline justify-between gap-2 text-xs">
+            <span className="shrink-0 text-muted">{titleize(item.slot)}</span>
+            <span className="min-w-0 truncate text-right text-text">{item.label}</span>
           </li>
         ))}
       </ul>
@@ -43,16 +56,10 @@ export function InventorySection({
   inventory,
   currency,
   defaultHeading,
-  canUse,
-  canEquip,
-  onCommand,
 }: {
   inventory: api.InventoryItem[]
   currency?: api.CurrencyBalance
   defaultHeading?: string
-  canUse?: boolean
-  canEquip?: boolean
-  onCommand?: (command: string, display?: string) => void
 }) {
   const { t } = useI18n()
   if (inventory.length === 0 && !currency) return null
@@ -64,68 +71,32 @@ export function InventorySection({
     groups.set(heading, [...(groups.get(heading) ?? []), item])
   }
 
-  const renderList = (items: api.InventoryItem[]) => (
-    <ul className="space-y-1">
-      {items.map((item, i) => (
-        <li key={i} className="text-text text-xs flex items-center justify-between gap-1.5 py-0.5">
-          <span className="min-w-0 truncate">
-            • {titleize(item.label.replace(/_/g, ' '))}
-            {item.count > 1 ? (
-              <span className="text-muted font-mono text-[11px] ml-1.5">×{item.count}</span>
-            ) : null}
-          </span>
-          {onCommand && (
-            <span className="shrink-0 flex items-center gap-1">
-              {canUse && item.use_command ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onCommand(item.use_command!, item.use_label || `${t('hud.use')} ${item.label}`)
-                  }
-                  title={item.use_label}
-                  className="text-[10px] px-1.5 py-0.5 rounded border border-gold/40 bg-gold/10 hover:bg-gold/20 text-gold transition-colors cursor-pointer"
-                >
-                  {t('hud.use')}
-                </button>
-              ) : null}
-              {canEquip && item.equippable && item.id ? (
-                <button
-                  type="button"
-                  onClick={() => onCommand(`equip ${item.id}`, `${t('hud.equip')} ${item.label}`)}
-                  className="text-[10px] px-1.5 py-0.5 rounded border border-subtle bg-surface hover:bg-overlay hover:border-muted text-muted hover:text-text transition-colors cursor-pointer"
-                >
-                  {t('hud.equip')}
-                </button>
-              ) : null}
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  )
-
-  const currencyBadge = currency ? (
-    <span className="normal-case tracking-normal font-mono text-[11px] font-semibold text-gold tabular-nums">
-      {currency.amount} {currency.label}
-    </span>
+  const totalUngrouped = ungrouped.reduce((sum, item) => sum + (item.count || 1), 0)
+  const headerBadge = currency ? (
+    <CountBadge value={`${currency.amount} ${currency.label}`} accent="gold" />
+  ) : totalUngrouped > 0 ? (
+    <CountBadge value={totalUngrouped} />
   ) : undefined
 
   return (
     <>
       {(ungrouped.length > 0 || currency) && (
-        <Section title={defaultHeading || t('hud.inventory')} badge={currencyBadge}>
+        <Section title={defaultHeading || t('hud.inventory')} badge={headerBadge}>
           {ungrouped.length > 0 ? (
-            renderList(ungrouped)
+            <SidebarItemList items={ungrouped} />
           ) : (
             <p className="text-muted text-xs italic">{t('hud.nothingAvailable')}</p>
           )}
         </Section>
       )}
-      {Array.from(groups.entries()).map(([heading, items]) => (
-        <Section key={heading} title={heading}>
-          {renderList(items)}
-        </Section>
-      ))}
+      {Array.from(groups.entries()).map(([heading, items]) => {
+        const groupTotal = items.reduce((sum, item) => sum + (item.count || 1), 0)
+        return (
+          <Section key={heading} title={heading} badge={<CountBadge value={groupTotal} />}>
+            <SidebarItemList items={items} />
+          </Section>
+        )
+      })}
     </>
   )
 }
@@ -133,11 +104,9 @@ export function InventorySection({
 export function RoomItemsSection({
   roomItems,
   heading,
-  onTakeItem,
 }: {
   roomItems?: api.InventoryItem[]
   heading?: string
-  onTakeItem?: (itemId: string) => void
 }) {
   const { t } = useI18n()
   if (!roomItems || roomItems.length === 0) return null
@@ -163,39 +132,14 @@ export function RoomItemsSection({
     }
   })
 
+  const totalCount = consolidatedItems.reduce((sum, it) => sum + (it.count || 1), 0)
+
   return (
-    <Section title={heading || t('hud.onTheGround')}>
-      <ul className="space-y-0.5">
-        {consolidatedItems.map((item, i) => (
-          <li key={i} className="text-text text-xs">
-            {onTakeItem && item.id ? (
-              <button
-                type="button"
-                onClick={() => onTakeItem(item.id!)}
-                className="hover:opacity-80 cursor-pointer text-left inline-flex items-center gap-1.5"
-              >
-                <span>
-                  {t('hud.takeItem', { item: titleize(item.label.replace(/_/g, ' ')) })}
-                </span>
-                {item.count > 1 ? (
-                  <span className="text-text font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface border border-subtle">
-                    ×{item.count}
-                  </span>
-                ) : null}
-              </button>
-            ) : (
-              <span className="inline-flex items-center gap-1.5">
-                <span>• {titleize(item.label.replace(/_/g, ' '))}</span>
-                {item.count > 1 ? (
-                  <span className="text-text font-mono text-[11px] px-1.5 py-0.5 rounded bg-surface border border-subtle">
-                    ×{item.count}
-                  </span>
-                ) : null}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
+    <Section
+      title={heading || t('hud.onTheGround')}
+      badge={<CountBadge value={totalCount} accent="gold" />}
+    >
+      <SidebarItemList items={consolidatedItems} />
     </Section>
   )
 }

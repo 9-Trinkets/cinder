@@ -19,22 +19,16 @@ import { QuestsSection } from './status/QuestsSection'
 
 export default function StatusPanel({
   uiSnapshot,
-  onTakeItem,
-  onCommand,
   onOpenPanel,
   hideLocation = false,
 }: {
   uiSnapshot: api.UiSnapshot
-  onTakeItem?: (itemId: string) => void
-  onCommand?: (command: string, display?: string) => void
-  onTakeFromMember?: (memberId: string, itemId: string) => void
-  onGiveToMember?: (memberId: string, itemLabel: string) => void
   onOpenPanel?: (panel: string) => void
   hideLocation?: boolean
 }) {
   const player = uiSnapshot.player
+  const hasVitals = uiSnapshot.sidebar_sections.includes('vitals')
   const levelsRevealed = uiSnapshot.sidebar_sections.includes('level')
-  const sidebarActions = uiSnapshot.sidebar_actions ?? []
   const { t, locale } = useI18n()
 
   const renderers: Record<string, () => ReactNode> = {
@@ -68,8 +62,8 @@ export default function StatusPanel({
         </Section>
       ) : null,
 
-    vitals: () => <VitalsSection player={player} />,
-    level: () => <LevelSection player={player} />,
+    vitals: () => <VitalsSection player={player} showLevel={levelsRevealed} />,
+    level: () => (hasVitals ? null : <LevelSection player={player} />),
     skills: () => <SkillsSection skills={uiSnapshot.skills} />,
     party: () => (
       <PartySection
@@ -78,34 +72,31 @@ export default function StatusPanel({
         onOpenPanel={onOpenPanel}
       />
     ),
-    equipped: () => (
-      <EquippedSection
-        items={uiSnapshot.equipped_items}
-        canUnequip={sidebarActions.includes('equipment')}
-        onCommand={onCommand}
-      />
-    ),
+    equipped: () => <EquippedSection items={uiSnapshot.equipped_items} />,
     inventory: () => (
       <InventorySection
         inventory={uiSnapshot.inventory}
         currency={player.currency}
         defaultHeading={uiSnapshot.ui_text.look_group_items}
-        canUse={sidebarActions.includes('use')}
-        canEquip={sidebarActions.includes('equipment')}
-        onCommand={onCommand}
       />
     ),
     room_items: () => (
       <RoomItemsSection
         roomItems={uiSnapshot.current_room_items}
         heading={uiSnapshot.ui_text.room_items_sidebar_label}
-        onTakeItem={sidebarActions.includes('take') ? onTakeItem : undefined}
       />
     ),
     secrets: () =>
       uiSnapshot.secrets_total > 0 ? (
-        <Section title={t('hud.secretsFound')}>
-          <p className="text-text font-medium">
+        <Section
+          title={t('hud.secretsFound')}
+          badge={
+            <span className="font-mono text-[11px] tabular-nums text-muted">
+              {uiSnapshot.secrets_found}/{uiSnapshot.secrets_total}
+            </span>
+          }
+        >
+          <p className="text-text text-xs font-medium">
             {uiSnapshot.secrets_found} / {uiSnapshot.secrets_total}
           </p>
         </Section>

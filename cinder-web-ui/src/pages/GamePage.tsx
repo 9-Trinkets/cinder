@@ -428,12 +428,7 @@ export default function GamePage() {
 
         {uiSnapshot && showSidebar && (
           <aside className="hidden lg:flex lg:w-64 xl:w-72 2xl:w-80 min-h-0 shrink-0 border-l border-subtle p-4 flex-col text-sm overflow-y-auto">
-            <FolioPanel
-              uiSnapshot={uiSnapshot}
-              onTakeItem={itemId => void execCommand(`take ${itemId}`)}
-              onCommand={(cmd, display) => void execCommand(cmd, display)}
-              onOpenPanel={setQuickPanel}
-            />
+            <FolioPanel uiSnapshot={uiSnapshot} onOpenPanel={setQuickPanel} />
           </aside>
         )}
       </div>
@@ -461,11 +456,6 @@ export default function GamePage() {
         <Modal title={t('hud.travelersFolio')} onClose={() => setShowFolio(false)}>
           <FolioPanel
             uiSnapshot={uiSnapshot}
-            onTakeItem={itemId => void execCommand(`take ${itemId}`)}
-            onCommand={(cmd, display) => {
-              setShowFolio(false)
-              void execCommand(cmd, display)
-            }}
             onOpenPanel={panel => {
               setShowFolio(false)
               setQuickPanel(panel)
