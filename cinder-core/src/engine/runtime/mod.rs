@@ -113,10 +113,11 @@ impl CinderRuntime {
     }
 
     pub fn from_state(
-        content: ContentPack,
+        mut content: ContentPack,
         mut state: WorldState,
         trace_events: bool,
     ) -> Result<Self, Box<dyn Error>> {
+        state.generated_world.apply_to(&mut content);
         state.reconcile_authored_actor_skills(&content);
 
         let workflow_id = if content.settings.workflow_id.is_empty() {
@@ -171,15 +172,15 @@ impl CinderRuntime {
     }
 
     fn new_with_dialogue_generator_and_workflows(
-        content: ContentPack,
-        state: WorldState,
+        mut content: ContentPack,
+        mut state: WorldState,
         trace_events: bool,
         dialogue: Arc<dyn DialogueGenerator>,
         workflow: WorkflowDefinition,
         actor_tick_workflow: WorkflowDefinition,
         trace_dir: PathBuf,
     ) -> Result<Self, Box<dyn Error>> {
-        let mut state = state;
+        state.generated_world.apply_to(&mut content);
         state.combat.actor_stat_defs = content.stats.actor.clone();
         state.combat.pair_stat_defs = content.stats.pair.clone();
         for initial_id in &content.beats.initial_stage_ids {

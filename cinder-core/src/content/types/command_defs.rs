@@ -41,6 +41,8 @@ pub enum CommandEffect {
     /// Plays an interaction, an authored choice about an actor or a feature,
     /// chosen from the Talk or Do panel.
     UseInteraction,
+    /// Casts a player-owned spell or active martial skill (`cast <skill> [target]`).
+    CastSkill,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]

@@ -226,6 +226,15 @@ pub enum WorldEffect {
         #[serde(default)]
         all_survived_message: String,
     },
+    /// Moves the player into an already-generated dungeon floor or marks an
+    /// uncharted floor as pending AI generation behind the transition window.
+    DescendToFloor {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        floor_number: Option<u32>,
+    },
+    /// Respawns regular (non-boss) dungeon monsters and refreshes floor
+    /// healing springs while preserving opened chests and defeated guardians.
+    RespawnDungeonFloors,
 }
 
 /// Payload for [`WorldEffect::SetStanceByTag`].

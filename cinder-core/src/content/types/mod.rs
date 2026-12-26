@@ -10,8 +10,8 @@ pub use messages::PackMessage;
 
 mod settings;
 pub use settings::{
-    ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, SidebarDefinition,
-    SidebarSectionDefinition, SurroundRule,
+    ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, DungeonSettingsDefinition,
+    SidebarDefinition, SidebarSectionDefinition, SurroundRule,
 };
 pub(super) use settings::{default_actor_targeted_speech, default_stat_default_value};
 

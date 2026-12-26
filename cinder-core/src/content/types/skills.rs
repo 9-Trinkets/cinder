@@ -205,6 +205,52 @@ impl SkillScalingDefinition {
     }
 }
 
+/// Declarative player-castable parameters for an active spell or martial skill.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkillCastDefinition {
+    /// Stat spent as casting cost (defaults to `"mp"`).
+    #[serde(default = "default_cast_cost_stat")]
+    pub cost_stat: String,
+    /// Base resource cost per cast.
+    #[serde(default)]
+    pub cost: i32,
+    /// Optional scaling parameter name supplying the resource cost at the skill's level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_param: Option<String>,
+    /// Damage kind checked against target resistances (e.g. `"fire"`, `"ice"`, `"arcane"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub damage_kind: Option<String>,
+    /// Actor stat contributing to offensive or healing power (e.g. `"intelligence"`, `"strength"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stat_id: Option<String>,
+    /// Flat base power added before scaling parameters.
+    #[serde(default)]
+    pub base_power: i32,
+    /// Scaling parameter name added to offensive damage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub damage_param: Option<String>,
+    /// Scaling parameter name added to healing amount.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heal_param: Option<String>,
+    /// When true, ignores the target's defense stat.
+    #[serde(default)]
+    pub armor_pierce: bool,
+    /// Skill proficiency (SP) awarded on each successful cast (defaults to 1).
+    #[serde(default = "default_cast_sp_reward")]
+    pub sp_reward: u32,
+    /// Optional pack message key for custom cast narration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message_key: Option<String>,
+}
+
+fn default_cast_cost_stat() -> String {
+    "mp".to_string()
+}
+
+fn default_cast_sp_reward() -> u32 {
+    1
+}
+
 /// Declarative definition of an ability in Cinder. Every activation path for
 /// the skill is authored here: player command, party reactions, and autonomous
 /// hostile uses. The loader binds nested actions and reactions back to this id
@@ -231,6 +277,9 @@ pub struct SkillDefinition {
     /// Declarative parameter scaling across skill levels.
     #[serde(default)]
     pub scaling: Option<SkillScalingDefinition>,
+    /// Optional player-castable spell or martial skill configuration (`cast <skill> [target]`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast: Option<SkillCastDefinition>,
     #[serde(default)]
     pub player_action: Option<ActionDefinition>,
     /// Cross-skill party reaction precedence. Lower values are evaluated first;
@@ -256,6 +305,44 @@ impl SkillDefinition {
         let scaling = self.scaling.as_ref()?;
         scaling.format_summary(level)
     }
+
+    /// Whether this skill can be invoked through the generic `cast` command.
+    pub fn is_castable(&self) -> bool {
+        self.cast.is_some()
+    }
+
+    /// Whether casting this skill targets the caster rather than a room enemy.
+    pub fn cast_is_self_target(&self) -> bool {
+        let Some(cast) = self.cast.as_ref() else {
+            return false;
+        };
+        matches!(self.target, Some(SkillTargetMode::SelfActor))
+            || (cast.heal_param.is_some() && cast.damage_param.is_none())
+    }
+
+    /// Resource cost of casting this skill at `level`.
+    pub fn cast_cost(&self, level: u32) -> i32 {
+        let Some(cast) = self.cast.as_ref() else {
+            return 0;
+        };
+        if let Some(param) = cast.cost_param.as_deref()
+            && let Some(val) = self.param_value(param, level)
+        {
+            return (val as i32).max(0);
+        }
+        cast.cost.max(0)
+    }
+
+    /// Base + scaled power for offensive damage or healing at `level`.
+    pub fn cast_power(&self, level: u32, param_name: Option<&str>) -> i32 {
+        let Some(cast) = self.cast.as_ref() else {
+            return 0;
+        };
+        let scaled = param_name
+            .and_then(|name| self.param_value(name, level))
+            .unwrap_or(0) as i32;
+        cast.base_power.saturating_add(scaled)
+    }
 }
 
 /// Top-level container for all skills declared in `skills.json`.
@@ -274,4 +361,55 @@ pub struct SkillsDefinition {
 
 fn is_false(value: &bool) -> bool {
     !*value
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cast_helpers_evaluate_scaling_cost_power_and_target_mode() {
+        let skill = SkillDefinition {
+            id: "flame_edge".to_string(),
+            label: "Flame Edge".to_string(),
+            target: Some(SkillTargetMode::SingleEnemy),
+            scaling: Some(SkillScalingDefinition {
+                parameters: BTreeMap::from([
+                    (
+                        "power".to_string(),
+                        SkillParameterScaling {
+                            base: 5,
+                            growth_per_level: 3,
+                            ..Default::default()
+                        },
+                    ),
+                    (
+                        "mp_cost".to_string(),
+                        SkillParameterScaling {
+                            base: 4,
+                            growth_per_level: 1,
+                            ..Default::default()
+                        },
+                    ),
+                ]),
+                ..Default::default()
+            }),
+            cast: Some(SkillCastDefinition {
+                cost_stat: "mp".to_string(),
+                cost: 3,
+                cost_param: Some("mp_cost".to_string()),
+                base_power: 2,
+                damage_param: Some("power".to_string()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        assert!(skill.is_castable());
+        assert!(!skill.cast_is_self_target());
+        assert_eq!(skill.cast_cost(1), 4);
+        assert_eq!(skill.cast_cost(3), 6);
+        assert_eq!(skill.cast_power(1, Some("power")), 7);
+        assert_eq!(skill.cast_power(3, Some("power")), 13);
+    }
 }

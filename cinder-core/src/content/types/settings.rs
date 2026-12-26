@@ -117,6 +117,23 @@ impl BulkTakeGroupDefinition {
     }
 }
 
+/// Declarative dungeon configuration for packs with AI-generated vertical floors.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DungeonSettingsDefinition {
+    /// Surface hub room id where dungeon return waystones and Floor 1 ascent lead back.
+    pub hub_room_id: String,
+    /// Optional feature id inside `hub_room_id` that receives fast-travel
+    /// interactions for each discovered floor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_feature_id: Option<String>,
+    /// Transition window heading template (`{floor}` is replaced with the floor number).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_heading: Option<String>,
+    /// Transition window subtitle shown while the AI GM weaves the floor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_subtitle: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContentSettingsDefinition {
     #[serde(default)]
@@ -197,6 +214,9 @@ pub struct ContentSettingsDefinition {
     /// panel and matched by `take all <group>` commands.
     #[serde(default)]
     pub bulk_take_groups: Vec<BulkTakeGroupDefinition>,
+    /// Optional vertical dungeon generator configuration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dungeon: Option<DungeonSettingsDefinition>,
     #[serde(default)]
     pub theme: ThemeDefinition,
 }
@@ -251,6 +271,7 @@ impl Default for ContentSettingsDefinition {
             surround_rule: SurroundRule::None,
             equipment_slots: BTreeSet::new(),
             bulk_take_groups: Vec::new(),
+            dungeon: None,
             theme: ThemeDefinition::default(),
         }
     }

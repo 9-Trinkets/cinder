@@ -69,7 +69,7 @@ pub(in crate::engine::reducer) fn apply_attack_target(
         .actor(&combat.player_actor_id)
         .map(|actor| actor.attack_kind())
         .unwrap_or("physical");
-    let total_damage = resisted_damage(content, target_actor_id, attack_kind, raw_damage);
+    let total_damage = resisted_damage(state, content, target_actor_id, attack_kind, raw_damage);
     // A party member guarding `target_actor_id`'s leader may throw itself in
     // front of the blow (e.g. the elf army shielding its king from the player).
     let intercepted = apply_leader_intercept(

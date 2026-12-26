@@ -185,7 +185,7 @@ fn accrue_actor_xp_and_levels(
                 eprintln!("[cinder] level stat error ({target}/{stat}): {error}");
             }
         }
-        grant_level_unlocks(state, target, definition, unlocked_skills);
+        grant_level_unlocks(state, content, target, definition, unlocked_skills);
     }
     state.combat.actor_xp.insert(target.to_string(), accrued);
     *state
@@ -304,13 +304,27 @@ pub fn apply_actor_xp_award(
 
 fn grant_level_unlocks(
     state: &mut WorldState,
+    content: &ContentPack,
     actor_id: &str,
     definition: &LevelDefinition,
     unlocked_skills: &mut Vec<(String, String)>,
 ) {
-    for skill_id in &definition.unlocks {
-        if state.grant_actor_skill(actor_id, skill_id) {
-            unlocked_skills.push((actor_id.to_string(), skill_id.clone()));
+    let ctx =
+        crate::engine::conditions::ConditionContext::new(content, state, &state.current_room_id);
+    let eligible: Vec<String> = definition
+        .unlocks
+        .iter()
+        .filter(|skill_id| {
+            content.skill(skill_id).is_none_or(|skill| {
+                skill.unlock_when.is_empty()
+                    || crate::engine::conditions::all_hold(&skill.unlock_when, &ctx)
+            })
+        })
+        .cloned()
+        .collect();
+    for skill_id in eligible {
+        if state.grant_actor_skill(actor_id, &skill_id) {
+            unlocked_skills.push((actor_id.to_string(), skill_id));
         }
     }
 }
@@ -408,6 +422,10 @@ pub(in crate::engine::reducer) fn defeat_player_if_dead(
         return;
     }
     if state.effective_actor_stat(content, &combat.player_actor_id, &combat.health_stat_id) > 0 {
+        return;
+    }
+    if let Some(rescue_room) = combat.rescue_room_id.as_deref().filter(|r| !r.is_empty()) {
+        super::apply_knockout_rescue(state, content, rescue_room, lines);
         return;
     }
     lines.narration(render_story_text(&combat.player_defeat_text, state));

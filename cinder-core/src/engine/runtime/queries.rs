@@ -244,4 +244,31 @@ impl CinderRuntime {
             .map_err(|_| "failed to lock runtime state for paced reveal")?;
         Ok(std::mem::take(&mut state.pending_paced_reveal))
     }
+
+    /// Returns transition metadata when an uncharted dungeon floor awaits generation.
+    pub fn pending_transition_info(
+        &self,
+    ) -> Result<Option<crate::engine::dungeon::PendingTransitionInfo>, Box<dyn Error>> {
+        let state = self
+            .state
+            .lock()
+            .map_err(|_| "failed to lock runtime state for pending transition")?;
+        let Some(floor_number) = state.pending_floor_generation else {
+            return Ok(None);
+        };
+        let dungeon = self.content.settings.dungeon.as_ref();
+        let heading = dungeon
+            .and_then(|d| d.transition_heading.as_deref())
+            .map(|tpl| tpl.replace("{floor}", &floor_number.to_string()))
+            .unwrap_or_else(|| format!("Descending to Floor {floor_number}..."));
+        let subtitle = dungeon
+            .and_then(|d| d.transition_subtitle.as_deref())
+            .map(str::to_string)
+            .unwrap_or_else(|| "Charting the uncharted depths ahead...".to_string());
+        Ok(Some(crate::engine::dungeon::PendingTransitionInfo {
+            floor_number,
+            heading,
+            subtitle,
+        }))
+    }
 }

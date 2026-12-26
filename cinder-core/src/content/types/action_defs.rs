@@ -133,6 +133,8 @@ pub enum PanelDataSource {
     FeatureInteractions,
     /// Spotted living hostiles at range across visible approach rooms.
     RangedTargets,
+    /// Castable spells and active martial skills owned by the player.
+    CastableSkills,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

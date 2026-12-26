@@ -87,6 +87,13 @@ pub struct CombatSettingsDefinition {
     pub level_label: Option<String>,
     #[serde(default)]
     pub xp_label: Option<String>,
+    /// Optional room id where the player is rescued upon reaching 0 HP instead
+    /// of ending the game (e.g. a Guild Hall or Hearth safety net).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rescue_room_id: Option<String>,
+    /// Optional pack message key narrated when rescued on knockout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rescue_message: Option<String>,
 }
 
 impl Default for CombatSettingsDefinition {
@@ -103,6 +110,8 @@ impl Default for CombatSettingsDefinition {
             ally_attack: AllyAttackDefinition::default(),
             level_label: None,
             xp_label: None,
+            rescue_room_id: None,
+            rescue_message: None,
         }
     }
 }

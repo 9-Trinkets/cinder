@@ -38,7 +38,8 @@ fn realizer(effect: &CommandEffect) -> &'static dyn EffectRealizer {
         | CommandEffect::ObserveRoom
         | CommandEffect::RememberInRoom
         | CommandEffect::RememberWithTargetActor
-        | CommandEffect::FollowActor => &NoOpRealizer,
+        | CommandEffect::FollowActor
+        | CommandEffect::CastSkill => &NoOpRealizer,
     }
 }
 

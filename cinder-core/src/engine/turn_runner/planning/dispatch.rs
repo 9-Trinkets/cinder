@@ -1,5 +1,6 @@
 use super::super::types::PlannedTurn;
 use super::PlanningContext;
+use super::cast::plan_cast_skill_command;
 use super::content::plan_content_command;
 use super::dialogue::plan_dialogue_command;
 use super::erase::plan_erase_command;
@@ -101,6 +102,9 @@ fn plan_command_effects(
     if action.has_effect(CommandEffect::UseInteraction) {
         let target = input.unwrap_or_default().trim();
         return plan_interaction_command(content, action, context.planner_state, target, planned);
+    }
+    if action.has_effect(CommandEffect::CastSkill) {
+        return plan_cast_skill_command(content, action, input, context, planned);
     }
     if let Some(handled) = try_plan_targeted_item_command(content, action, input, context, planned)
     {

@@ -114,7 +114,7 @@ fn apply_unintercepted_actor_damage(
     raw_damage: i32,
 ) {
     let combat = &content.settings.combat;
-    let damage = resisted_damage(content, target_id, attack_kind, raw_damage);
+    let damage = resisted_damage(state, content, target_id, attack_kind, raw_damage);
     let is_current_room = room_id == state.current_room_id;
 
     if raw_damage > 0 && damage == 0 {

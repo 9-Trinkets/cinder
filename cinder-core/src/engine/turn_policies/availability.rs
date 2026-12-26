@@ -279,7 +279,34 @@ fn action_has_available_target(
             .iter()
             .any(|(_, count)| *count > 0),
         PanelDataSource::RangedTargets => has_available_ranged_target(content, state, room_id),
+        PanelDataSource::CastableSkills => has_available_castable_skill(content, state, room_id),
     }
+}
+
+fn has_available_castable_skill(content: &ContentPack, state: &WorldState, room_id: &str) -> bool {
+    let player_id = &content.settings.combat.player_actor_id;
+    let mut has_offensive = false;
+    for skill in &content.skills.skills {
+        if !skill.is_castable() || !state.actor_has_skill(player_id, &skill.id) {
+            continue;
+        }
+        if skill.cast_is_self_target() {
+            return true;
+        }
+        has_offensive = true;
+    }
+    if !has_offensive {
+        return false;
+    }
+    let health_stat = &content.settings.combat.health_stat_id;
+    state.actors(content).any(|actor| {
+        !content.is_player_actor(&actor.id)
+            && state.actor_is_in_room(content, &actor.id, room_id)
+            && !state.actor_is_defeated(&actor.id, health_stat)
+            && !state.actor_is_offstage(content, &actor.id)
+            && state.stance(&actor.id) != ActorStance::Allied
+            && !state.follows_player(&actor.id)
+    })
 }
 
 fn has_available_room_actor_target(

@@ -44,6 +44,23 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             handle_pair_stat_adjusted(ctx, participant_a_id, participant_b_id, stat, *delta);
             true
         }
+        WorldEvent::SkillCast {
+            actor_id,
+            skill_id,
+            target_actor_id,
+            room_id,
+        } => {
+            crate::engine::reducer::combat::apply_skill_cast(
+                ctx.state,
+                ctx.content,
+                actor_id,
+                skill_id,
+                target_actor_id.as_deref(),
+                room_id,
+                ctx.lines,
+            );
+            true
+        }
         WorldEvent::HostileStrike { actor_id } => {
             handle_hostile_strike(ctx, actor_id);
             true

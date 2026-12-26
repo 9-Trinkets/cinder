@@ -150,7 +150,7 @@ fn resolve_counterattack(
         .actor(&decision.actor_id)
         .map(|actor| actor.attack_kind())
         .unwrap_or("physical");
-    let damage = resisted_damage(content, &target_id, attack_kind, raw_damage);
+    let damage = resisted_damage(state, content, &target_id, attack_kind, raw_damage);
     let actor_name = actor_display_name(state, content, &decision.actor_id);
     let target_name = actor_display_name(state, content, &target_id);
     if raw_damage > 0 && damage == 0 {

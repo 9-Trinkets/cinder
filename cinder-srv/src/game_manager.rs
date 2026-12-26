@@ -199,7 +199,7 @@ pub async fn get_transcript(
 }
 
 fn build_runtime_impl(
-    content: cinder_core::content::types::ContentPack,
+    mut content: cinder_core::content::types::ContentPack,
     state_json: &str,
 ) -> Result<CinderRuntime, String> {
     if state_json.is_empty() || state_json == "{}" {
@@ -207,6 +207,7 @@ fn build_runtime_impl(
     } else {
         let mut state = WorldState::from_saved_json(state_json)
             .map_err(|e| format!("failed to deserialize state: {e}"))?;
+        state.generated_world.apply_to(&mut content);
         if content.room(&state.current_room_id).is_none() {
             if state.current_room_id == "watchtower_front"
                 && content.room("exterior_gate").is_some()

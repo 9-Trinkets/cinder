@@ -67,6 +67,12 @@ pub(super) fn try_apply_world_effect(
                 lines,
             );
         }
+        WorldEffect::DescendToFloor { floor_number } => {
+            crate::engine::dungeon::descend_to_floor(state, content, *floor_number, lines);
+        }
+        WorldEffect::RespawnDungeonFloors => {
+            crate::engine::dungeon::respawn_dungeon_floors(state, content);
+        }
         _ => return Ok(false),
     }
     Ok(true)

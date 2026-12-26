@@ -8,6 +8,7 @@ pub mod conditions;
 pub mod conversation_memory;
 pub mod dialogue;
 pub mod dialogue_grounding;
+pub mod dungeon;
 pub(crate) mod effects;
 pub mod events;
 pub mod hook_ids;

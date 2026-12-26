@@ -36,7 +36,7 @@ pub fn apply_leader_intercept(
         }) as i32;
     let guard_defense = state.actor_combat_defense(content, &guard_id).max(0);
     let raw_guard_takes = (incoming_attack - guard_defense - soaked).max(combat.minimum_damage);
-    let guard_takes = resisted_damage(content, &guard_id, attack_kind, raw_guard_takes);
+    let guard_takes = resisted_damage(state, content, &guard_id, attack_kind, raw_guard_takes);
     let attacker_name = actor_display_name(state, content, attacker_actor_id);
     let guard_name = actor_display_name(state, content, &guard_id);
     crate::engine::reducer::award_actor_skill_sp(state, content, &guard_id, "intercept", 3, lines);

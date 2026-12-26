@@ -195,6 +195,14 @@ pub enum WorldEvent {
     StageEffectApplied {
         effect: crate::content::types::WorldEffect,
     },
+    /// A player or actor casts a castable spell or martial skill.
+    SkillCast {
+        actor_id: String,
+        skill_id: String,
+        #[serde(default)]
+        target_actor_id: Option<String>,
+        room_id: String,
+    },
     /// A hostile actor strikes a living member of the player's party in its
     /// room. The reducer selects the target and resolves mechanics from stats.
     HostileStrike {

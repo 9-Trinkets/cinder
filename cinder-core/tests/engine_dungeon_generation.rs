@@ -1,0 +1,298 @@
+//! Engine integration tests for `GeneratedWorld` hydration, `DescendToFloor`,
+//! dungeon floor respawn, and knockout rescue.
+
+use cinder_core::content::types::{
+    ActorDefinition, ContentPack, DungeonSettingsDefinition, Interaction, MapDefinition,
+    MapRoomDefinition, RoomDefinition, RoomFeatureDefinition, StatDefinition, WorldEffect,
+};
+use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
+use cinder_core::engine::dungeon::{
+    GeneratedFloor, descend_to_floor, register_generated_floor, respawn_dungeon_floors,
+};
+use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
+use cinder_core::engine::reducer::apply_events;
+use cinder_core::engine::runtime::CinderRuntime;
+use cinder_core::engine::state::{ActorStance, GamePhase, WorldState};
+use cinder_core::engine::test_fixtures::minimal_test_pack;
+use std::sync::Arc;
+
+fn dungeon_pack() -> ContentPack {
+    let mut pack = minimal_test_pack();
+    let start_room = pack.opening.start_room_id.clone();
+    pack.settings.combat.health_stat_id = "hp".to_string();
+    pack.stats.actor.insert(
+        "hp".to_string(),
+        StatDefinition {
+            default: 30,
+            min: Some(0),
+            max: Some(100),
+            time_step_minutes: None,
+        },
+    );
+    pack.stats.actor.insert(
+        "mp".to_string(),
+        StatDefinition {
+            default: 20,
+            min: Some(0),
+            max: Some(100),
+            time_step_minutes: None,
+        },
+    );
+    pack.settings.combat.rescue_room_id = Some("hearth".to_string());
+    pack.settings.combat.rescue_message = Some("combat.rescued".to_string());
+    pack.messages.insert(
+        "combat.rescued".to_string(),
+        cinder_core::content::types::PackMessage::styled(
+            cinder_core::engine::narrative::NarrativeLineKind::Narration,
+            "Guild scouts carry you safely back to the Hearth.",
+        ),
+    );
+    pack.settings.dungeon = Some(DungeonSettingsDefinition {
+        hub_room_id: start_room.clone(),
+        gate_feature_id: Some("descent_gate".to_string()),
+        transition_heading: Some("Descending to Floor {floor}...".to_string()),
+        transition_subtitle: Some("The Labyrinth shifts ahead.".to_string()),
+    });
+    pack.rooms[0].features.push(RoomFeatureDefinition {
+        id: "descent_gate".to_string(),
+        label: "Descent Gate".to_string(),
+        interactions: vec![Interaction {
+            id: "descend_1".to_string(),
+            label: "Descend to Floor 1".to_string(),
+            effects: vec![WorldEffect::DescendToFloor {
+                floor_number: Some(1),
+            }],
+            repeatable: true,
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    pack.rooms.push(RoomDefinition {
+        id: "hearth".to_string(),
+        title: "The Hearth".to_string(),
+        summary: "Warm embers glow.".to_string(),
+        ..Default::default()
+    });
+    pack.room_index = pack
+        .rooms
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (r.id.clone(), i))
+        .collect();
+    let mut player = ActorDefinition {
+        id: "player".to_string(),
+        name: "Lyra".to_string(),
+        room_id: start_room,
+        ..Default::default()
+    };
+    player.initial_stats.insert("hp".to_string(), 30);
+    player.initial_stats.insert("mp".to_string(), 20);
+    pack.actors = vec![player];
+    pack.actor_index.insert("player".to_string(), 0);
+    pack
+}
+
+fn synthetic_floor_1() -> GeneratedFloor {
+    let mut mob = ActorDefinition {
+        id: "f1_goblin".to_string(),
+        name: "Cave Goblin".to_string(),
+        room_id: "floor_1_hall".to_string(),
+        attackable: true,
+        initial_hostile: true,
+        ..Default::default()
+    };
+    mob.initial_stats.insert("hp".to_string(), 15);
+
+    let mut boss = ActorDefinition {
+        id: "f1_guardian".to_string(),
+        name: "Moss Golem".to_string(),
+        room_id: "floor_1_boss".to_string(),
+        attackable: true,
+        initial_hostile: true,
+        ..Default::default()
+    };
+    boss.initial_stats.insert("hp".to_string(), 40);
+
+    GeneratedFloor {
+        floor_number: 1,
+        title: "Emerald Catacombs".to_string(),
+        biome: "mossy ruins".to_string(),
+        summary: "Lantern-lit catacombs overgrown with glowing moss.".to_string(),
+        entrance_room_id: "floor_1_entrance".to_string(),
+        guardian_room_id: "floor_1_boss".to_string(),
+        guardian_actor_id: Some("f1_guardian".to_string()),
+        respawnable_actor_ids: vec!["f1_goblin".to_string()],
+        spring_feature_keys: vec!["floor_1_entrance::healing_spring".to_string()],
+        map: MapDefinition {
+            id: "floor_1".to_string(),
+            label: "Floor 1 — Emerald Catacombs".to_string(),
+            floor: Some("F1".to_string()),
+            rooms: vec![
+                MapRoomDefinition {
+                    room_id: "floor_1_entrance".to_string(),
+                    x: 0.0,
+                    y: 0.0,
+                    has_stairs: Some(true),
+                },
+                MapRoomDefinition {
+                    room_id: "floor_1_hall".to_string(),
+                    x: 1.0,
+                    y: 0.0,
+                    has_stairs: None,
+                },
+                MapRoomDefinition {
+                    room_id: "floor_1_boss".to_string(),
+                    x: 2.0,
+                    y: 0.0,
+                    has_stairs: Some(true),
+                },
+            ],
+            ..Default::default()
+        },
+        rooms: vec![
+            RoomDefinition {
+                id: "floor_1_entrance".to_string(),
+                title: "Mossy Landing".to_string(),
+                summary: "Cool air rises from below.".to_string(),
+                ..Default::default()
+            },
+            RoomDefinition {
+                id: "floor_1_hall".to_string(),
+                title: "Sunken Hall".to_string(),
+                summary: "Broken pillars line the path.".to_string(),
+                ..Default::default()
+            },
+            RoomDefinition {
+                id: "floor_1_boss".to_string(),
+                title: "Guardian Sanctum".to_string(),
+                summary: "A stone arch guards the stairs down.".to_string(),
+                ..Default::default()
+            },
+        ],
+        actors: vec![mob, boss],
+        items: Vec::new(),
+    }
+}
+
+#[test]
+fn static_pack_omits_empty_generated_world_from_json() {
+    let pack = minimal_test_pack();
+    let state = WorldState::new(&pack);
+    let json = serde_json::to_string(&state).expect("serialize");
+    assert!(!json.contains("generated_world"));
+    assert!(!json.contains("pending_floor_generation"));
+}
+
+#[test]
+fn descend_queues_uncharted_floor_and_hydrates_across_save_reload() {
+    let pack = dungeon_pack();
+    let mut state = WorldState::new(&pack);
+
+    // Uncharted Floor 1 sets pending_floor_generation
+    descend_to_floor(&mut state, &pack, Some(1), None);
+    assert_eq!(state.pending_floor_generation, Some(1));
+
+    // Register Floor 1, enter it, serialize & reload into a fresh ContentPack
+    register_generated_floor(&mut state, &pack, synthetic_floor_1());
+    let mut hydrated = pack.clone();
+    state.generated_world.apply_to(&mut hydrated);
+    descend_to_floor(&mut state, &hydrated, Some(1), None);
+    assert_eq!(state.pending_floor_generation, None);
+    assert_eq!(state.current_room_id, "floor_1_entrance");
+    assert_eq!(state.story_vars.get("floor_1_discovered"), Some("true"));
+    assert_eq!(state.story_vars.get("deepest_floor"), Some("1"));
+
+    let saved = serde_json::to_string(&state).expect("serialize");
+    let reloaded_state = WorldState::from_saved_json(&saved).expect("deserialize");
+    let runtime = CinderRuntime::with_dialogue_generator(
+        pack,
+        reloaded_state,
+        Arc::new(ScriptedDialogueGenerator::default()),
+    )
+    .expect("reloaded runtime");
+
+    assert_eq!(runtime.current_room_id().unwrap(), "floor_1_entrance");
+    assert!(runtime.content().room("floor_1_boss").is_some());
+    assert!(runtime.content().actor("f1_goblin").is_some());
+    assert!(runtime.content().maps.iter().any(|m| m.id == "floor_1"));
+}
+
+#[test]
+fn respawn_revives_regular_monsters_and_springs_but_keeps_bosses_and_chests_cleared() {
+    let mut pack = dungeon_pack();
+    let mut state = WorldState::new(&pack);
+    register_generated_floor(&mut state, &pack, synthetic_floor_1());
+    state.generated_world.apply_to(&mut pack);
+
+    // Simulate defeating goblin, defeating guardian, draining spring, opening chest
+    state
+        .adjust_actor_stat(&pack, "f1_goblin", "hp", -15)
+        .unwrap();
+    state
+        .adjust_actor_stat(&pack, "f1_guardian", "hp", -40)
+        .unwrap();
+    state.feature_states.insert(
+        "floor_1_entrance::healing_spring".to_string(),
+        "spent".to_string(),
+    );
+    state.feature_states.insert(
+        "floor_1_hall::vault_chest".to_string(),
+        "opened".to_string(),
+    );
+
+    respawn_dungeon_floors(&mut state, &pack);
+
+    assert_eq!(state.actor_stat("f1_goblin", "hp"), 15);
+    assert_eq!(state.stance("f1_goblin"), ActorStance::Hostile);
+    assert_eq!(state.actor_stat("f1_guardian", "hp"), 0);
+    assert_eq!(
+        state
+            .feature_states
+            .get("floor_1_entrance::healing_spring")
+            .map(String::as_str),
+        Some("full")
+    );
+    assert_eq!(
+        state
+            .feature_states
+            .get("floor_1_hall::vault_chest")
+            .map(String::as_str),
+        Some("opened")
+    );
+}
+
+#[test]
+fn knockout_rescue_restores_vitals_moves_to_rescue_room_and_respawns_monsters() {
+    let mut pack = dungeon_pack();
+    let mut state = WorldState::new(&pack);
+    register_generated_floor(&mut state, &pack, synthetic_floor_1());
+    state.generated_world.apply_to(&mut pack);
+    state.current_room_id = "floor_1_hall".to_string();
+    state
+        .adjust_actor_stat(&pack, "f1_goblin", "hp", -15)
+        .unwrap();
+    state.adjust_actor_stat(&pack, "player", "mp", -15).unwrap();
+
+    // Lethal damage to player triggers rescue instead of GameEnded
+    let out = apply_events(
+        &mut state,
+        &pack,
+        &[TimestampedWorldEvent::now(WorldEvent::ActorStatAdjusted {
+            actor_id: "player".to_string(),
+            stat: "hp".to_string(),
+            delta: -30,
+        })],
+    );
+
+    assert_eq!(out.phase, GamePhase::Active);
+    assert_eq!(state.phase, GamePhase::Active);
+    assert_eq!(state.current_room_id, "hearth");
+    assert_eq!(state.actor_stat("player", "hp"), 30);
+    assert_eq!(state.actor_stat("player", "mp"), 20);
+    assert_eq!(state.actor_stat("f1_goblin", "hp"), 15);
+    assert!(
+        out.lines
+            .iter()
+            .any(|l| l.text.contains("Guild scouts carry you safely back"))
+    );
+}

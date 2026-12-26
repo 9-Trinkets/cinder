@@ -1,3 +1,4 @@
+mod cast;
 mod interactions;
 mod items;
 mod recycler;
@@ -64,6 +65,7 @@ impl CinderRuntime {
             PanelDataSource::FollowActors => self.follow_actor_panel_options(&state),
             PanelDataSource::TeleportAnchors => self.teleport_anchors_panel_options(&state),
             PanelDataSource::RangedTargets => self.ranged_targets_panel_options(&state),
+            PanelDataSource::CastableSkills => self.castable_skills_panel_options(&state),
         };
         Ok(options)
     }

@@ -170,6 +170,15 @@ pub struct WorldState {
     /// Active wave controllers managing wave-based sieges or attacks. Keyed by controller ID.
     #[serde(default)]
     pub wave_controllers: BTreeMap<String, WaveControllerState>,
+    /// Persistent overlay of AI-generated dungeon floors (omitted when empty).
+    #[serde(
+        default,
+        skip_serializing_if = "crate::engine::dungeon::GeneratedWorld::is_empty"
+    )]
+    pub generated_world: crate::engine::dungeon::GeneratedWorld,
+    /// Pending uncharted floor number awaiting AI generation behind the transition window.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_floor_generation: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -346,6 +355,8 @@ impl WorldState {
             offscreen_combat_states: BTreeMap::new(),
             hazard_cues_reported: BTreeMap::new(),
             wave_controllers: BTreeMap::new(),
+            generated_world: crate::engine::dungeon::GeneratedWorld::default(),
+            pending_floor_generation: None,
         };
         let _ = crate::engine::waves::step_wave_controllers(&mut state, content);
         state
