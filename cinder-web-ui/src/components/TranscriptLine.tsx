@@ -200,10 +200,12 @@ const TranscriptLine = memo(function TranscriptLine({
   line,
   searchQuery,
   channelHeaderLabel,
+  interactableLabels,
 }: {
   line: Line
   searchQuery?: string
   channelHeaderLabel?: string
+  interactableLabels?: string[]
 }) {
   const { t } = useI18n()
 
@@ -333,6 +335,7 @@ const TranscriptLine = memo(function TranscriptLine({
       <HighlightedText
         text={line.text}
         query={searchQuery ?? ''}
+        interactableLabels={interactableLabels ?? []}
       />
     </div>
   )

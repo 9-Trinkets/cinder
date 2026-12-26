@@ -81,6 +81,27 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     .expect("runtime in encounter room");
 
     let mob_hp_before = runtime.export_state().unwrap().actor_stat(&mob_id, "hp");
+    let atk_out = runtime.run_turn(&format!("attack {mob_id}")).unwrap();
+    assert!(
+        !atk_out
+            .lines
+            .iter()
+            .any(|l| l.text.contains("Lyra slashes")),
+        "redundant attack preamble should be suppressed: {:?}",
+        atk_out.lines
+    );
+    assert!(atk_out.lines.iter().any(|l| l.text.contains("You slash")));
+
+    // Monster fights back on the combat tick!
+    let hp_before_tick = runtime.export_state().unwrap().actor_stat("player", "hp");
+    let tick_out = runtime.run_tick().unwrap();
+    let hp_after_tick = runtime.export_state().unwrap().actor_stat("player", "hp");
+    assert!(
+        hp_after_tick < hp_before_tick,
+        "hostile Floor 1 monster should fight back on tick (lines: {:?})",
+        tick_out.lines
+    );
+
     runtime
         .run_turn(&format!("cast flame_edge {mob_id}"))
         .unwrap();

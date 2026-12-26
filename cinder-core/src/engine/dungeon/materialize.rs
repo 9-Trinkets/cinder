@@ -5,8 +5,8 @@ use super::spec::{
 };
 use super::types::GeneratedFloor;
 use crate::content::types::{
-    ActorDefinition, ActorPromptContext, Condition, ContentPack, DropSpec, Interaction,
-    ItemDefinition, ItemKind, MapDefinition, MapRoomDefinition, PackMessage,
+    ActorDefinition, ActorPromptContext, ActorSkillAssignment, Condition, ContentPack, DropSpec,
+    Interaction, ItemDefinition, ItemKind, MapDefinition, MapRoomDefinition, PackMessage,
 };
 use crate::engine::narrative::NarrativeLineKind;
 use std::collections::BTreeMap;
@@ -299,6 +299,12 @@ fn build_regular_monster(
         );
     }
 
+    let skills = if content.skill("strike").is_some() {
+        vec![ActorSkillAssignment::Id("strike".to_string())]
+    } else {
+        Vec::new()
+    };
+
     ActorDefinition {
         id: actor_id.to_string(),
         name,
@@ -312,7 +318,8 @@ fn build_regular_monster(
         xp_drop: xp,
         drops,
         resistances,
-        attack_interval_minutes: Some(4),
+        skills,
+        attack_interval_minutes: None,
         ..Default::default()
     }
 }
@@ -346,6 +353,12 @@ fn build_guardian_actor(
         drops.insert("mana_crystal".to_string(), DropSpec::Always(1));
     }
 
+    let skills = if content.skill("strike").is_some() {
+        vec![ActorSkillAssignment::Id("strike".to_string())]
+    } else {
+        Vec::new()
+    };
+
     ActorDefinition {
         id: actor_id.to_string(),
         name: non_empty(&guardian.name, &format!("Floor {floor} Guardian")),
@@ -366,7 +379,8 @@ fn build_guardian_actor(
         xp_drop: 60 + 25 * floor,
         drops,
         resistances,
-        attack_interval_minutes: Some(4),
+        skills,
+        attack_interval_minutes: None,
         ..Default::default()
     }
 }

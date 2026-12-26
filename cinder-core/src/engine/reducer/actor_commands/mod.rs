@@ -76,7 +76,11 @@ pub(in crate::engine::reducer) fn handle_actor_command_used(
     )?;
     record_actor_command_memory(state, content, command, command_context, &command_text);
     apply_actor_command_effects(state, content, command, command_context);
+    let suppress_attack_preamble = command.has_effect(CommandEffect::AttackTarget)
+        && content.is_player_actor(command_context.actor_id)
+        && content.messages.contains_key("combat.attack_hit");
     if !command.has_effect(CommandEffect::MoveActor)
+        && !suppress_attack_preamble
         && state.current_room_id == command_context.room_id
     {
         lines.narration(command_text.clone());

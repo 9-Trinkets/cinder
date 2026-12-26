@@ -80,11 +80,20 @@ fn apply_floor_to_pack(floor: &GeneratedFloor, content: &mut ContentPack) {
             content.rooms.push(room.clone());
         }
     }
+    let has_strike = content.skill("strike").is_some();
     for actor in &floor.actors {
         if !content.actor_index.contains_key(&actor.id) {
+            let mut actor = actor.clone();
+            if has_strike && actor.attackable && actor.skills.is_empty() {
+                actor
+                    .skills
+                    .push(crate::content::types::ActorSkillAssignment::Id(
+                        "strike".to_string(),
+                    ));
+            }
             let idx = content.actors.len();
             content.actor_index.insert(actor.id.clone(), idx);
-            content.actors.push(actor.clone());
+            content.actors.push(actor);
         }
     }
     for item in &floor.items {

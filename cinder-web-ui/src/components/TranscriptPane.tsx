@@ -166,6 +166,7 @@ const TranscriptPane = memo(function TranscriptPane({
                 line={item.line}
                 searchQuery={searchQuery}
                 channelHeaderLabel={channelHeaderLabel}
+                interactableLabels={idx > lastRoomCardIndex ? interactableLabels : undefined}
               />
             ),
           )}
