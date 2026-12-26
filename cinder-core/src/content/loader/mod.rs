@@ -96,6 +96,42 @@ pub fn load_pack_settings_for_locale(
     Ok(settings)
 }
 
+#[derive(serde::Deserialize)]
+struct RoomTitleEntry {
+    id: String,
+    title: String,
+}
+
+/// Loads a pack's `room_id -> title` map for `locale`, falling back to the
+/// pack's default language and then `DEFAULT_LOCALE`. Reads only `rooms.json`
+/// so listing plays and bookmarks never fails because of unrelated pack files.
+pub fn load_pack_room_titles_for_locale(
+    pack_id: &str,
+    locale: Option<&str>,
+) -> Result<std::collections::HashMap<String, String>, Box<dyn Error>> {
+    let path = pack_dir(pack_id);
+    let effective_locale = match locale.map(str::trim).filter(|code| !code.is_empty()) {
+        Some(code) => code.to_string(),
+        None => read_optional_json::<Value>(&path, "settings.json")
+            .ok()
+            .flatten()
+            .and_then(|v| {
+                v.get("default_language")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            })
+            .unwrap_or_else(|| DEFAULT_LOCALE.to_string()),
+    };
+    let paths = LocalizedPaths::new(&path, &effective_locale);
+    let rooms = paths.read_required::<Vec<RoomTitleEntry>>("rooms.json")?;
+    Ok(rooms
+        .into_iter()
+        .map(|room| (room.id, room.title))
+        .collect())
+}
+
 pub fn load_pack_from_dir(path: &Path) -> Result<ContentPack, Box<dyn Error>> {
     load_pack_from_dir_with_locale(path, None)
 }

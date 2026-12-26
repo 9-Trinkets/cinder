@@ -1,6 +1,6 @@
 use crate::content::types::{
-    ActorDefinition, ContentPack, Interaction, ItemDefinition, MapDefinition, RoomDefinition,
-    WorldEffect,
+    ActorDefinition, ContentPack, ItemDefinition, MapDefinition, RoomDefinition,
+    TeleportAnchorDefinition,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -34,7 +34,7 @@ impl GeneratedWorld {
         for floor in self.floors.values() {
             apply_floor_to_pack(floor, content);
         }
-        apply_hub_gate_interactions(self, content);
+        apply_dungeon_teleport_anchors(self, content);
     }
 }
 
@@ -115,43 +115,37 @@ fn apply_floor_to_pack(floor: &GeneratedFloor, content: &mut ContentPack) {
     }
 }
 
-fn apply_hub_gate_interactions(world: &GeneratedWorld, content: &mut ContentPack) {
-    let Some(dungeon) = content.settings.dungeon.clone() else {
+fn apply_dungeon_teleport_anchors(world: &GeneratedWorld, content: &mut ContentPack) {
+    if content.settings.dungeon.is_none() {
         return;
-    };
-    let Some(gate_feature_id) = dungeon.gate_feature_id.as_deref() else {
-        return;
-    };
-    let Some(&room_idx) = content.room_index.get(&dungeon.hub_room_id) else {
-        return;
-    };
-    let Some(feature) = content.rooms[room_idx]
-        .features
-        .iter_mut()
-        .find(|f| f.id == gate_feature_id)
-    else {
-        return;
-    };
-    for floor in world.floors.values() {
-        let interaction_id = format!("enter_floor_{}", floor.floor_number);
-        if feature
-            .interactions
-            .iter()
-            .any(|existing| existing.id == interaction_id)
-        {
-            continue;
+    }
+    // Rebuild generated floor anchors idempotently in deepest-first order
+    // while preserving any non-dungeon static permanent anchors.
+    content
+        .teleports
+        .permanent_anchors
+        .retain(|anchor| anchor.floor_number.is_none());
+    for floor in world.floors.values().rev() {
+        let mut aliases = vec![
+            format!("floor {}", floor.floor_number),
+            format!("f{}", floor.floor_number),
+            floor.floor_number.to_string(),
+        ];
+        if !floor.title.is_empty() {
+            aliases.push(floor.title.clone());
         }
-        feature.interactions.push(Interaction {
-            id: interaction_id,
-            label: format!("Descend to Floor {}: {}", floor.floor_number, floor.title),
-            aliases: vec![format!("floor {}", floor.floor_number)],
-            when: Vec::new(),
-            lines: Vec::new(),
-            effects: vec![WorldEffect::DescendToFloor {
+        content
+            .teleports
+            .permanent_anchors
+            .push(TeleportAnchorDefinition {
+                room_id: floor.entrance_room_id.clone(),
+                when: Vec::new(),
+                title: format!("Floor {}", floor.floor_number),
+                subtitle: (!floor.title.is_empty()).then(|| floor.title.clone()),
+                group: None,
+                aliases,
                 floor_number: Some(floor.floor_number),
-            }],
-            repeatable: true,
-        });
+            });
     }
 }
 
@@ -199,7 +193,7 @@ mod tests {
     }
 
     #[test]
-    fn apply_to_is_idempotent_and_adds_hub_gate_interactions() {
+    fn apply_to_is_idempotent_and_hydrates_dungeon_teleport_anchors() {
         let mut pack = minimal_test_pack();
         let hub_room_id = pack.rooms[0].id.clone();
         pack.settings.dungeon = Some(DungeonSettingsDefinition {
@@ -215,20 +209,23 @@ mod tests {
 
         let mut world = GeneratedWorld::default();
         world.floors.insert(1, sample_floor(1));
-
+        world.apply_to(&mut pack);
+        world.floors.insert(2, sample_floor(2));
         world.apply_to(&mut pack);
         world.apply_to(&mut pack);
 
         assert!(pack.room("floor_1_entrance").is_some());
+        assert!(pack.room("floor_2_entrance").is_some());
         assert_eq!(pack.maps.iter().filter(|m| m.id == "floor_1").count(), 1);
-        let gate = &pack.rooms[0].features[0];
-        let floor_1_opts: Vec<_> = gate
-            .interactions
-            .iter()
-            .filter(|i| i.id == "enter_floor_1")
-            .collect();
-        assert_eq!(floor_1_opts.len(), 1);
-        assert!(floor_1_opts[0].repeatable);
+        assert_eq!(pack.teleports.permanent_anchors.len(), 2);
+        assert_eq!(pack.teleports.permanent_anchors[0].floor_number, Some(2));
+        assert_eq!(pack.teleports.permanent_anchors[0].title, "Floor 2");
+        assert_eq!(
+            pack.teleports.permanent_anchors[0].subtitle.as_deref(),
+            Some("Sunken Vault 2")
+        );
+        assert_eq!(pack.teleports.permanent_anchors[1].floor_number, Some(1));
+        assert_eq!(pack.teleports.permanent_anchors[1].title, "Floor 1");
     }
 
     #[test]

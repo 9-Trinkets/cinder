@@ -135,17 +135,21 @@ pub async fn list_plays(
                     let current_room_name = room_id
                         .map(|room_id| {
                             let titles = room_titles.entry(pack_id.clone()).or_insert_with(|| {
-                                cinder_core::content::loader::load_named_pack(
+                                match cinder_core::content::loader::load_pack_room_titles_for_locale(
                                     &pack_id,
                                     locale.as_deref(),
-                                )
-                                .map(|pack| {
-                                    pack.rooms
-                                        .into_iter()
-                                        .map(|room| (room.id, room.title))
-                                        .collect()
-                                })
-                                .unwrap_or_default()
+                                ) {
+                                    Ok(titles) => titles,
+                                    Err(err) => {
+                                        tracing::warn!(
+                                            pack_id = %pack_id,
+                                            locale = ?locale,
+                                            error = %err,
+                                            "failed to load room titles for play listing"
+                                        );
+                                        std::collections::HashMap::new()
+                                    }
+                                }
                             });
                             resolve_play_room_name(
                                 titles,
@@ -352,6 +356,12 @@ mod tests {
                 }],
                 actors: Vec::new(),
                 items: Vec::new(),
+                doctrine_name: String::new(),
+                tactical_motifs: Vec::new(),
+                parties: Vec::new(),
+                movement_actors: std::collections::BTreeMap::new(),
+                waves: Vec::new(),
+                hooks: std::collections::BTreeMap::new(),
             },
         );
         let raw_world = serde_json::to_string(&world).expect("serialize generated world");
@@ -368,5 +378,25 @@ mod tests {
             resolve_play_room_name(&pack_titles, None, "floor_2_encounter_3"),
             "floor_2_encounter_3"
         );
+    }
+
+    #[test]
+    fn loads_lyra_surface_room_titles_for_supported_and_fallback_locales() {
+        for locale in [Some("en"), Some("zh-TW"), None] {
+            let titles =
+                cinder_core::content::loader::load_pack_room_titles_for_locale("lyra", locale)
+                    .expect("load lyra room titles");
+            assert_eq!(
+                resolve_play_room_name(&titles, None, "guild_hall"),
+                "Adventurers' Guild Hall"
+            );
+            assert_eq!(
+                resolve_play_room_name(&titles, None, "dungeon_gate"),
+                "The Descent Gate"
+            );
+        }
+        // Also verify full pack load succeeds even with fallback locale.
+        cinder_core::content::loader::load_named_pack("lyra", Some("zh-TW"))
+            .expect("load lyra pack with fallback locale");
     }
 }

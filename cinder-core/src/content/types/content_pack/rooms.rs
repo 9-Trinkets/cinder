@@ -5,6 +5,14 @@ use crate::content::types::{
 };
 use crate::engine::state::WorldState;
 
+/// A resolved teleport destination returned by [`ContentPack::resolve_teleport_target`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedTeleportTarget {
+    pub room_id: String,
+    pub is_permanent: bool,
+    pub floor_number: Option<u32>,
+}
+
 impl ContentPack {
     pub fn map_for_room(&self, room_id: &str) -> Option<&MapDefinition> {
         self.maps
@@ -87,45 +95,23 @@ impl ContentPack {
         raw_target: &str,
     ) -> Option<&'a RoomExitDefinition> {
         let target = raw_target.trim().to_ascii_lowercase();
-        let target_without_the = target.strip_prefix("the ").unwrap_or(&target).trim();
-        let target_without_to = target.strip_prefix("to ").unwrap_or(&target).trim();
-        let target_without_to_the = target_without_to
-            .strip_prefix("the ")
-            .unwrap_or(target_without_to)
-            .trim();
+        let target_forms = exit_phrase_forms(&target);
+        let canonical_dir = canonical_direction_abbrev(target_forms[3]);
 
         self.room(room_id)?.exits.iter().find(|exit| {
             if !self.exit_is_open(state, room_id, exit) {
                 return false;
             }
-
             let matches_candidate = |cand: &str| {
                 let cand_lower = cand.to_ascii_lowercase();
-                let cand_without_the = cand_lower
-                    .strip_prefix("the ")
-                    .unwrap_or(&cand_lower)
-                    .trim();
-                let cand_without_to = cand_lower.strip_prefix("to ").unwrap_or(&cand_lower).trim();
-                let cand_without_to_the = cand_without_to
-                    .strip_prefix("the ")
-                    .unwrap_or(cand_without_to)
-                    .trim();
-
-                cand_lower == target
-                    || cand_lower == target_without_the
-                    || cand_lower == target_without_to
-                    || cand_lower == target_without_to_the
-                    || cand_without_the == target
-                    || cand_without_the == target_without_the
-                    || cand_without_to == target
-                    || cand_without_to == target_without_to
-                    || cand_without_to_the == target
-                    || cand_without_to_the == target_without_to_the
+                let cand_forms = exit_phrase_forms(&cand_lower);
+                cand_forms
+                    .iter()
+                    .any(|c| target_forms.contains(c) || canonical_dir == Some(*c))
             };
-
             matches_candidate(&exit.label)
-                || exit.room_id.eq_ignore_ascii_case(&target)
-                || exit.room_id.eq_ignore_ascii_case(target_without_the)
+                || exit.room_id.eq_ignore_ascii_case(target_forms[0])
+                || exit.room_id.eq_ignore_ascii_case(target_forms[1])
                 || exit.aliases.iter().any(|alias| matches_candidate(alias))
                 || self
                     .room(&exit.room_id)
@@ -133,25 +119,30 @@ impl ContentPack {
         })
     }
 
-    /// Resolves a teleport target into its destination room id plus whether
-    /// that destination is a permanent platform rather than a temporary chalk
-    /// anchor. Permanent platforms are resolved first and only while their
-    /// conditions hold; otherwise armed chalk anchors win.
+    /// Resolves a teleport target into its destination room id, whether it is
+    /// a permanent anchor rather than a temporary chalk anchor, and any
+    /// associated dungeon floor number. Permanent anchors are resolved first
+    /// and only while their conditions hold; otherwise armed chalk anchors win.
     pub fn resolve_teleport_target(
         &self,
         state: &WorldState,
         target: &str,
-    ) -> Option<(String, bool)> {
+    ) -> Option<ResolvedTeleportTarget> {
         let target = target.trim().to_ascii_lowercase();
         for anchor in &self.teleports.permanent_anchors {
             if self.teleport_anchor_is_armed(state, anchor)
                 && (anchor.room_id.eq_ignore_ascii_case(&target)
+                    || (!anchor.title.is_empty() && anchor.title.eq_ignore_ascii_case(&target))
                     || anchor
                         .aliases
                         .iter()
                         .any(|alias| alias.eq_ignore_ascii_case(&target)))
             {
-                return Some((anchor.room_id.clone(), true));
+                return Some(ResolvedTeleportTarget {
+                    room_id: anchor.room_id.clone(),
+                    is_permanent: true,
+                    floor_number: anchor.floor_number,
+                });
             }
         }
         state.chalk_anchors.iter().find_map(|room_id| {
@@ -159,7 +150,11 @@ impl ContentPack {
                 .room(room_id)
                 .is_some_and(|room| room.title.eq_ignore_ascii_case(&target));
             if room_id.eq_ignore_ascii_case(&target) || title_matches {
-                Some((room_id.clone(), false))
+                Some(ResolvedTeleportTarget {
+                    room_id: room_id.clone(),
+                    is_permanent: false,
+                    floor_number: None,
+                })
             } else {
                 None
             }
@@ -267,5 +262,28 @@ impl ContentPack {
                     .iter()
                     .any(|alias| alias.eq_ignore_ascii_case(&target))
         })
+    }
+}
+
+fn exit_phrase_forms(lower: &str) -> [&str; 4] {
+    let without_the = lower.strip_prefix("the ").unwrap_or(lower).trim();
+    let without_to = lower.strip_prefix("to ").unwrap_or(lower).trim();
+    let without_to_the = without_to.strip_prefix("the ").unwrap_or(without_to).trim();
+    [lower, without_the, without_to, without_to_the]
+}
+
+fn canonical_direction_abbrev(s: &str) -> Option<&'static str> {
+    match s {
+        "n" => Some("north"),
+        "s" => Some("south"),
+        "e" => Some("east"),
+        "w" => Some("west"),
+        "ne" => Some("northeast"),
+        "nw" => Some("northwest"),
+        "se" => Some("southeast"),
+        "sw" => Some("southwest"),
+        "u" => Some("up"),
+        "d" => Some("down"),
+        _ => None,
     }
 }

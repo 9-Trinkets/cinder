@@ -3,6 +3,8 @@ mod items;
 mod rooms;
 mod text;
 
+pub use rooms::ResolvedTeleportTarget;
+
 use super::*;
 use crate::content::text_defs::{SystemTextDefinition, UiTextDefinition};
 use crate::engine::state::{VariableDeclaration, WorldState};

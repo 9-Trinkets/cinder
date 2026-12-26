@@ -312,6 +312,56 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     assert_eq!(final_state.actor_stat(&guardian_id, "hp"), 0);
     assert_eq!(final_state.generated_world.floors.len(), 2);
 
+    // 6b. At the Descent Gate, discovered floors use the generic Descend travel panel (deepest first, 0 MP)
+    // instead of repetitive gate interactions.
+    let descend_action = runtime.content().action("descend").expect("descend action");
+    assert!(cinder_core::engine::turn_policies::action_is_available(
+        runtime.content(),
+        &final_state,
+        descend_action,
+        "dungeon_gate",
+    ));
+    assert!(
+        !cinder_core::engine::turn_policies::action_is_available(
+            runtime.content(),
+            &final_state,
+            descend_action,
+            "guild_hall",
+        ),
+        "Descend should only be available at the Descent Gate"
+    );
+    let gate_opts = runtime
+        .panel_options(&cinder_core::content::types::PanelDataSource::TeleportAnchors)
+        .expect("descend options");
+    assert_eq!(gate_opts.len(), 2);
+    assert_eq!(gate_opts[0].title, "Floor 2");
+    assert_eq!(gate_opts[0].menu_text, f2.title);
+    assert_eq!(gate_opts[0].group, None);
+    assert_eq!(gate_opts[1].title, "Floor 1");
+    assert_eq!(gate_opts[1].menu_text, f1.title);
+    assert!(
+        runtime
+            .panel_options(&cinder_core::content::types::PanelDataSource::FeatureInteractions)
+            .expect("feature interactions")
+            .is_empty(),
+        "Descent Gate should not accumulate repetitive enter_floor_* interactions once Floor 1 is discovered"
+    );
+
+    let mp_before_descend = final_state.actor_stat("player", "mp");
+    let descend_out = runtime.run_turn("descend floor 1").expect("descend f1");
+    assert_eq!(runtime.current_room_id().unwrap(), "floor_1_entrance");
+    assert!(
+        descend_out.lines.iter().any(|l| {
+            l.kind == cinder_core::engine::narrative::NarrativeLineKind::Heading
+                && l.text.contains("Floor 1")
+        }),
+        "expected Floor 1 heading on descend: {:?}",
+        descend_out.lines
+    );
+    let after_descend = runtime.export_state().unwrap();
+    assert_eq!(after_descend.actor_stat("player", "mp"), mp_before_descend);
+    assert_eq!(after_descend.story_vars.get("current_floor"), Some("1"));
+
     // 7. Wearing +HP armor (guild_tunic) must still allow lethal mob strikes to trigger Hearth rescue
     let f1_mob_room = f1
         .actors

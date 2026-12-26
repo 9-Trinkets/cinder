@@ -255,6 +255,7 @@ export default function GamePage() {
             busyLabel={busyLabel}
             gameOver={gameOver}
             interactableLabels={uiSnapshot?.interactable_labels ?? []}
+            historyHighlightLabels={uiSnapshot?.transcript_highlight_labels ?? []}
             channelHeaderLabel={uiSnapshot?.ui_text.channel_header_label}
             transcriptRef={transcriptRef}
             bottomRef={bottomRef}

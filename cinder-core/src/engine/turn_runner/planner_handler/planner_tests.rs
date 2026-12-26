@@ -106,6 +106,38 @@ fn directional_input_without_exit_emits_cannot_go_rejection() {
 }
 
 #[test]
+fn compass_abbreviations_resolve_open_exits_without_explicit_letter_aliases() {
+    let mut content = minimal_test_pack();
+    content.rooms[0]
+        .exits
+        .push(crate::content::types::RoomExitDefinition {
+            room_id: "kitchen".to_string(),
+            label: "South".to_string(),
+            aliases: vec!["south".to_string()],
+            menu_label: Some("South".to_string()),
+            when: Vec::new(),
+        });
+    let state = WorldState::new(&content);
+
+    let (planned, advances_time) = plan_unknown(&content, &state, "s");
+    assert!(advances_time);
+    assert!(
+        planned.events.iter().any(|event| matches!(
+            event,
+            WorldEvent::PlayerMoved { to_room_id, .. } if to_room_id == "kitchen"
+        )),
+        "expected bare 's' to move through South exit, got: {:?}",
+        planned.events
+    );
+    assert_eq!(
+        content
+            .resolve_exit_for(&state, "lounge", "s")
+            .map(|e| e.room_id.as_str()),
+        Some("kitchen")
+    );
+}
+
+#[test]
 fn unknown_input_while_a_menu_is_open_is_rejected_as_an_invalid_choice() {
     let mut content = minimal_test_pack();
     content.menus.push(OpeningMenuDefinition {

@@ -150,25 +150,6 @@ pub(crate) fn menu_action(
     (action, options)
 }
 
-/// Names the transcript can highlight as interactable: actors, features,
-/// items, and exits present here (everything except the room itself).
-pub(crate) fn build_interactable_labels(
-    look_options: &[LookOptionData],
-    exit_labels: &[String],
-    inventory_labels: &[String],
-) -> Vec<String> {
-    let mut labels: Vec<String> = look_options
-        .iter()
-        .filter(|option| option.id != "__room__")
-        .map(|option| option.title.clone())
-        .collect();
-    labels.extend(exit_labels.iter().cloned());
-    labels.extend(inventory_labels.iter().cloned());
-    labels.sort();
-    labels.dedup();
-    labels
-}
-
 /// The heading an item is listed under, when its group is named by the pack.
 pub(crate) fn item_group_heading(content: &ContentPack, item_id: &str) -> Option<String> {
     let group = &content.item(item_id)?.group;
@@ -225,41 +206,6 @@ mod tests {
         let (_, one_chosen) = menu_action(&pack, &menu(2, &["b"]));
         assert!(one_chosen[1].selected);
         assert!(!one_chosen.last().unwrap().disabled);
-    }
-
-    #[test]
-    fn interactable_labels_include_room_exits() {
-        let look_opts = vec![
-            LookOptionData {
-                group: None,
-                id: "__room__".to_string(),
-                title: "Village Square".to_string(),
-                command: "look".to_string(),
-            },
-            LookOptionData {
-                group: None,
-                id: "feature:f1".to_string(),
-                title: "steam pipes".to_string(),
-                command: "x steam pipes".to_string(),
-            },
-        ];
-        let exit_labels = vec![
-            "North Through the Store".to_string(),
-            "South Through the Store".to_string(),
-            "Down into the Cave Below".to_string(),
-        ];
-        let inventory_labels = vec!["Salt Reach Teleportation Token".to_string()];
-        let labels = build_interactable_labels(&look_opts, &exit_labels, &inventory_labels);
-        assert_eq!(
-            labels,
-            vec![
-                "Down into the Cave Below",
-                "North Through the Store",
-                "Salt Reach Teleportation Token",
-                "South Through the Store",
-                "steam pipes",
-            ]
-        );
     }
 
     #[test]

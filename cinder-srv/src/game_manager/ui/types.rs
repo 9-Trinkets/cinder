@@ -356,6 +356,10 @@ pub struct UiSnapshot {
     /// transcript highlighting.
     #[serde(default)]
     pub interactable_labels: Vec<String>,
+    /// Persistent entity labels (visited rooms' actors/features, items, learned
+    /// castable skills) highlighted across the entire transcript.
+    #[serde(default)]
+    pub transcript_highlight_labels: Vec<String>,
     pub talk_options: Vec<MenuOptionData>,
     #[serde(default)]
     pub panel_options: BTreeMap<String, Vec<PanelOptionData>>,

@@ -48,9 +48,8 @@ pub(crate) fn build_panel_options(
                 PanelDataSource::CraftableItems => {
                     craftable_item_panel_options(content, state, action, phrase)
                 }
-                PanelDataSource::FollowActors | PanelDataSource::TeleportAnchors => {
-                    map_actor_or_teleport_options(runtime, &panel_config.data_source)?
-                }
+                PanelDataSource::FollowActors => map_follow_actor_options(runtime)?,
+                PanelDataSource::TeleportAnchors => map_teleport_anchor_options(runtime, phrase)?,
                 PanelDataSource::CastableSkills => {
                     build_castable_skill_panels(content, state, &mut panel_options)
                 }
@@ -330,27 +329,37 @@ pub(crate) fn craftable_item_panel_options(
         .unwrap_or_default()
 }
 
-fn map_actor_or_teleport_options(
-    runtime: &CinderRuntime,
-    data_source: &PanelDataSource,
-) -> Result<Vec<PanelOptionData>, String> {
-    let is_teleport = matches!(data_source, PanelDataSource::TeleportAnchors);
-    let options = runtime
-        .panel_options(data_source)
+fn map_follow_actor_options(runtime: &CinderRuntime) -> Result<Vec<PanelOptionData>, String> {
+    Ok(runtime
+        .panel_options(&PanelDataSource::FollowActors)
         .map_err(|error| error.to_string())?
         .into_iter()
         .map(|option| {
-            let menu_text = option.menu_text.clone();
-            let group = (is_teleport && !menu_text.is_empty()).then(|| menu_text.clone());
-            let subtitle = (!is_teleport && !menu_text.is_empty()).then_some(menu_text);
+            let subtitle = (!option.menu_text.is_empty()).then(|| option.menu_text.clone());
             PanelOptionData {
                 subtitle,
-                group,
                 ..option.into()
             }
         })
-        .collect();
-    Ok(options)
+        .collect())
+}
+
+fn map_teleport_anchor_options(
+    runtime: &CinderRuntime,
+    phrase: &str,
+) -> Result<Vec<PanelOptionData>, String> {
+    Ok(runtime
+        .panel_options(&PanelDataSource::TeleportAnchors)
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .map(|option| {
+            let command = Some(format!("{phrase} {}", option.id));
+            PanelOptionData {
+                command,
+                ..option.into()
+            }
+        })
+        .collect())
 }
 
 /// Builds a two-step spell/skill panel: the main `cast` panel lists each known

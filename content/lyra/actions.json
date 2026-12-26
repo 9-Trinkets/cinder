@@ -29,6 +29,37 @@
       }
     },
     {
+      "id": "descend",
+      "command": "DESCEND",
+      "label": "Descend",
+      "group": "movement",
+      "phrases": ["descend", "descend to", "enter floor"],
+      "player_enabled": true,
+      "outcome_mode": "event",
+      "available": {
+        "when": ["room:dungeon_gate"]
+      },
+      "player_command": {
+        "kind": "teleport",
+        "usage": "descend <floor>",
+        "example": "descend floor 1",
+        "advances_time": true,
+        "input": { "required": true }
+      },
+      "ui": {
+        "surfaces": ["bar"],
+        "order": 38,
+        "shortcut": 5,
+        "tone": "move",
+        "panel_config": {
+          "title": "Descent Gate",
+          "prompt": "Choose a charted floor to enter",
+          "data_source": "teleport_anchors",
+          "on_select": "execute_command"
+        }
+      }
+    },
+    {
       "id": "do",
       "player_command": {
         "example": "do descend"

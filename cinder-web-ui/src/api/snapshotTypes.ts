@@ -338,6 +338,7 @@ export interface UiSnapshot {
   sidebar_actions?: string[]
   look_options: LookOptionData[]
   interactable_labels: string[]
+  transcript_highlight_labels?: string[]
   talk_options: MenuOptionItem[]
   panel_options: Record<string, PanelOptionData[]>
   active_menu: ActiveMenuData | null

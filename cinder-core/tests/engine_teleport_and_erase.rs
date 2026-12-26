@@ -43,18 +43,21 @@ fn teleport_test_pack() -> ContentPack {
     pack.settings.combat.health_stat_id = "stamina".to_string();
     pack.teleports = TeleportNetworkDefinition {
         max_chalk_anchors: Some(3),
+        mp_cost: None,
         permanent_anchors: vec![
             TeleportAnchorDefinition {
                 room_id: "plat_a".to_string(),
                 when: vec![Condition::StoryVar("plat_a_armed".to_string())],
                 title: "Platform Alpha".to_string(),
                 aliases: vec!["alpha".to_string()],
+                ..Default::default()
             },
             TeleportAnchorDefinition {
                 room_id: "plat_b".to_string(),
                 when: vec![Condition::StoryVar("plat_b_armed".to_string())],
                 title: "Platform Beta".to_string(),
                 aliases: vec!["beta".to_string()],
+                ..Default::default()
             },
         ],
     };

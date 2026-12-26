@@ -82,7 +82,7 @@ pub use action_defs::{
 };
 
 mod content_pack;
-pub use content_pack::ContentPack;
+pub use content_pack::{ContentPack, ResolvedTeleportTarget};
 
 mod item_defs;
 pub use item_defs::{

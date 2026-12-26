@@ -1,6 +1,7 @@
 use super::PlanningContext;
-use crate::content::types::{ActionDefinition, ContentPack};
+use crate::content::types::{ActionDefinition, Condition, ContentPack, WorldEffect};
 use crate::engine::events::{ObservationMode, WorldEvent};
+use crate::engine::turn_policies::{CommandAvailabilityIssue, command_unavailable_message};
 use crate::engine::turn_runner::PlannedTurn;
 
 pub(super) fn plan_teleport_command(
@@ -11,16 +12,12 @@ pub(super) fn plan_teleport_command(
     planned: &mut PlannedTurn,
 ) -> bool {
     let state = context.planner_state;
-    let learned = crate::engine::conditions::all_hold(
-        &action.available.when,
-        &crate::engine::conditions::ConditionContext::new(content, state, context.current_room_id),
-    );
-    if !learned {
-        planned.events.push(WorldEvent::ActionRejected {
-            message: content
-                .render_message("teleport.not_learned", &[])
-                .unwrap_or_default(),
-        });
+    let player_id = &content.settings.combat.player_actor_id;
+
+    if let Some(message) =
+        check_teleport_availability(content, action, state, context.current_room_id)
+    {
+        planned.events.push(WorldEvent::ActionRejected { message });
         return false;
     }
 
@@ -44,7 +41,7 @@ pub(super) fn plan_teleport_command(
 
     let target_lower = raw_target.to_ascii_lowercase();
 
-    let Some(anchor) = content.resolve_teleport_target(state, &target_lower) else {
+    let Some(target) = content.resolve_teleport_target(state, &target_lower) else {
         planned.events.push(WorldEvent::ActionRejected {
             message: content
                 .render_message("teleport.unknown_anchor", &[("target", raw_target)])
@@ -52,9 +49,8 @@ pub(super) fn plan_teleport_command(
         });
         return false;
     };
-    let (dest_room_id, is_permanent) = anchor;
 
-    if dest_room_id == context.current_room_id {
+    if target.room_id == context.current_room_id {
         planned.events.push(WorldEvent::ActionRejected {
             message: content
                 .render_message("teleport.already_here", &[])
@@ -63,68 +59,146 @@ pub(super) fn plan_teleport_command(
         return false;
     }
 
-    let player_id = &content.settings.combat.player_actor_id;
-    let trace_lvl = state.actor_skill_level(player_id, "trace");
-    let mp_cost = crate::engine::skills::effective_trace_mp_cost_for_pack(
-        content,
-        crate::engine::skills::TELEPORT_BASE_MP_COST,
-        trace_lvl,
-    );
-    if content.stats.actor.contains_key("mp") {
-        let current_mp = state.actor_stat_u32(player_id, "mp");
-        if current_mp < mp_cost {
-            planned.events.push(WorldEvent::ActionRejected {
-                message: content
-                    .render_message(
-                        "teleport.insufficient_mp",
-                        &[
-                            ("mp_cost", &mp_cost.to_string()),
-                            ("current_mp", &current_mp.to_string()),
-                        ],
-                    )
-                    .unwrap_or_default(),
-            });
-            return false;
-        }
-        planned.events.push(WorldEvent::ActorStatAdjusted {
-            actor_id: player_id.to_string(),
-            stat: "mp".to_string(),
-            delta: -(mp_cost as i32),
-        });
+    if !charge_teleport_mp(content, state, player_id, planned) {
+        return false;
     }
 
-    planned.events.push(WorldEvent::SkillSpAwarded {
-        actor_id: player_id.to_string(),
-        skill_id: "teleport".to_string(),
-        sp: 5,
-    });
-
-    if is_permanent {
-        planned.events.push(WorldEvent::NarrativeLine {
-            text: content
-                .render_message("teleport.platform_arrival", &[])
-                .unwrap_or_default(),
-        });
+    let sp_skill = if action.skill_id.is_empty() {
+        "teleport"
     } else {
-        planned.events.push(WorldEvent::NarrativeLine {
-            text: content
-                .render_message("teleport.chalk_arrival", &[])
-                .unwrap_or_default(),
-        });
-        planned.events.push(WorldEvent::ChalkAnchorConsumed {
-            room_id: dest_room_id.to_string(),
+        action.skill_id.as_str()
+    };
+    if state.actor_has_skill(player_id, sp_skill) {
+        planned.events.push(WorldEvent::SkillSpAwarded {
+            actor_id: player_id.to_string(),
+            skill_id: sp_skill.to_string(),
+            sp: 5,
         });
     }
 
-    planned.events.push(WorldEvent::PlayerMoved {
-        from_room_id: context.current_room_id.to_string(),
-        to_room_id: dest_room_id.to_string(),
-    });
-    planned.events.push(WorldEvent::CurrentRoomObserved {
-        room_id: dest_room_id.to_string(),
-        mode: ObservationMode::Summary,
-    });
+    emit_teleport_arrival(content, context.current_room_id, target, planned);
 
     let metadata = action.player_command.as_ref();
     metadata.is_none_or(|m| m.advances_time)
+}
+
+fn check_teleport_availability(
+    content: &ContentPack,
+    action: &ActionDefinition,
+    state: &crate::engine::state::WorldState,
+    current_room_id: &str,
+) -> Option<String> {
+    let cond_ctx =
+        crate::engine::conditions::ConditionContext::new(content, state, current_room_id);
+    let failed = action
+        .available
+        .when
+        .iter()
+        .find(|cond| !crate::engine::conditions::holds(cond, &cond_ctx))?;
+    let message = match failed {
+        Condition::InRoom(room_id) => command_unavailable_message(
+            content,
+            action,
+            &CommandAvailabilityIssue::WrongRoom(room_id.clone()),
+        ),
+        Condition::Carries(item_id) => command_unavailable_message(
+            content,
+            action,
+            &CommandAvailabilityIssue::MissingItem(item_id.clone()),
+        ),
+        _ => content
+            .render_message("teleport.not_learned", &[])
+            .filter(|text| !text.trim().is_empty())
+            .unwrap_or_else(|| {
+                command_unavailable_message(
+                    content,
+                    action,
+                    &CommandAvailabilityIssue::ConditionNotMet,
+                )
+            }),
+    };
+    Some(message)
+}
+
+fn charge_teleport_mp(
+    content: &ContentPack,
+    state: &crate::engine::state::WorldState,
+    player_id: &str,
+    planned: &mut PlannedTurn,
+) -> bool {
+    let mp_cost = match content.teleports.mp_cost {
+        Some(flat_cost) => flat_cost,
+        None => {
+            let trace_lvl = state.actor_skill_level(player_id, "trace");
+            crate::engine::skills::effective_trace_mp_cost_for_pack(
+                content,
+                crate::engine::skills::TELEPORT_BASE_MP_COST,
+                trace_lvl,
+            )
+        }
+    };
+    if mp_cost == 0 || !content.stats.actor.contains_key("mp") {
+        return true;
+    }
+    let current_mp = state.actor_stat_u32(player_id, "mp");
+    if current_mp < mp_cost {
+        planned.events.push(WorldEvent::ActionRejected {
+            message: content
+                .render_message(
+                    "teleport.insufficient_mp",
+                    &[
+                        ("mp_cost", &mp_cost.to_string()),
+                        ("current_mp", &current_mp.to_string()),
+                    ],
+                )
+                .unwrap_or_default(),
+        });
+        return false;
+    }
+    planned.events.push(WorldEvent::ActorStatAdjusted {
+        actor_id: player_id.to_string(),
+        stat: "mp".to_string(),
+        delta: -(mp_cost as i32),
+    });
+    true
+}
+
+fn emit_teleport_arrival(
+    content: &ContentPack,
+    from_room_id: &str,
+    target: crate::content::types::ResolvedTeleportTarget,
+    planned: &mut PlannedTurn,
+) {
+    let arrival_key = if target.is_permanent {
+        "teleport.platform_arrival"
+    } else {
+        "teleport.chalk_arrival"
+    };
+    if let Some(text) = content
+        .render_message(arrival_key, &[])
+        .filter(|t| !t.trim().is_empty())
+    {
+        planned.events.push(WorldEvent::NarrativeLine { text });
+    }
+    if !target.is_permanent {
+        planned.events.push(WorldEvent::ChalkAnchorConsumed {
+            room_id: target.room_id.clone(),
+        });
+    }
+    if let Some(floor_number) = target.floor_number {
+        planned.events.push(WorldEvent::StageEffectApplied {
+            effect: WorldEffect::DescendToFloor {
+                floor_number: Some(floor_number),
+            },
+        });
+    } else {
+        planned.events.push(WorldEvent::PlayerMoved {
+            from_room_id: from_room_id.to_string(),
+            to_room_id: target.room_id.clone(),
+        });
+        planned.events.push(WorldEvent::CurrentRoomObserved {
+            room_id: target.room_id,
+            mode: ObservationMode::Summary,
+        });
+    }
 }

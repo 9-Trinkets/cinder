@@ -175,3 +175,122 @@ fn trace_panel_keeps_already_traced_marks_disabled_and_consolidates_erase_out_of
     assert_eq!(drain.subtitle.as_deref(), Some("Already traced here"));
     assert!(drain.command.is_none());
 }
+
+#[test]
+fn teleport_panel_options_adapt_command_phrase_groups_and_subtitles() {
+    use super::options::build_panel_options;
+    use cinder_core::content::types::{
+        ActionPlayerCommand, ActionUi, PanelConfig, PanelDataSource, PanelSelectAction,
+        TeleportAnchorDefinition, TeleportNetworkDefinition,
+    };
+
+    // Case 1: Layla-style teleport with chalk enabled -> permanent/ephemeral groups and "teleport" phrase.
+    let mut layla_like = minimal_test_pack();
+    layla_like.teleports = TeleportNetworkDefinition {
+        max_chalk_anchors: Some(3),
+        mp_cost: None,
+        permanent_anchors: vec![
+            TeleportAnchorDefinition {
+                room_id: "lounge".to_string(),
+                title: "Current Room".to_string(),
+                ..Default::default()
+            },
+            TeleportAnchorDefinition {
+                room_id: "kitchen".to_string(),
+                title: "Kitchen Platform".to_string(),
+                ..Default::default()
+            },
+        ],
+    };
+    layla_like.actions.push(ActionDefinition {
+        id: "teleport".to_string(),
+        command: "TELEPORT".to_string(),
+        phrases: vec!["teleport".to_string()],
+        player_enabled: true,
+        player_command: Some(ActionPlayerCommand {
+            kind: "teleport".to_string(),
+            ..Default::default()
+        }),
+        ui: ActionUi {
+            panel_config: Some(PanelConfig {
+                title: "Teleport".to_string(),
+                prompt: "Choose anchor".to_string(),
+                data_source: PanelDataSource::TeleportAnchors,
+                on_select: PanelSelectAction::ExecuteCommand,
+                layout: None,
+            }),
+            ..Default::default()
+        },
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut layla_like);
+
+    let mut state = WorldState::new(&layla_like);
+    state.add_chalk_anchor("kitchen", 3);
+    let runtime = CinderRuntime::new(layla_like.clone(), false).unwrap();
+    let panels = build_panel_options(
+        &ctx_of(&runtime, &layla_like, &state),
+        PanelOptionGroups::default(),
+    )
+    .unwrap();
+    let tp_opts = &panels["teleport"];
+    // Current room ("lounge") is excluded; permanent anchor has group "permanent" and no redundant subtitle.
+    assert!(tp_opts.iter().all(|o| o.id != "lounge"));
+    let perm = tp_opts
+        .iter()
+        .find(|o| o.group.as_deref() == Some("permanent"))
+        .expect("permanent option");
+    assert_eq!(perm.title, "Kitchen Platform");
+    assert_eq!(perm.subtitle, None);
+    assert_eq!(perm.command.as_deref(), Some("teleport kitchen"));
+
+    // Case 2: Lyra-style descend with chalk disabled -> ungrouped cards, floor subtitle, and "descend" phrase.
+    let mut lyra_like = minimal_test_pack();
+    lyra_like.teleports = TeleportNetworkDefinition {
+        max_chalk_anchors: Some(0),
+        mp_cost: Some(0),
+        permanent_anchors: vec![TeleportAnchorDefinition {
+            room_id: "kitchen".to_string(),
+            title: "Floor 2".to_string(),
+            subtitle: Some("Sunken Vault".to_string()),
+            floor_number: Some(2),
+            ..Default::default()
+        }],
+    };
+    lyra_like.actions.push(ActionDefinition {
+        id: "descend".to_string(),
+        command: "DESCEND".to_string(),
+        phrases: vec!["descend".to_string()],
+        player_enabled: true,
+        player_command: Some(ActionPlayerCommand {
+            kind: "teleport".to_string(),
+            ..Default::default()
+        }),
+        ui: ActionUi {
+            panel_config: Some(PanelConfig {
+                title: "Descent Gate".to_string(),
+                prompt: "Choose floor".to_string(),
+                data_source: PanelDataSource::TeleportAnchors,
+                on_select: PanelSelectAction::ExecuteCommand,
+                layout: None,
+            }),
+            ..Default::default()
+        },
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut lyra_like);
+
+    let state = WorldState::new(&lyra_like);
+    let runtime = CinderRuntime::new(lyra_like.clone(), false).unwrap();
+    let panels = build_panel_options(
+        &ctx_of(&runtime, &lyra_like, &state),
+        PanelOptionGroups::default(),
+    )
+    .unwrap();
+    let descend_opts = &panels["descend"];
+    assert_eq!(descend_opts.len(), 1);
+    assert_eq!(descend_opts[0].title, "Floor 2");
+    assert_eq!(descend_opts[0].subtitle.as_deref(), Some("Sunken Vault"));
+    assert_eq!(descend_opts[0].group, None);
+    assert_eq!(descend_opts[0].command.as_deref(), Some("descend kitchen"));
+}

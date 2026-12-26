@@ -193,20 +193,30 @@ impl CinderRuntime {
     }
 
     pub(crate) fn teleport_anchors_panel_options(&self, state: &WorldState) -> Vec<PanelOption> {
+        let chalk_enabled = self.content.teleports.max_chalk_anchors != Some(0);
         let mut options = Vec::new();
         for anchor in &self.content.teleports.permanent_anchors {
-            if !self.content.teleport_anchor_is_armed(state, anchor) {
+            if anchor.room_id == state.current_room_id
+                || !self.content.teleport_anchor_is_armed(state, anchor)
+            {
                 continue;
             }
+            let group = anchor
+                .group
+                .clone()
+                .or_else(|| chalk_enabled.then(|| "permanent".to_string()));
             options.push(PanelOption {
                 id: anchor.room_id.clone(),
                 title: anchor.title.clone(),
                 command: format!("teleport {}", anchor.room_id),
-                menu_text: "permanent".to_string(),
-                group: None,
+                menu_text: anchor.subtitle.clone().unwrap_or_default(),
+                group,
             });
         }
         for room_id in &state.chalk_anchors {
+            if room_id == &state.current_room_id {
+                continue;
+            }
             let room_title = self
                 .content
                 .room(room_id)
@@ -216,8 +226,8 @@ impl CinderRuntime {
                 id: room_id.clone(),
                 title: room_title.to_string(),
                 command: format!("teleport {room_id}"),
-                menu_text: "ephemeral".to_string(),
-                group: None,
+                menu_text: String::new(),
+                group: Some("ephemeral".to_string()),
             });
         }
         options

@@ -274,6 +274,7 @@ mod tests {
                 )],
                 title: "Kitchen Anchor".to_string(),
                 aliases: vec!["kitchen".to_string()],
+                ..Default::default()
             });
 
         let mut state = WorldState::new(&content);

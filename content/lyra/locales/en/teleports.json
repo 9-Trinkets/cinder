@@ -1,3 +1,5 @@
 {
-  "platforms": []
+  "max_chalk_anchors": 0,
+  "mp_cost": 0,
+  "permanent_anchors": []
 }

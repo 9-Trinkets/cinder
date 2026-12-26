@@ -24,10 +24,10 @@ use cinder_core::engine::state::{GamePhase, WorldState};
 use self::minimap::build_minimap;
 pub(crate) use self::panels::shared::msg;
 use self::panels::{
-    build_action_bar_items, build_active_menu, build_drop_panel_options,
-    build_equipment_panel_options, build_interactable_labels, build_look_options,
-    build_overflow_actions, build_panel_options, build_talk_options, build_use_panel_options,
-    menu_action,
+    CurrentRoomHighlightInput, build_action_bar_items, build_active_menu,
+    build_current_room_highlight_labels, build_drop_panel_options, build_equipment_panel_options,
+    build_look_options, build_overflow_actions, build_panel_options, build_talk_options,
+    build_transcript_highlight_labels, build_use_panel_options, menu_action,
 };
 use self::sidebar::{
     build_current_room_items, build_equipped_items, build_inventory, build_party_members,
@@ -137,17 +137,16 @@ pub(super) fn build_ui_snapshot(
         .current_room_exit_labels()
         .map_err(|e| e.to_string())?;
     let current_room_items = build_current_room_items(content, &state, &current_room_id);
-    // Carried items and items here (on the floor or on a shelf) are all things
-    // the transcript can highlight.
-    let inventory_labels = state
-        .inventory
-        .player_inventory
-        .keys()
-        .filter_map(|item_id| content.item(item_id).map(|item| item.label.clone()))
-        .chain(current_room_items.iter().map(|item| item.label.clone()))
-        .collect::<Vec<_>>();
-    let interactable_labels =
-        build_interactable_labels(&look_options, &exit_labels, &inventory_labels);
+    let interactable_labels = build_current_room_highlight_labels(
+        content,
+        &state,
+        &CurrentRoomHighlightInput {
+            look_options: &look_options,
+            exit_labels: &exit_labels,
+            current_room_items: &current_room_items,
+        },
+    );
+    let transcript_highlight_labels = build_transcript_highlight_labels(content, &state);
 
     // An open menu is answered from the action bar like any other action.
     let menu_panel = active_menu.as_ref().map(|menu| menu_action(content, menu));
@@ -250,6 +249,7 @@ pub(super) fn build_ui_snapshot(
         sidebar_actions,
         look_options,
         interactable_labels,
+        transcript_highlight_labels,
         talk_options,
         panel_options,
         active_menu,

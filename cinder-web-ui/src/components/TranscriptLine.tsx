@@ -83,30 +83,33 @@ function isWordChar(char: string | undefined): boolean {
   return /[a-zA-Z0-9_]/.test(char)
 }
 
-function findLabelIndex(text: string, lowerText: string, label: string): number {
-  const labelLower = label.toLowerCase()
-  const labelLen = label.length
-  if (labelLen === 0) return -1
+const labelRegexCache = new WeakMap<string[], RegExp | null>()
 
-  const checkStartBoundary = isWordChar(label[0])
-  const checkEndBoundary = isWordChar(label[labelLen - 1])
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
-  let startPos = 0
-  while (startPos <= text.length - labelLen) {
-    const idx = lowerText.indexOf(labelLower, startPos)
-    if (idx === -1) return -1
+function getLabelRegex(labels: string[]): RegExp | null {
+  if (labels.length === 0) return null
+  const cached = labelRegexCache.get(labels)
+  if (cached !== undefined) return cached
 
-    const startOk = !checkStartBoundary || idx === 0 || !isWordChar(text[idx - 1])
-    const endOk = !checkEndBoundary || idx + labelLen === text.length || !isWordChar(text[idx + labelLen])
-
-    if (startOk && endOk) {
-      return idx
-    }
-
-    startPos = idx + 1
+  const unique = Array.from(new Set(labels.filter(Boolean))).sort((a, b) => b.length - a.length)
+  if (unique.length === 0) {
+    labelRegexCache.set(labels, null)
+    return null
   }
-
-  return -1
+  const pattern = unique
+    .map(label => {
+      const escaped = escapeRegex(label)
+      const prefix = isWordChar(label[0]) ? '\\b' : ''
+      const suffix = isWordChar(label[label.length - 1]) ? '\\b' : ''
+      return `${prefix}${escaped}${suffix}`
+    })
+    .join('|')
+  const regex = new RegExp(pattern, 'gi')
+  labelRegexCache.set(labels, regex)
+  return regex
 }
 
 function splitSegmentByLabels(
@@ -114,41 +117,29 @@ function splitSegmentByLabels(
   labels: string[],
 ): TextSegment[] {
   if (segment.kind !== 'plain' || labels.length === 0) return [segment]
-
-  let earliestIndex = -1
-  let matchedLabel: string | null = null
-  const lower = segment.text.toLowerCase()
-  for (const label of labels) {
-    if (!label) continue
-    const idx = findLabelIndex(segment.text, lower, label)
-    if (
-      idx !== -1 &&
-      (earliestIndex === -1 ||
-        idx < earliestIndex ||
-        (idx === earliestIndex && matchedLabel !== null && label.length > matchedLabel.length))
-    ) {
-      earliestIndex = idx
-      matchedLabel = label
-    }
-  }
-  if (matchedLabel === null || earliestIndex === -1) return [segment]
+  const regex = getLabelRegex(labels)
+  if (!regex) return [segment]
 
   const parts: TextSegment[] = []
-  if (earliestIndex > 0) {
-    parts.push(
-      ...splitSegmentByLabels(
-        { text: segment.text.slice(0, earliestIndex), kind: 'plain' },
-        labels,
-      ),
-    )
+  let lastIdx = 0
+  regex.lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = regex.exec(segment.text)) !== null) {
+    if (match[0].length === 0) {
+      regex.lastIndex++
+      continue
+    }
+    if (match.index > lastIdx) {
+      parts.push({ text: segment.text.slice(lastIdx, match.index), kind: 'plain' })
+    }
+    parts.push({ text: match[0], kind: 'interactable' })
+    lastIdx = match.index + match[0].length
   }
-  parts.push({
-    text: segment.text.slice(earliestIndex, earliestIndex + matchedLabel.length),
-    kind: 'interactable',
-  })
-  const rest = segment.text.slice(earliestIndex + matchedLabel.length)
-  if (rest) {
-    parts.push(...splitSegmentByLabels({ text: rest, kind: 'plain' }, labels))
+
+  if (lastIdx === 0) return [segment]
+  if (lastIdx < segment.text.length) {
+    parts.push({ text: segment.text.slice(lastIdx), kind: 'plain' })
   }
   return parts
 }

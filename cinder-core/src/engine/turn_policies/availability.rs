@@ -265,7 +265,12 @@ fn action_has_available_target(
                 .iter()
                 .any(|offered| !offered.is_actor())
         }
-        PanelDataSource::TeleportAnchors => content.has_any_teleport_destination(state),
+        PanelDataSource::TeleportAnchors => {
+            state.chalk_anchors.iter().any(|id| id != room_id)
+                || content.teleports.permanent_anchors.iter().any(|anchor| {
+                    anchor.room_id != room_id && content.teleport_anchor_is_armed(state, anchor)
+                })
+        }
         PanelDataSource::LooseRoomItems => {
             state
                 .loose_room_items(room_id)

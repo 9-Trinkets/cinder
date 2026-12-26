@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type MutableRefObject, type ReactNode, type UIEvent } from 'react'
+import { memo, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type UIEvent } from 'react'
 import TranscriptLine, { type Line } from './TranscriptLine'
 import RoomCard from './RoomCard'
 import Skeleton from './Skeleton'
@@ -54,6 +54,17 @@ function groupTranscriptLines(lines: Line[]): TranscriptItem[] {
   return items
 }
 
+function useStableLabels(labels: string[]): string[] {
+  const ref = useRef<string[]>([])
+  if (
+    ref.current.length !== labels.length ||
+    labels.some((label, i) => ref.current[i] !== label)
+  ) {
+    ref.current = labels
+  }
+  return ref.current
+}
+
 const TranscriptPane = memo(function TranscriptPane({
   title,
   lines,
@@ -63,6 +74,7 @@ const TranscriptPane = memo(function TranscriptPane({
   bottomRef,
   onScroll,
   interactableLabels,
+  historyHighlightLabels,
   channelHeaderLabel,
   overlay,
 }: {
@@ -74,6 +86,7 @@ const TranscriptPane = memo(function TranscriptPane({
   bottomRef: MutableRefObject<HTMLDivElement | null>
   onScroll: (event: UIEvent<HTMLDivElement>) => void
   interactableLabels?: string[]
+  historyHighlightLabels?: string[]
   channelHeaderLabel?: string
   /** Covers the transcript while shown, such as a transition card. */
   overlay?: ReactNode
@@ -81,6 +94,18 @@ const TranscriptPane = memo(function TranscriptPane({
   const { t } = useI18n()
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+
+  const previousRoomLabels = useStableLabels(historyHighlightLabels ?? [])
+  const mergedActiveLabels = useMemo(() => {
+    const active = interactableLabels ?? []
+    const history = historyHighlightLabels ?? []
+    if (history.length === 0) return active
+    if (active.length === 0) return history
+    const merged = Array.from(new Set([...active, ...history]))
+    merged.sort()
+    return merged
+  }, [interactableLabels, historyHighlightLabels])
+  const activeRoomLabels = useStableLabels(mergedActiveLabels)
 
   const transcriptItems = useMemo(() => groupTranscriptLines(lines), [lines])
   const lastRoomCardIndex = useMemo(() => {
@@ -158,7 +183,7 @@ const TranscriptPane = memo(function TranscriptPane({
                 title={item.title}
                 body={item.body}
                 searchQuery={searchQuery}
-                interactableLabels={idx === lastRoomCardIndex ? interactableLabels : undefined}
+                interactableLabels={idx === lastRoomCardIndex ? activeRoomLabels : previousRoomLabels}
               />
             ) : (
               <TranscriptLine
@@ -166,7 +191,7 @@ const TranscriptPane = memo(function TranscriptPane({
                 line={item.line}
                 searchQuery={searchQuery}
                 channelHeaderLabel={channelHeaderLabel}
-                interactableLabels={idx > lastRoomCardIndex ? interactableLabels : undefined}
+                interactableLabels={idx > lastRoomCardIndex ? activeRoomLabels : previousRoomLabels}
               />
             ),
           )}

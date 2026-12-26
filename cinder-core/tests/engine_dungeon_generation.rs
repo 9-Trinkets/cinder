@@ -407,16 +407,13 @@ fn runtime_generates_floor_1_via_scripted_gm_and_descends_to_floor_2() {
     assert_eq!(after_f2.generated_world.floors.len(), 2);
     assert_eq!(after_f2.story_vars.get("deepest_floor"), Some("2"));
 
-    // Surface Hub gate now exposes fast-travel interactions for Floor 1 and Floor 2
-    let hub_room = runtime
-        .content()
-        .room(&runtime.content().opening.start_room_id)
-        .expect("hub room");
-    let gate = hub_room
-        .features
-        .iter()
-        .find(|f| f.id == "descent_gate")
-        .expect("gate");
-    assert!(gate.interactions.iter().any(|i| i.id == "enter_floor_1"));
-    assert!(gate.interactions.iter().any(|i| i.id == "enter_floor_2"));
+    // Discovered floors are hydrated into the generic teleport anchor network (deepest first)
+    let anchors = &runtime.content().teleports.permanent_anchors;
+    assert_eq!(anchors.len(), 2);
+    assert_eq!(anchors[0].floor_number, Some(2));
+    assert_eq!(anchors[0].room_id, "floor_2_entrance");
+    assert_eq!(anchors[0].title, "Floor 2");
+    assert_eq!(anchors[1].floor_number, Some(1));
+    assert_eq!(anchors[1].room_id, "floor_1_entrance");
+    assert_eq!(anchors[1].title, "Floor 1");
 }

@@ -180,9 +180,9 @@ pub async fn list_pack_bookmarks(
     .await
     .map_err(|e| format!("db list bookmarks error: {e}"))?;
 
-    let localized_pack = locale
+    let room_titles = locale
         .filter(|code| !code.trim().is_empty())
-        .and_then(|code| loader::load_named_pack(pack_id, Some(code)).ok());
+        .and_then(|code| loader::load_pack_room_titles_for_locale(pack_id, Some(code)).ok());
 
     Ok(rows
         .into_iter()
@@ -199,10 +199,10 @@ pub async fn list_pack_bookmarks(
                 time_label,
                 created_at,
             )| {
-                let current_room_name = localized_pack
+                let current_room_name = room_titles
                     .as_ref()
-                    .and_then(|pack| pack.room(&current_room_id))
-                    .map(|room| room.title.clone())
+                    .and_then(|titles| titles.get(&current_room_id))
+                    .cloned()
                     .unwrap_or(stored_room_name);
                 BookmarkInfo {
                     id,
