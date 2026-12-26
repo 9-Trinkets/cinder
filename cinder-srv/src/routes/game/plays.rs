@@ -90,9 +90,21 @@ pub async fn list_plays(
     Query(query): Query<ListPacksQuery>,
 ) -> Result<Json<Vec<PlayInfo>>, (StatusCode, String)> {
     let locale = display_locale(&state, &auth, query.locale).await;
-    let rows = sqlx::query_as::<_, (String, String, i64, i64, Option<String>, Option<i64>)>(
+    let rows = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            i64,
+            i64,
+            Option<String>,
+            Option<i64>,
+            Option<String>,
+        ),
+    >(
         "SELECT id::text, pack_id, EXTRACT(EPOCH FROM created_at)::bigint, EXTRACT(EPOCH FROM updated_at)::bigint, \
-         state_json->>'current_room_id', (state_json->>'current_time_minutes')::bigint \
+         state_json->>'current_room_id', (state_json->>'current_time_minutes')::bigint, \
+         (state_json->'generated_world')::text \
          FROM game_plays WHERE player_id = $1 ORDER BY updated_at DESC",
     )
     .bind(Uuid::parse_str(&auth.id).map_err(internal)?)
@@ -108,7 +120,15 @@ pub async fn list_plays(
     Ok(Json(
         rows.into_iter()
             .map(
-                |(id, pack_id, created_at, updated_at, room_id, time_minutes)| {
+                |(
+                    id,
+                    pack_id,
+                    created_at,
+                    updated_at,
+                    room_id,
+                    time_minutes,
+                    generated_world_json,
+                )| {
                     let day_number = time_minutes
                         .map(|minutes| (minutes as u32 / (24 * 60)) + 1)
                         .unwrap_or(0);
@@ -127,12 +147,11 @@ pub async fn list_plays(
                                 })
                                 .unwrap_or_default()
                             });
-                            let lookup_id = if room_id == "watchtower_front" {
-                                "exterior_gate"
-                            } else {
-                                &room_id
-                            };
-                            titles.get(lookup_id).cloned().unwrap_or(room_id)
+                            resolve_play_room_name(
+                                titles,
+                                generated_world_json.as_deref(),
+                                &room_id,
+                            )
                         })
                         .unwrap_or_default();
                     PlayInfo {
@@ -151,6 +170,40 @@ pub async fn list_plays(
             )
             .collect(),
     ))
+}
+
+fn resolve_play_room_name(
+    pack_titles: &std::collections::HashMap<String, String>,
+    generated_world_json: Option<&str>,
+    room_id: &str,
+) -> String {
+    let lookup_id = if room_id == "watchtower_front" {
+        "exterior_gate"
+    } else {
+        room_id
+    };
+    if let Some(title) = pack_titles.get(lookup_id) {
+        return title.clone();
+    }
+    if let Some(title) = resolve_generated_room_title(generated_world_json, room_id) {
+        return title;
+    }
+    room_id.to_string()
+}
+
+fn resolve_generated_room_title(
+    generated_world_json: Option<&str>,
+    room_id: &str,
+) -> Option<String> {
+    let raw = generated_world_json?;
+    let world: cinder_core::engine::dungeon::GeneratedWorld = serde_json::from_str(raw).ok()?;
+    world.floors.values().find_map(|floor| {
+        floor
+            .rooms
+            .iter()
+            .find(|room| room.id == room_id && !room.title.trim().is_empty())
+            .map(|room| room.title.clone())
+    })
 }
 
 #[derive(Deserialize)]
@@ -266,4 +319,54 @@ pub async fn delete_play_handler(
         .await
         .map_err(internal)?;
     Ok(Json(()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_play_room_name;
+    use cinder_core::content::types::{MapDefinition, RoomDefinition};
+    use cinder_core::engine::dungeon::{GeneratedFloor, GeneratedWorld};
+    use std::collections::HashMap;
+
+    #[test]
+    fn resolves_static_and_generated_dungeon_room_titles() {
+        let pack_titles = HashMap::from([("guild_hall".to_string(), "Guild Hall".to_string())]);
+        let mut world = GeneratedWorld::default();
+        world.floors.insert(
+            2,
+            GeneratedFloor {
+                floor_number: 2,
+                title: "Sunken Observatory".to_string(),
+                biome: "flooded ruin".to_string(),
+                summary: "Starlight reflects off dark water.".to_string(),
+                entrance_room_id: "floor_2_entrance".to_string(),
+                guardian_room_id: "floor_2_guardian".to_string(),
+                guardian_actor_id: None,
+                respawnable_actor_ids: Vec::new(),
+                spring_feature_keys: Vec::new(),
+                map: MapDefinition::default(),
+                rooms: vec![RoomDefinition {
+                    id: "floor_2_encounter_3".to_string(),
+                    title: "Hall of Echoing Prisms".to_string(),
+                    ..Default::default()
+                }],
+                actors: Vec::new(),
+                items: Vec::new(),
+            },
+        );
+        let raw_world = serde_json::to_string(&world).expect("serialize generated world");
+
+        assert_eq!(
+            resolve_play_room_name(&pack_titles, Some(&raw_world), "guild_hall"),
+            "Guild Hall"
+        );
+        assert_eq!(
+            resolve_play_room_name(&pack_titles, Some(&raw_world), "floor_2_encounter_3"),
+            "Hall of Echoing Prisms"
+        );
+        assert_eq!(
+            resolve_play_room_name(&pack_titles, None, "floor_2_encounter_3"),
+            "floor_2_encounter_3"
+        );
+    }
 }
