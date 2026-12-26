@@ -239,6 +239,7 @@ fn surround_removes_all_surrounding_sigils_on_success() {
         descriptions: vec![],
         floor: None,
         overlook: false,
+        safe: false,
     });
     for r in ["north", "south", "east"] {
         pack.rooms.push(RoomDefinition {
@@ -258,6 +259,7 @@ fn surround_removes_all_surrounding_sigils_on_success() {
             descriptions: vec![],
             floor: None,
             overlook: false,
+            safe: false,
         });
     }
 

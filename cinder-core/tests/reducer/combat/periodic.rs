@@ -45,6 +45,7 @@ pub(super) fn add_cellar_room(pack: &mut cinder_core::content::types::ContentPac
         summary: String::new(),
         inspect_text: String::new(),
         overlook: false,
+        safe: false,
         floor: None,
         features: vec![],
         exits: vec![RoomExitDefinition {

@@ -1,1 +1,10 @@
-{}
+{
+  "actors": {
+    "roamer": {
+      "order": {
+        "token": "patrol",
+        "cadence_ticks": 3
+      }
+    }
+  }
+}

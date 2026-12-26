@@ -21,8 +21,16 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     )
     .expect("boot lyra runtime");
 
-    // 1. Start in Guild Hall, equip starter Spellblade gear, rest at The Hearth
+    // 1. Start in Guild Hall at Lv 1 with only Blade Strike + Flame Edge unlocked.
     assert_eq!(runtime.current_room_id().unwrap(), "guild_hall");
+    let start_state = runtime.export_state().unwrap();
+    assert!(start_state.actor_has_skill("player", "strike"));
+    assert!(start_state.actor_has_skill("player", "flame_edge"));
+    assert!(!start_state.actor_has_skill("player", "mend"));
+    assert!(!start_state.actor_has_skill("player", "frost_crescent"));
+    assert!(!start_state.actor_has_skill("player", "siphon_slash"));
+    assert!(!start_state.actor_has_skill("player", "tempest_arc"));
+    assert!(!start_state.actor_has_skill("player", "starfall_slash"));
     runtime.run_turn("equip apprentice_spellblade").unwrap();
     runtime.run_turn("equip guild_tunic").unwrap();
     runtime.run_turn("go hearth").unwrap();
@@ -120,19 +128,16 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     assert!(after_flame.actor_stat(&mob_id, "hp") < mob_hp_before);
     assert!(after_flame.actor_skill_sp("player", "flame_edge") > 0);
 
-    let hp_before_mend = after_flame.actor_stat("player", "hp");
-    runtime.run_turn("cast mend").unwrap();
-    let after_mend = runtime.export_state().unwrap();
-    assert!(after_mend.actor_stat("player", "hp") > hp_before_mend);
-
-    // 5. Defeat Floor 1 Guardian and descend to generate Floor 2
+    // 5. Defeat Floor 1 Guardian -> levels Lyra up to Lv 2+, unlocking Mend, then descend to Floor 2
     let guardian_id = f1.guardian_actor_id.clone().expect("guardian");
     let mut st = runtime.export_state().unwrap();
     let hydrated_pack = runtime.content().clone();
     st.current_room_id = f1.guardian_room_id.clone();
     st.adjust_actor_stat(&hydrated_pack, &mob_id, "hp", -999)
         .unwrap();
-    st.adjust_actor_stat(&hydrated_pack, &guardian_id, "hp", -999)
+    // Leave Guardian at 1 HP so finishing it awards XP and triggers Lv 2 Mend unlock.
+    let guardian_hp = st.actor_stat(&guardian_id, "hp");
+    st.adjust_actor_stat(&hydrated_pack, &guardian_id, "hp", -(guardian_hp - 1))
         .unwrap();
     let mut runtime = CinderRuntime::with_dialogue_generator(
         hydrated_pack,
@@ -140,6 +145,35 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
         Arc::new(ScriptedDialogueGenerator::default()),
     )
     .expect("runtime in guardian room");
+
+    let finish_out = runtime.run_turn(&format!("attack {guardian_id}")).unwrap();
+    assert!(
+        finish_out
+            .lines
+            .iter()
+            .any(|l| l.text.contains("New Spellblade art mastered: Mend")),
+        "defeating Floor 1 Guardian should unlock Mend at Lv 2: {:?}",
+        finish_out.lines
+    );
+    let after_level_up = runtime.export_state().unwrap();
+    assert!(after_level_up.actor_level("player") >= 2);
+    assert!(after_level_up.actor_has_skill("player", "mend"));
+    // Cast newly unlocked Mend after taking a scratch
+    let hp_before_mend = {
+        let mut st = runtime.export_state().unwrap();
+        let pack = runtime.content().clone();
+        st.adjust_actor_stat(&pack, "player", "hp", -10).unwrap();
+        let hp = st.actor_stat("player", "hp");
+        runtime = CinderRuntime::with_dialogue_generator(
+            pack,
+            st,
+            Arc::new(ScriptedDialogueGenerator::default()),
+        )
+        .unwrap();
+        hp
+    };
+    runtime.run_turn("cast mend").unwrap();
+    assert!(runtime.export_state().unwrap().actor_stat("player", "hp") > hp_before_mend);
 
     runtime
         .run_turn("do stairs_down:descend_floor_2")
@@ -153,6 +187,21 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     );
     runtime.generate_pending_floor().expect("generate floor 2");
     assert_eq!(runtime.current_room_id().unwrap(), "floor_2_entrance");
+    let f2 = runtime
+        .export_state()
+        .unwrap()
+        .generated_world
+        .floors
+        .get(&2)
+        .cloned()
+        .expect("floor 2 persisted");
+    assert_eq!(f2.rooms.len(), 9);
+    assert!(
+        f2.actors
+            .iter()
+            .any(|a| a.tags.iter().any(|t| t == "roamer")),
+        "Floor 2 should include a roaming monster"
+    );
     // Floor 2 rooms are isolated from Surface and Floor 1 under CurrentBoard tick scope.
     let floor_2_board = runtime.content().reachable_room_ids("floor_2_entrance");
     assert!(floor_2_board.contains("floor_2_entrance"));

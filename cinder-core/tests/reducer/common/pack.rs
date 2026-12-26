@@ -64,6 +64,7 @@ pub fn reducer_test_pack() -> ContentPack {
             descriptions: vec![],
             floor: None,
             overlook: false,
+            safe: false,
         },
         RoomDefinition {
             items: Default::default(),
@@ -82,6 +83,7 @@ pub fn reducer_test_pack() -> ContentPack {
             descriptions: vec![],
             floor: None,
             overlook: false,
+            safe: false,
         },
     ];
     pack.actors = vec![
