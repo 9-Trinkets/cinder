@@ -10,7 +10,7 @@ mod stats;
 mod teleports;
 
 pub use actor_defs::{
-    ActorDefinition, ActorPromptContext, ActorTransformation, TransformationRename,
+    ActorDefinition, ActorPromptContext, ActorTransformation, ShopListing, TransformationRename,
     TransformationTrigger,
 };
 pub use drops::{DropChanceSpec, DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec};

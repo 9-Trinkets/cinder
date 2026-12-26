@@ -1,9 +1,9 @@
 use super::super::context::ReduceCtx;
 use super::super::equipment;
 use super::super::handlers::{
-    handle_item_acquired, handle_item_consumed, handle_item_transferred,
-    handle_player_dropped_item, handle_player_took_all_items, handle_player_took_item,
-    handle_player_used_item,
+    handle_item_acquired, handle_item_bought, handle_item_consumed, handle_item_sold,
+    handle_item_transferred, handle_player_dropped_item, handle_player_took_all_items,
+    handle_player_took_item, handle_player_used_item,
 };
 use crate::content::types::{ContentPack, ItemStorageTarget};
 use crate::engine::events::WorldEvent;
@@ -76,6 +76,25 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
         }
         WorldEvent::ChalkAnchorConsumed { room_id } => {
             handle_chalk_anchor_consumed(&mut *ctx.state, ctx.content, room_id);
+            true
+        }
+        WorldEvent::ItemBought {
+            actor_id,
+            merchant_id,
+            item_id,
+            price,
+        } => {
+            handle_item_bought(ctx, actor_id, merchant_id, item_id, *price);
+            true
+        }
+        WorldEvent::ItemSold {
+            actor_id,
+            merchant_id,
+            item_id,
+            count,
+            total_value,
+        } => {
+            handle_item_sold(ctx, actor_id, merchant_id, item_id, *count, *total_value);
             true
         }
         _ => false,

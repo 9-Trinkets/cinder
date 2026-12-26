@@ -43,6 +43,10 @@ pub enum CommandEffect {
     UseInteraction,
     /// Casts a player-owned spell or active martial skill (`cast <skill> [target]`).
     CastSkill,
+    /// Purchases an item from a merchant in the current room (`buy <item>`).
+    BuyItem,
+    /// Sells one or all unequipped copies of an item to a merchant in the current room (`sell [all] <item>`).
+    SellItem,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]

@@ -171,6 +171,11 @@ fn build_gear_item(
         }
         None => ItemKind::Misc,
     };
+    let base_value = if is_boss_relic {
+        60 * floor
+    } else {
+        35 * floor
+    };
     ItemDefinition {
         id: id.to_string(),
         label,
@@ -178,6 +183,7 @@ fn build_gear_item(
         kind,
         equip_slots: slot.into_iter().collect(),
         stat_bonuses,
+        value: Some(base_value),
         ..Default::default()
     }
 }

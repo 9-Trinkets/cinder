@@ -138,6 +138,10 @@ pub struct ItemDefinition {
     /// Conditional overrides for recycle XP based on story progression.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditional_recycle_xp: Vec<ConditionalRecycleXp>,
+    /// Base currency value when buying or selling this item at a merchant.
+    /// Items without a value cannot be sold (e.g. quest or vault keys).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<u32>,
 }
 
 /// Conditional XP awarded for recycling when specific story conditions hold.

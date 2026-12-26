@@ -4,6 +4,7 @@ mod dialogue;
 mod dispatch;
 mod erase;
 mod observe;
+mod shop;
 mod targeted;
 mod targetless;
 mod teleport;

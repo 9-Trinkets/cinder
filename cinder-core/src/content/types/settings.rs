@@ -217,8 +217,27 @@ pub struct ContentSettingsDefinition {
     /// Optional vertical dungeon generator configuration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dungeon: Option<DungeonSettingsDefinition>,
+    /// Optional pack currency configuration (e.g. Gold / Valis) for merchant shops.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<CurrencySettingsDefinition>,
     #[serde(default)]
     pub theme: ThemeDefinition,
+}
+
+/// Content-driven currency settings backed by a declared actor stat (e.g. `"gold"`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CurrencySettingsDefinition {
+    /// Actor stat id storing the player's currency balance.
+    pub stat_id: String,
+    /// Human-readable currency label shown in shop UI and narration (e.g. `"Gold"`).
+    pub label: String,
+    /// Percentage of `item.value` paid when selling non-trade-good items (defaults to 50).
+    #[serde(default = "default_sell_rate_percent")]
+    pub sell_rate_percent: u32,
+}
+
+fn default_sell_rate_percent() -> u32 {
+    50
 }
 
 fn default_npc_tick_interval_ms() -> u64 {
@@ -272,6 +291,7 @@ impl Default for ContentSettingsDefinition {
             equipment_slots: BTreeSet::new(),
             bulk_take_groups: Vec::new(),
             dungeon: None,
+            currency: None,
             theme: ThemeDefinition::default(),
         }
     }

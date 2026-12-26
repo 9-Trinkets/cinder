@@ -204,16 +204,7 @@ fn build_regular_monster(
         }
     }
 
-    let mut drops = BTreeMap::new();
-    if content.item("herb_draught").is_some() {
-        drops.insert(
-            "herb_draught".to_string(),
-            DropSpec::Chance(crate::content::types::DropChanceSpec {
-                count: 1,
-                chance_percent: 35,
-            }),
-        );
-    }
+    let drops = regular_monster_drops(floor, content);
 
     let mut skills = Vec::new();
     if content.skill("strike").is_some() {
@@ -255,6 +246,25 @@ fn build_regular_monster(
     }
 }
 
+fn regular_monster_drops(floor: u32, content: &ContentPack) -> BTreeMap<String, DropSpec> {
+    let mut drops = BTreeMap::new();
+    if floor >= 3 && content.item("greater_magic_stone").is_some() {
+        drops.insert("greater_magic_stone".to_string(), DropSpec::Always(1));
+    } else if content.item("magic_stone").is_some() {
+        drops.insert("magic_stone".to_string(), DropSpec::Always(1));
+    }
+    if content.item("herb_draught").is_some() {
+        drops.insert(
+            "herb_draught".to_string(),
+            DropSpec::Chance(crate::content::types::DropChanceSpec {
+                count: 1,
+                chance_percent: 35,
+            }),
+        );
+    }
+    drops
+}
+
 fn build_guardian_actor(
     actor_id: &str,
     room_id: &str,
@@ -280,6 +290,11 @@ fn build_guardian_actor(
 
     let mut drops = BTreeMap::new();
     drops.insert(relic_item_id.to_string(), DropSpec::Always(1));
+    if content.item("greater_magic_stone").is_some() {
+        drops.insert("greater_magic_stone".to_string(), DropSpec::Always(1));
+    } else if content.item("magic_stone").is_some() {
+        drops.insert("magic_stone".to_string(), DropSpec::Always(2));
+    }
     if content.item("mana_crystal").is_some() {
         drops.insert("mana_crystal".to_string(), DropSpec::Always(1));
     }

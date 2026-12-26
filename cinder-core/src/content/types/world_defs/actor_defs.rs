@@ -111,6 +111,21 @@ pub struct ActorDefinition {
     /// Authored things the player can say to this actor from the Talk panel.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub interactions: Vec<super::super::Interaction>,
+    /// Optional shop stock sold by this actor when the player visits their room.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shop_inventory: Vec<ShopListing>,
+}
+
+/// One item offered for sale by a merchant actor.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ShopListing {
+    pub item_id: String,
+    /// Optional override buy price; falls back to the item's `value`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<u32>,
+    /// Optional conditions gating when this listing appears in the shop.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<Condition>,
 }
 
 impl Default for ActorDefinition {
@@ -142,6 +157,7 @@ impl Default for ActorDefinition {
             game_data: BTreeMap::new(),
             unlocked_when: Vec::new(),
             interactions: Vec::new(),
+            shop_inventory: Vec::new(),
         }
     }
 }

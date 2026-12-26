@@ -5,6 +5,7 @@ use super::content::plan_content_command;
 use super::dialogue::plan_dialogue_command;
 use super::erase::plan_erase_command;
 use super::observe::{plan_observe_room, plan_observe_target};
+use super::shop::{plan_buy_item_command, plan_sell_item_command};
 use super::targeted::plan_targeted_state_command;
 use super::targetless::plan_targetless_command;
 use super::teleport::plan_teleport_command;
@@ -105,6 +106,12 @@ fn plan_command_effects(
     }
     if action.has_effect(CommandEffect::CastSkill) {
         return plan_cast_skill_command(content, action, input, context, planned);
+    }
+    if action.has_effect(CommandEffect::BuyItem) {
+        return plan_buy_item_command(content, action, input, context, planned);
+    }
+    if action.has_effect(CommandEffect::SellItem) {
+        return plan_sell_item_command(content, action, input, context, planned);
     }
     if let Some(handled) = try_plan_targeted_item_command(content, action, input, context, planned)
     {

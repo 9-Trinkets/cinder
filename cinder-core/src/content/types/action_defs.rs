@@ -135,6 +135,8 @@ pub enum PanelDataSource {
     RangedTargets,
     /// Castable spells and active martial skills owned by the player.
     CastableSkills,
+    /// Merchant buy/sell shop panel when a merchant actor is in the current room.
+    Shop,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

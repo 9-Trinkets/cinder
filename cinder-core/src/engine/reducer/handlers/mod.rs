@@ -26,6 +26,7 @@ mod movement;
 mod observation;
 mod party;
 mod recycler;
+mod shop;
 mod speech;
 
 pub(super) use combat::{handle_hostile_heal, handle_hostile_strike, handle_pair_stat_adjusted};
@@ -57,4 +58,5 @@ pub(super) use observation::{
 };
 pub(crate) use party::handle_item_transferred;
 pub(super) use party::{handle_party_order_assigned, handle_player_followed_actor};
+pub(super) use shop::{handle_item_bought, handle_item_sold};
 pub(super) use speech::handle_channel_message;

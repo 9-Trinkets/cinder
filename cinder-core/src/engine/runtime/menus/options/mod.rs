@@ -66,6 +66,7 @@ impl CinderRuntime {
             PanelDataSource::TeleportAnchors => self.teleport_anchors_panel_options(&state),
             PanelDataSource::RangedTargets => self.ranged_targets_panel_options(&state),
             PanelDataSource::CastableSkills => self.castable_skills_panel_options(&state),
+            PanelDataSource::Shop => Vec::new(),
         };
         Ok(options)
     }

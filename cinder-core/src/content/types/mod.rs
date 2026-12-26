@@ -10,8 +10,8 @@ pub use messages::PackMessage;
 
 mod settings;
 pub use settings::{
-    ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, DungeonSettingsDefinition,
-    SidebarDefinition, SidebarSectionDefinition, SurroundRule,
+    ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, CurrencySettingsDefinition,
+    DungeonSettingsDefinition, SidebarDefinition, SidebarSectionDefinition, SurroundRule,
 };
 pub(super) use settings::{default_actor_targeted_speech, default_stat_default_value};
 
@@ -58,9 +58,9 @@ pub use world_defs::{
     DropPoolSpec, DropSpec, ErrorTextDefinition, FeatureDescription, FeatureRecyclerDefinition,
     MovementConfigDefinition, MovementDefaultsDefinition, MovementOrderDefinition,
     MovementTargetBehavior, PresentationDefinition, PresentationTextDefinition, RoomDefinition,
-    RoomDescriptionOverride, RoomExitDefinition, RoomFeatureDefinition, StatDefinition,
-    StatsDefinition, TeleportAnchorDefinition, TeleportNetworkDefinition, TransformationRename,
-    TransformationTrigger,
+    RoomDescriptionOverride, RoomExitDefinition, RoomFeatureDefinition, ShopListing,
+    StatDefinition, StatsDefinition, TeleportAnchorDefinition, TeleportNetworkDefinition,
+    TransformationRename, TransformationTrigger,
 };
 
 mod interaction;

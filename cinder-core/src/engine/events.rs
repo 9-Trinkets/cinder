@@ -203,6 +203,21 @@ pub enum WorldEvent {
         target_actor_id: Option<String>,
         room_id: String,
     },
+    /// The player bought an item from a merchant in the current room.
+    ItemBought {
+        actor_id: String,
+        merchant_id: String,
+        item_id: String,
+        price: u32,
+    },
+    /// The player sold one or more unequipped copies of an item to a merchant.
+    ItemSold {
+        actor_id: String,
+        merchant_id: String,
+        item_id: String,
+        count: u32,
+        total_value: u32,
+    },
     /// A hostile actor strikes a living member of the player's party in its
     /// room. The reducer selects the target and resolves mechanics from stats.
     HostileStrike {

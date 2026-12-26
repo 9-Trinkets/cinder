@@ -280,6 +280,9 @@ fn action_has_available_target(
             .any(|(_, count)| *count > 0),
         PanelDataSource::RangedTargets => has_available_ranged_target(content, state, room_id),
         PanelDataSource::CastableSkills => has_available_castable_skill(content, state, room_id),
+        PanelDataSource::Shop => {
+            crate::engine::shop::room_merchant(content, state, room_id).is_some()
+        }
     }
 }
 
