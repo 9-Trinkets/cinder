@@ -26,8 +26,13 @@ pub(crate) fn plan_rules_hostile_actions(
     if state.phase != crate::engine::state::GamePhase::Active {
         return Vec::new();
     }
+    let scope_room_ids = crate::engine::actor_tick::tick_scope_room_ids(content, state);
     let actor_ids = state
         .onstage_actors(content)
+        .filter(|actor| {
+            let room_id = state.actor_room_id(&actor.id, &actor.room_id);
+            crate::engine::actor_tick::room_is_in_tick_scope(&scope_room_ids, room_id)
+        })
         .map(|actor| actor.id.clone())
         .collect::<Vec<_>>();
     actor_ids
@@ -307,6 +312,44 @@ mod tests {
         state.combat.next_hostile_strike_at.remove(&brute_id);
         state.current_room_id = "annex".to_string();
         assert!(plan_rules_hostile_actions(&content, &state).is_empty());
+    }
+
+    #[test]
+    fn current_board_scope_skips_hostiles_on_other_floors() {
+        let (mut content, mut state, brute_id, bystander_id) = hostile_fixture();
+        // Add a disconnected floor room containing the hostile brute and an allied party member.
+        content.rooms.push(crate::content::types::RoomDefinition {
+            id: "floor_2_room".to_string(),
+            title: "Floor 2 Room".to_string(),
+            ..Default::default()
+        });
+        crate::engine::test_fixtures::rebuild_test_pack_indexes(&mut content);
+        state.current_room_id = "hall".to_string();
+        state
+            .actors
+            .actor_room_overrides
+            .insert(brute_id.clone(), "floor_2_room".to_string());
+        state
+            .actors
+            .actor_room_overrides
+            .insert(bystander_id.clone(), "floor_2_room".to_string());
+        state.set_stance(&brute_id, ActorStance::Hostile);
+        state.set_stance(&bystander_id, ActorStance::Allied);
+        state
+            .combat
+            .actor_stats
+            .entry(bystander_id.clone())
+            .or_default()
+            .insert("hp".to_string(), 10);
+
+        content.settings.actor_tick_scope = crate::content::types::ActorTickScope::CurrentBoard;
+        assert!(plan_rules_hostile_actions(&content, &state).is_empty());
+
+        content.settings.actor_tick_scope = crate::content::types::ActorTickScope::AllRooms;
+        assert_eq!(
+            plan_rules_hostile_actions(&content, &state),
+            vec![WorldEvent::HostileStrike { actor_id: brute_id }]
+        );
     }
 
     #[test]

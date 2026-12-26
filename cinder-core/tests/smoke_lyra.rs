@@ -153,6 +153,11 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     );
     runtime.generate_pending_floor().expect("generate floor 2");
     assert_eq!(runtime.current_room_id().unwrap(), "floor_2_entrance");
+    // Floor 2 rooms are isolated from Surface and Floor 1 under CurrentBoard tick scope.
+    let floor_2_board = runtime.content().reachable_room_ids("floor_2_entrance");
+    assert!(floor_2_board.contains("floor_2_entrance"));
+    assert!(!floor_2_board.contains("floor_1_entrance"));
+    assert!(!floor_2_board.contains("guild_hall"));
 
     // 6. Touch Floor 2 Return Waystone -> returns to Surface with RoomCard & respawns mobs only
     let return_out = runtime

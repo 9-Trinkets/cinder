@@ -75,7 +75,10 @@ pub(crate) fn tick_scope_room_ids(
     }
 }
 
-fn room_is_in_tick_scope(scope_room_ids: &Option<BTreeSet<String>>, room_id: &str) -> bool {
+pub(crate) fn room_is_in_tick_scope(
+    scope_room_ids: &Option<BTreeSet<String>>,
+    room_id: &str,
+) -> bool {
     scope_room_ids
         .as_ref()
         .is_none_or(|room_ids| room_ids.contains(room_id))
