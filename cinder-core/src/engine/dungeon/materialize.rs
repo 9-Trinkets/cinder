@@ -1,14 +1,11 @@
+use super::materialize_actors::build_floor_actors;
 use super::materialize_rooms::build_floor_rooms;
 use super::skeleton::{FloorRoomRole, FloorSkeleton};
-use super::spec::{
-    GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor, GeneratedNpcFlavor,
-};
+use super::spec::GeneratedFloorSpec;
 use super::types::GeneratedFloor;
 use crate::content::types::{
-    ActorDefinition, ActorPromptContext, ActorSkillAssignment, Condition, ContentPack, DropSpec,
-    Interaction, ItemDefinition, ItemKind, MapDefinition, MapRoomDefinition, PackMessage,
+    Condition, ContentPack, ItemDefinition, ItemKind, MapDefinition, MapRoomDefinition,
 };
-use crate::engine::narrative::NarrativeLineKind;
 use std::collections::BTreeMap;
 
 pub(super) struct FloorIds {
@@ -204,235 +201,6 @@ fn insert_if_declared(
     }
 }
 
-fn build_floor_actors(
-    skeleton: &FloorSkeleton,
-    spec: &GeneratedFloorSpec,
-    ids: &FloorIds,
-    content: &ContentPack,
-) -> (Vec<ActorDefinition>, Vec<String>) {
-    let mut actors = Vec::new();
-    let mut respawnable = Vec::new();
-    let encounter_rooms = skeleton.rooms_by_role(FloorRoomRole::Encounter);
-    let f = ids.floor_number;
-
-    for (idx, room) in encounter_rooms.iter().enumerate() {
-        let flavor = spec.monsters.get(idx % spec.monsters.len().max(1));
-        let actor_id = format!("floor_{f}_mob_{}", idx + 1);
-        let monster = build_regular_monster(&actor_id, &room.room_id, f, flavor, content);
-        respawnable.push(actor_id);
-        actors.push(monster);
-    }
-
-    if let Some(npc_room) = skeleton.room_by_role(FloorRoomRole::Npc) {
-        actors.push(build_wandering_npc(
-            f,
-            &npc_room.room_id,
-            &spec.npc,
-            content,
-        ));
-    }
-
-    if let Some(guardian_room) = skeleton.room_by_role(FloorRoomRole::Guardian) {
-        actors.push(build_guardian_actor(
-            &ids.guardian_actor_id,
-            &guardian_room.room_id,
-            f,
-            &spec.guardian,
-            &ids.relic_item_id,
-            content,
-        ));
-    }
-
-    (actors, respawnable)
-}
-
-fn build_regular_monster(
-    actor_id: &str,
-    room_id: &str,
-    floor: u32,
-    flavor: Option<&GeneratedMonsterFlavor>,
-    content: &ContentPack,
-) -> ActorDefinition {
-    let f = floor as i32;
-    let archetype = flavor.map(|m| m.archetype.as_str()).unwrap_or("skirmisher");
-    let (hp, atk, def, xp) = match archetype {
-        "brute" => (20 + 7 * f, 6 + 2 * f, 3 + f, 24 + 10 * floor),
-        "caster" => (12 + 4 * f, 7 + 3 * f, 1 + f / 2, 22 + 9 * floor),
-        _ => (14 + 5 * f, 5 + 2 * f, 1 + f / 2, 18 + 8 * floor),
-    };
-    let name = flavor
-        .map(|m| non_empty(&m.name, "Dungeon Stalker"))
-        .unwrap_or_else(|| "Dungeon Stalker".to_string());
-    let inspect_text = flavor
-        .map(|m| {
-            non_empty(
-                &m.inspect_text,
-                "A hostile dungeon creature watching your approach.",
-            )
-        })
-        .unwrap_or_else(|| "A hostile dungeon creature watching your approach.".to_string());
-
-    let mut initial_stats = BTreeMap::new();
-    initial_stats.insert(content.settings.combat.health_stat_id.clone(), hp);
-    initial_stats.insert(content.settings.combat.attack_stat_id.clone(), atk);
-    initial_stats.insert(content.settings.combat.defense_stat_id.clone(), def);
-
-    let mut resistances = BTreeMap::new();
-    if let Some(m) = flavor {
-        let weak = normalize_element(&m.weakness);
-        resistances.insert(weak.to_string(), -(4 + f));
-        if let Some(res) = m.resistance.as_deref().map(normalize_element)
-            && res != weak
-        {
-            resistances.insert(res.to_string(), 3 + f);
-        }
-    }
-
-    let mut drops = BTreeMap::new();
-    if content.item("herb_draught").is_some() {
-        drops.insert(
-            "herb_draught".to_string(),
-            DropSpec::Chance(crate::content::types::DropChanceSpec {
-                count: 1,
-                chance_percent: 35,
-            }),
-        );
-    }
-
-    let skills = if content.skill("strike").is_some() {
-        vec![ActorSkillAssignment::Id("strike".to_string())]
-    } else {
-        Vec::new()
-    };
-
-    ActorDefinition {
-        id: actor_id.to_string(),
-        name,
-        room_id: room_id.to_string(),
-        level: floor,
-        initial_stats,
-        tags: vec!["monster".to_string(), format!("floor_{floor}")],
-        inspect_text,
-        attackable: true,
-        initial_hostile: true,
-        xp_drop: xp,
-        drops,
-        resistances,
-        skills,
-        attack_interval_minutes: None,
-        ..Default::default()
-    }
-}
-
-fn build_guardian_actor(
-    actor_id: &str,
-    room_id: &str,
-    floor: u32,
-    guardian: &GeneratedGuardianFlavor,
-    relic_item_id: &str,
-    content: &ContentPack,
-) -> ActorDefinition {
-    let f = floor as i32;
-    let mut initial_stats = BTreeMap::new();
-    initial_stats.insert(content.settings.combat.health_stat_id.clone(), 36 + 14 * f);
-    initial_stats.insert(content.settings.combat.attack_stat_id.clone(), 8 + 3 * f);
-    initial_stats.insert(content.settings.combat.defense_stat_id.clone(), 4 + f);
-
-    let mut resistances = BTreeMap::new();
-    let weak = normalize_element(&guardian.weakness);
-    resistances.insert(weak.to_string(), -(5 + f));
-    if let Some(res) = guardian.resistance.as_deref().map(normalize_element)
-        && res != weak
-    {
-        resistances.insert(res.to_string(), 4 + f);
-    }
-
-    let mut drops = BTreeMap::new();
-    drops.insert(relic_item_id.to_string(), DropSpec::Always(1));
-    if content.item("mana_crystal").is_some() {
-        drops.insert("mana_crystal".to_string(), DropSpec::Always(1));
-    }
-
-    let skills = if content.skill("strike").is_some() {
-        vec![ActorSkillAssignment::Id("strike".to_string())]
-    } else {
-        Vec::new()
-    };
-
-    ActorDefinition {
-        id: actor_id.to_string(),
-        name: non_empty(&guardian.name, &format!("Floor {floor} Guardian")),
-        room_id: room_id.to_string(),
-        level: floor + 1,
-        initial_stats,
-        tags: vec![
-            "guardian".to_string(),
-            "boss".to_string(),
-            format!("floor_{floor}"),
-        ],
-        inspect_text: non_empty(
-            &guardian.inspect_text,
-            "A formidable Floor Guardian blocking the stairs downward.",
-        ),
-        attackable: true,
-        initial_hostile: true,
-        xp_drop: 60 + 25 * floor,
-        drops,
-        resistances,
-        skills,
-        attack_interval_minutes: None,
-        ..Default::default()
-    }
-}
-
-fn build_wandering_npc(
-    floor: u32,
-    room_id: &str,
-    npc: &GeneratedNpcFlavor,
-    content: &ContentPack,
-) -> ActorDefinition {
-    let mut initial_stats = BTreeMap::new();
-    initial_stats.insert(content.settings.combat.health_stat_id.clone(), 30);
-    let name = non_empty(&npc.name, "Wandering Delver");
-    let greeting = non_empty(
-        &npc.greeting,
-        "Stay sharp down here, adventurer. Watch for elemental weaknesses.",
-    );
-    ActorDefinition {
-        id: format!("floor_{floor}_npc"),
-        name: name.clone(),
-        room_id: room_id.to_string(),
-        level: floor,
-        initial_stats,
-        tags: vec!["npc".to_string(), format!("floor_{floor}")],
-        inspect_text: non_empty(
-            &npc.inspect_text,
-            "A weathered dungeon explorer resting by lantern light.",
-        ),
-        attackable: false,
-        initial_hostile: false,
-        prompt_context: ActorPromptContext {
-            character_notes: npc.persona_notes.clone(),
-            response_notes: vec![
-                "Speak briefly and warmly in 1-2 sentences like a fellow JRPG dungeon explorer."
-                    .to_string(),
-            ],
-            ..Default::default()
-        },
-        interactions: vec![Interaction {
-            id: "greet".to_string(),
-            label: format!("Speak with {name}"),
-            lines: vec![PackMessage::styled(
-                NarrativeLineKind::Speech,
-                format!("{name}: \"{greeting}\""),
-            )],
-            repeatable: true,
-            ..Default::default()
-        }],
-        ..Default::default()
-    }
-}
-
 fn build_floor_map(
     skeleton: &FloorSkeleton,
     spec: &GeneratedFloorSpec,
@@ -461,7 +229,7 @@ fn build_floor_map(
     }
 }
 
-fn normalize_element(raw: &str) -> &'static str {
+pub(super) fn normalize_element(raw: &str) -> &'static str {
     match raw.trim().to_ascii_lowercase().as_str() {
         "fire" | "flame" => "fire",
         "ice" | "frost" | "cold" => "ice",

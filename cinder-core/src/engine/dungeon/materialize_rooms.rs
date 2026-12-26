@@ -65,6 +65,7 @@ pub(super) fn build_floor_rooms(
                 title,
                 summary,
                 inspect_text,
+                safe: matches!(skel_room.role, FloorRoomRole::Entrance | FloorRoomRole::Npc),
                 floor: Some(format!("F{}", ids.floor_number)),
                 features,
                 exits,

@@ -63,24 +63,26 @@ impl FloorSkeleton {
     }
 }
 
-/// Builds a deterministic 7–9 room grid skeleton for `floor_number`:
+/// Builds a deterministic 7–12 room grid skeleton for `floor_number`:
 /// - Non-overlapping `(x, y)` grid coordinates for clean minimap rendering.
 /// - Reciprocal orthogonal exits (`North`/`South`/`East`/`West`).
-/// - Exactly 1 loop cycle (when an orthogonal non-guardian chord exists).
+/// - Progressive floor size & loop complexity (1 loop on Floors 1–2, 2 on 3–4, 3 on 5+).
 /// - Strict Key-before-Vault invariant: `Key` is strictly closer to `Entrance`
 ///   than `Vault` and reachable without traversing `Vault`.
 /// - `Guardian` chamber placed at maximum graph distance from `Entrance`.
 pub fn build_floor_skeleton(floor_number: u32, seed: u64) -> FloorSkeleton {
-    let room_count: usize = match floor_number {
-        1 => 7,
-        2 | 3 => 8,
-        _ => 9,
+    let (room_count, target_loops): (usize, usize) = match floor_number {
+        1 => (7, 1),
+        2 => (9, 1),
+        3 => (10, 2),
+        4 => (11, 2),
+        _ => (12, 3),
     };
     let mut rng =
         SplitMix64::new(seed ^ (u64::from(floor_number).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
     let coords = grow_grid_cells(room_count, &mut rng);
     let mut adj = build_spanning_tree(&coords);
-    add_single_loop_edge(&coords, &mut adj);
+    add_loop_edges(&coords, &mut adj, target_loops);
     let distances = bfs_distances(0, &adj);
     let roles = assign_roles(room_count, &distances);
 
@@ -182,11 +184,12 @@ fn build_spanning_tree(coords: &[(i32, i32)]) -> Vec<Vec<usize>> {
     adj
 }
 
-fn add_single_loop_edge(coords: &[(i32, i32)], adj: &mut [Vec<usize>]) {
+fn add_loop_edges(coords: &[(i32, i32)], adj: &mut [Vec<usize>], max_loops: usize) {
     let distances = bfs_distances(0, adj);
     let max_idx = farthest_index(&distances);
     let coord_to_idx: BTreeMap<(i32, i32), usize> =
         coords.iter().enumerate().map(|(i, &c)| (c, i)).collect();
+    let mut added = 0;
 
     for (u, &(x, y)) in coords.iter().enumerate() {
         if u == max_idx {
@@ -199,7 +202,10 @@ fn add_single_loop_edge(coords: &[(i32, i32)], adj: &mut [Vec<usize>]) {
             {
                 adj[u].push(v);
                 adj[v].push(u);
-                return;
+                added += 1;
+                if added >= max_loops {
+                    return;
+                }
             }
         }
     }
@@ -300,7 +306,7 @@ mod tests {
         for floor in 1..=6 {
             for seed in [1u64, 42, 999] {
                 let skel = build_floor_skeleton(floor, seed);
-                assert!((7..=9).contains(&skel.rooms.len()));
+                assert!((7..=12).contains(&skel.rooms.len()));
 
                 // Unique (x, y) coordinates
                 let coords: BTreeSet<(i32, i32)> = skel.rooms.iter().map(|r| (r.x, r.y)).collect();

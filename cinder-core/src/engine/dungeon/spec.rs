@@ -177,6 +177,11 @@ pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
             .join("\n")
     };
     let rooms_json = serde_json::to_string_pretty(&request.rooms).unwrap_or_default();
+    let monster_prompt = if request.floor_number >= 3 {
+        r#"4 objects including one "healer" support monster: {"name": "...", "inspect_text": "...", "archetype": "skirmisher|brute|caster|healer", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null"}"#
+    } else {
+        r#"3 objects: {"name": "...", "inspect_text": "...", "archetype": "skirmisher|brute|caster", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null"}"#
+    };
     format!(
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
@@ -187,7 +192,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"biome\": \"short biome phrase\",\n\
   \"summary\": \"1-2 sentence atmospheric overview of this floor\",\n\
   \"rooms\": [{{\"slot_id\": \"...\", \"title\": \"...\", \"summary\": \"...\", \"inspect_text\": \"...\", \"landmark_name\": \"...\", \"landmark_inspect\": \"...\"}}],\n\
-  \"monsters\": [3 objects: {{\"name\": \"...\", \"inspect_text\": \"...\", \"archetype\": \"skirmisher|brute|caster\", \"weakness\": \"fire|ice|arcane|physical\", \"resistance\": \"fire|ice|arcane|physical|null\"}}],\n\
+  \"monsters\": [{monster_prompt}],\n\
   \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"...\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}},\n\
   \"npc\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"...\", \"persona_notes\": [\"...\"]}},\n\
   \"vault_key_name\": \"...\", \"vault_key_inspect\": \"...\",\n\

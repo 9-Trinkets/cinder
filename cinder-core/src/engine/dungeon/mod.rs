@@ -1,5 +1,6 @@
 pub mod fallback;
 pub mod materialize;
+mod materialize_actors;
 mod materialize_rooms;
 pub mod skeleton;
 pub mod spec;

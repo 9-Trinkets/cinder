@@ -204,7 +204,7 @@ Respond with the description text directly or a single JSON string."""
 system_prompt = """You are the Game Master for a DanMachi-inspired vertical dungeon JRPG.
 Each dungeon floor is a brand-new, memorable biome starkly different from earlier floors.
 You invent evocative titles, concise atmospheric room descriptions (2-3 sentences max),
-themed monsters with clear elemental weaknesses (fire, ice, arcane, or physical), a wandering NPC
+themed monsters (skirmishers, brutes, casters, and support healers on deeper floors) with clear elemental weaknesses (fire, ice, arcane, or physical), a wandering NPC
 with a distinct personality, a sealed vault key and treasure, a healing spring, and a Floor Guardian boss.
 Respond ONLY with a single valid JSON object matching the exact schema requested. No markdown prose outside the JSON."""
 
