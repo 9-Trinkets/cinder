@@ -3,7 +3,7 @@
     "id": "guild_hall",
     "title": "Adventurers' Guild Hall",
     "summary": "Lanterns hang from high timber rafters above chalkboards covered in floor reports and bounty notices. Guild Advisor Elda works behind the reception desk, keeping watch over the city's delvers.",
-    "inspect_text": "Brass astrolabes and faded dungeon maps line the timber walls. East lies The Hearth; south leads down a broad archway to the Descent Gate.",
+    "inspect_text": "Brass astrolabes and faded dungeon maps line the timber walls. West leads to the Provisioner's Exchange; east lies The Hearth; south leads down a broad archway to the Descent Gate.",
     "floor": "Surface",
     "features": [
       {
@@ -29,6 +29,12 @@
     ],
     "exits": [
       {
+        "room_id": "guild_exchange",
+        "label": "West",
+        "aliases": ["west", "exchange", "shop", "provisioner"],
+        "menu_label": "West"
+      },
+      {
         "room_id": "hearth",
         "label": "East",
         "aliases": ["east", "hearth"],
@@ -39,6 +45,30 @@
         "label": "South",
         "aliases": ["south", "gate", "dungeon"],
         "menu_label": "South"
+      }
+    ]
+  },
+  {
+    "id": "guild_exchange",
+    "title": "The Provisioner's Exchange",
+    "summary": "Shelves of neatly bottled tonics, honed Spellblades, and rune-stitched coats flank a polished oak counter. Brass appraisal scales gleam beside Maren's coin ledger, ready to weigh Magic Stones and dungeon spoils.",
+    "inspect_text": "Velvet trays hold uncut Magic Stones waiting for appraisal, while weapon racks display Guild-forged steel that grows finer as delvers chart deeper floors. East returns to the Adventurers' Guild Hall.",
+    "floor": "Surface",
+    "features": [
+      {
+        "id": "appraisal_scales",
+        "label": "Brass Appraisal Scales",
+        "aliases": ["scales", "counter", "ledger", "price board"],
+        "inspect_text": "A Guild placard beside the scales reads: \"Magic Stones & Labyrinth cores appraised at full value. Surplus gear & tonics bought at 50%. Deeper floors unlock finer Guild stock.\"",
+        "interactions": []
+      }
+    ],
+    "exits": [
+      {
+        "room_id": "guild_hall",
+        "label": "East",
+        "aliases": ["east", "guild", "hall"],
+        "menu_label": "East"
       }
     ]
   },

@@ -264,6 +264,7 @@ pub fn test_actor(id: &str, name: &str, room_id: &str) -> ActorDefinition {
         game_data: BTreeMap::new(),
         skills: vec![],
         unlocked_when: Vec::new(),
+        shop_inventory: Vec::new(),
     }
 }
 

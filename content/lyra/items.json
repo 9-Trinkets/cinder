@@ -9,7 +9,8 @@
     "stat_bonuses": {
       "strength": 2,
       "intelligence": 2
-    }
+    },
+    "value": 24
   },
   {
     "id": "guild_tunic",
@@ -21,7 +22,8 @@
     "stat_bonuses": {
       "defense": 2,
       "hp": 5
-    }
+    },
+    "value": 24
   },
   {
     "id": "hearth_pendant",
@@ -33,7 +35,8 @@
     "stat_bonuses": {
       "intelligence": 2,
       "mp": 4
-    }
+    },
+    "value": 24
   },
   {
     "id": "herb_draught",
@@ -41,7 +44,9 @@
     "aliases": ["potion", "herb", "draught"],
     "description": "A bitter-sweet Guild tonic steeped from mountain sage. Restores 18 HP.",
     "kind": "potion",
-    "use_hook": "item.herb_draught_used"
+    "use_hook": "item.herb_draught_used",
+    "use_subtitle": "Restores 18 HP",
+    "value": 15
   },
   {
     "id": "mana_crystal",
@@ -49,6 +54,124 @@
     "aliases": ["crystal", "ether", "mana"],
     "description": "A thumb-sized azure shard humming with distilled aether. Restores 12 MP.",
     "kind": "potion",
-    "use_hook": "item.mana_crystal_used"
+    "use_hook": "item.mana_crystal_used",
+    "use_subtitle": "Restores 12 MP",
+    "value": 20
+  },
+  {
+    "id": "greater_draught",
+    "label": "Greater Herb Draught",
+    "aliases": ["greater draught", "greater potion", "elixir"],
+    "description": "A concentrated silverleaf decoction brewed for deep delves. Restores 40 HP.",
+    "kind": "potion",
+    "use_hook": "item.greater_draught_used",
+    "use_subtitle": "Restores 40 HP",
+    "value": 35
+  },
+  {
+    "id": "aether_vial",
+    "label": "Aether Vial",
+    "aliases": ["vial", "aether", "mana vial"],
+    "description": "Pure liquid resonance sealed in etched glass. Restores 28 MP.",
+    "kind": "potion",
+    "use_hook": "item.aether_vial_used",
+    "use_subtitle": "Restores 28 MP",
+    "value": 40
+  },
+  {
+    "id": "magic_stone",
+    "label": "Magic Stone",
+    "aliases": ["stone", "crystal core", "monster stone"],
+    "description": "A faint violet core left behind by a fallen Labyrinth creature. Guild appraisers exchange these for Gold at full value.",
+    "kind": "misc",
+    "tags": ["trade_good"],
+    "value": 15
+  },
+  {
+    "id": "greater_magic_stone",
+    "label": "Greater Magic Stone",
+    "aliases": ["greater stone", "radiant core", "boss stone"],
+    "description": "A luminous crystalline core harvested from deeper dungeon monsters and Guardians. Commands a high price at the Provisioner's Exchange.",
+    "kind": "misc",
+    "tags": ["trade_good"],
+    "value": 35
+  },
+  {
+    "id": "iron_spellblade",
+    "label": "Tempered Spellblade",
+    "aliases": ["tempered blade", "iron spellblade"],
+    "description": "A fold-forged Guild blade inlaid with silver conduit wire for sharper elemental strikes.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "strength": 4,
+      "intelligence": 2
+    },
+    "value": 55
+  },
+  {
+    "id": "reinforced_coat",
+    "label": "Reinforced Delver Coat",
+    "aliases": ["delver coat", "reinforced coat"],
+    "description": "Layered boiled leather and ward-threaded wool built to weather deeper dungeon corridors.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 4,
+      "hp": 10
+    },
+    "value": 60
+  },
+  {
+    "id": "aether_band",
+    "label": "Aether Resonance Band",
+    "aliases": ["band", "ring", "aether band"],
+    "description": "A slim silver band set with polished quartz that expands your mana reserve.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "intelligence": 3,
+      "mp": 8
+    },
+    "value": 50
+  },
+  {
+    "id": "runed_gladius",
+    "label": "Runed Gladius",
+    "aliases": ["gladius", "runed blade"],
+    "description": "A masterwork Spellblade engraved with resonance runes from deep-floor smithing charts.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "strength": 7,
+      "intelligence": 4
+    },
+    "value": 130
+  },
+  {
+    "id": "warden_brigandine",
+    "label": "Warden's Brigandine",
+    "aliases": ["brigandine", "warden armor"],
+    "description": "Riveted steel scales over rune-stitched linen trusted by veteran Labyrinth delvers.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 7,
+      "hp": 18
+    },
+    "value": 140
+  },
+  {
+    "id": "starlight_sigil",
+    "label": "Starlight Sigil",
+    "aliases": ["sigil", "starlight charm"],
+    "description": "A faceted prism pendant that channels raw arcane clarity into every spell you weave.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "intelligence": 6,
+      "mp": 14
+    },
+    "value": 120
   }
 ]

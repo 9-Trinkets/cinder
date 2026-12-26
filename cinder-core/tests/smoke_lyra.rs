@@ -31,6 +31,23 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     assert!(!start_state.actor_has_skill("player", "siphon_slash"));
     assert!(!start_state.actor_has_skill("player", "tempest_arc"));
     assert!(!start_state.actor_has_skill("player", "starfall_slash"));
+    assert_eq!(start_state.actor_stat("player", "gold"), 25);
+
+    // Visit Provisioner's Exchange west of Guild Hall and buy an extra Herb Draught from Maren
+    runtime.run_turn("go west").unwrap();
+    assert_eq!(runtime.current_room_id().unwrap(), "guild_exchange");
+    let buy_out = runtime.run_turn("buy herb_draught").unwrap();
+    assert!(
+        buy_out.lines.iter().any(|l| l.text.contains("15 Gold")),
+        "expected buy confirmation: {:?}",
+        buy_out.lines
+    );
+    assert_eq!(
+        runtime.export_state().unwrap().actor_stat("player", "gold"),
+        10
+    );
+    runtime.run_turn("go east").unwrap();
+    assert_eq!(runtime.current_room_id().unwrap(), "guild_hall");
     runtime.run_turn("equip apprentice_spellblade").unwrap();
     runtime.run_turn("equip guild_tunic").unwrap();
     runtime.run_turn("go hearth").unwrap();
@@ -257,5 +274,26 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     assert_eq!(
         after_rescue.effective_actor_stat(runtime.content(), "player", "hp"),
         after_rescue.effective_actor_stat_maximum(runtime.content(), "player", "hp")
+    );
+    // 8. Collect a Magic Stone & sell it to Maren at the Provisioner's Exchange for full Gold value
+    let mut st = runtime.export_state().unwrap();
+    st.add_item("magic_stone");
+    st.current_room_id = "guild_exchange".to_string();
+    let gold_before_sell = st.actor_stat("player", "gold");
+    let runtime = CinderRuntime::with_dialogue_generator(
+        runtime.content().clone(),
+        st,
+        Arc::new(ScriptedDialogueGenerator::default()),
+    )
+    .expect("runtime at exchange");
+    let sell_out = runtime.run_turn("sell magic_stone").unwrap();
+    assert!(
+        sell_out.lines.iter().any(|l| l.text.contains("15 Gold")),
+        "expected Maren appraisal line: {:?}",
+        sell_out.lines
+    );
+    assert_eq!(
+        runtime.export_state().unwrap().actor_stat("player", "gold"),
+        gold_before_sell + 15
     );
 }

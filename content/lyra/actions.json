@@ -40,6 +40,65 @@
       }
     },
     {
+      "id": "shop",
+      "command": "SHOP",
+      "label": "Trade",
+      "group": "social",
+      "phrases": ["trade", "shop"],
+      "player_enabled": true,
+      "outcome_mode": "event",
+      "ui": {
+        "surfaces": ["bar"],
+        "order": 42,
+        "shortcut": 6,
+        "tone": "craft",
+        "panel_config": {
+          "title": "Provisioner's Exchange",
+          "prompt": "Buy supplies or exchange dungeon spoils for Gold",
+          "data_source": "shop",
+          "on_select": "execute_command"
+        }
+      }
+    },
+    {
+      "id": "buy",
+      "command": "BUY",
+      "label": "Buy",
+      "group": "social",
+      "phrases": ["buy", "purchase"],
+      "player_enabled": true,
+      "outcome_mode": "event",
+      "effects": ["buy_item"],
+      "player_command": {
+        "usage": "buy <item>",
+        "example": "buy herb draught",
+        "advances_time": false,
+        "input": { "required": false }
+      },
+      "ui": {
+        "surfaces": []
+      }
+    },
+    {
+      "id": "sell",
+      "command": "SELL",
+      "label": "Sell",
+      "group": "social",
+      "phrases": ["sell", "exchange"],
+      "player_enabled": true,
+      "outcome_mode": "event",
+      "effects": ["sell_item"],
+      "player_command": {
+        "usage": "sell [all] <item>",
+        "example": "sell all magic stone",
+        "advances_time": false,
+        "input": { "required": false }
+      },
+      "ui": {
+        "surfaces": []
+      }
+    },
+    {
       "id": "speak",
       "command": "SPEAK",
       "label": "Talk",

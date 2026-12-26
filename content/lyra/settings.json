@@ -72,5 +72,10 @@
     "gate_feature_id": "descent_gate",
     "transition_heading": "Descending to Floor {floor}...",
     "transition_subtitle": "Lantern light fades behind you as an uncharted floor takes shape below."
+  },
+  "currency": {
+    "stat_id": "gold",
+    "label": "Gold",
+    "sell_rate_percent": 50
   }
 }

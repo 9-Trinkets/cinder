@@ -9,7 +9,8 @@
       "mp": 22,
       "strength": 7,
       "defense": 4,
-      "intelligence": 7
+      "intelligence": 7,
+      "gold": 25
     },
     "initial_inventory": {
       "apprentice_spellblade": 1,
@@ -66,6 +67,61 @@
         ],
         "repeatable": true
       }
+    ]
+  },
+  {
+    "id": "maren",
+    "name": "Maren",
+    "room_id": "guild_exchange",
+    "level": 6,
+    "initial_stats": {
+      "hp": 45,
+      "mp": 15,
+      "strength": 6,
+      "defense": 6,
+      "intelligence": 9
+    },
+    "aliases": ["provisioner", "merchant", "shopkeeper", "appraiser"],
+    "tags": ["guild", "npc", "merchant"],
+    "attackable": false,
+    "initial_hostile": false,
+    "inspect_text": "Guild Provisioner Maren inspects a violet Magic Stone through a brass loupe, a leather apron buckled over her crisp Guild tunic.",
+    "prompt_context": {
+      "character_notes": [
+        "Maren is the brisk, fair-dealing Guild Provisioner and appraiser who runs the Provisioner's Exchange west of the Guild Hall.",
+        "She buys Magic Stones and dungeon relics for Gold and stocks stronger tonics and Spellblade gear as Lyra charts deeper floors.",
+        "She used to delve the upper floors herself and takes pride in keeping young Spellblades well equipped."
+      ],
+      "response_notes": [
+        "Speak briskly and warmly in 1 to 2 sentences like a trustworthy JRPG Guild shopkeeper."
+      ]
+    },
+    "interactions": [
+      {
+        "id": "ask_exchange",
+        "label": "Ask Maren about the Exchange",
+        "aliases": ["ask maren", "rates", "prices"],
+        "lines": [
+          {
+            "kind": "speech",
+            "speaker": "Maren",
+            "text": "Bring me every Magic Stone and spare relic you haul out of the Labyrinth, Lyra—I pay full Guild rate on Magic Stones and half value on gear. Chart deeper floors and I'll bring out finer blades and draughts from the back vault."
+          }
+        ],
+        "repeatable": true
+      }
+    ],
+    "shop_inventory": [
+      { "item_id": "herb_draught" },
+      { "item_id": "mana_crystal" },
+      { "item_id": "iron_spellblade" },
+      { "item_id": "reinforced_coat" },
+      { "item_id": "aether_band" },
+      { "item_id": "greater_draught", "when": ["floor_1_discovered"] },
+      { "item_id": "aether_vial", "when": ["floor_1_discovered"] },
+      { "item_id": "runed_gladius", "when": ["floor_2_discovered"] },
+      { "item_id": "warden_brigandine", "when": ["floor_2_discovered"] },
+      { "item_id": "starlight_sigil", "when": ["floor_2_discovered"] }
     ]
   }
 ]

@@ -5,9 +5,7 @@
       "cases_path": "rules",
       "next_on_match": "complete",
       "next_on_default": "complete",
-      "default_payload_template": {
-        "effects": []
-      }
+      "default_payload_template": { "effects": [] }
     },
     "input_overlay": {
       "rules": [
@@ -29,9 +27,7 @@
       "cases_path": "rules",
       "next_on_match": "complete",
       "next_on_default": "complete",
-      "default_payload_template": {
-        "effects": []
-      }
+      "default_payload_template": { "effects": [] }
     },
     "input_overlay": {
       "rules": [
@@ -42,6 +38,50 @@
             "actor_id": "$input.actor_id",
             "stat": "mp",
             "delta": 12
+          }
+        }
+      ]
+    }
+  },
+  "item.greater_draught_used": {
+    "rule": "effect_table",
+    "rule_config": {
+      "cases_path": "rules",
+      "next_on_match": "complete",
+      "next_on_default": "complete",
+      "default_payload_template": { "effects": [] }
+    },
+    "input_overlay": {
+      "rules": [
+        {
+          "conditions": [],
+          "payload_template": {
+            "kind": "adjust_actor_stat",
+            "actor_id": "$input.actor_id",
+            "stat": "hp",
+            "delta": 40
+          }
+        }
+      ]
+    }
+  },
+  "item.aether_vial_used": {
+    "rule": "effect_table",
+    "rule_config": {
+      "cases_path": "rules",
+      "next_on_match": "complete",
+      "next_on_default": "complete",
+      "default_payload_template": { "effects": [] }
+    },
+    "input_overlay": {
+      "rules": [
+        {
+          "conditions": [],
+          "payload_template": {
+            "kind": "adjust_actor_stat",
+            "actor_id": "$input.actor_id",
+            "stat": "mp",
+            "delta": 28
           }
         }
       ]

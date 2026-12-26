@@ -4,6 +4,7 @@
     "mp": { "default": 22, "min": 0, "max": 160, "time_step_minutes": 4 },
     "strength": { "default": 7, "min": 0, "max": 60 },
     "defense": { "default": 4, "min": 0, "max": 50 },
-    "intelligence": { "default": 7, "min": 0, "max": 60 }
+    "intelligence": { "default": 7, "min": 0, "max": 60 },
+    "gold": { "default": 25, "min": 0, "max": 999999 }
   }
 }
