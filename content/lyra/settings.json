@@ -62,6 +62,7 @@
     "rescue_message": "combat.rescued",
     "rescue_npc_speech_message": "combat.rescue_npc_speech",
     "rescue_unaffordable_message": "combat.rescue_unaffordable",
+    "rescue_paced": true,
     "level_label": "Lv",
     "xp_label": "EXP",
     "xp_distribution": {

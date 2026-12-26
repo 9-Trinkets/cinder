@@ -112,6 +112,10 @@ pub struct CombatSettingsDefinition {
     /// `rescue_fee`, ending the game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rescue_unaffordable_message: Option<String>,
+    /// Whether death and revival narration should be delivered as a paced
+    /// Continue-button sequence instead of all at once.
+    #[serde(default)]
+    pub rescue_paced: bool,
 }
 
 impl Default for CombatSettingsDefinition {
@@ -135,6 +139,7 @@ impl Default for CombatSettingsDefinition {
             rescue_message: None,
             rescue_npc_speech_message: None,
             rescue_unaffordable_message: None,
+            rescue_paced: false,
         }
     }
 }

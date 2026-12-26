@@ -348,9 +348,11 @@ fn altar_revival_charges_fee_and_ends_game_when_unaffordable() {
         delta: -30,
     })];
 
-    // First death with 25 Gold: revived with 5 Gold left.
+    // First death with 25 Gold: revived with 5 Gold left and paced reveal enabled.
     let first = apply_events(&mut state, &pack, &lethal);
     assert_eq!(first.phase, GamePhase::Active);
+    assert!(state.pending_paced_reveal);
+    state.pending_paced_reveal = false;
     assert_eq!(state.actor_stat("player", "gold"), 5);
     assert!(
         first
@@ -359,11 +361,12 @@ fn altar_revival_charges_fee_and_ends_game_when_unaffordable() {
             .any(|l| l.text.contains("river of pale ash"))
     );
 
-    // Second death with only 5 Gold (< 20): Game Over!
+    // Second death with only 5 Gold (< 20): Game Over with paced reveal enabled!
     state.current_room_id = "floor_1_hall".to_string();
     let second = apply_events(&mut state, &pack, &lethal);
     assert_eq!(second.phase, GamePhase::GameEnded);
     assert_eq!(state.phase, GamePhase::GameEnded);
+    assert!(state.pending_paced_reveal);
     assert!(
         second
             .lines

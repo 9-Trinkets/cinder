@@ -401,28 +401,18 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     )
     .expect("runtime at 1 HP");
     let rescue_tick = runtime.run_tick().expect("lethal mob tick");
-    assert_eq!(
-        runtime.current_room_id().unwrap(),
-        "revival_altar",
-        "lethal strike with +HP armor equipped and >= 20 Gold must revive at Sanctum of Return (lines: {:?})",
-        rescue_tick.lines
-    );
+    assert!(runtime.consume_pending_paced_reveal().unwrap());
+    assert_eq!(runtime.current_room_id().unwrap(), "revival_altar");
     assert!(
         rescue_tick
             .lines
             .iter()
-            .any(|l| l.text.contains("river of pale ash")),
-        "expected mythical death experience narration: {:?}",
-        rescue_tick.lines
+            .any(|l| l.text.contains("river of pale ash"))
     );
-    assert!(
-        rescue_tick.lines.iter().any(|l| {
-            l.kind == cinder_core::engine::narrative::NarrativeLineKind::Speech
-                && l.speaker.as_deref() == Some("Seraphine")
-        }),
-        "expected Keeper Seraphine revival speech: {:?}",
-        rescue_tick.lines
-    );
+    assert!(rescue_tick.lines.iter().any(|l| {
+        l.kind == cinder_core::engine::narrative::NarrativeLineKind::Speech
+            && l.speaker.as_deref() == Some("Seraphine")
+    }));
     let after_rescue = runtime.export_state().unwrap();
     assert_eq!(
         after_rescue.phase,
@@ -482,6 +472,7 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     )
     .expect("runtime with 5 gold and 1 hp");
     let fatal_tick = runtime.run_tick().expect("fatal mob tick without fee");
+    assert!(runtime.consume_pending_paced_reveal().unwrap());
     assert!(
         fatal_tick
             .lines

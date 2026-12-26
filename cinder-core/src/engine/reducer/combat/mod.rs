@@ -86,6 +86,10 @@ pub(super) fn apply_knockout_rescue(
         .map(|id| actor_display_name(state, content, id))
         .unwrap_or_else(|| "the Keeper".to_string());
 
+    if combat.rescue_paced || combat.death_experience_message.is_some() {
+        state.pending_paced_reveal = true;
+    }
+
     if let Some(death_line) = combat
         .death_experience_message
         .as_deref()

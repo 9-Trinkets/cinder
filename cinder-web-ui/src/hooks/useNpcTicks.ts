@@ -45,7 +45,13 @@ export function useNpcTicks(params: {
           res.game_over ||
           res.ui_snapshot
         ) {
-          if (inputValueRef.current.trim().length > 0 && res.lines && res.lines.length > 0) {
+          if (
+            !res.paced &&
+            !res.game_over &&
+            inputValueRef.current.trim().length > 0 &&
+            res.lines &&
+            res.lines.length > 0
+          ) {
             onTickRef.current({ ...res, lines: [] })
           } else {
             onTickRef.current(res)
