@@ -301,16 +301,11 @@ mod tests {
             .insert("hp".to_string(), 0);
 
         let events = plan_rules_hostile_actions(&content, &state);
-
         assert!(events.is_empty(), "no actor was eligible, got {events:?}");
-    }
 
-    #[test]
-    fn rules_policy_skips_hostile_in_another_room() {
-        let (content, mut state, brute_id, _) = hostile_fixture();
+        // Ready hostile in another room is also skipped.
+        state.combat.next_hostile_strike_at.remove(&brute_id);
         state.current_room_id = "annex".to_string();
-        state.set_stance(&brute_id, ActorStance::Hostile);
-
         assert!(plan_rules_hostile_actions(&content, &state).is_empty());
     }
 

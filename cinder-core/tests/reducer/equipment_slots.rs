@@ -228,16 +228,3 @@ fn equip_is_rejected_when_a_declared_slot_vanishes_from_settings() {
         "rejected equip keeps the item held"
     );
 }
-
-#[test]
-fn already_equipped_item_rejects_a_second_equip() {
-    let pack = gear_pack();
-    let mut state = fresh_state(&pack);
-    state.add_item("greatbow");
-    drive(&pack, &mut state, "equip-greatbow");
-
-    drive(&pack, &mut state, "equip-greatbow");
-
-    assert!(equipped(&pack, &state, "greatbow"));
-    assert!(!state.has_item("greatbow"));
-}

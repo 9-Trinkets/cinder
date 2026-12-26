@@ -4,9 +4,9 @@
 
 use cinder_core::content::types::{
     ActorDefinition, ActorSpawnScheduleDefinition, AdvanceSignal, BeatDefinition, ContentPack,
-    ItemDefinition, PartyController, PartyDefinition, ProtectionRuleDefinition, RoomDefinition,
-    RoomExitDefinition, SurvivorRewardDefinition, WaveClock, WaveControllerDefinition,
-    WaveDefinition, WavesDefinition, WorldEffect,
+    ItemDefinition, PackMessage, PartyController, PartyDefinition, ProtectionRuleDefinition,
+    RoomDefinition, RoomExitDefinition, SurvivorRewardDefinition, WaveClock,
+    WaveControllerDefinition, WaveDefinition, WavesDefinition, WorldEffect,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
@@ -114,6 +114,10 @@ fn siege_pack() -> ContentPack {
 #[test]
 fn wave_controller_progresses_and_charmed_spawn_survives_rout() {
     let mut pack = siege_pack();
+    pack.messages.insert(
+        "wave.rout".to_string(),
+        PackMessage::Narration("The raiders rout!".to_string()),
+    );
     pack.waves = WavesDefinition::List(vec![WaveControllerDefinition {
         id: "siege".to_string(),
         clock: WaveClock::Minutes,
@@ -122,7 +126,7 @@ fn wave_controller_progresses_and_charmed_spawn_survives_rout() {
         stop_conditions: Vec::new(),
         stop_story_var: Some("siege_stopped".to_string()),
         rout_on_stop: true,
-        rout_message: Some("The raiders rout!".to_string()),
+        rout_message: Some("wave.rout".to_string()),
         initial_delay_seconds: 0,
         wave_cooldown_seconds: 0,
         cooldown_message: None,
@@ -174,7 +178,7 @@ fn wave_controller_progresses_and_charmed_spawn_survives_rout() {
                 raw_input: "tick".to_string(),
                 advances_time: true,
             })],
-        );
+        )
     };
     tick_at(&mut state, 1);
     let spawned: Vec<String> = state.actors.spawned_actors.keys().cloned().collect();
@@ -193,9 +197,18 @@ fn wave_controller_progresses_and_charmed_spawn_survives_rout() {
     tick_at(&mut state, 3);
     assert_eq!(state.story_vars.get("wave2_started"), Some("true"));
 
-    // Stop controller -> hostile sprout routs, charmed sprout survives.
+    // Stop controller -> hostile sprout routs (with rout message), charmed sprout survives.
     state.story_vars.set_unchecked("siege_stopped", "true");
-    tick_at(&mut state, 4);
+    let rout_out = tick_at(&mut state, 4);
+    assert!(
+        rout_out
+            .lines
+            .0
+            .iter()
+            .any(|l| l.text.contains("raiders rout")),
+        "expected rout message, got: {:?}",
+        rout_out.lines.0
+    );
     assert!(state.actors.spawned_actors.contains_key(&charmed_id));
     assert!(!state.actors.spawned_actors.contains_key(&spawned[1]));
 }

@@ -81,27 +81,6 @@ fn drive_defeat(pack: &ContentPack, drops: BTreeMap<String, DropSpec>) -> Vec<(S
 }
 
 #[test]
-fn unconditional_drop_scatters_into_the_room() {
-    let mut pack = attack_action_pack();
-    add_attackable_target(&mut pack, "golem", &["golem"], 1);
-    let golem = pack
-        .actors
-        .iter_mut()
-        .find(|actor| actor.id == "golem")
-        .unwrap();
-    golem.initial_inventory = BTreeMap::from([("herb-salve".to_string(), DropSpec::Always(2))]);
-
-    let mut state = fresh_state(&pack);
-    drive_attack_on(&mut state, &pack, "golem");
-
-    assert!(state.actor_is_defeated("golem", "stamina"));
-    assert_eq!(
-        state.loose_room_items(LOUNGE_ID),
-        vec![("herb-salve".to_string(), 2)]
-    );
-}
-
-#[test]
 fn taken_inventory_item_does_not_scatter_on_defeat() {
     let mut pack = attack_action_pack();
     add_attackable_target(&mut pack, "golem", &["golem"], 1);

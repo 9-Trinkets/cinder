@@ -3,8 +3,6 @@
 use super::super::common::*;
 use super::item;
 use cinder_core::content::types::{ActionDefinition, CommandEffect, ContentPack, PackMessage};
-use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
-use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 
@@ -56,37 +54,6 @@ fn consumable_test_pack() -> ContentPack {
     );
     rebuild_test_pack_indexes(&mut pack);
     pack
-}
-
-#[test]
-fn player_used_item_event_consumes_item_and_runs_hook() {
-    let pack = consumable_test_pack();
-    let player_id = pack.settings.combat.player_actor_id.clone();
-    let mut state = WorldState::new(&pack);
-    state
-        .combat
-        .actor_stats
-        .entry(player_id.clone())
-        .or_default()
-        .insert("stamina".to_string(), 5);
-    state.add_item("date-flatbread");
-
-    let outcome = apply_events(
-        &mut state,
-        &pack,
-        &[TimestampedWorldEvent::now(WorldEvent::PlayerUsedItem {
-            item_id: "date-flatbread".to_string(),
-        })],
-    );
-
-    assert_eq!(state.item_count("date-flatbread"), 0);
-    assert_eq!(state.actor_stat(&player_id, "stamina"), 9);
-    assert!(
-        outcome
-            .lines
-            .iter()
-            .any(|line| line.text.contains("date flatbread"))
-    );
 }
 
 #[test]

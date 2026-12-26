@@ -138,35 +138,6 @@ mod tests {
     }
 
     #[test]
-    fn strips_outer_corner_bracket_quotes() {
-        let raw = "「嗯，謝謝你......（輕輕喝了一口）有時候真的覺得背負著什麼。」";
-        let (clean, gifts) = extract_gift_tags(raw);
-        assert_eq!(
-            clean,
-            "嗯，謝謝你......（輕輕喝了一口）有時候真的覺得背負著什麼。"
-        );
-        assert!(gifts.is_empty());
-    }
-
-    #[test]
-    fn strips_outer_double_quotes_and_curly_quotes() {
-        let raw1 = "\"I think we should talk about this later.\"";
-        let (clean1, _) = extract_gift_tags(raw1);
-        assert_eq!(clean1, "I think we should talk about this later.");
-
-        let raw2 = "“We are all looking for something.”";
-        let (clean2, _) = extract_gift_tags(raw2);
-        assert_eq!(clean2, "We are all looking for something.");
-    }
-
-    #[test]
-    fn preserves_multiple_quoted_spans_in_one_sentence() {
-        let raw = "「你好」然後「再見」";
-        let (clean, _) = extract_gift_tags(raw);
-        assert_eq!(clean, "「你好」然後「再見」");
-    }
-
-    #[test]
     fn strips_outer_quotes_with_embedded_gift_tags() {
         let raw = "「[give: hot-tea] 請喝杯熱茶吧。」";
         let (clean, gifts) = extract_gift_tags(raw);

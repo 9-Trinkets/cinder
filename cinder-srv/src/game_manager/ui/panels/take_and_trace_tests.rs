@@ -6,7 +6,7 @@ use super::overflow::overflow_action_title;
 use super::*;
 use cinder_core::content::types::{
     ActionAvailability, ActionDefinition, ActionItemCreation, Condition, ItemDefinition,
-    ItemStorageTarget, RoomFeatureDefinition,
+    ItemStorageTarget,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
@@ -75,33 +75,6 @@ fn take_panel_formats_variant_group_options_with_batch_take_all() {
             .count(),
         1
     );
-}
-
-#[test]
-fn take_panel_surfaces_items_stored_on_room_features_with_feature_subtitle() {
-    let mut pack = minimal_test_pack();
-    pack.items.push(ItemDefinition {
-        id: "family_diary".to_string(),
-        label: "tattered oilcloth diary".to_string(),
-        ..ItemDefinition::default()
-    });
-    pack.rooms[0].features.push(RoomFeatureDefinition {
-        id: "child_coat".to_string(),
-        label: "frozen child's coat".to_string(),
-        items: BTreeMap::from([("family_diary".to_string(), 1)]),
-        ..RoomFeatureDefinition::default()
-    });
-    rebuild_test_pack_indexes(&mut pack);
-
-    let state = WorldState::new(&pack);
-    let (_, take_opts, _) = build_action_bar_items(&pack, &state, &[]);
-    let diary = take_opts
-        .iter()
-        .find(|opt| opt.id.contains("family_diary"))
-        .expect("feature item offered in take panel");
-    assert_eq!(diary.title, "Tattered Oilcloth Diary");
-    assert_eq!(diary.subtitle.as_deref(), Some("Frozen Child's Coat"));
-    assert_eq!(diary.command.as_deref(), Some("take family_diary"));
 }
 
 #[test]

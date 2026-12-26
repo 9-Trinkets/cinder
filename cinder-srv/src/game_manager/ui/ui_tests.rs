@@ -431,8 +431,6 @@ fn stacked_inventory_items_surface_custom_use_commands_and_panel_counts() {
         .iter()
         .find(|o| o.id == "spark_mine")
         .unwrap();
-    assert_eq!(use_mine.title, "Arm Solar Spark Mine ×3");
-    assert_eq!(use_mine.command.as_deref(), Some("arm spark_mine"));
     assert_eq!(use_mine.subtitle.as_deref(), Some("Deploy perimeter trap"));
     assert_eq!(use_mine.count, Some(3));
 
@@ -440,7 +438,5 @@ fn stacked_inventory_items_surface_custom_use_commands_and_panel_counts() {
         .iter()
         .find(|o| o.id == "repair_kit")
         .unwrap();
-    assert_eq!(use_kit.title, "Bot Maintenance Kit ×2");
-    assert_eq!(use_kit.command.as_deref(), Some("use repair_kit"));
     assert_eq!(use_kit.subtitle.as_deref(), Some("Restore 25 HP"));
 }

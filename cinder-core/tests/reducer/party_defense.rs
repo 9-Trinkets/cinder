@@ -77,47 +77,14 @@ fn guard_order_makes_defender_the_direct_target_without_spending_reaction_cooldo
     );
     assert_eq!(output.lines.len(), 1);
     assert!(output.lines[0].text.contains("Casey strikes Blair"));
-}
 
-#[test]
-fn direct_guard_targeting_does_not_depend_on_reaction_readiness() {
-    let mut pack = reducer_test_pack();
-    pack.settings.combat.player_actor_id = ACTOR_A_ID.to_string();
-    pack.settings.combat.health_stat_id = "stamina".to_string();
-    pack.settings.combat.attack_stat_id = "confidence".to_string();
-    pack.settings.combat.defense_stat_id = "hunger".to_string();
-    pack.settings.parties = vec![player_party(
-        BTreeMap::from([(ACTOR_B_ID.to_string(), "guard".to_string())]),
-        vec![PartyCombatDecisionRule {
-            id: "defender-intercepts".to_string(),
-            skill_id: String::new(),
-            tier: PartyDecisionTier::Order,
-            window: PartyReactionWindow::BeforeHostileDamage,
-            action: PartyReactionAction::Intercept,
-            conditions: vec![PartyDecisionCondition::OrderIs {
-                orders: vec!["guard".to_string()],
-            }],
-            target: PartyTargetSelection::Player,
-            candidate_priority: vec![],
-            support_effect: None,
-            cooldown: PartyReactionCooldown::ActorCombatInterval,
-            message: String::new(),
-        }],
-    )];
-    let mut state = WorldState::new(&pack);
-    state
-        .actors
-        .actor_room_overrides
-        .insert(ACTOR_C_ID.to_string(), LOUNGE_ID.to_string());
-    state.set_stance(ACTOR_B_ID, ActorStance::Allied);
-    state.set_stance(ACTOR_C_ID, ActorStance::Hostile);
+    // Direct guard targeting also does not depend on reaction readiness.
+    state.combat.next_hostile_strike_at.remove(ACTOR_C_ID);
     state.relations.party_reaction_ready_at.insert(
         ACTOR_B_ID.to_string(),
         state.clock.current_time_minutes + 10,
     );
-    let player_before = state.actor_stat(ACTOR_A_ID, "stamina");
-    let defender_before = state.actor_stat(ACTOR_B_ID, "stamina");
-
+    let defender_after_first = state.actor_stat(ACTOR_B_ID, "stamina");
     apply_events(
         &mut state,
         &pack,
@@ -125,9 +92,8 @@ fn direct_guard_targeting_does_not_depend_on_reaction_readiness() {
             actor_id: ACTOR_C_ID.to_string(),
         })],
     );
-
     assert_eq!(state.actor_stat(ACTOR_A_ID, "stamina"), player_before);
-    assert!(state.actor_stat(ACTOR_B_ID, "stamina") < defender_before);
+    assert!(state.actor_stat(ACTOR_B_ID, "stamina") < defender_after_first);
 }
 
 #[test]

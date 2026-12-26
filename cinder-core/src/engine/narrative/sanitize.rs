@@ -133,6 +133,14 @@ mod tests {
     fn strips_outer_quotes_with_contractions() {
         assert_eq!(strip_outer_quotes("'I'm right here.'"), "I'm right here.");
         assert_eq!(
+            strip_outer_quotes("\"I think we should talk about this later.\""),
+            "I think we should talk about this later."
+        );
+        assert_eq!(
+            strip_outer_quotes("“We are all looking for something.”"),
+            "We are all looking for something."
+        );
+        assert_eq!(
             strip_outer_quotes("「別擔心，我在這裡。」"),
             "別擔心，我在這裡。"
         );
