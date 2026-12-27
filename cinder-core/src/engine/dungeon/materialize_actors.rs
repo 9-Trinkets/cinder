@@ -7,7 +7,7 @@ use super::spec::{
 use super::tactics::{ResolvedTacticalPlan, TacticalTag, ensure_solvable_resistance};
 use crate::content::types::{
     ActorDefinition, ActorPromptContext, ActorSkillAssignment, ActorSkillConfig, Condition,
-    ContentPack, DropSpec, Interaction, PackMessage, WorldEffect,
+    ContentPack, DropSpec, Interaction, PackMessage, SkillAutonomousAction, WorldEffect,
 };
 use crate::engine::narrative::NarrativeLineKind;
 use std::collections::BTreeMap;
@@ -31,7 +31,6 @@ pub(super) fn build_floor_actors(
         || plan.has(TacticalTag::CounterattackPack)
         || plan.has(TacticalTag::RoamingWarband);
     let allow_healers = plan.has(TacticalTag::FieldHealers);
-
     for (idx, room) in encounter_rooms.iter().enumerate() {
         let squad_size = encounter_squad_size(f, idx, needs_squads);
         let flavors = select_squad_flavors(&spec.monsters, allow_healers, idx, squad_size);
@@ -54,7 +53,6 @@ pub(super) fn build_floor_actors(
             actors.push(monster);
         }
     }
-
     if let Some(npc_room) = skeleton.room_by_role(FloorRoomRole::Npc) {
         actors.push(build_wandering_npc(
             f,
@@ -206,12 +204,14 @@ fn build_regular_monster(
     let drops = regular_monster_drops(floor, content);
 
     let mut skills = Vec::new();
-    if content.skill("strike").is_some() {
-        skills.push(ActorSkillAssignment::Id("strike".to_string()));
+    if let Some(skill) = content.skill_with_autonomous_action(SkillAutonomousAction::Strike) {
+        skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
-    if archetype == "healer" && content.skill("heal").is_some() {
+    if archetype == "healer"
+        && let Some(skill) = content.skill_with_autonomous_action(SkillAutonomousAction::Heal)
+    {
         skills.push(ActorSkillAssignment::Configured(ActorSkillConfig {
-            id: "heal".to_string(),
+            id: skill.id.clone(),
             power: Some(4 + 2 * f),
             narration_key: Some("combat.hostile_heal".to_string()),
             ..Default::default()
@@ -298,12 +298,12 @@ fn build_guardian_actor(
         drops.insert("mana_crystal".to_string(), DropSpec::Always(1));
     }
 
-    let skills = if content.skill("strike").is_some() {
-        vec![ActorSkillAssignment::Id("strike".to_string())]
-    } else {
-        Vec::new()
-    };
-
+    let skills =
+        if let Some(skill) = content.skill_with_autonomous_action(SkillAutonomousAction::Strike) {
+            vec![ActorSkillAssignment::Id(skill.id.clone())]
+        } else {
+            Vec::new()
+        };
     ActorDefinition {
         id: actor_id.to_string(),
         name: non_empty(&guardian.name, &format!("Floor {floor} Guardian")),

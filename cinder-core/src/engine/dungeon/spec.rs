@@ -186,7 +186,7 @@ pub struct GeneratedStoryChoice {
     /// Optional gold reward granted to the player.
     #[serde(default)]
     pub reward_gold: Option<i32>,
-    /// If true, the NPC joins Lyra as an allied companion on this floor.
+    /// If true, the NPC joins the player as an allied companion on this floor.
     #[serde(default)]
     pub join_as_ally: bool,
 }

@@ -99,3 +99,32 @@ fn restored_state_backfills_authored_skills_without_losing_acquired_skills() {
     assert!(state.actor_has_skill(&actor_id, "learned"));
     assert!(state.actor_has_skill(&content.settings.combat.player_actor_id, "teleport"));
 }
+
+#[test]
+fn combat_attack_bonus_uses_attack_kind_instead_of_a_canonical_skill_id() {
+    let mut content = crate::engine::test_fixtures::minimal_test_pack();
+    let actor_id = content.actors[0].id.clone();
+    content.skills.skills = vec![
+        serde_json::from_value(serde_json::json!({
+            "id": "blade_mastery",
+            "label": "Blade Mastery",
+            "kind": "attack",
+            "scaling": {
+                "parameters": {
+                    "bonus_damage": { "base": 4 }
+                }
+            }
+        }))
+        .expect("attack skill"),
+    ];
+    content.actors[0].skills = vec![crate::content::types::ActorSkillAssignment::Id(
+        "blade_mastery".to_string(),
+    )];
+    crate::engine::test_fixtures::rebuild_test_pack_indexes(&mut content);
+
+    let state = WorldState::new(&content);
+    let base =
+        state.effective_actor_stat(&content, &actor_id, &content.settings.combat.attack_stat_id);
+
+    assert_eq!(state.actor_combat_attack(&content, &actor_id), base + 4);
+}

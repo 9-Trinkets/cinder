@@ -102,12 +102,25 @@ fn register_chalk_anchor(
     lines: &mut NarrativeLines,
 ) {
     let player_id = &content.settings.combat.player_actor_id;
-    let teleport_level = state.actor_skill_level(player_id, "teleport");
     let capacity = content
-        .skill("teleport")
-        .and_then(|s| s.param_value("anchor_capacity", teleport_level))
-        .map(|c| c as usize)
-        .unwrap_or_else(|| crate::engine::skills::teleport_anchor_capacity(teleport_level));
+        .item(item_id)
+        .and_then(|item| {
+            item.placement_skills
+                .iter()
+                .filter_map(|skill_id| {
+                    crate::engine::skills::actor_skill_param(
+                        content,
+                        state,
+                        player_id,
+                        skill_id,
+                        "anchor_capacity",
+                    )
+                })
+                .max()
+        })
+        .map(|capacity| capacity.max(0) as usize)
+        .or(content.teleports.max_chalk_anchors)
+        .unwrap_or(1);
     if let Some(evicted_room) = state.add_chalk_anchor(room_id, capacity) {
         state.remove_item_from_storage(item_id, ItemStorageTarget::CurrentRoom, &evicted_room);
         let evicted_title = content

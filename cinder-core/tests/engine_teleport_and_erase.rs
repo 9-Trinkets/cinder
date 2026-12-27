@@ -44,6 +44,7 @@ fn teleport_test_pack() -> ContentPack {
     pack.teleports = TeleportNetworkDefinition {
         max_chalk_anchors: Some(3),
         mp_cost: None,
+        cost_skills: vec!["trace".to_string()],
         permanent_anchors: vec![
             TeleportAnchorDefinition {
                 room_id: "plat_a".to_string(),

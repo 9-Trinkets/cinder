@@ -126,17 +126,18 @@ fn charge_teleport_mp(
     player_id: &str,
     planned: &mut PlannedTurn,
 ) -> bool {
-    let mp_cost = match content.teleports.mp_cost {
-        Some(flat_cost) => flat_cost,
-        None => {
-            let trace_lvl = state.actor_skill_level(player_id, "trace");
-            crate::engine::skills::effective_trace_mp_cost_for_pack(
-                content,
-                crate::engine::skills::TELEPORT_BASE_MP_COST,
-                trace_lvl,
-            )
-        }
-    };
+    const DEFAULT_TELEPORT_MP_COST: u32 = 6;
+    let base_cost = content
+        .teleports
+        .mp_cost
+        .unwrap_or(DEFAULT_TELEPORT_MP_COST);
+    let discount = crate::engine::skills::skill_mp_discount(
+        content,
+        state,
+        player_id,
+        &content.teleports.cost_skills,
+    );
+    let mp_cost = crate::engine::skills::discounted_mp_cost(base_cost, discount);
     if mp_cost == 0 || !content.stats.actor.contains_key("mp") {
         return true;
     }

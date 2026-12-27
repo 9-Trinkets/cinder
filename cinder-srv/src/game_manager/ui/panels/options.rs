@@ -204,15 +204,13 @@ pub(crate) fn craftable_item_panel_options(
                         );
                     let player_id = &content.settings.combat.player_actor_id;
                     let player_mp = state.actor_stat_u32(player_id, "mp");
-                    let trace_lvl = state.actor_skill_level(player_id, "trace");
-                    let base_mp = item.map(|i| i.mp_cost).unwrap_or(0);
-                    let mp_cost = if item.is_some_and(|i| i.trace_mark) {
-                        cinder_core::engine::skills::effective_trace_mp_cost_for_pack(
-                            content, base_mp, trace_lvl,
-                        )
-                    } else {
-                        base_mp
-                    };
+                    let mp_cost = item
+                        .map(|item| {
+                            cinder_core::engine::skills::placement_mp_cost(
+                                content, state, player_id, item,
+                            )
+                        })
+                        .unwrap_or(0);
                     let at_instance_limit = item.is_some_and(|i| {
                         i.max_active_instances.is_some_and(|max| {
                             !i.spawn_template_id.is_empty()

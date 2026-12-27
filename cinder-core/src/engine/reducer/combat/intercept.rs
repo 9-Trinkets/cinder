@@ -27,19 +27,27 @@ pub fn apply_leader_intercept(
         return false;
     };
     let guard_id = decision.actor_id.clone();
-    let guard_intercept_level = state.actor_skill_level(&guard_id, "intercept");
-    let soaked = content
-        .skill("intercept")
-        .and_then(|skill| skill.param_value("damage_soaked", guard_intercept_level))
-        .unwrap_or_else(|| {
-            crate::engine::skills::intercept_damage_soaked(guard_intercept_level) as i64
-        }) as i32;
+    let soaked = crate::engine::skills::actor_skill_param(
+        content,
+        state,
+        &guard_id,
+        &decision.skill_id,
+        "damage_soaked",
+    )
+    .unwrap_or(0) as i32;
     let guard_defense = state.actor_combat_defense(content, &guard_id).max(0);
     let raw_guard_takes = (incoming_attack - guard_defense - soaked).max(combat.minimum_damage);
     let guard_takes = resisted_damage(state, content, &guard_id, attack_kind, raw_guard_takes);
     let attacker_name = actor_display_name(state, content, attacker_actor_id);
     let guard_name = actor_display_name(state, content, &guard_id);
-    crate::engine::reducer::award_actor_skill_sp(state, content, &guard_id, "intercept", 3, lines);
+    crate::engine::reducer::award_actor_skill_sp(
+        state,
+        content,
+        &guard_id,
+        &decision.skill_id,
+        3,
+        lines,
+    );
     if raw_guard_takes > 0 && guard_takes == 0 {
         if let Some(line) = content.render_message(
             "combat.no_effect",

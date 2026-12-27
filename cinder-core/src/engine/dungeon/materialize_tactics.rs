@@ -28,8 +28,8 @@ pub(super) struct MaterializedTactics {
 }
 
 /// Compiles a validated `ResolvedTacticalPlan` onto the floor's actors, rooms,
-/// AI parties, movement orders, hazards, waves, and hooks — reusing Cinder's
-/// native Layla/Soma combat subsystems wherever possible.
+/// AI parties, movement orders, hazards, waves, and hooks by reusing generic
+/// engine combat mechanisms.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn apply_tactical_plan(
     skeleton: &FloorSkeleton,
@@ -138,7 +138,12 @@ fn apply_party_motifs(
     if plan.has(TacticalTag::CounterattackPack)
         && let Some((_, pair)) = paired_rooms.first()
     {
-        out.parties.push(build_counterattack_party(f, pair));
+        if let Some(skill) = content
+            .skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
+        {
+            out.parties
+                .push(build_counterattack_party(f, pair, &skill.id));
+        }
     }
 
     if plan.has(TacticalTag::RoamingWarband)
@@ -229,17 +234,27 @@ fn apply_boss_and_skill_motifs(
         );
     }
 
-    if plan.has(TacticalTag::ManaSiphonFoes) && content.skill("mana_siphon").is_some() {
-        assign_mana_siphon(actors, f);
+    if plan.has(TacticalTag::ManaSiphonFoes)
+        && let Some(skill) = content
+            .skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::StatDrain)
+    {
+        assign_mana_siphon(actors, f, &skill.id);
     }
-    if plan.has(TacticalTag::TelegraphedHeavy) && content.skill("telegraphed_cleave").is_some() {
-        assign_telegraphed_cleave(actors, &ids.guardian_actor_id, f);
+    if plan.has(TacticalTag::TelegraphedHeavy)
+        && let Some(skill) = content.skill_with_autonomous_action(
+            crate::content::types::SkillAutonomousAction::TelegraphedStrike,
+        )
+    {
+        assign_telegraphed_cleave(actors, &ids.guardian_actor_id, f, &skill.id);
     }
-    if plan.has(TacticalTag::BattlefieldSummoner) && content.skill("call_minion").is_some() {
+    if plan.has(TacticalTag::BattlefieldSummoner)
+        && let Some(skill) = content
+            .skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Summon)
+    {
         let tpl_id = format!("floor_{f}_summon_tpl");
         out.extra_actors
             .push(build_offstage_minion_template(&tpl_id, f, spec, content));
-        assign_call_minion(actors, &ids.guardian_actor_id, tpl_id);
+        assign_call_minion(actors, &ids.guardian_actor_id, tpl_id, &skill.id);
     }
     if plan.has(TacticalTag::ReinforcementWave)
         && let Some(spawn_room) = encounter_room_ids.first()
@@ -266,16 +281,16 @@ fn apply_boss_and_skill_motifs(
     }
 }
 
-fn assign_mana_siphon(actors: &mut [ActorDefinition], floor: u32) {
+fn assign_mana_siphon(actors: &mut [ActorDefinition], floor: u32, skill_id: &str) {
     let drain_amt = 3 + (floor as i32 / 2);
     if let Some(mob) = actors.iter_mut().find(|a| {
         a.tags.iter().any(|t| t == "monster")
             && !a.tags.iter().any(|t| t == "healer")
-            && a.skill("mana_siphon").is_none()
+            && a.skill(skill_id).is_none()
     }) {
         mob.skills
             .push(ActorSkillAssignment::Configured(ActorSkillConfig {
-                id: "mana_siphon".to_string(),
+                id: skill_id.to_string(),
                 power: Some(drain_amt),
                 stat: Some("mp".to_string()),
                 narration_key: Some("combat.hostile_drain".to_string()),
@@ -284,14 +299,19 @@ fn assign_mana_siphon(actors: &mut [ActorDefinition], floor: u32) {
     }
 }
 
-fn assign_telegraphed_cleave(actors: &mut [ActorDefinition], guardian_id: &str, floor: u32) {
+fn assign_telegraphed_cleave(
+    actors: &mut [ActorDefinition],
+    guardian_id: &str,
+    floor: u32,
+    skill_id: &str,
+) {
     if let Some(guardian) = actors.iter_mut().find(|a| a.id == guardian_id)
-        && guardian.skill("telegraphed_cleave").is_none()
+        && guardian.skill(skill_id).is_none()
     {
         guardian
             .skills
             .push(ActorSkillAssignment::Configured(ActorSkillConfig {
-                id: "telegraphed_cleave".to_string(),
+                id: skill_id.to_string(),
                 power: Some(4 + floor as i32),
                 narration_key: Some("combat.hostile_telegraph".to_string()),
                 ..Default::default()
@@ -299,14 +319,19 @@ fn assign_telegraphed_cleave(actors: &mut [ActorDefinition], guardian_id: &str, 
     }
 }
 
-fn assign_call_minion(actors: &mut [ActorDefinition], guardian_id: &str, tpl_id: String) {
+fn assign_call_minion(
+    actors: &mut [ActorDefinition],
+    guardian_id: &str,
+    tpl_id: String,
+    skill_id: &str,
+) {
     if let Some(guardian) = actors.iter_mut().find(|a| a.id == guardian_id)
-        && guardian.skill("call_minion").is_none()
+        && guardian.skill(skill_id).is_none()
     {
         guardian
             .skills
             .push(ActorSkillAssignment::Configured(ActorSkillConfig {
-                id: "call_minion".to_string(),
+                id: skill_id.to_string(),
                 template_id: Some(tpl_id),
                 max_active: Some(2),
                 narration_key: Some("combat.hostile_summon".to_string()),

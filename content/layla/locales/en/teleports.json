@@ -1,5 +1,6 @@
 {
   "max_chalk_anchors": 3,
+  "cost_skills": ["trace"],
   "permanent_anchors": [
     {
       "room_id": "teleport_platform",

@@ -89,12 +89,7 @@ fn deduct_created_item_mp(
     let Some(item) = content.item(item_id) else {
         return;
     };
-    let mp_cost = if item.trace_mark {
-        let trace_lvl = state.actor_skill_level(actor_id, "trace");
-        crate::engine::skills::effective_trace_mp_cost_for_pack(content, item.mp_cost, trace_lvl)
-    } else {
-        item.mp_cost
-    };
+    let mp_cost = crate::engine::skills::placement_mp_cost(content, state, actor_id, item);
     if mp_cost > 0 {
         state
             .adjust_actor_stat(content, actor_id, "mp", -(mp_cost as i32))

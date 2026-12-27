@@ -14,6 +14,10 @@ pub struct TeleportNetworkDefinition {
     /// default trace-discounted teleport cost; `Some(0)` makes travel free.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mp_cost: Option<u32>,
+    /// Skills whose `mp_discount` scaling parameter reduces teleport travel
+    /// cost. The largest available discount is applied.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cost_skills: Vec<String>,
     /// Anchors that stay active once armed; resolved before chalk anchors.
     #[serde(default)]
     pub permanent_anchors: Vec<TeleportAnchorDefinition>,

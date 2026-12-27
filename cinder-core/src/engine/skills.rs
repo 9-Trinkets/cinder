@@ -1,11 +1,22 @@
-//! 10-level Skill Proficiency (SP) system and pure scalar parameter scaling.
+//! Skill proficiency (SP) progression and declarative skill-parameter helpers.
+//!
+//! Per-skill numbers (bonus damage, heal amount, MP discounts, anchor capacity,
+//! ...) are authored by each pack in `skills.json` under `scaling.parameters`
+//! and read through [`SkillDefinition::param_value`]. This module only holds the
+//! pack-agnostic progression math and the shared helpers built on top of those
+//! authored parameters.
+//!
+//! [`SkillDefinition::param_value`]: crate::content::types::SkillDefinition::param_value
 
-use crate::content::types::ContentPack;
+use crate::content::types::{ContentPack, ItemDefinition};
+use crate::engine::state::WorldState;
 
-/// Cumulative SP thresholds for skill levels 1 through 10.
-/// Deliberately arithmetic (+10, +15, +20, +25, +30, +35, +40, +45, +50):
-/// 0, 10, 25, 45, 70, 100, 135, 175, 220, 270.
+/// Default cumulative SP thresholds for skill levels 1 through 10, used when a
+/// pack does not declare its own `sp_thresholds`.
 pub const SKILL_SP_THRESHOLDS: [u32; 10] = [0, 10, 25, 45, 70, 100, 135, 175, 220, 270];
+
+/// Declarative skill parameter that reduces MP costs (see [`skill_mp_discount`]).
+pub const MP_DISCOUNT_PARAM: &str = "mp_discount";
 
 /// Calculates the skill level (1..=thresholds.len()) achieved for a given cumulative SP using provided thresholds.
 pub fn skill_level_from_sp_with_thresholds(sp: u32, thresholds: &[u32]) -> u32 {
@@ -53,149 +64,59 @@ pub fn skill_next_level_sp(level: u32) -> u32 {
     skill_next_level_sp_with_thresholds(level, &SKILL_SP_THRESHOLDS)
 }
 
-/// Charm bonus added to surround conversion check: 1, 1, 2, 2, 3, 3, 4, 4, 5, 6 (by level 1..=10).
-pub fn charm_bonus(level: u32) -> u32 {
-    const TABLE: [u32; 10] = [1, 1, 2, 2, 3, 3, 4, 4, 5, 6];
-    let idx = (level.clamp(1, 10) - 1) as usize;
-    TABLE[idx]
-}
-
-/// Flat bonus damage for strike: skill_level - 1 (+0 to +9).
-pub fn strike_bonus_damage(level: u32) -> i32 {
-    level.clamp(1, 10).saturating_sub(1) as i32
-}
-
-/// Health restored by heal: 4 + (skill_level - 1) * 3 (4 to 31).
-pub fn heal_amount(level: u32) -> i32 {
-    4 + (level.clamp(1, 10).saturating_sub(1) as i32) * 3
-}
-
-/// Flat damage soaked by intercept: floor((skill_level - 1) / 2) (0 to 5).
-pub fn intercept_damage_soaked(level: u32) -> i32 {
-    let lvl = level.clamp(1, 10);
-    if lvl >= 10 {
-        5
-    } else {
-        (lvl.saturating_sub(1) / 2) as i32
+/// The authored value of `param` for `actor_id`'s current level in `skill_id`,
+/// or `None` when the pack does not declare that parameter.
+pub fn actor_skill_param(
+    content: &ContentPack,
+    state: &WorldState,
+    actor_id: &str,
+    skill_id: &str,
+    param: &str,
+) -> Option<i64> {
+    if !state.actor_has_skill(actor_id, skill_id) {
+        return None;
     }
+    let level = state.actor_skill_level(actor_id, skill_id);
+    content.skill(skill_id)?.param_value(param, level)
 }
 
-/// MP discount for tracing sigils and sigil spells by Trace skill level (1..=10).
-/// Scales 0 to 4 MP discount across levels 1..=10:
-/// Levels 1-2: 0 MP
-/// Levels 3-4: 1 MP
-/// Levels 5-6: 2 MP
-/// Levels 7-8: 3 MP
-/// Levels 9-10: 4 MP
-pub fn trace_mp_discount(level: u32) -> u32 {
-    let lvl = level.clamp(1, 10);
-    lvl.saturating_sub(1) / 2
-}
-
-/// Computes the effective MP cost for tracing a sigil or casting a sigil spell,
-/// discounted by Trace skill level, and never reducing below 1 (unless base was 0).
-pub fn effective_trace_mp_cost(base_mp: u32, trace_level: u32) -> u32 {
-    if base_mp == 0 {
-        0
-    } else {
-        let discount = trace_mp_discount(trace_level);
-        base_mp.saturating_sub(discount).max(1)
-    }
-}
-
-/// Computes the effective MP cost for tracing a sigil or casting a sigil spell,
-/// discounted by Trace skill level looking up content configuration when available.
-pub fn effective_trace_mp_cost_for_pack(
-    content: &crate::content::types::ContentPack,
-    base_mp: u32,
-    trace_level: u32,
+/// The largest MP discount any of `skill_ids` grants `actor_id`, read from
+/// each skill's authored [`MP_DISCOUNT_PARAM`] parameter.
+pub fn skill_mp_discount(
+    content: &ContentPack,
+    state: &WorldState,
+    actor_id: &str,
+    skill_ids: &[String],
 ) -> u32 {
+    skill_ids
+        .iter()
+        .filter_map(|skill_id| {
+            actor_skill_param(content, state, actor_id, skill_id, MP_DISCOUNT_PARAM)
+        })
+        .map(|discount| discount.max(0) as u32)
+        .max()
+        .unwrap_or(0)
+}
+
+/// Applies `discount` to `base_mp`, never reducing a non-zero cost below 1.
+pub fn discounted_mp_cost(base_mp: u32, discount: u32) -> u32 {
     if base_mp == 0 {
         0
     } else {
-        let discount = content
-            .skill("trace")
-            .and_then(|s| s.param_value("mp_discount", trace_level))
-            .map(|d| d as u32)
-            .unwrap_or_else(|| trace_mp_discount(trace_level));
         base_mp.saturating_sub(discount).max(1)
     }
 }
 
-/// Damage dealt per drain trigger: 2 + (skill_level - 1) (2 to 11).
-pub fn drain_damage(level: u32) -> i32 {
-    2 + (level.clamp(1, 10).saturating_sub(1) as i32)
-}
-
-/// Charges per drain sigil: 3 + skill_level (4 to 13).
-pub fn drain_charges(level: u32) -> u32 {
-    3 + level.clamp(1, 10)
-}
-
-/// Temporary chalk anchor capacity for teleport: 1 to 6.
-pub fn teleport_anchor_capacity(level: u32) -> usize {
-    match level.clamp(1, 10) {
-        1..=2 => 1,
-        3..=4 => 2,
-        5..=6 => 3,
-        7..=8 => 4,
-        9 => 5,
-        _ => 6,
-    }
-}
-
-/// Base MP cost for casting teleportation.
-pub const TELEPORT_BASE_MP_COST: u32 = 6;
-
-/// Scalar summary string for UI display, localized through the pack's
-/// `skill.summary.*` messages.
-pub fn skill_scalar_summary(content: &ContentPack, skill_id: &str, level: u32) -> String {
-    let lvl = level.clamp(1, 10);
-    if let Some(summary) = content
-        .skill(skill_id)
-        .and_then(|skill| skill.format_summary(lvl))
-    {
-        return summary;
-    }
-    fn n<T: ToString>(value: T) -> String {
-        value.to_string()
-    }
-    let render = |key: &str, vars: &[(&str, &str)]| -> String {
-        content.render_message(key, vars).unwrap_or_default()
-    };
-    match skill_id {
-        "charm" => render("skill.summary.charm", &[("n", &n(charm_bonus(lvl)))]),
-        "strike" => render(
-            "skill.summary.strike",
-            &[("n", &n(strike_bonus_damage(lvl)))],
-        ),
-        "heal" => render("skill.summary.heal", &[("n", &n(heal_amount(lvl)))]),
-        "intercept" => render(
-            "skill.summary.intercept",
-            &[("n", &n(intercept_damage_soaked(lvl)))],
-        ),
-        "trace" => {
-            let discount = trace_mp_discount(lvl);
-            if discount == 0 {
-                render("skill.summary.trace_base", &[])
-            } else {
-                render("skill.summary.trace_discount", &[("n", &n(discount))])
-            }
-        }
-        "drain" => render(
-            "skill.summary.drain",
-            &[
-                ("damage", &n(drain_damage(lvl))),
-                ("charges", &n(drain_charges(lvl))),
-            ],
-        ),
-        "teleport" => render(
-            "skill.summary.teleport",
-            &[("n", &n(teleport_anchor_capacity(lvl)))],
-        ),
-        "comms" => render("skill.summary.comms", &[]),
-        _ => String::new(),
-    }
+/// The MP `actor_id` pays to place `item`, discounted by the item's own
+/// `placement_skills`.
+pub fn placement_mp_cost(
+    content: &ContentPack,
+    state: &WorldState,
+    actor_id: &str,
+    item: &ItemDefinition,
+) -> u32 {
+    let discount = skill_mp_discount(content, state, actor_id, &item.placement_skills);
+    discounted_mp_cost(item.mp_cost, discount)
 }
 
 #[cfg(test)]
@@ -222,44 +143,12 @@ mod tests {
     }
 
     #[test]
-    fn scalar_values_match_spec() {
-        // Charm
-        assert_eq!(charm_bonus(1), 1);
-        assert_eq!(charm_bonus(10), 6);
-
-        // Strike
-        assert_eq!(strike_bonus_damage(1), 0);
-        assert_eq!(strike_bonus_damage(10), 9);
-
-        // Heal
-        assert_eq!(heal_amount(1), 4);
-        assert_eq!(heal_amount(10), 31);
-
-        // Intercept
-        assert_eq!(intercept_damage_soaked(1), 0);
-        assert_eq!(intercept_damage_soaked(10), 5);
-
-        // Trace
-        assert_eq!(trace_mp_discount(1), 0);
-        assert_eq!(trace_mp_discount(2), 0);
-        assert_eq!(trace_mp_discount(3), 1);
-        assert_eq!(trace_mp_discount(5), 2);
-        assert_eq!(trace_mp_discount(10), 4);
-
-        assert_eq!(effective_trace_mp_cost(1, 1), 1); // Never drops below 1
-        assert_eq!(effective_trace_mp_cost(1, 10), 1);
-        assert_eq!(effective_trace_mp_cost(5, 5), 3); // 5 - 2 = 3
-        assert_eq!(effective_trace_mp_cost(5, 10), 1); // 5 - 4 = 1
-
-        // Drain
-        assert_eq!(drain_damage(1), 2);
-        assert_eq!(drain_damage(10), 11);
-        assert_eq!(drain_charges(1), 4);
-        assert_eq!(drain_charges(10), 13);
-
-        // Teleport
-        assert_eq!(teleport_anchor_capacity(1), 1);
-        assert_eq!(teleport_anchor_capacity(10), 6);
+    fn discounted_mp_cost_never_drops_a_paid_cost_below_one() {
+        assert_eq!(discounted_mp_cost(0, 3), 0);
+        assert_eq!(discounted_mp_cost(1, 0), 1);
+        assert_eq!(discounted_mp_cost(1, 4), 1);
+        assert_eq!(discounted_mp_cost(5, 2), 3);
+        assert_eq!(discounted_mp_cost(5, 10), 1);
     }
 
     #[test]

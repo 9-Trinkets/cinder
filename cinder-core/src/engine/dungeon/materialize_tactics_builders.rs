@@ -25,11 +25,13 @@ pub(super) fn build_guardian_bodyguard(
     stats.insert(content.settings.combat.attack_stat_id.clone(), 5 + 2 * f);
     stats.insert(content.settings.combat.defense_stat_id.clone(), 4 + f);
     let mut skills = Vec::new();
-    if content.skill("strike").is_some() {
-        skills.push(ActorSkillAssignment::Id("strike".to_string()));
+    if let Some(skill) =
+        content.skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
+    {
+        skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
-    if content.skill("intercept").is_some() {
-        skills.push(ActorSkillAssignment::Id("intercept".to_string()));
+    if let Some(skill) = content.skill_with_parameter("damage_soaked") {
+        skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
     ActorDefinition {
         id: actor_id.to_string(),
@@ -61,10 +63,10 @@ pub(super) fn build_guardian_court_party(
     content: &ContentPack,
 ) -> PartyDefinition {
     let mut combat_rules = Vec::new();
-    if content.skill("intercept").is_some() {
+    if let Some(skill) = content.skill_with_parameter("damage_soaked") {
         combat_rules.push(PartyCombatDecisionRule {
             id: format!("floor_{floor}_guard_intercept"),
-            skill_id: "intercept".to_string(),
+            skill_id: skill.id.clone(),
             tier: PartyDecisionTier::Order,
             window: PartyReactionWindow::BeforeHostileDamage,
             action: PartyReactionAction::Intercept,
@@ -95,7 +97,11 @@ pub(super) fn build_guardian_court_party(
     }
 }
 
-pub(super) fn build_counterattack_party(floor: u32, pair: &[String]) -> PartyDefinition {
+pub(super) fn build_counterattack_party(
+    floor: u32,
+    pair: &[String],
+    strike_skill_id: &str,
+) -> PartyDefinition {
     let orders: BTreeMap<String, String> = pair
         .iter()
         .map(|id| (id.clone(), "advance".to_string()))
@@ -109,7 +115,7 @@ pub(super) fn build_counterattack_party(floor: u32, pair: &[String]) -> PartyDef
         initial_orders: orders,
         combat_rules: vec![PartyCombatDecisionRule {
             id: format!("floor_{floor}_pack_counter"),
-            skill_id: "strike".to_string(),
+            skill_id: strike_skill_id.to_string(),
             tier: PartyDecisionTier::Order,
             window: PartyReactionWindow::AfterHostileDamage,
             action: PartyReactionAction::Counterattack,
@@ -195,16 +201,20 @@ pub(super) fn build_symbiotic_totem(
     stats.insert(content.settings.combat.attack_stat_id.clone(), 3 + f);
     stats.insert(content.settings.combat.defense_stat_id.clone(), 2 + f / 2);
     let mut skills = Vec::new();
-    if content.skill("heal").is_some() {
+    if let Some(skill) =
+        content.skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Heal)
+    {
         skills.push(ActorSkillAssignment::Configured(ActorSkillConfig {
-            id: "heal".to_string(),
+            id: skill.id.clone(),
             power: Some(4 + 2 * f),
             narration_key: Some("combat.hostile_heal".to_string()),
             ..Default::default()
         }));
     }
-    if content.skill("strike").is_some() {
-        skills.push(ActorSkillAssignment::Id("strike".to_string()));
+    if let Some(skill) =
+        content.skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
+    {
+        skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
     ActorDefinition {
         id: actor_id.to_string(),
@@ -283,8 +293,10 @@ pub(super) fn build_offstage_minion_template(
     stats.insert(content.settings.combat.attack_stat_id.clone(), 4 + 2 * f);
     stats.insert(content.settings.combat.defense_stat_id.clone(), 1 + f / 2);
     let mut skills = Vec::new();
-    if content.skill("strike").is_some() {
-        skills.push(ActorSkillAssignment::Id("strike".to_string()));
+    if let Some(skill) =
+        content.skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
+    {
+        skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
     ActorDefinition {
         id: template_id.to_string(),

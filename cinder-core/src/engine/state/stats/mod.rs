@@ -255,16 +255,18 @@ impl WorldState {
         } else {
             0
         };
-        let strike_bonus = if self.actor_has_skill(actor_id, "strike") {
-            let lvl = self.actor_skill_level(actor_id, "strike");
-            content
-                .skill("strike")
-                .and_then(|s| s.param_value("bonus_damage", lvl))
-                .unwrap_or_else(|| crate::engine::skills::strike_bonus_damage(lvl) as i64)
-                as i32
-        } else {
-            0
-        };
+        let strike_bonus = self
+            .actor_skill_of_kind(content, actor_id, crate::content::types::SkillKind::Attack)
+            .and_then(|skill| {
+                crate::engine::skills::actor_skill_param(
+                    content,
+                    self,
+                    actor_id,
+                    &skill.id,
+                    "bonus_damage",
+                )
+            })
+            .unwrap_or(0) as i32;
         base + weapon_bonus + strike_bonus
     }
 

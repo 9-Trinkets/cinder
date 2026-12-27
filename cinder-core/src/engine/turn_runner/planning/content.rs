@@ -181,16 +181,12 @@ fn append_created_item_events(
 ) {
     if let Some(item) = content.item(&item_id) {
         let player_id = &content.settings.combat.player_actor_id;
-        let mp_cost = if item.trace_mark {
-            let trace_lvl = context.planner_state.actor_skill_level(player_id, "trace");
-            crate::engine::skills::effective_trace_mp_cost_for_pack(
-                content,
-                item.mp_cost,
-                trace_lvl,
-            )
-        } else {
-            item.mp_cost
-        };
+        let mp_cost = crate::engine::skills::placement_mp_cost(
+            content,
+            context.planner_state,
+            player_id,
+            item,
+        );
         if mp_cost > 0 {
             planned.events.push(WorldEvent::ActorStatAdjusted {
                 actor_id: player_id.clone(),

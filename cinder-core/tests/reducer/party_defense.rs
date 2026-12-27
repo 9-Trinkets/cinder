@@ -208,13 +208,13 @@ fn follower_intercepts_strike_when_player_health_is_low() {
 }
 
 /// Builds the same follow-protect-player policy the Layla pack ships.
-fn intercept_policy() -> PartyDefinition {
+fn intercept_policy(skill_id: &str) -> PartyDefinition {
     PartyDefinition {
         id: "player".to_string(),
         initial_orders: BTreeMap::from([(ACTOR_B_ID.to_string(), "follow".to_string())]),
         combat_rules: vec![PartyCombatDecisionRule {
             id: "follow-protect-player".to_string(),
-            skill_id: "intercept".to_string(),
+            skill_id: skill_id.to_string(),
             tier: PartyDecisionTier::Order,
             window: PartyReactionWindow::BeforeHostileDamage,
             action: PartyReactionAction::Intercept,
@@ -266,7 +266,7 @@ fn a_follower_without_the_intercept_skill_does_not_intercept() {
     pack.settings.combat.health_stat_id = "stamina".to_string();
     pack.settings.combat.attack_stat_id = "confidence".to_string();
     pack.settings.combat.defense_stat_id = "hunger".to_string();
-    pack.settings.parties = vec![intercept_policy()];
+    pack.settings.parties = vec![intercept_policy("intercept")];
     pack.messages.insert(
         "combat.guard_intercepts".to_string(),
         PackMessage::Narration("{guard} takes {damage}.".to_string()),
@@ -305,22 +305,31 @@ fn a_follower_without_the_intercept_skill_does_not_intercept() {
 }
 
 #[test]
-fn the_same_follower_intercepts_once_it_learns_the_skill() {
+fn a_renamed_intercept_skill_uses_its_authored_damage_reduction() {
+    const SKILL_ID: &str = "bodyguard";
     let mut pack = reducer_test_pack();
     pack.settings.combat.player_actor_id = ACTOR_A_ID.to_string();
     pack.settings.combat.health_stat_id = "stamina".to_string();
     pack.settings.combat.attack_stat_id = "confidence".to_string();
     pack.settings.combat.defense_stat_id = "hunger".to_string();
-    pack.settings.parties = vec![intercept_policy()];
+    pack.settings.parties = vec![intercept_policy(SKILL_ID)];
     pack.messages.insert(
         "combat.guard_intercepts".to_string(),
         PackMessage::Narration("{guard} takes {damage}.".to_string()),
     );
-    pack.skills.skills = vec![SkillDefinition {
-        id: "intercept".to_string(),
-        label: "Intercept".to_string(),
-        ..SkillDefinition::default()
-    }];
+    pack.skills.skills = vec![
+        serde_json::from_value(serde_json::json!({
+            "id": SKILL_ID,
+            "label": "Bodyguard",
+            "kind": "defend",
+            "scaling": {
+                "parameters": {
+                    "damage_soaked": { "base": 3 }
+                }
+            }
+        }))
+        .expect("bodyguard skill"),
+    ];
     let follower = pack
         .actors
         .iter_mut()
@@ -328,12 +337,12 @@ fn the_same_follower_intercepts_once_it_learns_the_skill() {
         .expect("follower exists");
     follower.skills = vec![
         ActorSkillAssignment::Id("strike".to_string()),
-        ActorSkillAssignment::Id("intercept".to_string()),
+        ActorSkillAssignment::Id(SKILL_ID.to_string()),
     ];
     rebuild_test_pack_indexes(&mut pack);
 
     let mut state = intercept_scenario(&pack);
-    assert!(state.actor_has_skill(ACTOR_B_ID, "intercept"));
+    assert!(state.actor_has_skill(ACTOR_B_ID, SKILL_ID));
     let player_before = state.actor_stat(ACTOR_A_ID, "stamina");
     let defender_before = state.actor_stat(ACTOR_B_ID, "stamina");
 
@@ -346,5 +355,9 @@ fn the_same_follower_intercepts_once_it_learns_the_skill() {
     );
 
     assert_eq!(state.actor_stat(ACTOR_A_ID, "stamina"), player_before);
-    assert!(state.actor_stat(ACTOR_B_ID, "stamina") < defender_before);
+    assert_eq!(
+        state.actor_stat(ACTOR_B_ID, "stamina"),
+        defender_before - 1,
+        "the renamed skill's 3-point soak should leave only minimum damage"
+    );
 }

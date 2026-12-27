@@ -129,17 +129,22 @@ fn apply_floor_rooms(floor: &GeneratedFloor, content: &mut ContentPack) {
 }
 
 fn apply_floor_actors(floor: &GeneratedFloor, content: &mut ContentPack) {
-    let has_strike = content.skill("strike").is_some();
+    let strike_skill_id = content
+        .skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
+        .map(|skill| skill.id.clone());
     for actor in &floor.actors {
         if content.actor_index.contains_key(&actor.id) {
             continue;
         }
         let mut actor = actor.clone();
-        if has_strike && actor.attackable && actor.skills.is_empty() {
+        if let Some(skill_id) = strike_skill_id.as_ref()
+            && actor.attackable
+            && actor.skills.is_empty()
+        {
             actor
                 .skills
                 .push(crate::content::types::ActorSkillAssignment::Id(
-                    "strike".to_string(),
+                    skill_id.clone(),
                 ));
             actor.attack_interval_minutes = None;
         }
@@ -344,17 +349,24 @@ mod tests {
     }
 
     #[test]
-    fn apply_to_backfills_strike_and_clears_stale_attack_interval_for_legacy_monsters() {
+    fn apply_to_backfills_authored_attack_capability_for_legacy_monsters() {
         let mut pack = minimal_test_pack();
-        pack.skills
-            .skills
-            .push(crate::content::types::SkillDefinition {
-                id: "strike".to_string(),
-                label: "Strike".to_string(),
-                ..Default::default()
-            });
+        pack.skills.skills.push(
+            serde_json::from_value(serde_json::json!({
+                "id": "slash",
+                "label": "Slash",
+                "kind": "attack",
+                "autonomous": [{
+                    "id": "hostile-slash",
+                    "action": "strike",
+                    "target": "player",
+                    "rule": {}
+                }]
+            }))
+            .expect("attack capability"),
+        );
         pack.skill_index
-            .insert("strike".to_string(), pack.skills.skills.len() - 1);
+            .insert("slash".to_string(), pack.skills.skills.len() - 1);
 
         let mut floor = sample_floor(1);
         floor.rooms[0]
@@ -384,7 +396,7 @@ mod tests {
         let entrance = pack.room("floor_1_entrance").expect("hydrated room");
         assert_eq!(entrance.exits[0].menu_label.as_deref(), Some("East"));
         let mob = pack.actor("floor_1_mob_1").expect("hydrated mob");
-        assert!(mob.skill("strike").is_some());
+        assert!(mob.skill("slash").is_some());
         assert_eq!(mob.attack_interval_minutes, None);
     }
 }

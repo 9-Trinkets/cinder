@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PartyReactionDecision {
     pub actor_id: String,
+    pub skill_id: String,
     pub rule_id: String,
     pub action: PartyReactionAction,
     pub target: PartyTargetSelection,
@@ -71,6 +72,7 @@ pub(crate) fn select_defensive_reaction(
             if let Some(candidate) = candidates.first() {
                 return Some(PartyReactionDecision {
                     actor_id: candidate.actor_id.to_string(),
+                    skill_id: rule.skill_id.clone(),
                     rule_id: rule.id.clone(),
                     action: rule.action,
                     target: rule.target,
@@ -138,6 +140,7 @@ pub(crate) fn select_post_damage_reactions(
                 seen.insert(actor_id.clone());
                 decisions.push(PartyReactionDecision {
                     actor_id: actor_id.clone(),
+                    skill_id: rule.skill_id.clone(),
                     rule_id: rule.id.clone(),
                     action: rule.action,
                     target: rule.target,

@@ -121,16 +121,7 @@ pub fn plan_item_creation(
                     }),
                 };
             }
-            let trace_lvl = state.actor_skill_level(actor_id, "trace");
-            let mp_cost = if item.trace_mark {
-                crate::engine::skills::effective_trace_mp_cost_for_pack(
-                    content,
-                    item.mp_cost,
-                    trace_lvl,
-                )
-            } else {
-                item.mp_cost
-            };
+            let mp_cost = crate::engine::skills::placement_mp_cost(content, state, actor_id, item);
             if mp_cost > 0 {
                 let current_mp = state.actor_stat_u32(actor_id, "mp");
                 if current_mp < mp_cost {

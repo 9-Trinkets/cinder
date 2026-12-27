@@ -189,6 +189,7 @@ fn teleport_panel_options_adapt_command_phrase_groups_and_subtitles() {
     layla_like.teleports = TeleportNetworkDefinition {
         max_chalk_anchors: Some(3),
         mp_cost: None,
+        cost_skills: Vec::new(),
         permanent_anchors: vec![
             TeleportAnchorDefinition {
                 room_id: "lounge".to_string(),
@@ -249,6 +250,7 @@ fn teleport_panel_options_adapt_command_phrase_groups_and_subtitles() {
     lyra_like.teleports = TeleportNetworkDefinition {
         max_chalk_anchors: Some(0),
         mp_cost: Some(0),
+        cost_skills: Vec::new(),
         permanent_anchors: vec![TeleportAnchorDefinition {
             room_id: "kitchen".to_string(),
             title: "Floor 2".to_string(),
