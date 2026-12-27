@@ -482,9 +482,7 @@
             "on_select": "execute_command"
           },
           "shortcut": 6,
-          "surfaces": [
-            "bar"
-          ],
+          "surfaces": [],
           "order": 6,
           "tone": "move"
         },

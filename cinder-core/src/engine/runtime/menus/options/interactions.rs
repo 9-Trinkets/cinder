@@ -36,6 +36,7 @@ impl CinderRuntime {
         &self,
         state: &WorldState,
         actors: bool,
+        movement_only: bool,
     ) -> Vec<PanelOption> {
         let target_source = if actors {
             PanelDataSource::ActorInteractions
@@ -47,7 +48,10 @@ impl CinderRuntime {
         let mut options: Vec<PanelOption> =
             crate::engine::interactions::room_interactions(&self.content, state)
                 .into_iter()
-                .filter(|offered| offered.is_actor() == actors)
+                .filter(|offered| {
+                    offered.is_actor() == actors
+                        && (actors || offered.interaction.moves_player() == movement_only)
+                })
                 .map(|offered| PanelOption {
                     id: format!("{}:{}", offered.owner_id(), offered.interaction.id),
                     title: offered.interaction.label.clone(),
@@ -104,7 +108,10 @@ impl CinderRuntime {
             crate::engine::interactions::room_interactions(&self.content, state)
                 .into_iter()
                 .filter_map(|offered| {
-                    if offered.is_actor() || !seen_features.insert(offered.owner_id().to_string()) {
+                    if offered.is_actor()
+                        || offered.interaction.moves_player()
+                        || !seen_features.insert(offered.owner_id().to_string())
+                    {
                         return None;
                     }
                     Some(PanelOption {

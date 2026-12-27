@@ -183,7 +183,7 @@
         "interactions": [
           {
             "id": "descend_floor_1",
-            "label": "Descend into Uncharted Floor 1",
+            "label": "Begin Your First Descent",
             "aliases": ["descend", "enter dungeon", "floor 1"],
             "when": ["!floor_1_discovered"],
             "effects": [

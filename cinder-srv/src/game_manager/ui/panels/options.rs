@@ -36,7 +36,9 @@ pub(crate) fn build_panel_options(
         {
             if matches!(
                 panel_config.data_source,
-                PanelDataSource::Skills | PanelDataSource::ItemActions
+                PanelDataSource::MovementOptions
+                    | PanelDataSource::Skills
+                    | PanelDataSource::ItemActions
             ) {
                 aggregate_panels.push((panel_name.to_string(), panel_config.data_source.clone()));
                 continue;
@@ -48,6 +50,9 @@ pub(crate) fn build_panel_options(
     }
     for (panel_name, data_source) in aggregate_panels {
         let options = match data_source {
+            PanelDataSource::MovementOptions => {
+                super::movement::build_movement_panel(ctx.runtime, content, state, &panel_options)?
+            }
             PanelDataSource::Skills => {
                 super::skills::build_skills_panel(content, state, &panel_options)
             }
@@ -86,6 +91,12 @@ fn build_authored_panel_options(
             super::targets::map_ranged_target_options(runtime, phrase)?
         }
         PanelDataSource::Exits => map_exit_panel_options(runtime)?,
+        PanelDataSource::MovementInteractions => runtime
+            .panel_options(&PanelDataSource::MovementInteractions)
+            .map_err(|error| error.to_string())?
+            .into_iter()
+            .map(PanelOptionData::from)
+            .collect(),
         PanelDataSource::CraftableItems => {
             craftable_item_panel_options(content, state, action, phrase)
         }

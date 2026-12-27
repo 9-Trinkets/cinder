@@ -2,6 +2,7 @@ use super::build_ui_snapshot;
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::content::types::{ActionSurface, ActorDefinition};
 use cinder_core::engine::runtime::CinderRuntime;
+use cinder_core::engine::state::WorldState;
 use cinder_core::engine::test_fixtures::rebuild_test_pack_indexes;
 
 fn snapshot(pack_id: &str) -> super::UiSnapshot {
@@ -64,9 +65,52 @@ fn skills_consolidate_pack_authored_player_abilities() {
 }
 
 #[test]
-fn items_are_item_first_and_pack_configurable() {
+fn items_are_item_first_on_the_bar_and_pack_configurable() {
     let pack = load_named_pack("lyra", None).expect("Lyra pack");
+    assert_eq!(
+        pack.action("items").expect("items action").ui.surfaces,
+        vec![ActionSurface::Bar]
+    );
     let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
+    let bar = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
+    assert!(
+        bar.action_bar_actions
+            .iter()
+            .any(|action| action.id == "items"),
+        "bar actions: {:?}",
+        bar.action_bar_actions
+            .iter()
+            .map(|action| action.id.as_str())
+            .collect::<Vec<_>>()
+    );
+    assert!(
+        !bar.overflow_actions
+            .iter()
+            .any(|action| action.id == "items")
+    );
+    let draught = bar.panel_options["items"]
+        .iter()
+        .find(|option| option.id == "herb_draught")
+        .expect("draught");
+    let draught_panel = draught.panel.as_deref().expect("item panel");
+    let draught_options = &bar.panel_options[draught_panel];
+    let draught_actions: Vec<_> = draught_options
+        .iter()
+        .map(|option| option.title.as_str())
+        .collect();
+    assert_eq!(draught.count, Some(2));
+    assert_eq!(draught_actions, ["Use", "Drop"]);
+    assert!(draught_options.iter().all(|option| option.count.is_none()));
+
+    let mut overflow_pack = pack;
+    let items = overflow_pack
+        .actions
+        .iter_mut()
+        .find(|action| action.id == "items")
+        .expect("items action");
+    items.ui.surfaces = vec![ActionSurface::Overflow];
+    items.ui.shortcut = None;
+    let runtime = CinderRuntime::new(overflow_pack, false).expect("runtime");
     let overflow = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
     assert!(
         overflow
@@ -80,38 +124,107 @@ fn items_are_item_first_and_pack_configurable() {
             .iter()
             .any(|action| action.id == "items")
     );
-    let draught = overflow.panel_options["items"]
+}
+
+#[test]
+fn movement_classification_prefers_skill_ownership() {
+    let lyra_pack = load_named_pack("lyra", None).expect("Lyra pack");
+    let mut lyra_state = WorldState::new(&lyra_pack);
+    lyra_state.current_room_id = "dungeon_gate".to_string();
+    let lyra_runtime =
+        CinderRuntime::from_state(lyra_pack, lyra_state, false).expect("Lyra runtime");
+    let lyra = build_ui_snapshot(&lyra_runtime, "lyra", &[]).expect("Lyra snapshot");
+
+    assert!(
+        lyra.panel_options["move"]
+            .iter()
+            .any(|option| option.id == "descent_gate:descend_floor_1")
+    );
+    assert!(
+        lyra.panel_options["move"]
+            .iter()
+            .any(|option| option.title == "Begin Your First Descent")
+    );
+    assert!(
+        !lyra.panel_options["interact"]
+            .iter()
+            .any(|option| option.id == "feature:descent_gate")
+    );
+    assert!(
+        !lyra
+            .action_bar_actions
+            .iter()
+            .any(|action| action.id == "do")
+    );
+    assert!(
+        !lyra
+            .action_bar_actions
+            .iter()
+            .any(|action| action.id == "descend")
+    );
+
+    let layla_pack = load_named_pack("layla", None).expect("Layla pack");
+    let mut layla_state = WorldState::new(&layla_pack);
+    layla_state
+        .story_vars
+        .set_unchecked("knows_teleport", "true");
+    let anchor_room = layla_pack
+        .rooms
+        .iter()
+        .find(|room| room.id != layla_state.current_room_id)
+        .expect("anchor room")
+        .id
+        .clone();
+    layla_state.chalk_anchors.push(anchor_room);
+    let layla_runtime =
+        CinderRuntime::from_state(layla_pack, layla_state, false).expect("Layla runtime");
+    let layla = build_ui_snapshot(&layla_runtime, "layla", &[]).expect("Layla snapshot");
+
+    assert!(
+        layla.panel_options["skills"]
+            .iter()
+            .any(|option| option.title == "Teleport")
+    );
+    assert!(
+        !layla.panel_options["move"]
+            .iter()
+            .any(|option| option.title == "Teleport")
+    );
+    assert!(
+        !layla
+            .action_bar_actions
+            .iter()
+            .any(|action| action.id == "teleport")
+    );
+}
+
+#[test]
+fn items_group_by_role_and_mark_equipped_gear() {
+    let pack = load_named_pack("lyra", None).expect("Lyra pack");
+    let mut state = WorldState::new(&pack);
+    state
+        .inventory
+        .player_inventory
+        .remove("apprentice_spellblade");
+    state
+        .inventory
+        .equipment
+        .insert("weapon".to_string(), "apprentice_spellblade".to_string());
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let snapshot = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
+    let items = &snapshot.panel_options["items"];
+
+    let weapon = items
+        .iter()
+        .find(|option| option.id == "apprentice_spellblade")
+        .expect("equipped weapon");
+    assert_eq!(weapon.group.as_deref(), Some("equipment"));
+    assert!(weapon.selected);
+
+    let draught = items
         .iter()
         .find(|option| option.id == "herb_draught")
-        .expect("draught");
-    let draught_panel = draught.panel.as_deref().expect("item panel");
-    let draught_options = &overflow.panel_options[draught_panel];
-    let draught_actions: Vec<_> = draught_options
-        .iter()
-        .map(|option| option.title.as_str())
-        .collect();
-    assert_eq!(draught.count, Some(2));
-    assert_eq!(draught_actions, ["Use", "Drop"]);
-    assert!(draught_options.iter().all(|option| option.count.is_none()));
-
-    let mut bar_pack = pack;
-    let items = bar_pack
-        .actions
-        .iter_mut()
-        .find(|action| action.id == "items")
-        .expect("items action");
-    items.ui.surfaces = vec![ActionSurface::Bar];
-    items.ui.shortcut = Some(4);
-    let runtime = CinderRuntime::new(bar_pack, false).expect("runtime");
-    let bar = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
-    assert!(
-        bar.action_bar_actions
-            .iter()
-            .any(|action| action.id == "items")
-    );
-    assert!(
-        !bar.overflow_actions
-            .iter()
-            .any(|action| action.id == "items")
-    );
+        .expect("consumable");
+    assert_eq!(draught.group.as_deref(), Some("consumables"));
+    assert!(!draught.selected);
 }

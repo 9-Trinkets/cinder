@@ -47,7 +47,7 @@
         "input": { "required": true }
       },
       "ui": {
-        "surfaces": ["bar"],
+        "surfaces": [],
         "order": 38,
         "shortcut": 5,
         "tone": "move",

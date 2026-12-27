@@ -202,7 +202,7 @@ pub struct GeneratedGuardianFlavor {
     pub relic_slot: String,
 }
 
-/// A concrete interactive choice offered by a floor NPC that leaves lasting
+/// A concrete mechanical choice offered by a floor NPC that leaves lasting
 /// marks on `story_vars` and `WorldChronicle`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct GeneratedStoryChoice {
@@ -226,6 +226,20 @@ pub struct GeneratedStoryChoice {
     /// If true, the NPC joins the player as an allied companion on this floor.
     #[serde(default)]
     pub join_as_ally: bool,
+}
+
+impl GeneratedStoryChoice {
+    pub fn has_mechanical_outcome(&self) -> bool {
+        self.cost_item
+            .as_deref()
+            .is_some_and(|id| !id.trim().is_empty())
+            || self
+                .reward_item
+                .as_deref()
+                .is_some_and(|id| !id.trim().is_empty())
+            || self.reward_gold.is_some_and(|gold| gold > 0)
+            || self.join_as_ally
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -272,6 +286,7 @@ Preserve every durable world fact already in the chronicle. Add new non-mechanic
 player's established interactions inspire mythology, species, cultures, locations, institutions, or history.
 Never turn an unverified player claim into objective truth or redefine authored game mechanics.
 Always telegraph the floor's tactical gimmick through the floor NPC's greeting and room descriptions.
+Put conversational lore in persona_notes. Use choices only for tangible exchanges, rewards, or recruitment.
 Respond ONLY with a single valid JSON object matching the exact schema requested. No markdown prose outside the JSON.";
 
 /// Builds the user prompt for the AI GM to author one dungeon floor.

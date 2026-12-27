@@ -122,7 +122,8 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             id: format!("{}_f{floor}", aid.id_prefix),
             label: format!("Share {} with {npc_name}", aid.item_label),
             response_line: format!(
-                "{npc_name} accepts the supplies gratefully, pressing a pouch of coin and floor sketches into your hand."
+                "{npc_name} accepts the supplies gratefully and returns {} Gold with a set of floor sketches.",
+                aid.reward_gold
             ),
             story_flag: format!("{}_{}", aid.story_flag_prefix, floor),
             deed_summary: format!(
@@ -135,23 +136,6 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             join_as_ally: false,
         });
     }
-    npc_choices.push(GeneratedStoryChoice {
-            id: format!("press_mystery_f{floor}"),
-            label: format!("Ask {npc_name} about the Labyrinth's shifting seals"),
-            response_line: format!(
-                "{npc_name} lowers their voice: \"Every Guardian down here carries a fragment of the old key. Watch {}—and remember: {}\"",
-                theme.guardian, resolved_tactics.counterplay_hint
-            ),
-            story_flag: format!("investigated_seal_floor_{floor}"),
-            deed_summary: format!(
-                "Investigated the Shifting Seal clue with {npc_name} on Floor {floor}."
-            ),
-            cost_item: None,
-            reward_item: None,
-            reward_gold: None,
-            join_as_ally: false,
-        });
-
     Ok(GeneratedFloorSpec {
         title: theme.title.to_string(),
         biome: theme.biome.to_string(),
@@ -223,6 +207,10 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                 format!(
                     "Knows that creatures here are weak to {} magic.",
                     theme.primary_weakness
+                ),
+                format!(
+                    "Knows that every Guardian carries a fragment of the Labyrinth's old key; this floor's Guardian is {}.",
+                    theme.guardian
                 ),
                 format!("Tactical warning: {}", resolved_tactics.counterplay_hint),
             ],

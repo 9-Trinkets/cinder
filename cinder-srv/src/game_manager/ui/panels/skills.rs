@@ -1,5 +1,5 @@
 use super::super::PanelOptionData;
-use cinder_core::content::types::{ActionTone, CommandEffect, ContentPack};
+use cinder_core::content::types::{CommandEffect, ContentPack};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::action_is_available;
 use std::collections::BTreeMap;
@@ -12,7 +12,6 @@ pub(crate) fn build_skills_panel(
     let mut options = Vec::new();
     for action in &content.actions {
         if !action.player_enabled
-            || action.ui.tone == ActionTone::Move
             || !action_is_available(content, state, action, &state.current_room_id)
         {
             continue;

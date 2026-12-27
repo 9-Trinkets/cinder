@@ -3,6 +3,7 @@ pub(crate) mod equipment;
 pub(crate) mod highlights;
 pub(crate) mod interaction;
 pub(crate) mod items;
+pub(crate) mod movement;
 pub(crate) mod options;
 pub(crate) mod overflow;
 pub(crate) mod runtime;

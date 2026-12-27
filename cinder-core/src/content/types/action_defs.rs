@@ -113,6 +113,11 @@ pub enum PanelDataSource {
     #[default]
     ActorsInRoom,
     Exits,
+    /// Room exits, player movement actions, and authored interactions that
+    /// move the player.
+    MovementOptions,
+    /// Authored feature interactions whose effects move the player.
+    MovementInteractions,
     Features,
     CraftableItems,
     /// Loose items lying in the current room, each picked up via the generic

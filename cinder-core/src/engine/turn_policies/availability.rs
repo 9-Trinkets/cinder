@@ -254,10 +254,14 @@ fn action_has_available_target(
         PanelDataSource::CraftableItems => {
             has_available_craftable_target(content, state, action, room_id)
         }
-        PanelDataSource::Exits | PanelDataSource::Features | PanelDataSource::FollowActors => true,
+        PanelDataSource::Exits
+        | PanelDataSource::MovementOptions
+        | PanelDataSource::Features
+        | PanelDataSource::FollowActors => true,
         PanelDataSource::ActorInteractions
         | PanelDataSource::InteractionTargets
-        | PanelDataSource::FeatureInteractions => has_available_interaction_panel(
+        | PanelDataSource::FeatureInteractions
+        | PanelDataSource::MovementInteractions => has_available_interaction_panel(
             content,
             state,
             action,
@@ -315,7 +319,12 @@ fn has_available_interaction_panel(
         PanelDataSource::FeatureInteractions => {
             crate::engine::interactions::room_interactions(content, state)
                 .iter()
-                .any(|offered| !offered.is_actor())
+                .any(|offered| !offered.is_actor() && !offered.interaction.moves_player())
+        }
+        PanelDataSource::MovementInteractions => {
+            crate::engine::interactions::room_interactions(content, state)
+                .iter()
+                .any(|offered| !offered.is_actor() && offered.interaction.moves_player())
         }
         PanelDataSource::InteractionTargets => {
             has_available_interaction_target(content, state, action, room_id)
@@ -354,7 +363,7 @@ fn has_available_interaction_target(
     has_available_room_actor_target(content, state, action, room_id)
         || crate::engine::interactions::room_interactions(content, state)
             .iter()
-            .any(|offered| !offered.is_actor())
+            .any(|offered| !offered.is_actor() && !offered.interaction.moves_player())
 }
 
 fn has_available_skill_action(
@@ -366,7 +375,6 @@ fn has_available_skill_action(
     content.actions.iter().any(|action| {
         action.id != aggregate.id
             && action.player_enabled
-            && action.ui.tone != crate::content::types::ActionTone::Move
             && (!action.skill_id.is_empty()
                 || action.has_effect(crate::content::types::CommandEffect::CastSkill))
             && action_is_available(content, state, action, room_id)

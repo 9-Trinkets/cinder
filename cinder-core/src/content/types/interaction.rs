@@ -29,3 +29,11 @@ pub struct Interaction {
     #[serde(default)]
     pub repeatable: bool,
 }
+
+impl Interaction {
+    pub fn moves_player(&self) -> bool {
+        self.effects
+            .iter()
+            .any(|effect| matches!(effect, WorldEffect::DescendToFloor { .. }))
+    }
+}

@@ -2,7 +2,7 @@ use super::super::PanelOptionData;
 use super::{
     build_drop_panel_options, build_equipment_panel_options, build_use_panel_options, title_case,
 };
-use cinder_core::content::types::ContentPack;
+use cinder_core::content::types::{ContentPack, ItemDefinition, ItemKind};
 use cinder_core::engine::state::{WorldState, display_actor_name};
 use std::collections::BTreeMap;
 
@@ -82,25 +82,58 @@ pub(crate) fn build_items_panels(
         }
     }
 
-    actions_by_item
+    let mut items: Vec<_> = actions_by_item
         .into_iter()
         .map(|(item_id, options)| {
             let panel = format!("items-item:{item_id}");
             panels.insert(panel.clone(), options);
+            let item = content.item(&item_id);
+            let equipped = state.has_item_equipped(&item_id);
             PanelOptionData {
                 id: item_id.clone(),
                 title: title_case(content.item_label(&item_id)),
                 subtitle: None,
                 command: None,
                 disabled: false,
-                selected: false,
-                group: None,
+                selected: equipped,
+                group: Some(item_group(item).to_string()),
                 panel: Some(panel),
                 prefill: None,
                 count: (state.item_count(&item_id) > 1).then_some(state.item_count(&item_id)),
             }
         })
-        .collect()
+        .collect();
+    items.sort_by_key(|option| {
+        (
+            item_group_order(option.group.as_deref()),
+            option.title.to_ascii_lowercase(),
+        )
+    });
+    items
+}
+
+fn item_group(item: Option<&ItemDefinition>) -> &'static str {
+    match item {
+        Some(item)
+            if item.is_equippable()
+                || matches!(
+                    item.kind,
+                    ItemKind::Weapon | ItemKind::Armor | ItemKind::Trinket
+                ) =>
+        {
+            "equipment"
+        }
+        Some(item) if item.kind == ItemKind::Potion => "consumables",
+        _ => "other",
+    }
+}
+
+fn item_group_order(group: Option<&str>) -> u8 {
+    match group {
+        Some("equipment") => 0,
+        Some("consumables") => 1,
+        _ => 2,
+    }
 }
 
 fn append_give_actions(

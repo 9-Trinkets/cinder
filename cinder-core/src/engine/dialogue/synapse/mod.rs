@@ -25,7 +25,7 @@ const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarize
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
 const DUNGEON_FLOOR_GM_ROLE: &str = "dungeon_floor_gm";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
-const DUNGEON_FLOOR_GENERATION_TIMEOUT: Duration = Duration::from_secs(25);
+const DUNGEON_FLOOR_GENERATION_TIMEOUT: Duration = Duration::from_secs(45);
 const VALIDATED_ROLE_MAX_ATTEMPTS: usize = 4;
 
 pub struct SynapseDialogueGenerator {

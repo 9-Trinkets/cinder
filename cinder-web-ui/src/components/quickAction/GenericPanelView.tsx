@@ -79,6 +79,14 @@ export function GenericPanelView({
 }) {
   const { t } = useI18n()
   const currentOrderLabel = t('hud.currentOrder')
+  const optionStateLabel = panel === 'items' ? t('hud.equipped') : currentOrderLabel
+  const groupLabel = (group: string) => {
+    if (panel !== 'items') return group
+    if (group === 'equipment') return t('hud.itemGroupEquipment')
+    if (group === 'consumables') return t('hud.itemGroupConsumables')
+    if (group === 'other') return t('hud.itemGroupOther')
+    return group
+  }
 
   if (options.length === 0) {
     return <p className="text-muted italic text-sm px-1">{t('hud.nothingAvailable')}</p>
@@ -204,7 +212,7 @@ export function GenericPanelView({
           {groups.map(([groupName, groupOpts]) => (
             <div key={groupName} className="space-y-2">
               <p className="text-[11px] font-semibold text-muted uppercase tracking-wider px-1">
-                {groupName}
+                {groupLabel(groupName)}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {groupOpts.map(opt => (
@@ -257,10 +265,12 @@ export function GenericPanelView({
                         key={opt.id}
                         title={titleize(opt.title)}
                         count={opt.count}
-                        subtitle={opt.subtitle}
+                        subtitle={
+                          panel === 'items' && opt.selected ? t('hud.equipped') : opt.subtitle
+                        }
                         selected={opt.selected}
                         disabled={busy || opt.disabled}
-                        currentOrderLabel={currentOrderLabel}
+                        currentOrderLabel={optionStateLabel}
                         onClick={() => onSelectOption(panel, opt)}
                       />
                     )

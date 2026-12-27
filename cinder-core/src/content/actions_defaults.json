@@ -79,7 +79,7 @@
         "panel_config": {
           "title": "Where To?",
           "prompt": "Choose a direction",
-          "data_source": "exits",
+          "data_source": "movement_options",
           "on_select": "execute_command"
         }
       }
@@ -315,8 +315,8 @@
           "advances_time": false
         },
         "ui": {
-          "surfaces": ["overflow"],
-          "order": 100,
+          "surfaces": ["bar"],
+          "order": 50,
           "tone": "item",
           "panel": "items",
           "panel_config": {
