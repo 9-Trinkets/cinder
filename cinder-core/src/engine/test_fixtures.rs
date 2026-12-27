@@ -5,7 +5,9 @@
 //! through the normal loader (which also builds the id indexes tests rely on).
 
 use crate::content::loader::load_pack_from_dir;
-use crate::content::types::{ContentPack, DungeonFallbackThemeDefinition};
+use crate::content::types::{
+    ContentPack, DungeonFallbackThemeDefinition, RoomDefinition, RoomExitDefinition,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -38,6 +40,28 @@ pub fn minimal_dungeon_fallback_theme() -> DungeonFallbackThemeDefinition {
         primary_weakness: "fire".to_string(),
         secondary_weakness: "arcane".to_string(),
         primary_resistance: "ice".to_string(),
+    }
+}
+
+/// Builds a synthetic room with conventional descriptions and bidirectional-
+/// test-friendly exits.
+pub fn synthetic_room(id: &str, title: &str, exits: &[(&str, &str)]) -> RoomDefinition {
+    RoomDefinition {
+        id: id.to_string(),
+        title: title.to_string(),
+        summary: format!("In {title}."),
+        inspect_text: format!("You see {title}."),
+        exits: exits
+            .iter()
+            .map(|(room_id, label)| RoomExitDefinition {
+                room_id: (*room_id).to_string(),
+                label: (*label).to_string(),
+                aliases: vec![label.to_ascii_lowercase()],
+                menu_label: None,
+                when: Vec::new(),
+            })
+            .collect(),
+        ..RoomDefinition::default()
     }
 }
 

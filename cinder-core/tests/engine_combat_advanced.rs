@@ -13,8 +13,8 @@ use cinder_core::content::types::{
     ActorSkillAssignment, BulkTakeGroupDefinition, CommandEffect, ContentPack,
     FeatureRecyclerDefinition, HazardTargets, HazardTriggerMode, Interaction, ItemDefinition,
     ItemHazardDefinition, ItemKind, ItemStorageTarget, PackMessage, PanelDataSource,
-    PartyController, PartyDefinition, PlayerCommandTargetMode, RoomDefinition, RoomExitDefinition,
-    RoomFeatureDefinition, SkillCapability, SkillDefinition, SkillKind, WorldEffect,
+    PartyController, PartyDefinition, PlayerCommandTargetMode, RoomFeatureDefinition,
+    SkillCapability, SkillDefinition, SkillKind, WorldEffect,
 };
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
@@ -24,30 +24,11 @@ use cinder_core::engine::reducer::combat::evaluate_offscreen_combat_dispatches;
 use cinder_core::engine::reducer::combat::offscreen_comms::actor_can_use_comms;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, OffscreenCombatState, WorldState};
-use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
+use cinder_core::engine::test_fixtures::{
+    minimal_test_pack, rebuild_test_pack_indexes, synthetic_room,
+};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-
-fn room(id: &str, title: &str, overlook: bool, exits: &[(&str, &str)]) -> RoomDefinition {
-    RoomDefinition {
-        id: id.to_string(),
-        title: title.to_string(),
-        summary: format!("In {title}."),
-        inspect_text: format!("You see {title}."),
-        overlook,
-        exits: exits
-            .iter()
-            .map(|(to, label)| RoomExitDefinition {
-                room_id: (*to).to_string(),
-                label: (*label).to_string(),
-                aliases: vec![(*label).to_ascii_lowercase()],
-                menu_label: None,
-                when: Vec::new(),
-            })
-            .collect(),
-        ..RoomDefinition::default()
-    }
-}
 
 fn actor(id: &str, name: &str, room_id: &str, stamina: i32) -> ActorDefinition {
     ActorDefinition {
@@ -79,15 +60,12 @@ fn combat_pack() -> ContentPack {
         leader: Some("player".to_string()),
         ..PartyDefinition::default()
     }];
+    let mut tower = synthetic_room("tower", "Watchtower", &[("yard", "Down")]);
+    tower.overlook = true;
     pack.rooms = vec![
-        room("tower", "Watchtower", true, &[("yard", "Down")]),
-        room(
-            "yard",
-            "Courtyard",
-            false,
-            &[("tower", "Up"), ("ditch", "North")],
-        ),
-        room("ditch", "Ditch", false, &[("yard", "South")]),
+        tower,
+        synthetic_room("yard", "Courtyard", &[("tower", "Up"), ("ditch", "North")]),
+        synthetic_room("ditch", "Ditch", &[("yard", "South")]),
     ];
     pack.rooms[1].features.push(RoomFeatureDefinition {
         id: "gate".to_string(),

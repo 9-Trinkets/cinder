@@ -7,34 +7,16 @@
 use cinder_core::content::types::{
     ActorDefinition, ActorSpawnScheduleDefinition, AdvanceSignal, BeatDefinition, ContentPack,
     ItemDefinition, PackMessage, PartyController, PartyDefinition, ProtectionRuleDefinition,
-    RoomDefinition, RoomExitDefinition, SurvivorRewardDefinition, WaveClock,
-    WaveControllerDefinition, WaveDefinition, WavesDefinition, WorldEffect,
+    SurvivorRewardDefinition, WaveClock, WaveControllerDefinition, WaveDefinition, WavesDefinition,
+    WorldEffect,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::state::{ActorStance, GamePhase, WorldState};
-use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
+use cinder_core::engine::test_fixtures::{
+    minimal_test_pack, rebuild_test_pack_indexes, synthetic_room,
+};
 use std::collections::BTreeMap;
-
-fn room(id: &str, title: &str, exits: &[(&str, &str)]) -> RoomDefinition {
-    RoomDefinition {
-        id: id.to_string(),
-        title: title.to_string(),
-        summary: format!("In {title}."),
-        inspect_text: format!("You see {title}."),
-        exits: exits
-            .iter()
-            .map(|(to, label)| RoomExitDefinition {
-                room_id: (*to).to_string(),
-                label: (*label).to_string(),
-                aliases: vec![(*label).to_ascii_lowercase()],
-                menu_label: None,
-                when: Vec::new(),
-            })
-            .collect(),
-        ..RoomDefinition::default()
-    }
-}
 
 fn siege_pack() -> ContentPack {
     let mut pack = minimal_test_pack();
@@ -49,9 +31,9 @@ fn siege_pack() -> ContentPack {
         ..PartyDefinition::default()
     }];
     pack.rooms = vec![
-        room("tower", "Watchtower", &[("yard", "Down")]),
-        room("yard", "Courtyard", &[("tower", "Up"), ("ditch", "North")]),
-        room("ditch", "Ditch", &[("yard", "South")]),
+        synthetic_room("tower", "Watchtower", &[("yard", "Down")]),
+        synthetic_room("yard", "Courtyard", &[("tower", "Up"), ("ditch", "North")]),
+        synthetic_room("ditch", "Ditch", &[("yard", "South")]),
     ];
     pack.opening.start_room_id = "yard".to_string();
     pack.actors = vec![

@@ -7,37 +7,18 @@
 use cinder_core::content::types::{
     ActionAvailability, ActionDefinition, ActionItemCreation, ActionPlayerCommand,
     ActionPlayerInput, ActorDefinition, CommandInputMode, Condition, ContentPack, ItemDefinition,
-    ItemStorageTarget, PackMessage, PanelDataSource, RoomDefinition, RoomExitDefinition,
-    SkillDefinition, SkillParameterScaling, SkillScalingDefinition, StatDefinition,
-    TeleportAnchorDefinition, TeleportNetworkDefinition,
+    ItemStorageTarget, PackMessage, PanelDataSource, SkillDefinition, SkillParameterScaling,
+    SkillScalingDefinition, StatDefinition, TeleportAnchorDefinition, TeleportNetworkDefinition,
 };
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, WorldState};
-use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
+use cinder_core::engine::test_fixtures::{
+    minimal_test_pack, rebuild_test_pack_indexes, synthetic_room,
+};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::Arc;
-
-fn room(id: &str, title: &str, exits: &[(&str, &str)]) -> RoomDefinition {
-    RoomDefinition {
-        id: id.to_string(),
-        title: title.to_string(),
-        summary: format!("In {title}."),
-        inspect_text: format!("You see {title}."),
-        exits: exits
-            .iter()
-            .map(|(to, label)| RoomExitDefinition {
-                room_id: (*to).to_string(),
-                label: (*label).to_string(),
-                aliases: vec![(*label).to_ascii_lowercase()],
-                menu_label: None,
-                when: Vec::new(),
-            })
-            .collect(),
-        ..RoomDefinition::default()
-    }
-}
 
 fn teleport_test_pack() -> ContentPack {
     let mut pack = minimal_test_pack();
@@ -111,12 +92,12 @@ fn teleport_test_pack() -> ContentPack {
         },
     ]);
     pack.rooms = vec![
-        room("r1", "Hall One", &[("r2", "East")]),
-        room("r2", "Hall Two", &[("r1", "West"), ("r3", "East")]),
-        room("r3", "Hall Three", &[("r2", "West"), ("r4", "East")]),
-        room("r4", "Hall Four", &[("r3", "West"), ("plat_a", "North")]),
-        room("plat_a", "Platform Alpha", &[("r4", "South")]),
-        room("plat_b", "Platform Beta", &[]),
+        synthetic_room("r1", "Hall One", &[("r2", "East")]),
+        synthetic_room("r2", "Hall Two", &[("r1", "West"), ("r3", "East")]),
+        synthetic_room("r3", "Hall Three", &[("r2", "West"), ("r4", "East")]),
+        synthetic_room("r4", "Hall Four", &[("r3", "West"), ("plat_a", "North")]),
+        synthetic_room("plat_a", "Platform Alpha", &[("r4", "South")]),
+        synthetic_room("plat_b", "Platform Beta", &[]),
     ];
     pack.opening.start_room_id = "r1".to_string();
     pack.actors = vec![

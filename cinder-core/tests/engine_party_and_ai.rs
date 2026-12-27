@@ -11,36 +11,17 @@ use cinder_core::content::types::{
     ActionDefinition, ActionItemCreation, ActionPlayerCommand, ActionPlayerInput, ActorDefinition,
     ActorMovementRulesDefinition, CommandEffect, CommandInputMode, Condition, ContentPack,
     ItemDefinition, ItemStorageTarget, MovementOrderDefinition, PackMessage, PanelDataSource,
-    PartyController, PartyDefinition, PlayerCommandTargetMode, RoomDefinition, RoomExitDefinition,
-    StatDefinition,
+    PartyController, PartyDefinition, PlayerCommandTargetMode, StatDefinition,
 };
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, WorldState};
-use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
+use cinder_core::engine::test_fixtures::{
+    minimal_test_pack, rebuild_test_pack_indexes, synthetic_room,
+};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::Arc;
-
-fn room(id: &str, title: &str, exits: &[(&str, &str)]) -> RoomDefinition {
-    RoomDefinition {
-        id: id.to_string(),
-        title: title.to_string(),
-        summary: format!("In {title}."),
-        inspect_text: format!("You see {title}."),
-        exits: exits
-            .iter()
-            .map(|(to, label)| RoomExitDefinition {
-                room_id: (*to).to_string(),
-                label: (*label).to_string(),
-                aliases: vec![(*label).to_ascii_lowercase()],
-                menu_label: None,
-                when: Vec::new(),
-            })
-            .collect(),
-        ..RoomDefinition::default()
-    }
-}
 
 fn party_ai_pack() -> ContentPack {
     let mut pack = minimal_test_pack();
@@ -58,10 +39,10 @@ fn party_ai_pack() -> ContentPack {
         },
     );
     pack.rooms = vec![
-        room("r1", "Room One", &[("r2", "East")]),
-        room("r2", "Room Two", &[("r1", "West"), ("r3", "East")]),
-        room("r3", "Room Three", &[("r2", "West"), ("r4", "East")]),
-        room("r4", "Room Four", &[("r3", "West")]),
+        synthetic_room("r1", "Room One", &[("r2", "East")]),
+        synthetic_room("r2", "Room Two", &[("r1", "West"), ("r3", "East")]),
+        synthetic_room("r3", "Room Three", &[("r2", "West"), ("r4", "East")]),
+        synthetic_room("r4", "Room Four", &[("r3", "West")]),
     ];
     pack.opening.start_room_id = "r1".to_string();
 
