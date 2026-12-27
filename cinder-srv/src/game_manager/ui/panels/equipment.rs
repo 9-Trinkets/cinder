@@ -95,11 +95,7 @@ pub(crate) fn build_equipment_panel_options(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game_manager::ui::PanelOptionGroups;
-    use crate::game_manager::ui::panels::build_overflow_actions;
-    use crate::game_manager::ui::test_pack::ctx_of;
     use cinder_core::content::types::ItemDefinition;
-    use cinder_core::engine::runtime::CinderRuntime;
     use cinder_core::engine::test_fixtures::minimal_test_pack;
 
     #[test]
@@ -145,24 +141,6 @@ mod tests {
                 .subtitle
                 .as_deref()
                 .is_some_and(|subtitle| subtitle.contains("replaces greatsword"))
-        );
-
-        let runtime = CinderRuntime::new(content.clone(), false).unwrap();
-        let overflow = build_overflow_actions(
-            &ctx_of(&runtime, &content, &state),
-            &[],
-            &PanelOptionGroups {
-                equipment: options,
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        assert_eq!(
-            overflow
-                .iter()
-                .filter(|action| action.id == "equipment")
-                .count(),
-            1
         );
     }
 }

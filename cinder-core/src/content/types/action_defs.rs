@@ -130,6 +130,10 @@ pub enum PanelDataSource {
     ActorInteractions,
     /// Actors and features in the room that the player can interact with.
     InteractionTargets,
+    /// Player-owned combat, magic, and craft skills.
+    Skills,
+    /// Contextual actions for carried and equipped items.
+    ItemActions,
     /// Interactions of the features in the room, each chosen via
     /// `do <feature>:<interaction>`.
     FeatureInteractions,

@@ -2,11 +2,14 @@ pub(crate) mod action_bar;
 pub(crate) mod equipment;
 pub(crate) mod highlights;
 pub(crate) mod interaction;
+pub(crate) mod items;
 pub(crate) mod options;
 pub(crate) mod overflow;
 pub(crate) mod runtime;
 pub(crate) mod shared;
 pub(crate) mod shop;
+pub(crate) mod skills;
+pub(crate) mod targets;
 
 pub(crate) use super::PanelOptionData;
 

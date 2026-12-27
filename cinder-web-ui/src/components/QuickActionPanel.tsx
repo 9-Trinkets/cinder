@@ -1,4 +1,4 @@
-import { memo, useState, useRef } from 'react'
+import { memo, useState } from 'react'
 import * as api from '../api'
 import type { QuickPanel } from '../hooks/playUtils'
 import { useI18n } from '../i18n'
@@ -35,18 +35,6 @@ const QuickActionPanel = memo(function QuickActionPanel({
     null,
   )
   const [selectedSubgroup, setSelectedSubgroup] = useState<SubgroupSelection | null>(null)
-
-  // Reset give and subgroup selection whenever panel switches or closes
-  const prevPanelRef = useRef(panel)
-  if (prevPanelRef.current !== panel) {
-    prevPanelRef.current = panel
-    if (selectedGiveItem !== null) {
-      setSelectedGiveItem(null)
-    }
-    if (selectedSubgroup !== null) {
-      setSelectedSubgroup(null)
-    }
-  }
 
   if (!panel || !uiSnapshot) return null
 

@@ -64,6 +64,26 @@
         "usage": "erase [sigil]（抹去 [符印]）",
         "example": "抹去"
       }
+    },
+    {
+      "id": "skills",
+      "label": "技能",
+      "ui": {
+        "panel_config": {
+          "title": "技能",
+          "prompt": "選擇技能"
+        }
+      }
+    },
+    {
+      "id": "items",
+      "label": "物品",
+      "ui": {
+        "panel_config": {
+          "title": "物品",
+          "prompt": "選擇物品"
+        }
+      }
     }
   ]
 }

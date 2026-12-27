@@ -16,7 +16,7 @@
         "input": { "required": false }
       },
       "ui": {
-        "surfaces": ["bar"],
+        "surfaces": [],
         "order": 35,
         "shortcut": 4,
         "tone": "craft",

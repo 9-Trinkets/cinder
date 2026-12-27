@@ -145,10 +145,7 @@
         }
       },
       "ui": {
-        "surfaces": [
-          "overflow",
-          "sidebar"
-        ],
+        "surfaces": ["overflow"],
         "order": 100,
         "tone": "item",
         "panel_config": {
@@ -180,10 +177,7 @@
         }
       },
       "ui": {
-        "surfaces": [
-          "overflow",
-          "sidebar"
-        ],
+        "surfaces": [],
         "order": 110,
         "tone": "item",
         "panel_config": {
@@ -207,10 +201,7 @@
         "advances_time": false
       },
       "ui": {
-        "surfaces": [
-          "overflow",
-          "sidebar"
-        ],
+        "surfaces": [],
         "order": 120,
         "tone": "item",
         "panel_config": {
@@ -241,9 +232,7 @@
         }
       },
       "ui": {
-        "surfaces": [
-          "overflow"
-        ],
+        "surfaces": [],
         "order": 130,
         "tone": "social",
         "panel_config": {
@@ -276,9 +265,7 @@
         }
       },
       "ui": {
-        "surfaces": [
-          "overflow"
-        ],
+        "surfaces": [],
         "order": 140,
         "tone": "item",
         "panel_config": {
@@ -288,6 +275,57 @@
           "on_select": "execute_command"
         }
       }
-    }
+    },
+    {
+        "id": "skills",
+        "command": "SKILLS",
+        "label": "Skills",
+        "group": "combat",
+        "phrases": [],
+        "player_enabled": true,
+        "outcome_mode": "event",
+        "player_command": {
+          "usage": "skills",
+          "advances_time": false
+        },
+        "ui": {
+          "surfaces": ["bar"],
+          "order": 40,
+          "shortcut": 4,
+          "tone": "combat",
+          "panel": "skills",
+          "panel_config": {
+            "title": "Skills",
+            "prompt": "Choose a skill",
+            "data_source": "skills",
+            "on_select": "execute_command"
+          }
+        }
+    },
+    {
+        "id": "items",
+        "command": "ITEMS",
+        "label": "Items",
+        "group": "items",
+        "phrases": [],
+        "player_enabled": true,
+        "outcome_mode": "event",
+        "player_command": {
+          "usage": "items",
+          "advances_time": false
+        },
+        "ui": {
+          "surfaces": ["overflow"],
+          "order": 100,
+          "tone": "item",
+          "panel": "items",
+          "panel_config": {
+            "title": "Items",
+            "prompt": "Choose an item",
+            "data_source": "item_actions",
+            "on_select": "execute_command"
+          }
+        }
+      }
   ]
 }

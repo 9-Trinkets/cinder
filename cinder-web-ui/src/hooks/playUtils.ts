@@ -26,14 +26,16 @@ export function findPanelConfig(
       data_source: 'shop',
       on_select: 'execute_command',
     }
-    if (panelName.startsWith('interact-')) {
-      const target = uiSnapshot?.panel_options?.interact?.find(option => option.panel === panelName)
-      return {
-        title: target?.title ?? panelName,
-        prompt: '',
-        data_source: 'interaction_targets',
-        on_select: 'execute_command',
-      }
+  }
+  const parentOption = Object.values(uiSnapshot?.panel_options ?? {})
+    .flat()
+    .find(option => option?.panel === panelName)
+  if (parentOption) {
+    return {
+      title: parentOption.title,
+      prompt: '',
+      data_source: 'nested_panel',
+      on_select: 'execute_command',
     }
   }
   if (panelName.startsWith('cast-target:')) {

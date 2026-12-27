@@ -58,10 +58,7 @@
         "example": "use mine"
       },
       "ui": {
-        "surfaces": [
-          "bar",
-          "sidebar"
-        ],
+        "surfaces": [],
         "order": 50,
         "shortcut": 5,
         "panel_config": {

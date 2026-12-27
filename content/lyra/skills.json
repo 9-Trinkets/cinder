@@ -32,7 +32,7 @@
           "input": { "required": false }
         },
         "ui": {
-          "surfaces": ["bar"],
+          "surfaces": [],
           "order": 30,
           "shortcut": 3,
           "tone": "combat",

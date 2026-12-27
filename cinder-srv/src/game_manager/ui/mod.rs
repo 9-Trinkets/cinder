@@ -7,6 +7,8 @@ pub mod types;
 #[cfg(test)]
 mod interaction_panel_tests;
 #[cfg(test)]
+mod skills_items_tests;
+#[cfg(test)]
 pub(crate) mod test_pack;
 #[cfg(test)]
 mod ui_tests;

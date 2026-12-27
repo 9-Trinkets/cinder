@@ -59,7 +59,10 @@ impl CinderRuntime {
                 })
                 .collect(),
             PanelDataSource::InventoryItems => self.inventory_panel_options(&state),
-            PanelDataSource::CraftableItems => Vec::new(),
+            PanelDataSource::CraftableItems
+            | PanelDataSource::Skills
+            | PanelDataSource::ItemActions
+            | PanelDataSource::Shop => Vec::new(),
             PanelDataSource::ActorInteractions => self.interaction_panel_options(&state, true),
             PanelDataSource::InteractionTargets => self.interaction_target_panel_options(&state),
             PanelDataSource::FeatureInteractions => self.interaction_panel_options(&state, false),
@@ -67,7 +70,6 @@ impl CinderRuntime {
             PanelDataSource::TeleportAnchors => self.teleport_anchors_panel_options(&state),
             PanelDataSource::RangedTargets => self.ranged_targets_panel_options(&state),
             PanelDataSource::CastableSkills => self.castable_skills_panel_options(&state),
-            PanelDataSource::Shop => Vec::new(),
         };
         Ok(options)
     }

@@ -1,5 +1,4 @@
-use super::super::PanelOptionGroups;
-use super::super::test_pack::{ctx_of, test_inventory_item, test_party_member};
+use super::super::test_pack::{test_inventory_item, test_party_member};
 use super::*;
 use cinder_core::content::types::{
     ActionAvailability, ActionDefinition, ActionPlayerCommand, ActionSurface, ActionUi,
@@ -195,7 +194,7 @@ fn ranged_action_surfaces_cooldown_badge_while_target_is_in_range_and_hides_on_d
 }
 
 #[test]
-fn give_surfaces_in_overflow_above_drop_and_excludes_distant_companions() {
+fn give_options_exclude_distant_companions_and_avoid_recipient_duplication() {
     let mut content = minimal_test_pack();
     content.actions.extend([
         ActionDefinition {
@@ -219,8 +218,6 @@ fn give_surfaces_in_overflow_above_drop_and_excludes_distant_companions() {
 
     let zayd = test_party_member("zayd", "Zayd");
     let bess = test_party_member("bess", "Bess");
-    let runtime = CinderRuntime::new(content.clone(), false).unwrap();
-    let drop_opts = build_drop_panel_options(&content, &state);
 
     // No party -> no give.
     let (_, _, give_empty) = build_action_bar_items(&content, &state, &[]);
@@ -236,91 +233,15 @@ fn give_surfaces_in_overflow_above_drop_and_excludes_distant_companions() {
     assert!(take_far.is_empty());
     assert!(give_far.is_empty());
 
-    // Companion in room -> give directly above drop in overflow.
+    // Companion in room -> give directly.
     let (bar, _, give_opts) = build_action_bar_items(&content, &state, std::slice::from_ref(&zayd));
     assert!(!bar.iter().any(|a| a.id == "give"));
     assert_eq!(give_opts[0].command.as_deref(), Some("give potion to zayd"));
-
-    let overflow = build_overflow_actions(
-        &ctx_of(&runtime, &content, &state),
-        &[],
-        &PanelOptionGroups {
-            give: give_opts,
-            drop: drop_opts,
-            ..Default::default()
-        },
-    )
-    .unwrap();
-    let give_idx = overflow.iter().position(|a| a.id == "give").unwrap();
-    let drop_idx = overflow.iter().position(|a| a.id == "drop").unwrap();
-    assert_eq!(overflow[give_idx].group, "items");
-    assert_eq!(give_idx + 1, drop_idx);
 
     // Multiple companions -> single item entry (no combinatorial explosion).
     let (_, _, multi_opts) = build_action_bar_items(&content, &state, &[zayd, bess]);
     assert_eq!(multi_opts.len(), 1);
     assert_eq!(multi_opts[0].command, None);
-}
-
-#[test]
-fn items_section_orders_take_use_give_drop_and_surfaces_companion_items() {
-    let mut content = minimal_test_pack();
-    content.actions.push(ActionDefinition {
-        id: "take".to_string(),
-        player_enabled: true,
-        ..ActionDefinition::default()
-    });
-    content.items.push(ItemDefinition {
-        id: "potion".to_string(),
-        label: "potion".to_string(),
-        ..ItemDefinition::default()
-    });
-    let mut state = WorldState::new(&content);
-    state.add_item("potion");
-
-    let mut zayd = test_party_member("zayd", "Zayd");
-    zayd.inventory
-        .push(test_inventory_item("torch", "torch", 1));
-
-    let (bar, take_opts, give_opts) = build_action_bar_items(&content, &state, &[zayd]);
-    assert!(!bar.iter().any(|a| a.id == "take" || a.id == "give"));
-    assert_eq!(
-        take_opts[0].command.as_deref(),
-        Some("take torch from zayd")
-    );
-    assert_eq!(take_opts[0].subtitle.as_deref(), Some("From Zayd"));
-
-    let use_opts = vec![PanelOptionData {
-        id: "potion".to_string(),
-        title: "Potion".to_string(),
-        subtitle: None,
-        command: Some("use potion".to_string()),
-        disabled: false,
-        selected: false,
-        group: None,
-        panel: None,
-        prefill: None,
-        count: None,
-    }];
-    let drop_opts = build_drop_panel_options(&content, &state);
-    let runtime = CinderRuntime::new(content.clone(), false).unwrap();
-    let overflow = build_overflow_actions(
-        &ctx_of(&runtime, &content, &state),
-        &[],
-        &PanelOptionGroups {
-            take: take_opts,
-            use_item: use_opts,
-            give: give_opts,
-            drop: drop_opts,
-            ..Default::default()
-        },
-    )
-    .unwrap();
-
-    let pos = |id: &str| overflow.iter().position(|a| a.id == id).unwrap();
-    assert!(pos("take") < pos("use"));
-    assert!(pos("use") < pos("give"));
-    assert!(pos("give") < pos("drop"));
 }
 
 #[test]

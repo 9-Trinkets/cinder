@@ -309,6 +309,7 @@ export default function GamePage() {
             ) : (
               <>
                 <QuickActionPanel
+                  key={quickPanel}
                   panel={quickPanel}
                   panelConfig={quickPanel ? findPanelConfig(quickPanel) : undefined}
                   uiSnapshot={uiSnapshot}

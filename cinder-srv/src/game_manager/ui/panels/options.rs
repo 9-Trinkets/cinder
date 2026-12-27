@@ -1,10 +1,9 @@
 use super::super::{PanelOptionData, PanelOptionGroups, UiContext};
 use super::{msg, msg_fmt, title_case};
 use cinder_core::content::types::{
-    ActionDefinition, CommandEffect, ContentPack, ItemStorageTarget, PanelDataSource,
-    SkillDefinition,
+    ActionDefinition, ContentPack, ItemStorageTarget, PanelDataSource, SkillDefinition,
 };
-use cinder_core::engine::runtime::{CinderRuntime, PanelOption};
+use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, WorldState, display_actor_name};
 use std::collections::BTreeMap;
 
@@ -18,7 +17,7 @@ pub(crate) fn build_panel_options(
     ctx: &UiContext,
     panels: PanelOptionGroups,
 ) -> Result<BTreeMap<String, Vec<PanelOptionData>>, String> {
-    let (runtime, content, state) = (ctx.runtime, ctx.content, ctx.state);
+    let (content, state) = (ctx.content, ctx.state);
     let PanelOptionGroups {
         take: take_panel_options,
         use_item: use_panel_options,
@@ -27,6 +26,7 @@ pub(crate) fn build_panel_options(
         equipment: equipment_panel_options,
     } = panels;
     let mut panel_options: BTreeMap<String, Vec<PanelOptionData>> = BTreeMap::new();
+    let mut aggregate_panels = Vec::new();
     for action in &content.actions {
         if is_generic_item_action(&action.id) {
             continue;
@@ -34,45 +34,29 @@ pub(crate) fn build_panel_options(
         if let (Some(panel_name), Some(panel_config)) =
             (action.ui.panel_key(&action.id), &action.ui.panel_config)
         {
-            let phrase = action
-                .phrases
-                .first()
-                .map(|s| s.as_str())
-                .unwrap_or(&action.command);
-            let options = match &panel_config.data_source {
-                PanelDataSource::ActorsInRoom => {
-                    map_actor_target_options(runtime, content, state, action, phrase)?
-                }
-                PanelDataSource::RangedTargets => map_ranged_target_options(runtime, phrase)?,
-                PanelDataSource::Exits => map_exit_panel_options(runtime)?,
-                PanelDataSource::CraftableItems => {
-                    craftable_item_panel_options(content, state, action, phrase)
-                }
-                PanelDataSource::FollowActors => map_follow_actor_options(runtime)?,
-                PanelDataSource::TeleportAnchors => map_teleport_anchor_options(runtime, phrase)?,
-                PanelDataSource::CastableSkills => {
-                    build_castable_skill_panels(content, state, &mut panel_options)
-                }
-                PanelDataSource::InteractionTargets => {
-                    super::interaction::build_interaction_panels(
-                        runtime,
-                        content,
-                        state,
-                        &mut panel_options,
-                    )?
-                }
-                PanelDataSource::Shop => {
-                    super::shop::build_shop_panels(content, state, &mut panel_options)
-                }
-                data_source => runtime
-                    .panel_options(data_source)
-                    .map_err(|error| error.to_string())?
-                    .into_iter()
-                    .map(PanelOptionData::from)
-                    .collect(),
-            };
+            if matches!(
+                panel_config.data_source,
+                PanelDataSource::Skills | PanelDataSource::ItemActions
+            ) {
+                aggregate_panels.push((panel_name.to_string(), panel_config.data_source.clone()));
+                continue;
+            }
+            let options =
+                build_authored_panel_options(ctx, action, panel_config, &mut panel_options)?;
             panel_options.insert(panel_name.to_string(), options);
         }
+    }
+    for (panel_name, data_source) in aggregate_panels {
+        let options = match data_source {
+            PanelDataSource::Skills => {
+                super::skills::build_skills_panel(content, state, &panel_options)
+            }
+            PanelDataSource::ItemActions => {
+                super::items::build_items_panels(content, state, &mut panel_options)
+            }
+            _ => unreachable!(),
+        };
+        panel_options.insert(panel_name, options);
     }
     panel_options.insert("take".to_string(), take_panel_options);
     panel_options.insert("use".to_string(), use_panel_options);
@@ -82,69 +66,46 @@ pub(crate) fn build_panel_options(
     Ok(panel_options)
 }
 
-/// Whether an in-room actor is a legal attack target: explicitly attackable
-/// and never an ally or follower.
-fn is_attackable_target(content: &ContentPack, state: &WorldState, option: &PanelOption) -> bool {
-    let actor_id = option.id.strip_prefix("actor:").unwrap_or(&option.id);
-    let relationship = state.relationship(actor_id);
-    state
-        .actor(content, actor_id)
-        .is_some_and(|actor| actor.attackable)
-        && relationship.stance != ActorStance::Allied
-        && !relationship.follows_player
-}
-
-/// Options for a panel backed by actors in the room. Attack panels additionally
-/// hide non-attackable NPCs, allies, and followers.
-fn map_actor_target_options(
-    runtime: &CinderRuntime,
-    content: &ContentPack,
-    state: &WorldState,
+fn build_authored_panel_options(
+    ctx: &UiContext,
     action: &ActionDefinition,
-    phrase: &str,
+    panel_config: &cinder_core::content::types::PanelConfig,
+    panel_options: &mut BTreeMap<String, Vec<PanelOptionData>>,
 ) -> Result<Vec<PanelOptionData>, String> {
-    let is_attack = action.has_effect(CommandEffect::AttackTarget);
-    Ok(runtime
-        .panel_options(&PanelDataSource::ActorsInRoom)
-        .map_err(|error| error.to_string())?
-        .into_iter()
-        .filter(|option| !is_attack || is_attackable_target(content, state, option))
-        .map(|option| {
-            let actor_id = option
-                .id
-                .strip_prefix("actor:")
-                .unwrap_or(&option.id)
-                .to_string();
-            PanelOptionData {
-                id: actor_id.clone(),
-                command: Some(format!("{phrase} {actor_id}")),
-                ..option.into()
-            }
-        })
-        .collect())
-}
-
-fn map_ranged_target_options(
-    runtime: &CinderRuntime,
-    phrase: &str,
-) -> Result<Vec<PanelOptionData>, String> {
-    Ok(runtime
-        .panel_options(&PanelDataSource::RangedTargets)
-        .map_err(|error| error.to_string())?
-        .into_iter()
-        .map(|option| {
-            let actor_id = option
-                .id
-                .strip_prefix("actor:")
-                .unwrap_or(&option.id)
-                .to_string();
-            PanelOptionData {
-                id: actor_id.clone(),
-                command: Some(format!("{phrase} {actor_id}")),
-                ..option.into()
-            }
-        })
-        .collect())
+    let (runtime, content, state) = (ctx.runtime, ctx.content, ctx.state);
+    let phrase = action
+        .phrases
+        .first()
+        .map(String::as_str)
+        .unwrap_or(&action.command);
+    let options = match &panel_config.data_source {
+        PanelDataSource::ActorsInRoom => {
+            super::targets::map_actor_target_options(runtime, content, state, action, phrase)?
+        }
+        PanelDataSource::RangedTargets => {
+            super::targets::map_ranged_target_options(runtime, phrase)?
+        }
+        PanelDataSource::Exits => map_exit_panel_options(runtime)?,
+        PanelDataSource::CraftableItems => {
+            craftable_item_panel_options(content, state, action, phrase)
+        }
+        PanelDataSource::FollowActors => map_follow_actor_options(runtime)?,
+        PanelDataSource::TeleportAnchors => map_teleport_anchor_options(runtime, phrase)?,
+        PanelDataSource::CastableSkills => {
+            build_castable_skill_panels(content, state, panel_options)
+        }
+        PanelDataSource::InteractionTargets => {
+            super::interaction::build_interaction_panels(runtime, content, state, panel_options)?
+        }
+        PanelDataSource::Shop => super::shop::build_shop_panels(content, state, panel_options),
+        data_source => runtime
+            .panel_options(data_source)
+            .map_err(|error| error.to_string())?
+            .into_iter()
+            .map(PanelOptionData::from)
+            .collect(),
+    };
+    Ok(options)
 }
 
 /// Options for a panel backed by room exits. When the authored exit label differs

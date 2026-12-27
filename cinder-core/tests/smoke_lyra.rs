@@ -83,13 +83,13 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     );
     runtime.run_turn("go east").unwrap();
     assert_eq!(runtime.current_room_id().unwrap(), "guild_hall");
-    // Visit the Sanctum of Return north of Guild Hall and speak with Keeper Seraphine
+    // Visit the Sanctum of Return and read the authored covenant.
     runtime.run_turn("go north").unwrap();
     assert_eq!(runtime.current_room_id().unwrap(), "revival_altar");
-    let rite_out = runtime.run_turn("do seraphine:ask_rite").unwrap();
+    let rite_out = runtime.run_turn("do ashen_altar:read_covenant").unwrap();
     assert!(
         rite_out.lines.iter().any(|l| l.text.contains("20 Gold")),
-        "expected Seraphine to explain the 20 Gold Rite of Return: {:?}",
+        "expected the covenant to explain the 20 Gold Rite of Return: {:?}",
         rite_out.lines
     );
     runtime.run_turn("go south").unwrap();

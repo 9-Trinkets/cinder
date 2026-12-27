@@ -255,15 +255,22 @@ fn action_has_available_target(
             has_available_craftable_target(content, state, action, room_id)
         }
         PanelDataSource::Exits | PanelDataSource::Features | PanelDataSource::FollowActors => true,
-        PanelDataSource::ActorInteractions => has_available_actor_interaction(content, state),
-        PanelDataSource::InteractionTargets => {
-            has_available_interaction_target(content, state, action, room_id)
-        }
-        PanelDataSource::FeatureInteractions => {
-            crate::engine::interactions::room_interactions(content, state)
-                .iter()
-                .any(|offered| !offered.is_actor())
-        }
+        PanelDataSource::ActorInteractions
+        | PanelDataSource::InteractionTargets
+        | PanelDataSource::FeatureInteractions => has_available_interaction_panel(
+            content,
+            state,
+            action,
+            room_id,
+            &panel_config.data_source,
+        ),
+        PanelDataSource::Skills | PanelDataSource::ItemActions => has_available_collection_panel(
+            content,
+            state,
+            action,
+            room_id,
+            &panel_config.data_source,
+        ),
         PanelDataSource::TeleportAnchors => {
             state.chalk_anchors.iter().any(|id| id != room_id)
                 || content.teleports.permanent_anchors.iter().any(|anchor| {
@@ -296,6 +303,48 @@ fn has_available_actor_interaction(content: &ContentPack, state: &WorldState) ->
         .any(|offered| offered.is_actor())
 }
 
+fn has_available_interaction_panel(
+    content: &ContentPack,
+    state: &WorldState,
+    action: &ActionDefinition,
+    room_id: &str,
+    data_source: &PanelDataSource,
+) -> bool {
+    match data_source {
+        PanelDataSource::ActorInteractions => has_available_actor_interaction(content, state),
+        PanelDataSource::FeatureInteractions => {
+            crate::engine::interactions::room_interactions(content, state)
+                .iter()
+                .any(|offered| !offered.is_actor())
+        }
+        PanelDataSource::InteractionTargets => {
+            has_available_interaction_target(content, state, action, room_id)
+        }
+        _ => false,
+    }
+}
+
+fn has_available_collection_panel(
+    content: &ContentPack,
+    state: &WorldState,
+    action: &ActionDefinition,
+    room_id: &str,
+    data_source: &PanelDataSource,
+) -> bool {
+    match data_source {
+        PanelDataSource::Skills => has_available_skill_action(content, state, action, room_id),
+        PanelDataSource::ItemActions => {
+            state
+                .inventory
+                .player_inventory
+                .values()
+                .any(|count| *count > 0)
+                || !state.inventory.equipment.is_empty()
+        }
+        _ => false,
+    }
+}
+
 fn has_available_interaction_target(
     content: &ContentPack,
     state: &WorldState,
@@ -306,6 +355,22 @@ fn has_available_interaction_target(
         || crate::engine::interactions::room_interactions(content, state)
             .iter()
             .any(|offered| !offered.is_actor())
+}
+
+fn has_available_skill_action(
+    content: &ContentPack,
+    state: &WorldState,
+    aggregate: &ActionDefinition,
+    room_id: &str,
+) -> bool {
+    content.actions.iter().any(|action| {
+        action.id != aggregate.id
+            && action.player_enabled
+            && action.ui.tone != crate::content::types::ActionTone::Move
+            && (!action.skill_id.is_empty()
+                || action.has_effect(crate::content::types::CommandEffect::CastSkill))
+            && action_is_available(content, state, action, room_id)
+    })
 }
 
 fn has_available_castable_skill(content: &ContentPack, state: &WorldState, room_id: &str) -> bool {
