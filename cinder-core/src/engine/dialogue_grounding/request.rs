@@ -1,6 +1,6 @@
 use super::notes::{
     build_current_beat_notes, build_setting_notes, current_objective_beat_notes,
-    viewer_participant_id,
+    describe_player_appearance, viewer_participant_id,
 };
 use crate::content::types::ContentPack;
 use crate::engine::dialogue::DialogueRequest;
@@ -17,16 +17,17 @@ pub(crate) fn build_grounded_dialogue_request(
     other_person_message: Option<String>,
 ) -> Result<DialogueRequest, String> {
     let other_person_id = viewer_participant_id(content);
-    let other_person_name = content.opening.title.as_str();
+    let other_person_name = content.player_dialogue_name();
     let actor = content
         .actor(actor_id)
         .ok_or_else(|| format!("missing actor '{actor_id}'"))?;
+    let memory_actor_id = content.actor_memory_id(actor_id);
     let room = content
         .room(current_room_id)
         .ok_or_else(|| format!("missing room '{current_room_id}'"))?;
     let recent_memory = recent_exchange_memory(
         state,
-        actor_id,
+        memory_actor_id,
         &other_person_id,
         other_person_message.as_deref(),
     );
@@ -34,7 +35,10 @@ pub(crate) fn build_grounded_dialogue_request(
         &content.system_text.prompt_time_note,
         &[("current_time", state.current_time_label().as_str())],
     );
-    let setting_notes = build_setting_notes(content, state, actor, room, &current_time_note);
+    let mut setting_notes = build_setting_notes(content, state, actor, room, &current_time_note);
+    if let Some(appearance_note) = describe_player_appearance(content, state) {
+        setting_notes.push(appearance_note);
+    }
     let objective_notes = current_objective_beat_notes(content, state, Some(actor_id));
     let current_beat_notes = build_current_beat_notes(
         content,
@@ -92,7 +96,7 @@ pub(crate) fn build_grounded_dialogue_request(
         state
             .generated_world
             .chronicle
-            .grounding_notes_for_actor(actor_id, &actor.tags),
+            .grounding_notes_for_actor(memory_actor_id, &actor.tags),
     );
     Ok(DialogueRequest {
         actor_id: actor.id.clone(),
@@ -110,7 +114,7 @@ pub(crate) fn build_grounded_dialogue_request(
         response_notes,
         other_person_message,
         recent_memory_summary: state
-            .conversation_summary(actor_id, &other_person_id)
+            .conversation_summary(memory_actor_id, &other_person_id)
             .map(str::to_string),
         recent_memory,
         include_conversation_summary_section: true,

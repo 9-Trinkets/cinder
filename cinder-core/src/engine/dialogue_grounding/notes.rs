@@ -91,7 +91,15 @@ pub(crate) fn build_setting_notes(
         .filter(|other| {
             state.actor_is_in_room(content, &other.id, &room.id) && other.id != actor.id
         })
-        .map(|other| display_actor_name(state, other))
+        .map(|other| {
+            if content.is_player_actor(&other.id)
+                && content.settings.player_dialogue_label.is_some()
+            {
+                content.player_dialogue_name().to_string()
+            } else {
+                display_actor_name(state, other)
+            }
+        })
         .collect::<Vec<_>>();
     if !other_people.is_empty() {
         let people_refs = other_people.iter().map(String::as_str).collect::<Vec<_>>();
@@ -121,6 +129,39 @@ pub(crate) fn build_setting_notes(
             .cloned(),
     );
     notes
+}
+
+/// Builds a purely visual, first-impression appearance note for the player
+/// actor from their authored `appearance` and any visibly equipped gear.
+pub(crate) fn describe_player_appearance(
+    content: &ContentPack,
+    state: &WorldState,
+) -> Option<String> {
+    let player = content.actor(&content.settings.combat.player_actor_id)?;
+    let base = player
+        .appearance
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?;
+    let equipped_labels: Vec<&str> = content
+        .settings
+        .equipment_slots
+        .iter()
+        .filter_map(|slot| state.inventory.equipment.get(slot))
+        .filter_map(|item_id| content.item(item_id).map(|item| item.label.as_str()))
+        .collect();
+    if equipped_labels.is_empty() {
+        Some(format!(
+            "What you see of {}: {base}",
+            content.player_dialogue_name()
+        ))
+    } else {
+        let gear = natural_join(&equipped_labels);
+        Some(format!(
+            "What you see of {}: {base} Visibly equipped with {gear}.",
+            content.player_dialogue_name()
+        ))
+    }
 }
 
 pub(crate) fn build_current_beat_notes(

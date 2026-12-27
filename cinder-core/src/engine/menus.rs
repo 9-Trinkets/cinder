@@ -84,8 +84,10 @@ where
         .room(pending.current_room_id)
         .ok_or_else(|| format!("missing room '{}'", pending.current_room_id))?;
     let viewer_id = viewer_participant_id(content);
+    let viewer_name = content.player_dialogue_name();
+    let memory_actor_id = content.actor_memory_id(actor_id);
     let recent_memory = state
-        .conversation_history(actor_id, &viewer_id)
+        .conversation_history(memory_actor_id, &viewer_id)
         .iter()
         .rev()
         .filter(|line| {
@@ -104,7 +106,7 @@ where
         content,
         room,
         &viewer_id,
-        &content.opening.title,
+        viewer_name,
         pending.other_person_message,
         &objective_notes,
     );
@@ -121,7 +123,7 @@ where
                     actor_id: actor.id.clone(),
                     actor_name: actor.name.clone(),
                     other_person_id: viewer_id.clone(),
-                    other_person_name: content.opening.title.clone(),
+                    other_person_name: viewer_name.to_string(),
                     locale: content.locale.clone(),
                     system_text: content.system_text.clone(),
                     setting_notes: setting_notes.clone(),

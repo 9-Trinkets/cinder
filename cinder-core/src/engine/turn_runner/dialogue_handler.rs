@@ -50,10 +50,15 @@ pub(super) fn handle_actor_dialogue(
             )?;
             let (clean_text, gift_tags) =
                 crate::engine::dialogue_grounding::extract_gift_tags(&text);
+            let display_target_name = if request.other_person_id.starts_with("viewer:") {
+                content.opening.title.as_str()
+            } else {
+                request.other_person_name.as_str()
+            };
             planned.events.push(WorldEvent::ChannelMessage {
                 message: ChannelMessage::targeted(
                     (&request.actor_id, &request.actor_name),
-                    (&request.other_person_id, &request.other_person_name),
+                    (&request.other_person_id, display_target_name),
                     &clean_text,
                     &request.current_room_id,
                     request.other_person_message.as_deref(),

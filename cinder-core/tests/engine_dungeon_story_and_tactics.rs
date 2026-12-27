@@ -114,22 +114,18 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
         after_f2.generated_world.chronicle.player_ledger
     );
 
-    // Return to Guild Hall and talk to Elda -> her DialogueRequest receives living WorldChronicle grounding!
+    // Return to Guild Hall and talk to Elda -> she gets anonymous Guild rumors + visual appearance,
+    // NOT raw GM-only arcs or private Floor 1 choices with Kaelen, and NOT Lyra's name before intro!
     let mut st = after_f2;
     st.current_room_id = "guild_hall".to_string();
-    let mut runtime = CinderRuntime::with_dialogue_generator(
-        runtime.content().clone(),
-        st,
-        Arc::new(ScriptedDialogueGenerator::default().with_reply("elda", "Stay safe, Lyra!")),
-    )
-    .unwrap();
-    // Re-attach request log on a fresh runtime in guild_hall to inspect Elda's prompt grounding.
-    let probe_dialogue =
-        Arc::new(ScriptedDialogueGenerator::default().with_reply("elda", "Stay safe, Lyra!"));
+    let probe_dialogue = Arc::new(
+        ScriptedDialogueGenerator::default()
+            .with_reply("elda", "Stay safe down there, adventurer!"),
+    );
     let probe_log = probe_dialogue.request_log();
-    let st = runtime.export_state().unwrap();
-    runtime = CinderRuntime::with_dialogue_generator(runtime.content().clone(), st, probe_dialogue)
-        .unwrap();
+    let runtime =
+        CinderRuntime::with_dialogue_generator(runtime.content().clone(), st, probe_dialogue)
+            .unwrap();
     runtime
         .run_turn("talk to elda What did scouts find below?")
         .expect("talk to elda");
@@ -137,20 +133,29 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
     let logged = probe_log.lock().unwrap();
     assert!(!logged.is_empty(), "expected Elda dialogue request");
     let elda_req = &logged[0];
+    assert_eq!(elda_req.other_person_name, "the adventurer");
     assert!(
         elda_req
-            .subtext_notes
+            .setting_notes
             .iter()
-            .any(|n| n.contains("Shifting Seal")),
-        "expected ongoing mystery arc in Elda grounding: {:?}",
-        elda_req.subtext_notes
+            .any(|n| n.contains("What you see of the adventurer:")),
+        "expected purely visual player appearance in Elda setting notes: {:?}",
+        elda_req.setting_notes
     );
     assert!(
         elda_req
             .subtext_notes
             .iter()
+            .any(|n| n.contains("Guild rumor you overheard:")),
+        "expected anonymous Guild rumor in Elda grounding: {:?}",
+        elda_req.subtext_notes
+    );
+    assert!(
+        !elda_req
+            .subtext_notes
+            .iter()
             .any(|n| n.contains("Shared supplies")),
-        "expected distilled player deed in Elda grounding: {:?}",
+        "Elda must NOT see private Floor 1 choices made with Kaelen: {:?}",
         elda_req.subtext_notes
     );
     let _ = (request_log, request_log_2);

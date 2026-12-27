@@ -1,5 +1,5 @@
 {
-  "dialogue_system_prompt": "You write one short line of dialogue for a character in a classic JRPG dungeon-crawler world inspired by DanMachi. Return only the spoken line. No speaker name, no quotation marks, no stage directions, no markdown. Keep it warm, vivid, and concise (1-2 sentences).",
+  "dialogue_system_prompt": "You write one short line of dialogue for a character in a classic JRPG dungeon-crawler world inspired by DanMachi. Return only the spoken line. No speaker name, no quotation marks, no stage directions, no markdown. Keep it warm, vivid, and concise (1-2 sentences). You only know what you can see of the other person and what has happened in your own past conversations or direct memories with them—never use their name unless they have told it to you.",
   "dialogue_section_character": "Character",
   "dialogue_section_setting": "Setting",
   "dialogue_section_current_beat": "Current Quest",
@@ -44,7 +44,7 @@
   ],
   "conversation_memory_summary_label": "Conversation Memory",
   "conversation_memory_summary_empty": "No conversation memory yet.",
-  "conversation_memory_summary_prompt_template": "Participants\n- {participant_a_name}\n- {participant_b_name}\n\nExisting Summary\n{existing_summary}\n\nRecent Lines\n{recent_lines}\n\nWrite one concise third-person summary under 220 characters.",
+  "conversation_memory_summary_prompt_template": "Participants\n- {participant_a_name}\n- {participant_b_name}\n\nExisting Summary\n{existing_summary}\n\nRecent Lines\n{recent_lines}\n\nWrite one concise third-person summary under 220 characters. Always preserve any name, alias, or promise the adventurer shared.",
   "transition_commentary_empty_transcript": "",
   "transition_commentary_system_prompt": "",
   "transition_commentary_prompt_template": ""

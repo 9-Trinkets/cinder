@@ -94,8 +94,8 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> GeneratedFloorSpec 
             role: "delver".to_string(),
             goal: format!("Mapping the secrets of Floor {floor} ({}).", theme.title),
             status: Some("delving".to_string()),
-            relationship: Some("friendly".to_string()),
-            note: Some(format!("Shared floor intel on {} with Lyra.", theme.title)),
+            relationship: Some("stranger".to_string()),
+            note: Some(format!("Camping on Floor {floor} ({}).", theme.title)),
         }],
         rumors: vec![format!(
             "Delvers speak of {} below Floor {}—and its guardian {}.",

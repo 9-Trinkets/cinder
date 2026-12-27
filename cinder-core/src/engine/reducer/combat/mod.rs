@@ -227,12 +227,27 @@ fn record_rescue_chronicle(
     state.generated_world.telemetry.record_knockout();
     let deed = if fee_paid > 0 && !currency_label.is_empty() {
         format!(
-            "Died in the Labyrinth; Guild scouts retrieved the body and {reviver_name} revived Lyra at the altar for {fee_paid} {currency_label}."
+            "Died in the Labyrinth; Guild scouts retrieved the body and {reviver_name} revived the adventurer at the altar for {fee_paid} {currency_label}."
         )
     } else {
         "Was knocked out in the Labyrinth and rescued by Guild scouts.".to_string()
     };
     state.generated_world.chronicle.record_deed(deed);
+    if let Some(reviver_id) = content.settings.combat.rescue_npc_id.as_deref() {
+        let mem_id = content.actor_memory_id(reviver_id);
+        let personal = if fee_paid > 0 && !currency_label.is_empty() {
+            format!(
+                "Guild scouts brought this adventurer's body to your altar and you revived them for {fee_paid} {currency_label}."
+            )
+        } else {
+            "Guild scouts brought this adventurer to you after they fell in the Labyrinth."
+                .to_string()
+        };
+        state
+            .generated_world
+            .chronicle
+            .record_personal_memory(mem_id, personal);
+    }
 }
 
 pub(super) fn record_dungeon_defeat(
@@ -258,5 +273,8 @@ pub(super) fn record_dungeon_defeat(
             .generated_world
             .chronicle
             .record_deed(format!("Defeated Floor Guardian {actor_name}."));
+        state.generated_world.chronicle.record_rumor(format!(
+            "Word reached the Guild Hall that a lone adventurer defeated {actor_name}."
+        ));
     }
 }

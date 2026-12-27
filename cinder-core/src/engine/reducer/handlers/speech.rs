@@ -42,7 +42,7 @@ fn handle_targeted_message(
 
     let actor_id = message.speaker_id.as_str();
     let actor_name = message.speaker_name.as_str();
-    record_targeted_speech_memory(state, message, recipient_id, recipient_name);
+    record_targeted_speech_memory(state, content, message, recipient_id, recipient_name);
     apply_world_hook_effects(
         state,
         content,
@@ -102,27 +102,39 @@ fn recipient_is_co_present_if_local(
 
 fn record_targeted_speech_memory(
     state: &mut WorldState,
+    content: &ContentPack,
     message: &ChannelMessage,
     recipient_id: &str,
     recipient_name: &str,
 ) {
-    let actor_id = message.speaker_id.as_str();
-    let actor_name = message.speaker_name.as_str();
-    let history = state.conversation_history(actor_id, recipient_id);
+    let viewer_id = format!("viewer:{}", content.opening.id);
+    let actor_mem_id = content.actor_memory_id(message.speaker_id.as_str());
+    let recipient_mem_id = content.actor_memory_id(recipient_id);
+    let actor_name = if message.speaker_id == viewer_id {
+        content.player_dialogue_name()
+    } else {
+        message.speaker_name.as_str()
+    };
+    let stored_recipient_name = if recipient_id == viewer_id {
+        content.player_dialogue_name()
+    } else {
+        recipient_name
+    };
+    let history = state.conversation_history(actor_mem_id, recipient_mem_id);
     let needs_other_person_line = message.in_reply_to.as_deref().is_some_and(|reply_to| {
         history
             .last()
-            .is_none_or(|line| line.speaker_id != recipient_id || line.text != reply_to)
+            .is_none_or(|line| line.speaker_id != recipient_mem_id || line.text != reply_to)
     });
     if needs_other_person_line && let Some(reply_to) = &message.in_reply_to {
         state.push_conversation_line(
-            actor_id,
-            recipient_id,
+            actor_mem_id,
+            recipient_mem_id,
             ConversationMemoryLine {
                 turn_number: state.clock.turn_number,
                 event_sequence: 0,
-                speaker_id: recipient_id.to_string(),
-                speaker_name: recipient_name.to_string(),
+                speaker_id: recipient_mem_id.to_string(),
+                speaker_name: stored_recipient_name.to_string(),
                 kind: ConversationMemoryKind::Speech,
                 target_label: Some(actor_name.to_string()),
                 text: reply_to.clone(),
@@ -130,15 +142,15 @@ fn record_targeted_speech_memory(
         );
     }
     state.push_conversation_line(
-        actor_id,
-        recipient_id,
+        actor_mem_id,
+        recipient_mem_id,
         ConversationMemoryLine {
             turn_number: state.clock.turn_number,
             event_sequence: 0,
-            speaker_id: actor_id.to_string(),
+            speaker_id: actor_mem_id.to_string(),
             speaker_name: actor_name.to_string(),
             kind: ConversationMemoryKind::Speech,
-            target_label: Some(recipient_name.to_string()),
+            target_label: Some(stored_recipient_name.to_string()),
             text: message.text.clone(),
         },
     );

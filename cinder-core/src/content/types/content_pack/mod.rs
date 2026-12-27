@@ -156,4 +156,26 @@ impl ContentPack {
     pub fn story_var_is_truthy(&self, state: &WorldState, key: &str) -> bool {
         crate::engine::conditions::story_var_is_truthy(state, key)
     }
+
+    /// Label used to refer to the player inside NPC dialogue prompts and
+    /// conversation summaries. Falls back to `opening.title` for packs where
+    /// NPCs already know the protagonist by name.
+    pub fn player_dialogue_name(&self) -> &str {
+        self.settings
+            .player_dialogue_label
+            .as_deref()
+            .map(str::trim)
+            .filter(|label| !label.is_empty())
+            .unwrap_or(&self.opening.title)
+    }
+
+    /// Canonical memory key for an actor's individual conversation and personal
+    /// memory (returns `memory_id` when set, otherwise `actor_id`).
+    pub fn actor_memory_id<'a>(&'a self, actor_id: &'a str) -> &'a str {
+        self.actor(actor_id)
+            .and_then(|actor| actor.memory_id.as_deref())
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+            .unwrap_or(actor_id)
+    }
 }

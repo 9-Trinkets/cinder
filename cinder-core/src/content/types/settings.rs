@@ -220,6 +220,11 @@ pub struct ContentSettingsDefinition {
     /// Optional pack currency configuration (e.g. Gold / Valis) for merchant shops.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<CurrencySettingsDefinition>,
+    /// Optional neutral label used to refer to the player in NPC dialogue prompts
+    /// (e.g. `"the adventurer"`). When set, NPCs do not receive the player's name
+    /// automatically and must learn it from conversation history.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_dialogue_label: Option<String>,
     #[serde(default)]
     pub theme: ThemeDefinition,
 }
@@ -292,6 +297,7 @@ impl Default for ContentSettingsDefinition {
             bulk_take_groups: Vec::new(),
             dungeon: None,
             currency: None,
+            player_dialogue_label: None,
             theme: ThemeDefinition::default(),
         }
     }

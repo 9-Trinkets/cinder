@@ -46,6 +46,15 @@ pub struct ActorDefinition {
     pub tags: Vec<String>,
     #[serde(default)]
     pub inspect_text: String,
+    /// Purely visual, neutral appearance description observed by other actors
+    /// on first sight (without revealing private biography or name).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub appearance: Option<String>,
+    /// Optional stable identity key used for conversation and personal memory
+    /// (lets recurring procedural NPCs such as `floor_1_npc` and `floor_3_npc`
+    /// share one continuous memory under e.g. `"kaelen"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_id: Option<String>,
     /// Whether the player can attack this actor. Defaults to false; combat
     /// packs opt their creatures in explicitly.
     #[serde(default)]
@@ -140,6 +149,8 @@ impl Default for ActorDefinition {
             aliases: Vec::new(),
             tags: Vec::new(),
             inspect_text: String::new(),
+            appearance: None,
+            memory_id: None,
             attackable: false,
             drops: BTreeMap::new(),
             initial_equipment: BTreeMap::new(),

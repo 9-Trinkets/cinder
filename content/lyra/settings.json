@@ -12,6 +12,7 @@
   "default_language": "en",
   "show_clock": false,
   "actor_tick_scope": "current_board",
+  "player_dialogue_label": "the adventurer",
   "sidebar": {
     "sections": [
       { "id": "location" },

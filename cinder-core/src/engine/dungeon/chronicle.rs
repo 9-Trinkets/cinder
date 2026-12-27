@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 const MAX_ARCS: usize = 3;
 const MAX_FACTIONS: usize = 4;
 const MAX_CAST: usize = 6;
 const MAX_LEDGER_ENTRIES: usize = 16;
 const MAX_RUMORS: usize = 6;
+const MAX_PERSONAL_MEMORIES_PER_ACTOR: usize = 8;
 
 /// Persistent, evolving campaign story bible stored inside `GeneratedWorld`.
 /// Empty for static packs (omitted from serialized JSON).
@@ -20,6 +22,10 @@ pub struct WorldChronicle {
     pub player_ledger: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rumors: Vec<String>,
+    /// Per-character direct memories (keyed by canonical `memory_id`) for
+    /// non-dialogue events that specific NPC directly witnessed.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub personal_memories: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -136,9 +142,10 @@ impl WorldChronicle {
             && self.cast.is_empty()
             && self.player_ledger.is_empty()
             && self.rumors.is_empty()
+            && self.personal_memories.is_empty()
     }
 
-    /// Appends a deduplicated, bounded deed/consequence entry to the ledger.
+    /// Appends a deduplicated, bounded deed/consequence entry to the GM-only ledger.
     pub fn record_deed(&mut self, deed: impl Into<String>) {
         let trimmed = deed.into().trim().to_string();
         if trimmed.is_empty() || self.player_ledger.iter().any(|entry| entry == &trimmed) {
@@ -148,6 +155,38 @@ impl WorldChronicle {
         if self.player_ledger.len() > MAX_LEDGER_ENTRIES {
             let excess = self.player_ledger.len() - MAX_LEDGER_ENTRIES;
             self.player_ledger.drain(0..excess);
+        }
+    }
+
+    /// Appends an anonymous public rumor visible to surface Guild hub NPCs.
+    pub fn record_rumor(&mut self, rumor: impl Into<String>) {
+        let trimmed = rumor.into().trim().to_string();
+        if trimmed.is_empty() || self.rumors.iter().any(|r| r == &trimmed) {
+            return;
+        }
+        self.rumors.push(trimmed);
+        if self.rumors.len() > MAX_RUMORS {
+            let excess = self.rumors.len() - MAX_RUMORS;
+            self.rumors.drain(0..excess);
+        }
+    }
+
+    /// Records a direct, private memory for one specific NPC (keyed by canonical
+    /// `memory_id`) without sharing it with any other NPC.
+    pub fn record_personal_memory(&mut self, memory_id: &str, memory: impl Into<String>) {
+        let key = normalize_id(memory_id);
+        let trimmed = memory.into().trim().to_string();
+        if key.is_empty() || trimmed.is_empty() {
+            return;
+        }
+        let entries = self.personal_memories.entry(key).or_default();
+        if entries.iter().any(|entry| entry == &trimmed) {
+            return;
+        }
+        entries.push(trimmed);
+        if entries.len() > MAX_PERSONAL_MEMORIES_PER_ACTOR {
+            let excess = entries.len() - MAX_PERSONAL_MEMORIES_PER_ACTOR;
+            entries.drain(0..excess);
         }
     }
 
@@ -187,7 +226,7 @@ impl WorldChronicle {
                 goal: format!("Exploring Floor {floor_number} of the Labyrinth."),
                 status: "delving".to_string(),
                 last_floor: floor_number,
-                relationship: "acquainted".to_string(),
+                relationship: "stranger".to_string(),
                 persona_notes: persona_notes.iter().take(3).cloned().collect(),
             });
         }

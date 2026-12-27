@@ -88,6 +88,14 @@ pub(crate) fn handle_item_sold(
             "Appraised and sold {label} for {payout} {}.",
             currency.label
         ));
+        let merchant_mem_id = content.actor_memory_id(merchant_id);
+        state.generated_world.chronicle.record_personal_memory(
+            merchant_mem_id,
+            format!(
+                "This adventurer brought you {label} and you paid {payout} {}.",
+                currency.label
+            ),
+        );
     }
 
     let new_balance = state

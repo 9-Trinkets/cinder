@@ -346,14 +346,16 @@ fn build_wandering_npc(
     );
 
     let mut tags = vec!["npc".to_string(), format!("floor_{floor}")];
-    if let Some(rec_id) = npc
+    let memory_id = npc
         .recurring_id
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-    {
-        tags.push(rec_id.to_ascii_lowercase());
+        .map(|s| s.to_ascii_lowercase());
+    if let Some(ref rec_id) = memory_id {
+        tags.push(rec_id.clone());
     }
+    let canonical_id = memory_id.as_deref().unwrap_or(actor_id.as_str());
 
     let mut interactions = vec![Interaction {
         id: "greet".to_string(),
@@ -367,13 +369,23 @@ fn build_wandering_npc(
     }];
 
     for (idx, choice) in npc.choices.iter().take(2).enumerate() {
-        if let Some(interaction) =
-            build_story_choice_interaction(floor, idx, &actor_id, &name, choice, content)
-        {
+        if let Some(interaction) = build_story_choice_interaction(
+            floor,
+            idx,
+            &actor_id,
+            canonical_id,
+            &name,
+            choice,
+            content,
+        ) {
             interactions.push(interaction);
         }
     }
 
+    let inspect_text = non_empty(
+        &npc.inspect_text,
+        "A weathered dungeon explorer resting by lantern light.",
+    );
     ActorDefinition {
         id: actor_id,
         name,
@@ -381,10 +393,9 @@ fn build_wandering_npc(
         level: floor,
         initial_stats,
         tags,
-        inspect_text: non_empty(
-            &npc.inspect_text,
-            "A weathered dungeon explorer resting by lantern light.",
-        ),
+        appearance: Some(inspect_text.clone()),
+        memory_id,
+        inspect_text,
         attackable: false,
         initial_hostile: false,
         prompt_context: ActorPromptContext {
@@ -404,6 +415,7 @@ fn build_story_choice_interaction(
     floor: u32,
     idx: usize,
     npc_actor_id: &str,
+    canonical_npc_id: &str,
     npc_name: &str,
     choice: &GeneratedStoryChoice,
     content: &ContentPack,
@@ -424,6 +436,11 @@ fn build_story_choice_interaction(
     let deed = non_empty(&choice.deed_summary, &format!("{label} ({npc_name})"));
     effects.push(WorldEffect::SetStoryVar {
         key: format!("choice_deed:{flag}"),
+        value: deed.clone(),
+        messages: Vec::new(),
+    });
+    effects.push(WorldEffect::SetStoryVar {
+        key: format!("choice_memory:{canonical_npc_id}:{flag}"),
         value: deed,
         messages: Vec::new(),
     });

@@ -55,8 +55,15 @@ fn participant_name(content: &ContentPack, participant_id: &str) -> String {
     if let Some(actor) = content.actor(participant_id) {
         return actor.name.clone();
     }
+    if let Some(actor) = content
+        .actors
+        .iter()
+        .find(|a| a.memory_id.as_deref() == Some(participant_id))
+    {
+        return actor.name.clone();
+    }
     if participant_id == format!("viewer:{}", content.opening.id) {
-        return content.opening.title.clone();
+        return content.player_dialogue_name().to_string();
     }
     participant_id.to_string()
 }

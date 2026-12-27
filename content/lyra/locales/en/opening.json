@@ -7,8 +7,7 @@
   "help_text": "Available commands:\n{available_commands}\n\nTip: Use `cast flame_edge` or `cast mend` in combat, equip new gear from your Inventory, and return to The Hearth whenever you need to recover.",
   "prompt_context": {
     "setting_notes": [
-      "The city stands above the Great Labyrinth, an uncharted vertical dungeon whose floors shift into completely different biomes.",
-      "Lyra is a solo Spellblade adventurer newly registered with the Guild."
+      "The city stands above the Great Labyrinth, an uncharted vertical dungeon whose floors shift into completely different biomes."
     ],
     "subtext_notes": [
       "Warm classic JRPG Guild Hall atmosphere—hopeful, curious, and adventurous."

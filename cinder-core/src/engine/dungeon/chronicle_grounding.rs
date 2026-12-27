@@ -4,7 +4,8 @@ use crate::engine::state::WorldState;
 
 impl WorldChronicle {
     /// Distills durable conversation summaries and recent story choices from
-    /// live `WorldState` into the chronicle before generating the next floor.
+    /// live `WorldState` into GM-only world memory (`player_ledger`) and
+    /// per-NPC `personal_memories`.
     pub fn distill_from_state(&mut self, content: &ContentPack, state: &WorldState) {
         for digest in collect_conversation_digests(content, state) {
             self.record_deed(format!(
@@ -13,15 +14,29 @@ impl WorldChronicle {
             ));
         }
         for (key, value) in state.story_vars.to_map() {
-            if key.starts_with("choice_deed:") && !value.trim().is_empty() {
+            if let Some(rest) = key.strip_prefix("choice_memory:")
+                && let Some((npc_memory_id, _)) = rest.split_once(':')
+                && !value.trim().is_empty()
+            {
+                self.record_personal_memory(npc_memory_id, value);
+            } else if key.starts_with("choice_deed:") && !value.trim().is_empty() {
                 self.record_deed(value);
             }
         }
     }
 
-    /// Produces actor-specific grounding bullets injected into NPC dialogue prompts
-    /// so surface hub NPCs (Elda, Maren) and floor delvers react to the living world.
-    pub fn grounding_notes_for_actor(&self, actor_id: &str, actor_tags: &[String]) -> Vec<String> {
+    /// Produces strictly scoped grounding bullets for one specific NPC:
+    /// - Direct `personal_memories` witnessed by this character alone.
+    /// - Anonymous public Guild `rumors` for surface hub NPCs only.
+    /// - The character's own ongoing goal (if in the recurring cast).
+    ///
+    /// Never exposes GM-only `player_ledger`, other NPCs' private conversations,
+    /// or the player's name before they introduce themselves.
+    pub fn grounding_notes_for_actor(
+        &self,
+        memory_actor_id: &str,
+        actor_tags: &[String],
+    ) -> Vec<String> {
         if self.is_empty() {
             return Vec::new();
         }
@@ -30,48 +45,31 @@ impl WorldChronicle {
             .iter()
             .any(|t| t == "guild" || t == "merchant" || t == "hub");
 
-        for arc in self.arcs.iter().take(2) {
-            let latest_clue = arc
-                .clues
-                .last()
-                .map(|c| format!(" Latest clue: {c}"))
-                .unwrap_or_default();
-            notes.push(format!(
-                "Ongoing Labyrinth mystery '{}' ({}): {}.{}",
-                arc.title, arc.stage, arc.premise, latest_clue
-            ));
+        if let Some(memories) = self.personal_memories.get(memory_actor_id) {
+            for mem in memories.iter().rev().take(4) {
+                notes.push(format!("Direct memory with this adventurer: {mem}"));
+            }
         }
 
         if is_hub_npc {
             for rumor in self.rumors.iter().rev().take(3) {
-                notes.push(format!("Recent Guild rumor: {rumor}"));
+                notes.push(format!("Guild rumor you overheard: {rumor}"));
             }
-            for member in self.cast.iter().take(3) {
-                notes.push(format!(
-                    "Fellow delver {} ({}, last seen Floor {}, status: {}): {}",
-                    member.name, member.role, member.last_floor, member.status, member.goal
-                ));
-            }
-        } else if let Some(member) = self
-            .cast
-            .iter()
-            .find(|c| actor_id.contains(&c.id) || actor_tags.iter().any(|t| t == &c.id))
+        } else if let Some(member) = self.cast.iter().find(|c| c.id == memory_actor_id)
+            && !member.goal.trim().is_empty()
         {
             notes.push(format!(
-                "Your ongoing goal: {} (relationship with player: {}).",
-                member.goal, member.relationship
+                "Your current goal in the Labyrinth: {}",
+                member.goal
             ));
-        }
-
-        for deed in self.player_ledger.iter().rev().take(4) {
-            notes.push(format!("Recent expedition event: {deed}"));
         }
 
         notes
     }
 }
 
-/// Collects compact summaries of conversations the player has had with NPCs.
+/// Collects compact summaries of conversations the player has had with NPCs
+/// (for the GM's world view only).
 pub fn collect_conversation_digests(
     content: &ContentPack,
     state: &WorldState,
@@ -103,10 +101,7 @@ fn collect_summary_digests(
         let Some(other_id) = other_participant(key, viewer_id) else {
             continue;
         };
-        let actor_name = state
-            .actor_display_name(content, other_id)
-            .unwrap_or(other_id)
-            .to_string();
+        let actor_name = resolve_participant_label(content, state, other_id);
         digests.push(ConversationDigest {
             actor_id: other_id.to_string(),
             actor_name,
@@ -138,10 +133,7 @@ fn collect_recent_memory_digests(
         if recent.is_empty() {
             continue;
         }
-        let actor_name = state
-            .actor_display_name(content, other_id)
-            .unwrap_or(other_id)
-            .to_string();
+        let actor_name = resolve_participant_label(content, state, other_id);
         digests.push(ConversationDigest {
             actor_id: other_id.to_string(),
             actor_name,
@@ -149,6 +141,18 @@ fn collect_recent_memory_digests(
         });
     }
     digests
+}
+
+fn resolve_participant_label(content: &ContentPack, state: &WorldState, other_id: &str) -> String {
+    if let Some(name) = state.actor_display_name(content, other_id) {
+        return name.to_string();
+    }
+    content
+        .actors
+        .iter()
+        .find(|a| a.memory_id.as_deref() == Some(other_id))
+        .map(|a| a.name.clone())
+        .unwrap_or_else(|| other_id.to_string())
 }
 
 fn other_participant<'a>(key: &'a str, viewer_id: &str) -> Option<&'a str> {
