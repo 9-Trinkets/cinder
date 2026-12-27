@@ -143,7 +143,29 @@ impl DialogueGenerator for ScriptedDialogueGenerator {
         if let Some(spec) = self.dungeon_floors.get(&request.floor_number) {
             Ok(spec.clone())
         } else {
-            crate::engine::dungeon::fallback_floor_spec(request)
+            Err(format!(
+                "no scripted dungeon floor is configured for Floor {}",
+                request.floor_number
+            ))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::dialogue::DialogueGenerator;
+    use crate::engine::dungeon::{DungeonFloorRequest, build_floor_skeleton};
+
+    #[test]
+    fn missing_scripted_floor_returns_an_error() {
+        let skeleton = build_floor_skeleton(1, 7);
+        let request = DungeonFloorRequest::from_skeleton(&skeleton, 1, "en", "Test", Vec::new());
+
+        let error = ScriptedDialogueGenerator::default()
+            .generate_dungeon_floor(&request)
+            .expect_err("missing floor must fail");
+
+        assert!(error.contains("no scripted dungeon floor"));
     }
 }

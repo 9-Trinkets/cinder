@@ -246,24 +246,16 @@ impl DialogueGenerator for SynapseDialogueGenerator {
     ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
         let prompt = crate::engine::dungeon::build_dungeon_floor_prompt(request);
         let system_prompt = crate::engine::dungeon::DUNGEON_FLOOR_GM_SYSTEM_PROMPT.to_string();
-        match self.run_text_role_with_timeout(
-            DUNGEON_FLOOR_GM_ROLE,
-            prompt,
-            system_prompt,
-            DUNGEON_FLOOR_GENERATION_TIMEOUT,
-        ) {
-            Ok(raw) => match crate::engine::dungeon::parse_floor_spec(&raw) {
-                Ok(spec) => Ok(spec),
-                Err(error) => {
-                    eprintln!("[cinder] dungeon floor JSON parse failed ({error}); using fallback");
-                    crate::engine::dungeon::fallback_floor_spec(request)
-                }
-            },
-            Err(error) => {
-                eprintln!("[cinder] dungeon_floor_gm failed ({error}); using fallback");
-                crate::engine::dungeon::fallback_floor_spec(request)
-            }
-        }
+        let raw = self
+            .run_text_role_with_timeout(
+                DUNGEON_FLOOR_GM_ROLE,
+                prompt,
+                system_prompt,
+                DUNGEON_FLOOR_GENERATION_TIMEOUT,
+            )
+            .map_err(|error| format!("dungeon_floor_gm failed: {error}"))?;
+        crate::engine::dungeon::parse_floor_spec(&raw)
+            .map_err(|error| format!("dungeon floor JSON parse failed: {error}"))
     }
 }
 

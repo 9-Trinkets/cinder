@@ -3,11 +3,14 @@
 //! Integration tests for appearance-first encounters and strict separation of
 //! individual NPC memory, anonymous public rumors, and GM-only world memory.
 
+mod support;
+
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::engine::dialogue::{DialogueRequest, ScriptedDialogueGenerator};
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use std::sync::Arc;
+use support::scripted_dungeon_floor;
 
 fn request_mentions_text(req: &DialogueRequest, needle: &str) -> bool {
     let lower = needle.to_ascii_lowercase();
@@ -113,11 +116,12 @@ fn first_encounter_shows_only_appearance_and_keeps_conversations_private_per_npc
 #[test]
 fn recurring_floor_npc_preserves_individual_memory_across_floors_while_strangers_do_not() {
     let pack = load_named_pack("lyra", Some("en")).expect("load lyra pack");
+    let floor1 = scripted_dungeon_floor(&pack, 1);
     let state = WorldState::new(&pack);
     let mut runtime = CinderRuntime::with_dialogue_generator(
         pack,
         state,
-        Arc::new(ScriptedDialogueGenerator::default()),
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(1, floor1)),
     )
     .expect("boot runtime");
 
@@ -157,10 +161,11 @@ fn recurring_floor_npc_preserves_individual_memory_across_floors_while_strangers
     st.current_room_id = f1.guardian_room_id;
     st.adjust_actor_stat(runtime.content(), &g1, "hp", -999)
         .unwrap();
+    let floor2 = scripted_dungeon_floor(runtime.content(), 2);
     let mut runtime = CinderRuntime::with_dialogue_generator(
         runtime.content().clone(),
         st,
-        Arc::new(ScriptedDialogueGenerator::default()),
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(2, floor2)),
     )
     .unwrap();
     runtime.run_turn("do stairs_down:descend_floor_2").unwrap();
@@ -206,10 +211,12 @@ fn recurring_floor_npc_preserves_individual_memory_across_floors_while_strangers
     st.current_room_id = f2.guardian_room_id;
     st.adjust_actor_stat(runtime.content(), &g2, "hp", -999)
         .unwrap();
+    let mut floor3 = scripted_dungeon_floor(runtime.content(), 3);
+    floor3.npc.recurring_id = Some("kaelen".to_string());
     let mut runtime = CinderRuntime::with_dialogue_generator(
         runtime.content().clone(),
         st,
-        Arc::new(ScriptedDialogueGenerator::default()),
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(3, floor3)),
     )
     .unwrap();
     runtime.run_turn("do stairs_down:descend_floor_3").unwrap();

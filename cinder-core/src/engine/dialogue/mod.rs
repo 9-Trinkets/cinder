@@ -62,7 +62,10 @@ pub trait DialogueGenerator: Send + Sync {
         &self,
         request: &crate::engine::dungeon::DungeonFloorRequest,
     ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
-        crate::engine::dungeon::fallback_floor_spec(request)
+        Err(format!(
+            "no dungeon floor generator is configured for Floor {}",
+            request.floor_number
+        ))
     }
 }
 

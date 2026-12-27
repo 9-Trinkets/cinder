@@ -9,25 +9,33 @@
 //! - Phase 3: New autonomous combat primitives (`StatDrain`, `TelegraphedStrike`,
 //!   `Summon`) and HP-threshold Guardian Phase 2 transformations.
 
+mod support;
+
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::dungeon::{
-    DungeonFloorRequest, FloorTacticalPlan, TacticalTag, build_floor_skeleton,
-    ensure_solvable_resistance, fallback_floor_spec, floor_threat_budget,
-    materialize_floor_with_context, register_generated_floor, resolve_tactical_plan,
+    FloorTacticalPlan, TacticalTag, build_floor_skeleton, ensure_solvable_resistance,
+    floor_threat_budget, materialize_floor_with_context, register_generated_floor,
+    resolve_tactical_plan,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use std::sync::Arc;
+use support::{scripted_dungeon_floor, scripted_dungeon_floor_with};
 
 #[test]
 fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
     let pack = load_named_pack("lyra", Some("en")).expect("load lyra pack");
+    let floor1 = scripted_dungeon_floor(&pack, 1);
     let state = WorldState::new(&pack);
-    let dialogue = Arc::new(ScriptedDialogueGenerator::default().with_reply(
-        "elda",
-        "Glad you made it back from the moss catacombs, Lyra!",
-    ));
+    let dialogue = Arc::new(
+        ScriptedDialogueGenerator::default()
+            .with_reply(
+                "elda",
+                "Glad you made it back from the moss catacombs, Lyra!",
+            )
+            .with_dungeon_floor(1, floor1),
+    );
     let request_log = dialogue.request_log();
     let mut runtime =
         CinderRuntime::with_dialogue_generator(pack, state, dialogue).expect("boot runtime");
@@ -80,12 +88,14 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
     let g_hp = st.actor_stat(&guardian_id, "hp");
     st.adjust_actor_stat(runtime.content(), &guardian_id, "hp", -(g_hp - 1))
         .unwrap();
+    let floor2 = scripted_dungeon_floor(runtime.content(), 2);
     let mut runtime = CinderRuntime::with_dialogue_generator(
         runtime.content().clone(),
         st,
         Arc::new(
             ScriptedDialogueGenerator::default()
-                .with_reply("elda", "Welcome back from the depths!"),
+                .with_reply("elda", "Welcome back from the depths!")
+                .with_dungeon_floor(2, floor2),
         ),
     )
     .unwrap();
@@ -162,7 +172,7 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
     );
     let _ = (request_log, request_log_2);
 
-    // Generate Floor 3 -> fallback reintroduces recurring delver from Floor 1!
+    // Generate Floor 3 with the recurring delver from Floor 1.
     let f2 = runtime
         .export_state()
         .unwrap()
@@ -176,10 +186,12 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
     st.current_room_id = f2.guardian_room_id.clone();
     st.adjust_actor_stat(runtime.content(), &g2_id, "hp", -999)
         .unwrap();
+    let mut floor3 = scripted_dungeon_floor(runtime.content(), 3);
+    floor3.npc.recurring_id = Some(first_npc_id.clone());
     let mut runtime = CinderRuntime::with_dialogue_generator(
         runtime.content().clone(),
         st,
-        Arc::new(ScriptedDialogueGenerator::default()),
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(3, floor3)),
     )
     .unwrap();
     runtime.run_turn("do stairs_down:descend_floor_3").unwrap();
@@ -230,16 +242,7 @@ fn dynamic_tactical_director_enforces_budgets_solvability_and_layla_reused_mecha
 
     // 3. Materialize Floor 4 with BodyguardCourt + SymbioticTotem + RoomHazardMp + GuardianPhaseShift.
     let skel = build_floor_skeleton(4, 17);
-    let req = DungeonFloorRequest::from_skeleton(&skel, 5, "en", "Lyra", Vec::new())
-        .with_fallback_themes(
-            pack.settings
-                .dungeon
-                .as_ref()
-                .expect("dungeon settings")
-                .fallback_themes
-                .clone(),
-        );
-    let mut spec = fallback_floor_spec(&req).expect("fallback spec");
+    let mut spec = scripted_dungeon_floor_with(&pack, 4, 17, 5);
     spec.tactical_plan = Some(FloorTacticalPlan {
         doctrine_name: "Sanctum Phalanx".to_string(),
         summary: "Bodyguard + Totem + Null Rift + Boss Phase 2".to_string(),
@@ -381,16 +384,7 @@ fn dynamic_tactical_director_enforces_budgets_solvability_and_layla_reused_mecha
 fn phase_3_autonomous_combat_primitives_drain_telegraph_and_summon() {
     let mut pack = load_named_pack("lyra", Some("en")).expect("load lyra pack");
     let skel = build_floor_skeleton(4, 99);
-    let req = DungeonFloorRequest::from_skeleton(&skel, 6, "en", "Lyra", Vec::new())
-        .with_fallback_themes(
-            pack.settings
-                .dungeon
-                .as_ref()
-                .expect("dungeon settings")
-                .fallback_themes
-                .clone(),
-        );
-    let mut spec = fallback_floor_spec(&req).expect("fallback spec");
+    let mut spec = scripted_dungeon_floor_with(&pack, 4, 99, 6);
     spec.tactical_plan = Some(FloorTacticalPlan {
         doctrine_name: "Abyssal Ritual".to_string(),
         summary: "Mana siphon + Telegraphed cleave + Summoner".to_string(),

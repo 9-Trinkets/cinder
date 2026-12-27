@@ -2,11 +2,14 @@
 //!
 //! Tier 3 smoke playthrough for the `lyra` vertical dungeon JRPG pack.
 
+mod support;
+
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use std::sync::Arc;
+use support::scripted_dungeon_floor;
 
 #[test]
 fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
@@ -15,11 +18,12 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
         pack.settings.npc_tick_interval_ms > 0,
         "lyra should enable automatic background NPC ticks"
     );
+    let floor1 = scripted_dungeon_floor(&pack, 1);
     let state = WorldState::new(&pack);
     let mut runtime = CinderRuntime::with_dialogue_generator(
         pack,
         state,
-        Arc::new(ScriptedDialogueGenerator::default()),
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(1, floor1)),
     )
     .expect("boot lyra runtime");
 
@@ -239,10 +243,11 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
     let guardian_hp = st.actor_stat(&guardian_id, "hp");
     st.adjust_actor_stat(&hydrated_pack, &guardian_id, "hp", -(guardian_hp - 1))
         .unwrap();
+    let floor2 = scripted_dungeon_floor(&hydrated_pack, 2);
     let mut runtime = CinderRuntime::with_dialogue_generator(
         hydrated_pack,
         st,
-        Arc::new(ScriptedDialogueGenerator::default()),
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(2, floor2)),
     )
     .expect("runtime in guardian room");
 
@@ -264,10 +269,11 @@ fn lyra_hub_floor_generation_spellblade_combat_and_respawn_smoke() {
         let pack = runtime.content().clone();
         st.adjust_actor_stat(&pack, "player", "hp", -10).unwrap();
         let hp = st.actor_stat("player", "hp");
+        let floor2 = scripted_dungeon_floor(&pack, 2);
         runtime = CinderRuntime::with_dialogue_generator(
             pack,
             st,
-            Arc::new(ScriptedDialogueGenerator::default()),
+            Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(2, floor2)),
         )
         .unwrap();
         hp

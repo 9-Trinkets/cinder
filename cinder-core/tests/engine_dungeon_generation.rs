@@ -1,5 +1,7 @@
 //! Test tier: integration
 //! Engine integration tests for generated-world hydration, descent, respawn, and knockout rescue.
+mod support;
+
 use cinder_core::content::types::{
     ActorDefinition, ContentPack, DungeonSettingsDefinition, Interaction, MapDefinition,
     MapRoomDefinition, RoomDefinition, RoomFeatureDefinition, StatDefinition, WorldEffect,
@@ -14,6 +16,7 @@ use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, GamePhase, WorldState};
 use cinder_core::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
 use std::sync::Arc;
+use support::scripted_dungeon_floor;
 
 fn dungeon_pack() -> ContentPack {
     let mut pack = minimal_test_pack();
@@ -412,17 +415,7 @@ fn runtime_generates_floor_1_via_scripted_gm_and_descends_to_floor_2() {
         },
     );
 
-    let skel1 = cinder_core::engine::dungeon::build_floor_skeleton(1, 1);
-    let req1 = cinder_core::engine::dungeon::DungeonFloorRequest::from_skeleton(
-        &skel1,
-        1,
-        "en",
-        "Lyra",
-        Vec::new(),
-    )
-    .with_fallback_themes(vec![minimal_dungeon_fallback_theme()]);
-    let mut custom_spec =
-        cinder_core::engine::dungeon::fallback_floor_spec(&req1).expect("fallback spec");
+    let mut custom_spec = scripted_dungeon_floor(&pack, 1);
     custom_spec.title = "Amber Glass Spire".to_string();
     custom_spec.biome = "honey-lit crystal tower".to_string();
 
@@ -464,10 +457,11 @@ fn runtime_generates_floor_1_via_scripted_gm_and_descends_to_floor_2() {
     st.current_room_id = guardian_room;
     st.adjust_actor_stat(&hydrated_pack, &guardian_id, "hp", -999)
         .unwrap();
+    let floor2_spec = scripted_dungeon_floor(&hydrated_pack, 2);
     let mut runtime = CinderRuntime::with_dialogue_generator(
         hydrated_pack,
         st,
-        Arc::new(ScriptedDialogueGenerator::default()),
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(2, floor2_spec)),
     )
     .expect("runtime 2");
 

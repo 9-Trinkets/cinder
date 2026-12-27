@@ -5,7 +5,10 @@
 
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
-use cinder_core::engine::dungeon::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
+use cinder_core::engine::dungeon::{
+    DungeonFloorRequest, WorldFactKind, WorldFactUpdate, WorldFactVisibility, build_floor_skeleton,
+    fallback_floor_spec,
+};
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use std::sync::Arc;
@@ -45,11 +48,19 @@ fn different_npcs_receive_the_same_magic_stone_fact() {
 #[test]
 fn discovered_floor_and_recurring_feature_facts_are_consistent_across_npcs() {
     let pack = load_named_pack("lyra", Some("en")).expect("load lyra pack");
+    let skeleton = build_floor_skeleton(1, 1);
+    let dungeon = pack.settings.dungeon.as_ref().expect("dungeon settings");
+    let request = DungeonFloorRequest::from_skeleton(&skeleton, 1, "en", "Lyra", Vec::new())
+        .with_fallback_content(
+            dungeon.fallback_themes.clone(),
+            dungeon.fallback_aid_choice.clone(),
+        );
+    let floor_spec = fallback_floor_spec(&request).expect("test floor");
     let state = WorldState::new(&pack);
     let mut runtime = CinderRuntime::with_dialogue_generator(
         pack,
         state,
-        Arc::new(ScriptedDialogueGenerator::default()),
+        Arc::new(ScriptedDialogueGenerator::default().with_dungeon_floor(1, floor_spec)),
     )
     .expect("boot runtime");
 
