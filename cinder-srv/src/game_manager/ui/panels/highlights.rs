@@ -145,7 +145,7 @@ fn collect_history(
 ) {
     let player_id = &content.settings.combat.player_actor_id;
     match source {
-        HighlightSource::Actors => collect_visited_actors(content, state, player_id, out),
+        HighlightSource::Actors => collect_all_actors(content, state, out),
         HighlightSource::Features => collect_visited_features(content, state, player_id, out),
         HighlightSource::Exits => collect_visited_exits(content, state, player_id, out),
         HighlightSource::RoomTitles => collect_visited_room_titles(content, state, player_id, out),
@@ -181,23 +181,12 @@ fn collect_actors_in_room(
     }
 }
 
-fn collect_visited_actors(
-    content: &ContentPack,
-    state: &WorldState,
-    player_id: &str,
-    out: &mut Vec<String>,
-) {
+fn collect_all_actors(content: &ContentPack, state: &WorldState, out: &mut Vec<String>) {
     for actor in state
         .actors(content)
         .filter(|a| !content.is_player_actor(&a.id))
     {
-        let current_room = state.actor_room_id(&actor.id, &actor.room_id);
-        let seen = state.actor_has_visited_room(player_id, current_room)
-            || (!actor.room_id.is_empty()
-                && state.actor_has_visited_room(player_id, &actor.room_id));
-        if seen {
-            push_actor_names(state, actor, out);
-        }
+        push_actor_names(state, actor, out);
     }
 }
 
@@ -360,6 +349,13 @@ mod tests {
             label: "Hidden Vault".to_string(),
             ..Default::default()
         });
+        pack.actors
+            .push(cinder_core::content::types::ActorDefinition {
+                id: "seraphine".to_string(),
+                name: "Seraphine".to_string(),
+                room_id: "kitchen".to_string(),
+                ..Default::default()
+            });
         pack.items.push(ItemDefinition {
             id: "magic_stone".to_string(),
             label: "Magic Stone".to_string(),
@@ -421,6 +417,7 @@ mod tests {
         for expected in [
             "Awakened Blair",  // Actors (transformed)
             "Blair",           // Actors (pre-transformation)
+            "Seraphine",       // Actors (mentioned before visiting their room)
             "Warm Hearth",     // Features
             "Lounge",          // RoomTitles (visited)
             "Kitchen",         // RoomTitles (open exit destination)
