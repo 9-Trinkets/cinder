@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Pre-commit hook source. Installed into .git/hooks/pre-commit by
 # scripts/install_hooks.sh with the absolute repo root baked in. Enforces
-# rustfmt, then runs warning-only health checks at every commit: file lengths,
-# test-tier boundaries, and pack linting. Always exits 0 for the health checks so
-# they never block a commit.
+# rustfmt, then runs blocking health checks at every commit: file lengths,
+# complexity, test-tier boundaries, engine/content coupling, and pack linting.
 set -u
 # REPO_ROOT is substituted at install time by install_hooks.sh.
 REPO_ROOT="__CINDER_REPO_ROOT__"
@@ -22,8 +21,8 @@ if [ -f "$REPO_ROOT/Cargo.toml" ]; then
         echo "Run 'cargo fmt --all' and stage the result." >&2
         exit 1
     fi
-    cargo run -q -p cinder-tools --manifest-path "$REPO_ROOT/Cargo.toml" -- hygiene || true
-    cargo run -q -p cinder-tools --manifest-path "$REPO_ROOT/Cargo.toml" -- lint || true
+    cargo run -q -p cinder-tools --manifest-path "$REPO_ROOT/Cargo.toml" -- hygiene || exit 1
+    cargo run -q -p cinder-tools --manifest-path "$REPO_ROOT/Cargo.toml" -- lint || exit 1
 fi
 
 exit 0

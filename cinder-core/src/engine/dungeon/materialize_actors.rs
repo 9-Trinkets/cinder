@@ -1,4 +1,5 @@
 use super::materialize::{FloorIds, non_empty, normalize_element};
+use super::materialize_drops::{guardian_drops, regular_monster_drops};
 use super::skeleton::{FloorRoomRole, FloorSkeleton};
 use super::spec::{
     GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor, GeneratedNpcFlavor,
@@ -7,7 +8,7 @@ use super::spec::{
 use super::tactics::{ResolvedTacticalPlan, TacticalTag, ensure_solvable_resistance};
 use crate::content::types::{
     ActorDefinition, ActorPromptContext, ActorSkillAssignment, ActorSkillConfig, Condition,
-    ContentPack, DropSpec, Interaction, PackMessage, SkillCapability, WorldEffect,
+    ContentPack, Interaction, PackMessage, SkillCapability, WorldEffect,
 };
 use crate::engine::narrative::NarrativeLineKind;
 use std::collections::BTreeMap;
@@ -242,25 +243,6 @@ fn build_regular_monster(
     }
 }
 
-fn regular_monster_drops(floor: u32, content: &ContentPack) -> BTreeMap<String, DropSpec> {
-    let mut drops = BTreeMap::new();
-    if floor >= 3 && content.item("greater_magic_stone").is_some() {
-        drops.insert("greater_magic_stone".to_string(), DropSpec::Always(1));
-    } else if content.item("magic_stone").is_some() {
-        drops.insert("magic_stone".to_string(), DropSpec::Always(1));
-    }
-    if content.item("herb_draught").is_some() {
-        drops.insert(
-            "herb_draught".to_string(),
-            DropSpec::Chance(crate::content::types::DropChanceSpec {
-                count: 1,
-                chance_percent: 35,
-            }),
-        );
-    }
-    drops
-}
-
 fn build_guardian_actor(
     actor_id: &str,
     room_id: &str,
@@ -287,16 +269,7 @@ fn build_guardian_actor(
         resistances.insert(res, 4 + f);
     }
 
-    let mut drops = BTreeMap::new();
-    drops.insert(relic_item_id.to_string(), DropSpec::Always(1));
-    if content.item("greater_magic_stone").is_some() {
-        drops.insert("greater_magic_stone".to_string(), DropSpec::Always(1));
-    } else if content.item("magic_stone").is_some() {
-        drops.insert("magic_stone".to_string(), DropSpec::Always(2));
-    }
-    if content.item("mana_crystal").is_some() {
-        drops.insert("mana_crystal".to_string(), DropSpec::Always(1));
-    }
+    let drops = guardian_drops(floor, relic_item_id, content);
 
     let skills = if let Some(skill) = content.skill_with_capability(SkillCapability::PrimaryAttack)
     {

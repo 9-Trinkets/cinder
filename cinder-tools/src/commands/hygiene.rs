@@ -32,10 +32,29 @@ pub fn run(limit: usize, complexity: usize) {
         println!("warning: [{}] {}", tw.path.display(), tw.reason);
     }
 
+    let coupling_warnings = hygiene::check_engine_content_coupling(root);
+    for warning in &coupling_warnings {
+        println!(
+            "warning: {}:{} {}",
+            warning.path.display(),
+            warning.line,
+            warning.reason
+        );
+    }
+
     println!(
-        "\nFile length warnings: {}. Complexity warnings: {}. Placement warnings: {}.",
+        "\nFile length warnings: {}. Complexity warnings: {}. Placement warnings: {}. Coupling warnings: {}.",
         length_warnings.len(),
         complexity_warnings.len(),
-        test_warnings.len()
+        test_warnings.len(),
+        coupling_warnings.len()
     );
+
+    if !length_warnings.is_empty()
+        || !complexity_warnings.is_empty()
+        || !test_warnings.is_empty()
+        || !coupling_warnings.is_empty()
+    {
+        std::process::exit(1);
+    }
 }

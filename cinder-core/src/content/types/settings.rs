@@ -137,6 +137,46 @@ pub struct DungeonSettingsDefinition {
     /// by the pack rather than embedded in the engine.
     #[serde(default)]
     pub fallback_themes: Vec<DungeonFallbackThemeDefinition>,
+    /// Pack-authored drops for regular generated monsters.
+    #[serde(default)]
+    pub regular_monster_drops: Vec<DungeonDropDefinition>,
+    /// Pack-authored drops for generated floor guardians.
+    #[serde(default)]
+    pub guardian_drops: Vec<DungeonDropDefinition>,
+    /// Optional supply-sharing choice included by the deterministic fallback
+    /// floor generator.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DungeonDropDefinition {
+    pub item_id: String,
+    #[serde(default = "default_one")]
+    pub min_floor: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_floor: Option<u32>,
+    #[serde(default = "default_one")]
+    pub count: u32,
+    #[serde(default = "default_full_chance")]
+    pub chance_percent: u32,
+}
+
+impl DungeonDropDefinition {
+    pub fn applies_to_floor(&self, floor: u32) -> bool {
+        floor >= self.min_floor && self.max_floor.is_none_or(|maximum| floor <= maximum)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DungeonAidChoiceDefinition {
+    pub id_prefix: String,
+    pub story_flag_prefix: String,
+    pub item_id: String,
+    pub item_label: String,
+    pub reward_gold: i32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -161,6 +201,14 @@ pub struct DungeonFallbackThemeDefinition {
     pub primary_weakness: String,
     pub secondary_weakness: String,
     pub primary_resistance: String,
+}
+
+const fn default_one() -> u32 {
+    1
+}
+
+const fn default_full_chance() -> u32 {
+    100
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

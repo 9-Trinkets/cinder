@@ -177,7 +177,9 @@ Guide rails and developer tooling are provided by the `cinder-tools` crate and e
 
 - `cargo run -p cinder-tools -- hygiene` — flags source files over 500 lines,
   source tests not gated by `#[cfg(test)]`, and crate-level test entrypoints
-  without an explicit `integration`, `content-contract`, or `smoke` tier.
+  without an explicit `integration`, `content-contract`, or `smoke` tier. It
+  also rejects shipped pack identity and authored item ids embedded in
+  production engine code.
 - `cargo run -p cinder-tools -- lint` — validates pack references, rooms, exits, actors, drops, and hooks.
 - `cargo run -p cinder-tools -- floor build` — procedural room and dungeon zone grid builder.
 - `cargo run -p cinder-tools -- new-pack <name>` — scaffolds a new content pack.

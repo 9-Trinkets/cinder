@@ -3,6 +3,7 @@ mod chronicle_grounding;
 pub mod fallback;
 pub mod materialize;
 mod materialize_actors;
+mod materialize_drops;
 mod materialize_rooms;
 mod materialize_tactics;
 mod materialize_tactics_builders;

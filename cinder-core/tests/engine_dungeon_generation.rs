@@ -1,6 +1,5 @@
 //! Test tier: integration
 //! Engine integration tests for generated-world hydration, descent, respawn, and knockout rescue.
-
 use cinder_core::content::types::{
     ActorDefinition, ContentPack, DungeonSettingsDefinition, Interaction, MapDefinition,
     MapRoomDefinition, RoomDefinition, RoomFeatureDefinition, StatDefinition, WorldEffect,
@@ -53,6 +52,7 @@ fn dungeon_pack() -> ContentPack {
         transition_heading: Some("Descending to Floor {floor}...".to_string()),
         transition_subtitle: Some("The Labyrinth shifts ahead.".to_string()),
         fallback_themes: vec![minimal_dungeon_fallback_theme()],
+        ..Default::default()
     });
     pack.rooms[0].features.push(RoomFeatureDefinition {
         id: "descent_gate".to_string(),

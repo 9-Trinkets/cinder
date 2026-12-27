@@ -63,13 +63,18 @@ impl CinderRuntime {
                     self.content.settings.title.clone(),
                     previous_floors,
                 )
-                .with_fallback_themes(
+                .with_fallback_content(
                     self.content
                         .settings
                         .dungeon
                         .as_ref()
                         .map(|dungeon| dungeon.fallback_themes.clone())
                         .unwrap_or_default(),
+                    self.content
+                        .settings
+                        .dungeon
+                        .as_ref()
+                        .and_then(|dungeon| dungeon.fallback_aid_choice.clone()),
                 )
                 .with_campaign_context(
                     chronicle,

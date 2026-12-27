@@ -113,24 +113,29 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
         )],
     };
 
-    let npc_choices = vec![
-        GeneratedStoryChoice {
-            id: format!("share_tonic_f{floor}"),
-            label: format!("Share a Herb Draught with {npc_name} (Gain Intel & 20 Gold)"),
-            response_line: format!(
-                "{npc_name} accepts the tonic gratefully, pressing a pouch of Guild coin and floor sketches into your hand."
+    let mut npc_choices = Vec::new();
+    if let Some(aid) = &request.fallback_aid_choice {
+        npc_choices.push(GeneratedStoryChoice {
+            id: format!("{}_f{floor}", aid.id_prefix),
+            label: format!(
+                "Share {} with {npc_name} (Gain Intel & {} Gold)",
+                aid.item_label, aid.reward_gold
             ),
-            story_flag: format!("helped_npc_floor_{floor}"),
+            response_line: format!(
+                "{npc_name} accepts the supplies gratefully, pressing a pouch of coin and floor sketches into your hand."
+            ),
+            story_flag: format!("{}_{}", aid.story_flag_prefix, floor),
             deed_summary: format!(
                 "Shared supplies with {npc_name} on Floor {floor} ({}).",
                 theme.title
             ),
-            cost_item: Some("herb_draught".to_string()),
+            cost_item: Some(aid.item_id.clone()),
             reward_item: None,
-            reward_gold: Some(20),
+            reward_gold: Some(aid.reward_gold),
             join_as_ally: false,
-        },
-        GeneratedStoryChoice {
+        });
+    }
+    npc_choices.push(GeneratedStoryChoice {
             id: format!("press_mystery_f{floor}"),
             label: format!("Ask {npc_name} about the Labyrinth's shifting seals"),
             response_line: format!(
@@ -145,8 +150,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             reward_item: None,
             reward_gold: None,
             join_as_ally: false,
-        },
-    ];
+        });
 
     Ok(GeneratedFloorSpec {
         title: theme.title.to_string(),

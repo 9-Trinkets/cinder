@@ -2,7 +2,7 @@ use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
 use super::skeleton::FloorSkeleton;
 use super::tactics::{FloorTacticalPlan, tactical_catalog_prompt};
 use super::telemetry::PlayerTacticalProfile;
-use crate::content::types::DungeonFallbackThemeDefinition;
+use crate::content::types::{DungeonAidChoiceDefinition, DungeonFallbackThemeDefinition};
 use serde::{Deserialize, Serialize};
 
 /// Brief summary of an already-discovered floor passed to the AI GM so each
@@ -48,6 +48,8 @@ pub struct DungeonFloorRequest {
     /// Pack-authored deterministic themes used if AI generation is unavailable.
     #[serde(default)]
     pub fallback_themes: Vec<DungeonFallbackThemeDefinition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
 }
 
 impl DungeonFloorRequest {
@@ -84,6 +86,7 @@ impl DungeonFloorRequest {
             tactical_profile: PlayerTacticalProfile::default(),
             threat_budget,
             fallback_themes: Vec::new(),
+            fallback_aid_choice: None,
         }
     }
 
@@ -101,12 +104,21 @@ impl DungeonFloorRequest {
         self
     }
 
-    pub fn with_fallback_themes(
+    pub fn with_fallback_content(
         mut self,
         fallback_themes: Vec<DungeonFallbackThemeDefinition>,
+        fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
     ) -> Self {
         self.fallback_themes = fallback_themes;
+        self.fallback_aid_choice = fallback_aid_choice;
         self
+    }
+
+    pub fn with_fallback_themes(
+        self,
+        fallback_themes: Vec<DungeonFallbackThemeDefinition>,
+    ) -> Self {
+        self.with_fallback_content(fallback_themes, None)
     }
 }
 
@@ -434,7 +446,7 @@ mod tests {
     fn parse_floor_spec_accepts_fenced_json_and_rejects_blank_title() {
         let skel = build_floor_skeleton(1, 7);
         let req = DungeonFloorRequest::from_skeleton(&skel, 1, "en", "Test", Vec::new())
-            .with_fallback_themes(vec![minimal_dungeon_fallback_theme()]);
+            .with_fallback_content(vec![minimal_dungeon_fallback_theme()], None);
         let fallback = fallback_floor_spec(&req).expect("fallback spec");
         let fenced = format!(
             "```json\n{}\n```",
