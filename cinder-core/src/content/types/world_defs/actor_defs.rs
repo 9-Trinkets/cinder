@@ -27,7 +27,7 @@ pub enum ActorCapability {
     DungeonCombatant,
     CombatHealer,
     RelentlessHunter,
-    HubRumorListener,
+    PublicRumorListener,
     Merchant,
     Healer,
 }
@@ -41,7 +41,7 @@ impl ActorCapability {
             Self::DungeonCombatant => "dungeon_combatant",
             Self::CombatHealer => "combat_healer",
             Self::RelentlessHunter => "relentless_hunter",
-            Self::HubRumorListener => "hub_rumor_listener",
+            Self::PublicRumorListener => "public_rumor_listener",
             Self::Merchant => "merchant",
             Self::Healer => "healer",
         }

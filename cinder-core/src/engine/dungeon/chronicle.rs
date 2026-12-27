@@ -166,7 +166,7 @@ impl WorldChronicle {
         }
     }
 
-    /// Appends an anonymous public rumor visible to surface Guild hub NPCs.
+    /// Appends an anonymous rumor visible to actors that follow public rumors.
     pub fn record_rumor(&mut self, rumor: impl Into<String>) {
         let trimmed = rumor.into().trim().to_string();
         if trimmed.is_empty() || self.rumors.iter().any(|r| r == &trimmed) {

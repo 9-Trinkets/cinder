@@ -1,5 +1,11 @@
 [
   {
+    "id": "informant",
+    "description": "A well-connected character who follows circulating public rumors.",
+    "tags": ["npc"],
+    "capabilities": ["public_rumor_listener"]
+  },
+  {
     "id": "merchant",
     "description": "A non-hostile trader who buys and sells authored goods.",
     "tags": ["npc", "merchant"],

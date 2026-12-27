@@ -194,7 +194,7 @@ mod tests {
                     "id": "informant",
                     "description": "Shares public knowledge.",
                     "tags": ["npc"],
-                    "capabilities": ["hub_rumor_listener"],
+                    "capabilities": ["public_rumor_listener"],
                     "prompt_context": {
                       "response_notes": ["Answer from established public facts."]
                     }
@@ -217,7 +217,7 @@ mod tests {
 
         let actor = pack.actor("blair").expect("hydrated actor");
         assert!(actor.tags.iter().any(|tag| tag == "npc"));
-        assert!(actor.has_capability(ActorCapability::HubRumorListener));
+        assert!(actor.has_capability(ActorCapability::PublicRumorListener));
         assert_eq!(
             actor.prompt_context.response_notes,
             ["Answer from established public facts."]

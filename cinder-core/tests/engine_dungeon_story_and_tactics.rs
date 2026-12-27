@@ -158,7 +158,7 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
         elda_req
             .subtext_notes
             .iter()
-            .any(|n| n.contains("Guild rumor you overheard:")),
+            .any(|n| n.contains("Public rumor you heard:")),
         "expected anonymous Guild rumor in Elda grounding: {:?}",
         elda_req.subtext_notes
     );

@@ -27,7 +27,7 @@ impl WorldChronicle {
 
     /// Produces strictly scoped grounding bullets for one specific NPC:
     /// - Direct `personal_memories` witnessed by this character alone.
-    /// - Anonymous public Guild `rumors` for surface hub NPCs only.
+    /// - Anonymous public `rumors` for actors that follow public rumors.
     /// - The character's own ongoing goal (if in the recurring cast).
     ///
     /// Never exposes GM-only `player_ledger`, other NPCs' private conversations,
@@ -41,7 +41,8 @@ impl WorldChronicle {
             return Vec::new();
         }
         let mut notes = Vec::new();
-        let is_hub_npc = actor_capabilities.contains(&ActorCapability::HubRumorListener);
+        let follows_public_rumors =
+            actor_capabilities.contains(&ActorCapability::PublicRumorListener);
 
         if let Some(memories) = self.personal_memories.get(memory_actor_id) {
             for mem in memories.iter().rev().take(4) {
@@ -49,9 +50,9 @@ impl WorldChronicle {
             }
         }
 
-        if is_hub_npc {
+        if follows_public_rumors {
             for rumor in self.rumors.iter().rev().take(3) {
-                notes.push(format!("Guild rumor you overheard: {rumor}"));
+                notes.push(format!("Public rumor you heard: {rumor}"));
             }
         } else if let Some(member) = self.cast.iter().find(|c| c.id == memory_actor_id)
             && !member.goal.trim().is_empty()
