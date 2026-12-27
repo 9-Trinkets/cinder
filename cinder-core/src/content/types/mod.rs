@@ -11,7 +11,8 @@ pub use messages::PackMessage;
 mod settings;
 pub use settings::{
     ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, CurrencySettingsDefinition,
-    DungeonSettingsDefinition, SidebarDefinition, SidebarSectionDefinition, SurroundRule,
+    DungeonFallbackThemeDefinition, DungeonSettingsDefinition, SidebarDefinition,
+    SidebarSectionDefinition, SurroundRule,
 };
 pub(super) use settings::{default_actor_targeted_speech, default_stat_default_value};
 

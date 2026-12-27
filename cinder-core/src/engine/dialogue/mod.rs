@@ -62,7 +62,7 @@ pub trait DialogueGenerator: Send + Sync {
         &self,
         request: &crate::engine::dungeon::DungeonFloorRequest,
     ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
-        Ok(crate::engine::dungeon::fallback_floor_spec(request))
+        crate::engine::dungeon::fallback_floor_spec(request)
     }
 }
 

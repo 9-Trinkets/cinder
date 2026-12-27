@@ -132,6 +132,35 @@ pub struct DungeonSettingsDefinition {
     /// Transition window subtitle shown while the AI GM weaves the floor.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transition_subtitle: Option<String>,
+    /// Deterministic offline themes used when AI floor generation is
+    /// unavailable. Theme identity, creatures, NPCs, and rewards are authored
+    /// by the pack rather than embedded in the engine.
+    #[serde(default)]
+    pub fallback_themes: Vec<DungeonFallbackThemeDefinition>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DungeonFallbackThemeDefinition {
+    pub title: String,
+    pub biome: String,
+    pub summary: String,
+    pub skirmisher: String,
+    pub brute: String,
+    pub caster: String,
+    pub healer: String,
+    pub guardian: String,
+    pub relic: String,
+    pub npc_id: String,
+    pub npc_name: String,
+    pub npc_inspect: String,
+    pub npc_greeting: String,
+    pub key_name: String,
+    pub treasure_name: String,
+    pub spring_name: String,
+    pub primary_weakness: String,
+    pub secondary_weakness: String,
+    pub primary_resistance: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

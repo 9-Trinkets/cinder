@@ -5,7 +5,7 @@
 //! through the normal loader (which also builds the id indexes tests rely on).
 
 use crate::content::loader::load_pack_from_dir;
-use crate::content::types::ContentPack;
+use crate::content::types::{ContentPack, DungeonFallbackThemeDefinition};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -15,6 +15,30 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// they need rather than depending on any shipped pack's content.
 pub fn minimal_test_pack() -> ContentPack {
     load_test_pack_with_files(&[])
+}
+
+pub fn minimal_dungeon_fallback_theme() -> DungeonFallbackThemeDefinition {
+    DungeonFallbackThemeDefinition {
+        title: "Test Depths".to_string(),
+        biome: "quiet stone cavern".to_string(),
+        summary: "A synthetic dungeon floor for engine tests.".to_string(),
+        skirmisher: "Test Skirmisher".to_string(),
+        brute: "Test Brute".to_string(),
+        caster: "Test Caster".to_string(),
+        healer: "Test Healer".to_string(),
+        guardian: "Test Guardian".to_string(),
+        relic: "Test Relic".to_string(),
+        npc_id: "test-delver".to_string(),
+        npc_name: "Test Delver".to_string(),
+        npc_inspect: "A synthetic explorer waits beside a lantern.".to_string(),
+        npc_greeting: "The test creatures are vulnerable to fire.".to_string(),
+        key_name: "Test Vault Key".to_string(),
+        treasure_name: "Test Treasure".to_string(),
+        spring_name: "Test Spring".to_string(),
+        primary_weakness: "fire".to_string(),
+        secondary_weakness: "arcane".to_string(),
+        primary_resistance: "ice".to_string(),
+    }
 }
 
 /// Loads the minimal pack after replacing or adding the provided relative

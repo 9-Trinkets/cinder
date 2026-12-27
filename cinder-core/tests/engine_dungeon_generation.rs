@@ -13,7 +13,7 @@ use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, GamePhase, WorldState};
-use cinder_core::engine::test_fixtures::minimal_test_pack;
+use cinder_core::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
 use std::sync::Arc;
 
 fn dungeon_pack() -> ContentPack {
@@ -52,6 +52,7 @@ fn dungeon_pack() -> ContentPack {
         gate_feature_id: Some("descent_gate".to_string()),
         transition_heading: Some("Descending to Floor {floor}...".to_string()),
         transition_subtitle: Some("The Labyrinth shifts ahead.".to_string()),
+        fallback_themes: vec![minimal_dungeon_fallback_theme()],
     });
     pack.rooms[0].features.push(RoomFeatureDefinition {
         id: "descent_gate".to_string(),
@@ -418,8 +419,10 @@ fn runtime_generates_floor_1_via_scripted_gm_and_descends_to_floor_2() {
         "en",
         "Lyra",
         Vec::new(),
-    );
-    let mut custom_spec = cinder_core::engine::dungeon::fallback_floor_spec(&req1);
+    )
+    .with_fallback_themes(vec![minimal_dungeon_fallback_theme()]);
+    let mut custom_spec =
+        cinder_core::engine::dungeon::fallback_floor_spec(&req1).expect("fallback spec");
     custom_spec.title = "Amber Glass Spire".to_string();
     custom_spec.biome = "honey-lit crystal tower".to_string();
 

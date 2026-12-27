@@ -256,12 +256,12 @@ impl DialogueGenerator for SynapseDialogueGenerator {
                 Ok(spec) => Ok(spec),
                 Err(error) => {
                     eprintln!("[cinder] dungeon floor JSON parse failed ({error}); using fallback");
-                    Ok(crate::engine::dungeon::fallback_floor_spec(request))
+                    crate::engine::dungeon::fallback_floor_spec(request)
                 }
             },
             Err(error) => {
                 eprintln!("[cinder] dungeon_floor_gm failed ({error}); using fallback");
-                Ok(crate::engine::dungeon::fallback_floor_spec(request))
+                crate::engine::dungeon::fallback_floor_spec(request)
             }
         }
     }

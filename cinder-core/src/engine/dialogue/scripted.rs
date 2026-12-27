@@ -143,7 +143,7 @@ impl DialogueGenerator for ScriptedDialogueGenerator {
         if let Some(spec) = self.dungeon_floors.get(&request.floor_number) {
             Ok(spec.clone())
         } else {
-            Ok(crate::engine::dungeon::fallback_floor_spec(request))
+            crate::engine::dungeon::fallback_floor_spec(request)
         }
     }
 }

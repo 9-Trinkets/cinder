@@ -2,6 +2,7 @@ use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
 use super::skeleton::FloorSkeleton;
 use super::tactics::{FloorTacticalPlan, tactical_catalog_prompt};
 use super::telemetry::PlayerTacticalProfile;
+use crate::content::types::DungeonFallbackThemeDefinition;
 use serde::{Deserialize, Serialize};
 
 /// Brief summary of an already-discovered floor passed to the AI GM so each
@@ -44,6 +45,9 @@ pub struct DungeonFloorRequest {
     /// Threat budget allocated for composing tactical motifs on this floor.
     #[serde(default)]
     pub threat_budget: u32,
+    /// Pack-authored deterministic themes used if AI generation is unavailable.
+    #[serde(default)]
+    pub fallback_themes: Vec<DungeonFallbackThemeDefinition>,
 }
 
 impl DungeonFloorRequest {
@@ -79,6 +83,7 @@ impl DungeonFloorRequest {
             recent_conversations: Vec::new(),
             tactical_profile: PlayerTacticalProfile::default(),
             threat_budget,
+            fallback_themes: Vec::new(),
         }
     }
 
@@ -93,6 +98,14 @@ impl DungeonFloorRequest {
         self.recent_conversations = recent_conversations;
         self.tactical_profile = tactical_profile;
         self.threat_budget = threat_budget;
+        self
+    }
+
+    pub fn with_fallback_themes(
+        mut self,
+        fallback_themes: Vec<DungeonFallbackThemeDefinition>,
+    ) -> Self {
+        self.fallback_themes = fallback_themes;
         self
     }
 }
@@ -415,12 +428,14 @@ mod tests {
     use super::*;
     use crate::engine::dungeon::fallback::fallback_floor_spec;
     use crate::engine::dungeon::skeleton::build_floor_skeleton;
+    use crate::engine::test_fixtures::minimal_dungeon_fallback_theme;
 
     #[test]
     fn parse_floor_spec_accepts_fenced_json_and_rejects_blank_title() {
         let skel = build_floor_skeleton(1, 7);
-        let req = DungeonFloorRequest::from_skeleton(&skel, 1, "en", "Lyra", Vec::new());
-        let fallback = fallback_floor_spec(&req);
+        let req = DungeonFloorRequest::from_skeleton(&skel, 1, "en", "Test", Vec::new())
+            .with_fallback_themes(vec![minimal_dungeon_fallback_theme()]);
+        let fallback = fallback_floor_spec(&req).expect("fallback spec");
         let fenced = format!(
             "```json\n{}\n```",
             serde_json::to_string_pretty(&fallback).unwrap()

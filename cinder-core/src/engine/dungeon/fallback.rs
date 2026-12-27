@@ -5,11 +5,19 @@ use super::spec::{
     GeneratedNpcFlavor, GeneratedRoomFlavor, GeneratedStoryChoice, SkeletonRoomBrief,
 };
 use super::tactics::{FloorTacticalPlan, resolve_tactical_plan};
+use crate::content::types::DungeonFallbackThemeDefinition;
 
 /// Deterministic, atmospheric fallback floor generator (offline & test friendly).
-pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> GeneratedFloorSpec {
+pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFloorSpec, String> {
     let floor = request.floor_number;
-    let theme = &FALLBACK_THEMES[((floor.saturating_sub(1)) as usize) % FALLBACK_THEMES.len()];
+    let theme = request
+        .fallback_themes
+        .get((floor.saturating_sub(1) as usize) % request.fallback_themes.len().max(1))
+        .ok_or_else(|| {
+            format!(
+                "dungeon fallback requested for floor {floor}, but the pack declares no fallback themes"
+            )
+        })?;
     let resolved_tactics = resolve_tactical_plan(
         floor,
         None,
@@ -140,7 +148,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> GeneratedFloorSpec 
         },
     ];
 
-    GeneratedFloorSpec {
+    Ok(GeneratedFloorSpec {
         title: theme.title.to_string(),
         biome: theme.biome.to_string(),
         summary: theme.summary.to_string(),
@@ -229,12 +237,12 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> GeneratedFloorSpec 
             counterplay_hint: resolved_tactics.counterplay_hint,
         }),
         chronicle_delta: Some(chronicle_delta),
-    }
+    })
 }
 
 fn fallback_room_flavor(
     slot: &SkeletonRoomBrief,
-    theme: &FallbackTheme,
+    theme: &DungeonFallbackThemeDefinition,
     floor: u32,
 ) -> GeneratedRoomFlavor {
     let role = match slot.role.as_str() {
@@ -321,154 +329,3 @@ fn fallback_room_flavor(
         landmark_inspect: String::new(),
     }
 }
-
-struct FallbackTheme {
-    title: &'static str,
-    biome: &'static str,
-    summary: &'static str,
-    skirmisher: &'static str,
-    brute: &'static str,
-    caster: &'static str,
-    healer: &'static str,
-    guardian: &'static str,
-    relic: &'static str,
-    npc_id: &'static str,
-    npc_name: &'static str,
-    npc_inspect: &'static str,
-    npc_greeting: &'static str,
-    key_name: &'static str,
-    treasure_name: &'static str,
-    spring_name: &'static str,
-    primary_weakness: &'static str,
-    secondary_weakness: &'static str,
-    primary_resistance: &'static str,
-}
-
-const FALLBACK_THEMES: [FallbackTheme; 6] = [
-    FallbackTheme {
-        title: "Whispering Moss Catacombs",
-        biome: "bioluminescent mossy crypt",
-        summary: "Ancient masonry draped in pale emerald moss and drifting spores.",
-        skirmisher: "Spore Stalker",
-        brute: "Bramble Golem",
-        caster: "Lantern Wisp",
-        healer: "Spore Mender",
-        guardian: "Elder Mossbound Knight",
-        relic: "Verdant Crest Charm",
-        npc_id: "kaelen",
-        npc_name: "Kaelen the Cartographer",
-        npc_inspect: "A young Guild scout sketching corridor walls with charcoal.",
-        npc_greeting: "Careful down here—these mossy fiends hate fire!",
-        key_name: "Verdant Seal Key",
-        treasure_name: "Sunforged Shortsword",
-        spring_name: "Dewdrop Basin",
-        primary_weakness: "fire",
-        secondary_weakness: "arcane",
-        primary_resistance: "ice",
-    },
-    FallbackTheme {
-        title: "Cinderforge Galleries",
-        biome: "volcanic basalt foundry",
-        summary: "Cracked obsidian arches glowing above slow rivers of ember.",
-        skirmisher: "Ash Imp",
-        brute: "Magma Hound",
-        caster: "Ember Weaver",
-        healer: "Ember Cantor",
-        guardian: "Pyrewarden Colossus",
-        relic: "Cinderplate Mantle",
-        npc_id: "bram",
-        npc_name: "Bram the Tinker",
-        npc_inspect: "A soot-streaked smith examining cooled dwarven pipes.",
-        npc_greeting: "Frost cuts clean through the fireborn down here—keep your MP ready.",
-        key_name: "Obsidian Furnace Key",
-        treasure_name: "Glacier-Quenched Mail",
-        spring_name: "Quenching Cistern",
-        primary_weakness: "ice",
-        secondary_weakness: "arcane",
-        primary_resistance: "fire",
-    },
-    FallbackTheme {
-        title: "Crystal Tide Grotto",
-        biome: "subterranean flooded cavern",
-        summary: "Knee-deep cerulean pools reflecting giant singing quartz spires.",
-        skirmisher: "Reef Lurker",
-        brute: "Shellback Crusher",
-        caster: "Tidecaller Siren",
-        healer: "Pearl Acolyte",
-        guardian: "Leviathan Glassback",
-        relic: "Tidal Prism Ring",
-        npc_id: "nera",
-        npc_name: "Nera the Pearl Diver",
-        npc_inspect: "A calm delver wringing water from a woven cloak.",
-        npc_greeting: "The resonance here amplifies arcane blades. Listen for the spring.",
-        key_name: "Quartz Tide Key",
-        treasure_name: "Resonant Sapphire Signet",
-        spring_name: "Starlit Tidepool",
-        primary_weakness: "arcane",
-        secondary_weakness: "fire",
-        primary_resistance: "ice",
-    },
-    FallbackTheme {
-        title: "Frostspire Ossuary",
-        biome: "frozen cathedral ruin",
-        summary: "Hoarfrost pillars and shattered stained glass hanging in dead silence.",
-        skirmisher: "Rime Wraith",
-        brute: "Glacial Sentinel",
-        caster: "Snowblind Acolyte",
-        healer: "Rime Priestess",
-        guardian: "Winter Crown Sovereign",
-        relic: "Frostbane Saber",
-        npc_id: "mirelle",
-        npc_name: "Sister Mirelle",
-        npc_inspect: "A lantern-bearing pilgrim warming her gloves over an ember charm.",
-        npc_greeting: "Fire melts their armor fast—don't linger in the cold.",
-        key_name: "Icicle Reliquary Key",
-        treasure_name: "Embersteel Blade",
-        spring_name: "Thaw-Light Font",
-        primary_weakness: "fire",
-        secondary_weakness: "arcane",
-        primary_resistance: "ice",
-    },
-    FallbackTheme {
-        title: "Sunken Glass Arboretum",
-        biome: "overgrown crystal conservatory",
-        summary: "Shattered domes tangled with silver-thorned vines and floating pollen.",
-        skirmisher: "Thorn Mantis",
-        brute: "Rootbound Behemoth",
-        caster: "Prism Dryad",
-        healer: "Pollen Weaver",
-        guardian: "Orchid Sovereign",
-        relic: "Gilded Briar Cuirass",
-        npc_id: "orin",
-        npc_name: "Orin the Botanist",
-        npc_inspect: "A wide-eyed scholar pressing glowing petals into a ledger.",
-        npc_greeting: "Flame and arcane steel alike slice through these crystal vines.",
-        key_name: "Gilded Conservatory Key",
-        treasure_name: "Silverthorn Guard",
-        spring_name: "Nectar Fountain",
-        primary_weakness: "fire",
-        secondary_weakness: "ice",
-        primary_resistance: "physical",
-    },
-    FallbackTheme {
-        title: "Starlit Clockwork Vault",
-        biome: "astral brass observatory",
-        summary: "Ticking bronze astrolabes turning beneath a painted void ceiling.",
-        skirmisher: "Pendulum Automaton",
-        brute: "Aegis Gearwork",
-        caster: "Astral Lens",
-        healer: "Chrono Cleric",
-        guardian: "Chronos Archon",
-        relic: "Astrolabe Pendant",
-        npc_id: "vex",
-        npc_name: "Vex the Clockmaker",
-        npc_inspect: "An eccentric scholar tapping brass gears with a tuning fork.",
-        npc_greeting: "Arcane force disrupts their plates—pierce straight through the gears!",
-        key_name: "Brass Escapement Key",
-        treasure_name: "Starlight Spellblade",
-        spring_name: "Aether Wellspring",
-        primary_weakness: "arcane",
-        secondary_weakness: "ice",
-        primary_resistance: "physical",
-    },
-];

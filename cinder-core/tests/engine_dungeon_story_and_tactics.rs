@@ -228,8 +228,16 @@ fn dynamic_tactical_director_enforces_budgets_solvability_and_layla_reused_mecha
 
     // 3. Materialize Floor 4 with BodyguardCourt + SymbioticTotem + RoomHazardMp + GuardianPhaseShift.
     let skel = build_floor_skeleton(4, 17);
-    let req = DungeonFloorRequest::from_skeleton(&skel, 5, "en", "Lyra", Vec::new());
-    let mut spec = fallback_floor_spec(&req);
+    let req = DungeonFloorRequest::from_skeleton(&skel, 5, "en", "Lyra", Vec::new())
+        .with_fallback_themes(
+            pack.settings
+                .dungeon
+                .as_ref()
+                .expect("dungeon settings")
+                .fallback_themes
+                .clone(),
+        );
+    let mut spec = fallback_floor_spec(&req).expect("fallback spec");
     spec.tactical_plan = Some(FloorTacticalPlan {
         doctrine_name: "Sanctum Phalanx".to_string(),
         summary: "Bodyguard + Totem + Null Rift + Boss Phase 2".to_string(),
@@ -371,8 +379,16 @@ fn dynamic_tactical_director_enforces_budgets_solvability_and_layla_reused_mecha
 fn phase_3_autonomous_combat_primitives_drain_telegraph_and_summon() {
     let mut pack = load_named_pack("lyra", Some("en")).expect("load lyra pack");
     let skel = build_floor_skeleton(4, 99);
-    let req = DungeonFloorRequest::from_skeleton(&skel, 6, "en", "Lyra", Vec::new());
-    let mut spec = fallback_floor_spec(&req);
+    let req = DungeonFloorRequest::from_skeleton(&skel, 6, "en", "Lyra", Vec::new())
+        .with_fallback_themes(
+            pack.settings
+                .dungeon
+                .as_ref()
+                .expect("dungeon settings")
+                .fallback_themes
+                .clone(),
+        );
+    let mut spec = fallback_floor_spec(&req).expect("fallback spec");
     spec.tactical_plan = Some(FloorTacticalPlan {
         doctrine_name: "Abyssal Ritual".to_string(),
         summary: "Mana siphon + Telegraphed cleave + Summoner".to_string(),

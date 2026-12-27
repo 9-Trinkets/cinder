@@ -6,6 +6,7 @@
 //! error list in a single load instead of one failure at a time.
 
 mod conditions;
+mod dungeon;
 mod movies;
 mod parties;
 mod protection;
@@ -97,6 +98,7 @@ fn validators() -> &'static [&'static dyn ContentValidator] {
         &skills::ActorSkillAssignmentsValidator,
         &skills::SkillReferencesValidator,
         &skills::CombatActorSkillsValidator,
+        &dungeon::DungeonFallbackValidator,
         &protection::ProtectionRulesValidator,
         &rooms::RoomItemsValidator,
         &movies::MoviesValidator,
