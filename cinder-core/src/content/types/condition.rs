@@ -19,6 +19,12 @@ pub struct PathCondition {
     pub value: serde_json::Value,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActorStatReference {
+    pub actor_id: String,
+    pub stat: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Condition {
     /// A story variable is set to a truthy value (not empty, `false` or `0`).
@@ -48,6 +54,8 @@ pub enum Condition {
     All(Vec<Condition>),
     /// A condition over a path into the world's state.
     Path(PathCondition),
+    /// The actor's current effective stat is below its effective maximum.
+    ActorStatBelowMaximum { actor_id: String, stat: String },
 }
 
 impl Condition {
@@ -143,7 +151,10 @@ impl Condition {
             Condition::InRoom(room) => format!("room:{room}"),
             Condition::FeatureIs { feature, state } => format!("feature:{feature}={state}"),
             Condition::Not(inner) => format!("!{}", inner.to_text()?),
-            Condition::Path(_) | Condition::Any(_) | Condition::All(_) => return None,
+            Condition::Path(_)
+            | Condition::Any(_)
+            | Condition::All(_)
+            | Condition::ActorStatBelowMaximum { .. } => return None,
         })
     }
 }
@@ -153,8 +164,15 @@ impl Condition {
 enum ConditionRepr {
     Text(String),
     Path(PathCondition),
-    Any { any: Vec<Condition> },
-    All { all: Vec<Condition> },
+    Any {
+        any: Vec<Condition>,
+    },
+    All {
+        all: Vec<Condition>,
+    },
+    ActorStatBelowMaximum {
+        actor_stat_below_maximum: ActorStatReference,
+    },
 }
 
 impl<'de> Deserialize<'de> for Condition {
@@ -164,6 +182,12 @@ impl<'de> Deserialize<'de> for Condition {
             ConditionRepr::Path(path) => Ok(Condition::Path(path)),
             ConditionRepr::Any { any } => Ok(Condition::Any(any)),
             ConditionRepr::All { all } => Ok(Condition::All(all)),
+            ConditionRepr::ActorStatBelowMaximum {
+                actor_stat_below_maximum,
+            } => Ok(Condition::ActorStatBelowMaximum {
+                actor_id: actor_stat_below_maximum.actor_id,
+                stat: actor_stat_below_maximum.stat,
+            }),
         }
     }
 }
@@ -174,6 +198,13 @@ impl Serialize for Condition {
             Condition::Path(path) => path.serialize(serializer),
             Condition::Any(any) => serde_json::json!({ "any": any }).serialize(serializer),
             Condition::All(all) => serde_json::json!({ "all": all }).serialize(serializer),
+            Condition::ActorStatBelowMaximum { actor_id, stat } => serde_json::json!({
+                "actor_stat_below_maximum": {
+                    "actor_id": actor_id,
+                    "stat": stat,
+                }
+            })
+            .serialize(serializer),
             other => other
                 .to_text()
                 .expect("every non-path condition has a text form")
@@ -244,6 +275,23 @@ mod tests {
         assert!(matches!(all, Condition::All(_)));
         let again = serde_json::to_value(&any).expect("serializes");
         assert_eq!(again["any"][1], "!b");
+    }
+
+    #[test]
+    fn actor_stat_below_maximum_uses_an_object_form() {
+        let condition: Condition = serde_json::from_str(
+            r#"{"actor_stat_below_maximum":{"actor_id":"player","stat":"hp"}}"#,
+        )
+        .expect("actor stat condition");
+        assert_eq!(
+            condition,
+            Condition::ActorStatBelowMaximum {
+                actor_id: "player".to_string(),
+                stat: "hp".to_string(),
+            }
+        );
+        let again = serde_json::to_value(&condition).expect("serializes");
+        assert_eq!(again["actor_stat_below_maximum"]["stat"], "hp");
     }
 
     #[test]

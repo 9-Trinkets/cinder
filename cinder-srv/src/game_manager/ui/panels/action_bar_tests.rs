@@ -299,6 +299,7 @@ fn items_section_orders_take_use_give_drop_and_surfaces_companion_items() {
         selected: false,
         group: None,
         panel: None,
+        prefill: None,
         count: None,
     }];
     let drop_opts = build_drop_panel_options(&content, &state);

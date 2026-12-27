@@ -53,10 +53,9 @@ const QuickActionPanel = memo(function QuickActionPanel({
   const genericOptions = uiSnapshot.panel_options?.[panel] ?? []
   const isSubgroupStep2 = selectedSubgroup !== null
   const isGiveStep2 = panel === 'give' && selectedGiveItem !== null
-  const isDeploySubpanel = panel.startsWith('party-order-deploy:')
-  const deployMemberId = isDeploySubpanel ? panel.slice('party-order-deploy:'.length) : null
-  const isCastTargetSubpanel = panel.startsWith('cast-target:')
-  const isShopSubpanel = panel === 'shop-buy' || panel === 'shop-sell'
+  const parentPanel = Object.entries(uiSnapshot.panel_options ?? {}).find(([, options]) =>
+    options.some(option => option.panel === panel),
+  )?.[0]
 
   const title = isSubgroupStep2
     ? selectedSubgroup.title
@@ -106,50 +105,14 @@ const QuickActionPanel = memo(function QuickActionPanel({
                 &larr; {t('hud.back')}
               </button>
             )}
-            {isShopSubpanel && (
+            {parentPanel && (
               <button
                 type="button"
                 onClick={() =>
-                  onSelectOption(panel, {
-                    id: 'back',
-                    title: t('hud.back'),
-                    panel: 'shop',
-                  })
+                  onSelectOption(panel, { id: 'back', title: t('hud.back'), panel: parentPanel })
                 }
                 className="text-xs text-muted hover:text-text px-2 py-0.5 rounded-md border border-subtle hover:border-muted cursor-pointer transition-colors"
-                title={t('hud.backToShop')}
-              >
-                &larr; {t('hud.back')}
-              </button>
-            )}
-            {isCastTargetSubpanel && (
-              <button
-                type="button"
-                onClick={() =>
-                  onSelectOption(panel, {
-                    id: 'back',
-                    title: t('hud.back'),
-                    panel: 'cast',
-                  })
-                }
-                className="text-xs text-muted hover:text-text px-2 py-0.5 rounded-md border border-subtle hover:border-muted cursor-pointer transition-colors"
-                title={t('hud.backToSkills')}
-              >
-                &larr; {t('hud.back')}
-              </button>
-            )}
-            {isDeploySubpanel && (
-              <button
-                type="button"
-                onClick={() =>
-                  onSelectOption(panel, {
-                    id: 'back',
-                    title: t('hud.back'),
-                    panel: `party-order:${deployMemberId}`,
-                  })
-                }
-                className="text-xs text-muted hover:text-text px-2 py-0.5 rounded-md border border-subtle hover:border-muted cursor-pointer transition-colors"
-                title={t('hud.backToOrders')}
+                title={t('hud.back')}
               >
                 &larr; {t('hud.back')}
               </button>

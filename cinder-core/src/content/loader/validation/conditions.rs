@@ -82,6 +82,18 @@ fn collect_actor_and_action_conditions<'a>(
             );
         }
     }
+    for profile in &pack.actor_profiles {
+        for interaction in &profile.interactions {
+            add(
+                found,
+                format!(
+                    "actor profile {} interaction {}",
+                    profile.id, interaction.id
+                ),
+                &interaction.when,
+            );
+        }
+    }
     for action in &pack.actions {
         add(
             found,
@@ -172,6 +184,16 @@ fn check_condition(
                 diagnostics.push(format!(
                     "{place} requires room '{room}', but no such room exists"
                 ));
+            }
+        }
+        Condition::ActorStatBelowMaximum { actor_id, stat } => {
+            if pack.actor(actor_id).is_none() {
+                diagnostics.push(format!(
+                    "{place} checks stat '{stat}' for unknown actor '{actor_id}'"
+                ));
+            }
+            if !pack.stats.actor.contains_key(stat) {
+                diagnostics.push(format!("{place} checks unknown actor stat '{stat}'"));
             }
         }
         Condition::Not(inner) => check_condition(pack, place, inner, diagnostics),

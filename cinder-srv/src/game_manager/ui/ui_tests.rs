@@ -1,9 +1,9 @@
 use super::*;
 use cinder_core::content::types::{
-    ActionDefinition, ActionUi, AdvanceSignal, BeatDefinition, Condition, Interaction,
-    ItemDefinition, ItemHazardDefinition, ItemKind, MapDefinition, MapRoomDefinition,
-    OpeningMenuDefinition, OpeningMenuOptionDefinition, PanelConfig, PanelSelectAction,
-    RoomFeatureDefinition, SidebarSectionDefinition,
+    ActionDefinition, ActionSurface, ActionUi, AdvanceSignal, BeatDefinition, Condition,
+    Interaction, ItemDefinition, ItemHazardDefinition, ItemKind, MapDefinition, MapRoomDefinition,
+    OpeningMenuDefinition, OpeningMenuOptionDefinition, PanelConfig, PanelDataSource,
+    PanelSelectAction, RoomFeatureDefinition, SidebarSectionDefinition,
 };
 use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
 use std::collections::BTreeMap;
@@ -89,7 +89,7 @@ fn actor_bound_menu_hides_when_player_leaves_the_speakers_room() {
 }
 
 #[test]
-fn talk_panel_surfaces_actor_interactions_and_custom_ui_text() {
+fn interact_panel_groups_actor_interactions_under_their_target() {
     let mut pack = minimal_test_pack();
     pack.ui_text.look_group_items = "Tote bag".to_string();
     pack.ui_text.quests_sidebar_label = "To do".to_string();
@@ -100,16 +100,17 @@ fn talk_panel_surfaces_actor_interactions_and_custom_ui_text() {
         ..Default::default()
     });
     pack.actions.push(ActionDefinition {
-        id: "talk".to_string(),
-        label: "Talk".to_string(),
+        id: "hug".to_string(),
+        label: "Hug".to_string(),
+        phrases: vec!["hug".to_string()],
         player_enabled: true,
         ui: ActionUi {
-            surfaces: vec![ActionSurface::Bar],
+            surfaces: vec![],
+            tone: cinder_core::content::types::ActionTone::Social,
             panel_config: Some(PanelConfig {
-                title: "Talk".to_string(),
-                data_source: PanelDataSource::ActorInteractions,
+                title: "Hug".to_string(),
+                data_source: PanelDataSource::ActorsInRoom,
                 on_select: PanelSelectAction::ExecuteCommand,
-                layout: Some("list".to_string()),
                 ..Default::default()
             }),
             ..Default::default()
@@ -120,11 +121,31 @@ fn talk_panel_surfaces_actor_interactions_and_custom_ui_text() {
 
     let runtime = CinderRuntime::new(pack, false).expect("runtime");
     let snapshot = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
-    assert!(snapshot.action_bar_actions.iter().any(|a| a.id == "talk"));
-    let talk = &snapshot.panel_options["talk"];
-    assert_eq!(talk.len(), 1);
-    assert_eq!(talk[0].title, "Greet Blair");
-    assert_eq!(talk[0].command.as_deref(), Some("say blair:greet"));
+    let interact = snapshot
+        .action_bar_actions
+        .iter()
+        .find(|action| action.id == "do")
+        .expect("interact action");
+    assert_eq!(interact.label, "Interact");
+    assert_eq!(interact.panel.as_deref(), Some("interact"));
+    let target = snapshot.panel_options["interact"]
+        .iter()
+        .find(|option| option.id == "actor:blair")
+        .expect("Blair target");
+    let actor_panel = target.panel.as_deref().expect("actor subpanel");
+    let options = &snapshot.panel_options[actor_panel];
+    assert_eq!(options[0].title, "Talk");
+    assert_eq!(options[0].prefill.as_deref(), Some("@Blair "));
+    let hug = options
+        .iter()
+        .find(|option| option.title == "Hug")
+        .expect("hug action");
+    assert_eq!(hug.command.as_deref(), Some("hug blair"));
+    let greet = options
+        .iter()
+        .find(|option| option.title == "Greet Blair")
+        .expect("greet interaction");
+    assert_eq!(greet.command.as_deref(), Some("do blair:greet"));
     assert_eq!(snapshot.ui_text.look_group_items, "Tote bag");
     assert_eq!(snapshot.ui_text.quests_sidebar_label, "To do");
     assert_eq!(snapshot.ui_text.quests_completed_label, "Done");

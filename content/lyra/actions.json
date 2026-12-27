@@ -66,8 +66,8 @@
       },
       "ui": {
         "surfaces": ["bar"],
-        "order": 40,
-        "shortcut": 5
+        "order": 30,
+        "shortcut": 3
       }
     },
     {
@@ -79,7 +79,7 @@
       "player_enabled": true,
       "outcome_mode": "event",
       "ui": {
-        "surfaces": ["bar"],
+        "surfaces": [],
         "order": 42,
         "shortcut": 6,
         "tone": "craft",
@@ -145,7 +145,7 @@
         "input": { "required": true }
       },
       "ui": {
-        "surfaces": ["bar"],
+        "surfaces": [],
         "order": 50,
         "shortcut": 6,
         "tone": "social",

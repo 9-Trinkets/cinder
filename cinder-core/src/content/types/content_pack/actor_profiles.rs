@@ -223,4 +223,52 @@ mod tests {
             ["Answer from established public facts."]
         );
     }
+
+    #[test]
+    fn loader_hydrates_actor_interactions_from_profiles() {
+        let pack = load_test_pack_with_files(&[
+            (
+                "actor_profiles.json",
+                r#"[
+                  {
+                    "id": "healer",
+                    "description": "Restores wounded visitors.",
+                    "capabilities": ["healer"],
+                    "interactions": [
+                      {
+                        "id": "treatment",
+                        "label": "Receive treatment",
+                        "when": [
+                          {
+                            "actor_stat_below_maximum": {
+                              "actor_id": "blair",
+                              "stat": "stamina"
+                            }
+                          }
+                        ],
+                        "repeatable": true
+                      }
+                    ]
+                  }
+                ]"#,
+            ),
+            (
+                "locales/en/actors.json",
+                r#"[
+                  {
+                    "id": "blair",
+                    "name": "Blair",
+                    "room_id": "lounge",
+                    "profiles": ["healer"],
+                    "prompt_context": {}
+                  }
+                ]"#,
+            ),
+        ]);
+
+        let actor = pack.actor("blair").expect("hydrated actor");
+        assert!(actor.has_capability(ActorCapability::Healer));
+        assert_eq!(actor.interactions.len(), 1);
+        assert_eq!(actor.interactions[0].id, "treatment");
+    }
 }

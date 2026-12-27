@@ -108,6 +108,7 @@ pub(crate) fn menu_action(
             selected: multi && menu.selected_ids.contains(&option.id),
             group: None,
             panel: None,
+            prefill: None,
             count: None,
         })
         .collect();
@@ -122,6 +123,7 @@ pub(crate) fn menu_action(
             selected: false,
             group: None,
             panel: None,
+            prefill: None,
             count: None,
         });
     }

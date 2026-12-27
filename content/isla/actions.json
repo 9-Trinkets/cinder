@@ -57,9 +57,7 @@
         }
       },
       "ui": {
-        "surfaces": [
-          "bar"
-        ],
+        "surfaces": [],
         "order": 30,
         "shortcut": 3,
         "tone": "social",

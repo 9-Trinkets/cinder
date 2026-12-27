@@ -215,6 +215,7 @@ pub(crate) fn build_party_order_panels(
                         selected: is_deployed,
                         group: None,
                         panel: Some(format!("party-order-deploy:{}", member.id)),
+                        prefill: None,
                         count: None,
                     }
                 } else {
@@ -228,6 +229,7 @@ pub(crate) fn build_party_order_panels(
                         selected,
                         group: None,
                         panel: None,
+                        prefill: None,
                         count: None,
                     }
                 }
@@ -254,6 +256,7 @@ pub(crate) fn build_party_order_panels(
                 selected: false,
                 group: None,
                 panel: None,
+                prefill: None,
                 count: None,
             }]
         } else {
@@ -271,6 +274,7 @@ pub(crate) fn build_party_order_panels(
                         selected: is_selected,
                         group: None,
                         panel: None,
+                        prefill: None,
                         count: None,
                     }
                 })

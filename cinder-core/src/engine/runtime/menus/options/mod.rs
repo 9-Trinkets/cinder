@@ -61,6 +61,7 @@ impl CinderRuntime {
             PanelDataSource::InventoryItems => self.inventory_panel_options(&state),
             PanelDataSource::CraftableItems => Vec::new(),
             PanelDataSource::ActorInteractions => self.interaction_panel_options(&state, true),
+            PanelDataSource::InteractionTargets => self.interaction_target_panel_options(&state),
             PanelDataSource::FeatureInteractions => self.interaction_panel_options(&state, false),
             PanelDataSource::FollowActors => self.follow_actor_panel_options(&state),
             PanelDataSource::TeleportAnchors => self.teleport_anchors_panel_options(&state),

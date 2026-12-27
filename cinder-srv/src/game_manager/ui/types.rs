@@ -239,6 +239,8 @@ pub struct PanelOptionData {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub panel: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub prefill: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub count: Option<u32>,
 }
 
@@ -255,6 +257,7 @@ impl From<PanelOption> for PanelOptionData {
             selected: false,
             group: option.group,
             panel: None,
+            prefill: None,
             count: None,
         }
     }

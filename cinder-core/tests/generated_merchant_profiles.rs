@@ -54,7 +54,7 @@ fn generated_floor_materializes_trade_goods_and_profile_backed_merchant_stock() 
             id: "merchant".to_string(),
             description: "A generated dungeon merchant.".to_string(),
             combat_role: None,
-            merchant: true,
+            capabilities: vec![ActorCapability::Merchant],
         }]);
     let mut spec = fallback_floor_spec(&request).expect("fallback floor");
     spec.npc.merchant_stock.clear();

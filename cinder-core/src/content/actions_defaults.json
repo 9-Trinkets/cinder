@@ -87,7 +87,7 @@
     {
       "id": "do",
       "command": "DO",
-      "label": "Do",
+      "label": "Interact",
       "group": "interact",
       "phrases": [
         "do",
@@ -112,10 +112,11 @@
         "order": 30,
         "shortcut": 3,
         "tone": "neutral",
+        "panel": "interact",
         "panel_config": {
-          "title": "What do you do?",
-          "prompt": "",
-          "data_source": "feature_interactions",
+          "title": "Interact",
+          "prompt": "Choose someone or something",
+          "data_source": "interaction_targets",
           "on_select": "execute_command"
         }
       }

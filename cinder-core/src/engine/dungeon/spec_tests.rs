@@ -1,5 +1,5 @@
 use super::spec::*;
-use crate::content::types::ActorCombatRole;
+use crate::content::types::{ActorCapability, ActorCombatRole};
 use crate::engine::dungeon::ActorProfileBrief;
 use crate::engine::dungeon::fallback::fallback_floor_spec;
 use crate::engine::dungeon::skeleton::build_floor_skeleton;
@@ -52,7 +52,7 @@ fn floor_prompt_limits_monsters_to_pack_authored_profiles() {
             id: "glass_sentinel".to_string(),
             description: "A defensive crystalline combatant.".to_string(),
             combat_role: Some(ActorCombatRole::Brute),
-            merchant: false,
+            capabilities: vec![ActorCapability::DungeonCombatant],
         }]);
 
     let prompt = build_dungeon_floor_prompt(&req);

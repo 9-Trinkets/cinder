@@ -84,9 +84,7 @@ impl CinderRuntime {
                             id: profile.id.clone(),
                             description: profile.description.clone(),
                             combat_role: profile.combat.as_ref().map(|combat| combat.role),
-                            merchant: profile
-                                .capabilities
-                                .contains(&crate::content::types::ActorCapability::Merchant),
+                            capabilities: profile.capabilities.clone(),
                         })
                         .collect(),
                 )

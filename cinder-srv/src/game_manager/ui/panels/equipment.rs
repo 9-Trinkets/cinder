@@ -35,6 +35,7 @@ pub(crate) fn build_equipment_panel_options(
             selected: false,
             group: None,
             panel: None,
+            prefill: None,
             count: None,
         });
     }
@@ -83,6 +84,7 @@ pub(crate) fn build_equipment_panel_options(
             selected: false,
             group: None,
             panel: None,
+            prefill: None,
             count: (*count > 1).then_some(*count),
         });
     }

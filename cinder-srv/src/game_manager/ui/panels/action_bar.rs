@@ -287,6 +287,7 @@ fn simple_panel_option(
         selected: false,
         group: None,
         panel: None,
+        prefill: None,
         count,
     }
 }

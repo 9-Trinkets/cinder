@@ -59,6 +59,13 @@ pub fn holds(condition: &Condition, ctx: &ConditionContext<'_>) -> bool {
         Condition::Any(group) => group.iter().any(|condition| holds(condition, ctx)),
         Condition::All(group) => all_hold(group, ctx),
         Condition::Path(path) => path_holds(path, &world_view(ctx.state)),
+        Condition::ActorStatBelowMaximum { actor_id, stat } => {
+            ctx.state.actor(ctx.content, actor_id).is_some()
+                && ctx.state.effective_actor_stat(ctx.content, actor_id, stat)
+                    < ctx
+                        .state
+                        .effective_actor_stat_maximum(ctx.content, actor_id, stat)
+        }
     }
 }
 

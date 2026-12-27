@@ -49,6 +49,7 @@ pub(super) fn build_shop_panels(
                 selected: false,
                 group: None,
                 panel: None,
+                prefill: None,
                 count: None,
             }
         })
@@ -71,6 +72,7 @@ pub(super) fn build_shop_panels(
                 selected: false,
                 group: None,
                 panel: None,
+                prefill: None,
                 count: Some(*count),
             });
         }
@@ -83,6 +85,7 @@ pub(super) fn build_shop_panels(
             selected: false,
             group: None,
             panel: None,
+            prefill: None,
             count: (*count > 1).then_some(*count),
         });
     }
@@ -105,6 +108,7 @@ pub(super) fn build_shop_panels(
             selected: false,
             group: None,
             panel: (buy_count > 0).then(|| "shop-buy".to_string()),
+            prefill: None,
             count: None,
         },
         PanelOptionData {
@@ -120,6 +124,7 @@ pub(super) fn build_shop_panels(
             selected: false,
             group: None,
             panel: (sell_count > 0).then(|| "shop-sell".to_string()),
+            prefill: None,
             count: None,
         },
     ]
@@ -157,6 +162,7 @@ mod tests {
         ActorProfileBrief, DungeonFloorRequest, GeneratedWorld, build_floor_skeleton,
         fallback_floor_spec, materialize_floor,
     };
+    use cinder_core::engine::runtime::CinderRuntime;
     use cinder_core::engine::state::WorldState;
     use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
     use std::collections::BTreeMap;
@@ -280,7 +286,7 @@ mod tests {
                 id: profile.id.clone(),
                 description: profile.description.clone(),
                 combat_role: profile.combat.as_ref().map(|combat| combat.role),
-                merchant: profile.capabilities.contains(&ActorCapability::Merchant),
+                capabilities: profile.capabilities.clone(),
             })
             .collect();
         let request = DungeonFloorRequest::from_skeleton(&skeleton, 2, "en", "Lyra", Vec::new())
@@ -297,7 +303,8 @@ mod tests {
             .find(|actor| actor.has_capability(ActorCapability::Merchant))
             .expect("generated merchant");
         let merchant_room = merchant.room_id.clone();
-        let expected_title = format!("Trade with {}", merchant.name);
+        let merchant_name = merchant.name.clone();
+        let merchant_id = merchant.id.clone();
         let mut world = GeneratedWorld::default();
         world.floors.insert(2, floor);
         world.apply_to(&mut pack);
@@ -310,17 +317,6 @@ mod tests {
             shop_action,
             &state.current_room_id,
         ));
-        let (actions, _, _) = super::super::action_bar::build_action_bar_items(&pack, &state, &[]);
-        let shop = actions
-            .iter()
-            .find(|action| action.id == "shop")
-            .expect("shop action");
-        assert_eq!(
-            shop.panel_config
-                .as_ref()
-                .map(|config| config.title.as_str()),
-            Some(expected_title.as_str())
-        );
         let mut panels = BTreeMap::new();
 
         let top = build_shop_panels(&pack, &state, &mut panels);
@@ -331,6 +327,26 @@ mod tests {
             panels["shop-buy"]
                 .iter()
                 .all(|option| option.id.starts_with("floor_2_merchant_stock_"))
+        );
+        let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+        let snapshot =
+            super::super::super::build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+        assert!(
+            !snapshot
+                .action_bar_actions
+                .iter()
+                .any(|action| action.id == "shop")
+        );
+        let merchant_target = snapshot.panel_options["interact"]
+            .iter()
+            .find(|option| option.id == format!("actor:{merchant_id}"))
+            .expect("merchant interaction target");
+        assert_eq!(merchant_target.title, merchant_name);
+        let merchant_panel = merchant_target.panel.as_deref().expect("merchant panel");
+        assert!(
+            snapshot.panel_options[merchant_panel]
+                .iter()
+                .any(|option| option.title == "Trade" && option.panel.as_deref() == Some("shop"))
         );
     }
 }

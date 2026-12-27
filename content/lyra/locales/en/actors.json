@@ -55,22 +55,7 @@
       "response_notes": [
         "Reply warmly and concisely in 1 to 2 sentences like a supportive JRPG Guild receptionist."
       ]
-    },
-    "interactions": [
-      {
-        "id": "ask_labyrinth",
-        "label": "Ask Elda about the Labyrinth",
-        "aliases": ["ask elda", "advice"],
-        "lines": [
-          {
-            "kind": "speech",
-            "speaker": "Elda",
-            "text": "Every floor below the Descent Gate is its own realm, adventurer. Equip your gear, test monsters with elemental arts, and touch a Return Waystone if you need The Hearth. If you do fall below, our scouts will haul you and all your gear back to the Sanctum of Return to the north—but always keep at least 20 Gold on you for Keeper Seraphine's Rite, or she won't be able to call your soul back."
-          }
-        ],
-        "repeatable": true
-      }
-    ]
+    }
   },
   {
     "id": "maren",
@@ -96,24 +81,10 @@
       "character_notes": [
         "Maren is the brisk, fair-dealing Guild Provisioner and appraiser who runs the Provisioner's Exchange west of the Guild Hall.",
         "She buys Magic Stones and dungeon relics for Gold and stocks stronger tonics and Spellblade gear as delvers chart deeper floors.",
+        "She pays full value for Magic Stones and half value for surplus gear and tonics.",
         "She used to delve the upper floors herself and takes pride in keeping young Spellblades well equipped."
       ]
     },
-    "interactions": [
-      {
-        "id": "ask_exchange",
-        "label": "Ask Maren about the Exchange",
-        "aliases": ["ask maren", "rates", "prices"],
-        "lines": [
-          {
-            "kind": "speech",
-            "speaker": "Maren",
-            "text": "Bring me every Magic Stone and spare relic you haul out of the Labyrinth, delver—I pay full Guild rate on Magic Stones and half value on gear. Chart deeper floors and I'll bring out finer blades and draughts from the back vault."
-          }
-        ],
-        "repeatable": true
-      }
-    ],
     "shop_inventory": [
       { "item_id": "herb_draught" },
       { "item_id": "mana_crystal" },
@@ -129,6 +100,7 @@
   },
   {
     "id": "seraphine",
+    "profiles": ["healer"],
     "capabilities": ["hub_rumor_listener"],
     "name": "Seraphine",
     "room_id": "revival_altar",
@@ -156,30 +128,6 @@
       "response_notes": [
         "Speak with quiet, mythical gravitas in 1 to 2 sentences, like an ancient shrine keeper who walks beside the boundary of death."
       ]
-    },
-    "interactions": [
-      {
-        "id": "ask_rite",
-        "label": "Ask Seraphine about the Rite of Return",
-        "aliases": ["ask seraphine", "rite", "revive", "revival", "fee"],
-        "lines": [
-          {
-            "kind": "speech",
-            "speaker": "Seraphine",
-            "text": "When steel or shadow claims you below, your spirit drifts out upon the River of Ash while the Guild's scouts bear your body—and every blade and trinket you carried—back to this stone. For an offering of 20 Gold, I ring the bell and draw your thread home. Fall with fewer than 20 Gold, and even my pale flame cannot reach you."
-          }
-        ],
-        "repeatable": true
-      },
-      {
-        "id": "kneel_altar",
-        "label": "Kneel in silence before the Pale Flame",
-        "aliases": ["kneel", "pray", "meditate"],
-        "lines": [
-          "You bow your head beside the cold violet flame. For a heartbeat, you hear the hush of a vast subterranean river far beneath the city—and the steady, reassuring weight of your own breath returning."
-        ],
-        "repeatable": true
-      }
-    ]
+    }
   }
 ]

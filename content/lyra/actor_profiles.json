@@ -11,6 +11,88 @@
     }
   },
   {
+    "id": "healer",
+    "description": "A compassionate healer who restores a wounded delver, charging those who can pay and helping the destitute freely.",
+    "tags": ["npc", "healer"],
+    "capabilities": ["healer"],
+    "prompt_context": {
+      "character_notes": [
+        "You can recognize wounds and provide restorative treatment."
+      ],
+      "response_notes": [
+        "When discussing treatment, accurately explain that wounded delvers pay 10 Gold when they can afford it, while those with fewer than 10 Gold are treated as an act of mercy."
+      ]
+    },
+    "interactions": [
+      {
+        "id": "receive_paid_healing",
+        "label": "Restore all health · 10 Gold",
+        "aliases": ["healing", "treatment", "pay for healing"],
+        "when": [
+          {
+            "actor_stat_below_maximum": {
+              "actor_id": "player",
+              "stat": "hp"
+            }
+          },
+          {
+            "path": "actor_stats.player.gold",
+            "operator": "gte",
+            "value": 10
+          }
+        ],
+        "lines": [
+          "A practiced touch draws the pain from your wounds until your strength returns."
+        ],
+        "effects": [
+          {
+            "kind": "adjust_actor_stat",
+            "actor_id": "player",
+            "stat": "gold",
+            "delta": -10
+          },
+          {
+            "kind": "adjust_actor_stat",
+            "actor_id": "player",
+            "stat": "hp",
+            "delta": 9999
+          }
+        ],
+        "repeatable": true
+      },
+      {
+        "id": "receive_charitable_healing",
+        "label": "Restore all health · Free",
+        "aliases": ["ask for healing", "charitable healing", "mercy"],
+        "when": [
+          {
+            "actor_stat_below_maximum": {
+              "actor_id": "player",
+              "stat": "hp"
+            }
+          },
+          {
+            "path": "actor_stats.player.gold",
+            "operator": "less_than",
+            "value": 10
+          }
+        ],
+        "lines": [
+          "Seeing your empty purse, the healer asks for nothing and patiently tends every wound."
+        ],
+        "effects": [
+          {
+            "kind": "adjust_actor_stat",
+            "actor_id": "player",
+            "stat": "hp",
+            "delta": 9999
+          }
+        ],
+        "repeatable": true
+      }
+    ]
+  },
+  {
     "id": "combat_skirmisher",
     "description": "A quick, balanced dungeon combatant.",
     "tags": ["monster"],

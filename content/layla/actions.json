@@ -7,9 +7,10 @@
       },
       "ui": {
         "surfaces": [
-          "overflow"
+          "bar"
         ],
-        "order": 50
+        "order": 30,
+        "shortcut": 3
       }
     },
     {
@@ -58,9 +59,7 @@
         }
       },
       "ui": {
-        "surfaces": [
-          "bar"
-        ],
+        "surfaces": [],
         "order": 50,
         "shortcut": 5,
         "tone": "social",

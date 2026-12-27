@@ -17,9 +17,7 @@ import { useTranscriptScroll } from './useTranscriptScroll'
 import { usePacedDelivery } from './usePacedDelivery'
 import { usePlayBookmarks } from './usePlayBookmarks'
 import { type PlayLocationState, usePlayBootstrap } from './usePlayBootstrap'
-
 export type { MenuView }
-
 export function usePlay() {
   const { id } = useParams<{ id: string }>()
   const { token, logout } = useAuth()
@@ -279,6 +277,13 @@ export function usePlay() {
   function handleSelectPanelOption(panelName: string, option: api.PanelOptionData) {
     if (option.panel) {
       setQuickPanel(option.panel)
+      return
+    }
+    if (option.prefill) {
+      setQuickPanel(null)
+      setInput(option.prefill)
+      setAtSuggestions(null)
+      focusInputToEnd()
       return
     }
     // Multi-select options toggle in place, so the panel stays open.

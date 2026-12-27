@@ -139,6 +139,7 @@ export interface PanelOptionData {
   selected?: boolean
   group?: string
   panel?: string
+  prefill?: string
   count?: number
 }
 

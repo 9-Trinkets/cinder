@@ -17,8 +17,8 @@
         "example": "do prep-counter:eat-snack"
       },
       "ui": {
-        "order": 50,
-        "shortcut": 5
+        "order": 30,
+        "shortcut": 3
       }
     },
     {
@@ -54,9 +54,7 @@
         }
       },
       "ui": {
-        "surfaces": [
-          "bar"
-        ],
+        "surfaces": [],
         "order": 30,
         "shortcut": 3,
         "tone": "social",
@@ -97,9 +95,7 @@
         }
       },
       "ui": {
-        "surfaces": [
-          "bar"
-        ],
+        "surfaces": [],
         "order": 40,
         "shortcut": 4,
         "tone": "social",

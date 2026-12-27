@@ -29,6 +29,7 @@ pub enum ActorCapability {
     RelentlessHunter,
     HubRumorListener,
     Merchant,
+    Healer,
 }
 
 impl ActorCapability {
@@ -42,6 +43,7 @@ impl ActorCapability {
             Self::RelentlessHunter => "relentless_hunter",
             Self::HubRumorListener => "hub_rumor_listener",
             Self::Merchant => "merchant",
+            Self::Healer => "healer",
         }
     }
 }

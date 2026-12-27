@@ -53,6 +53,14 @@ pub(crate) fn build_panel_options(
                 PanelDataSource::CastableSkills => {
                     build_castable_skill_panels(content, state, &mut panel_options)
                 }
+                PanelDataSource::InteractionTargets => {
+                    super::interaction::build_interaction_panels(
+                        runtime,
+                        content,
+                        state,
+                        &mut panel_options,
+                    )?
+                }
                 PanelDataSource::Shop => {
                     super::shop::build_shop_panels(content, state, &mut panel_options)
                 }
@@ -256,6 +264,7 @@ pub(crate) fn craftable_item_panel_options(
                         selected: false,
                         group: None,
                         panel: None,
+                        prefill: None,
                         count: None,
                     }
                 })
@@ -301,6 +310,7 @@ pub(crate) fn craftable_item_panel_options(
                         selected: false,
                         group: None,
                         panel: None,
+                        prefill: None,
                         count: None,
                     });
                 } else {
@@ -317,6 +327,7 @@ pub(crate) fn craftable_item_panel_options(
                         selected: false,
                         group: None,
                         panel: None,
+                        prefill: None,
                         count: None,
                     });
                 }
@@ -451,6 +462,7 @@ fn build_castable_skill_entry(
             selected: false,
             group: None,
             panel: None,
+            prefill: None,
             count: None,
         });
     }
@@ -467,6 +479,7 @@ fn build_castable_skill_entry(
             selected: false,
             group: None,
             panel: None,
+            prefill: None,
             count: None,
         })
         .collect();
@@ -481,6 +494,7 @@ fn build_castable_skill_entry(
         selected: false,
         group: None,
         panel: (!insufficient).then_some(subpanel_id),
+        prefill: None,
         count: None,
     })
 }

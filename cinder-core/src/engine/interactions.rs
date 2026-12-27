@@ -48,6 +48,13 @@ impl RoomInteraction<'_> {
     pub fn is_actor(&self) -> bool {
         matches!(self.owner, InteractionOwner::Actor(_))
     }
+
+    pub fn owner_label(&self) -> &str {
+        match self.owner {
+            InteractionOwner::Actor(actor) => &actor.name,
+            InteractionOwner::Feature { feature, .. } => &feature.label,
+        }
+    }
 }
 
 /// The story variable that records an interaction as used.

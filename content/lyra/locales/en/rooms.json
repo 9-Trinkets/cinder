@@ -230,6 +230,15 @@
               }
             ],
             "repeatable": true
+          },
+          {
+            "id": "kneel_altar",
+            "label": "Kneel in silence before the Pale Flame",
+            "aliases": ["kneel", "pray", "meditate"],
+            "lines": [
+              "You bow your head beside the cold violet flame. For a heartbeat, you hear the hush of a vast subterranean river far beneath the city—and the steady, reassuring weight of your own breath returning."
+            ],
+            "repeatable": true
           }
         ]
       }

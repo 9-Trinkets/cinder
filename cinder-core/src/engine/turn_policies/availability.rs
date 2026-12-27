@@ -255,10 +255,9 @@ fn action_has_available_target(
             has_available_craftable_target(content, state, action, room_id)
         }
         PanelDataSource::Exits | PanelDataSource::Features | PanelDataSource::FollowActors => true,
-        PanelDataSource::ActorInteractions => {
-            crate::engine::interactions::room_interactions(content, state)
-                .iter()
-                .any(|offered| offered.is_actor())
+        PanelDataSource::ActorInteractions => has_available_actor_interaction(content, state),
+        PanelDataSource::InteractionTargets => {
+            has_available_interaction_target(content, state, action, room_id)
         }
         PanelDataSource::FeatureInteractions => {
             crate::engine::interactions::room_interactions(content, state)
@@ -289,6 +288,24 @@ fn action_has_available_target(
             crate::engine::shop::room_merchant(content, state, room_id).is_some()
         }
     }
+}
+
+fn has_available_actor_interaction(content: &ContentPack, state: &WorldState) -> bool {
+    crate::engine::interactions::room_interactions(content, state)
+        .iter()
+        .any(|offered| offered.is_actor())
+}
+
+fn has_available_interaction_target(
+    content: &ContentPack,
+    state: &WorldState,
+    action: &ActionDefinition,
+    room_id: &str,
+) -> bool {
+    has_available_room_actor_target(content, state, action, room_id)
+        || crate::engine::interactions::room_interactions(content, state)
+            .iter()
+            .any(|offered| !offered.is_actor())
 }
 
 fn has_available_castable_skill(content: &ContentPack, state: &WorldState, room_id: &str) -> bool {

@@ -265,7 +265,11 @@ fn merchant_profile(request: &DungeonFloorRequest, floor: u32) -> Option<String>
         request
             .actor_profiles
             .iter()
-            .find(|profile| profile.merchant)
+            .find(|profile| {
+                profile
+                    .capabilities
+                    .contains(&crate::content::types::ActorCapability::Merchant)
+            })
             .map(|profile| profile.id.clone())
     })?
 }

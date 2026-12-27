@@ -128,6 +128,8 @@ pub enum PanelDataSource {
     /// Interactions of the actors in the room, each chosen via
     /// `say <actor>:<interaction>`.
     ActorInteractions,
+    /// Actors and features in the room that the player can interact with.
+    InteractionTargets,
     /// Interactions of the features in the room, each chosen via
     /// `do <feature>:<interaction>`.
     FeatureInteractions,

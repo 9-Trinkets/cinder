@@ -26,6 +26,15 @@ export function findPanelConfig(
       data_source: 'shop',
       on_select: 'execute_command',
     }
+    if (panelName.startsWith('interact-')) {
+      const target = uiSnapshot?.panel_options?.interact?.find(option => option.panel === panelName)
+      return {
+        title: target?.title ?? panelName,
+        prompt: '',
+        data_source: 'interaction_targets',
+        on_select: 'execute_command',
+      }
+    }
   }
   if (panelName.startsWith('cast-target:')) {
     const skillId = panelName.slice('cast-target:'.length)
