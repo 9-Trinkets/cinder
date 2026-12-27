@@ -71,6 +71,7 @@ export default function GamePage() {
     atSuggestions,
     input,
     setInput,
+    focusInput,
     focusInputToEnd,
     send,
     inputRef,
@@ -216,7 +217,7 @@ export default function GamePage() {
       !showFolio &&
       !movie
     ) {
-      focusInputToEnd()
+      focusInput()
     }
   }, [
     busy,
@@ -228,7 +229,7 @@ export default function GamePage() {
     showFolio,
     movie,
     uiSnapshot?.current_room_name,
-    focusInputToEnd,
+    focusInput,
   ])
 
   return (

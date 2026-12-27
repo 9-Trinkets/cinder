@@ -162,7 +162,13 @@ export function usePlay() {
 
   const getPanelConfig = (panelName: string) => findPanelConfig(uiSnapshot, panelName, t)
 
-  function focusInputToEnd() {
+  const focusInput = useCallback(() => {
+    requestAnimationFrame(() => {
+      inputRef.current?.focus()
+    })
+  }, [])
+
+  const focusInputToEnd = useCallback(() => {
     requestAnimationFrame(() => {
       inputRef.current?.focus()
       inputRef.current?.setSelectionRange(
@@ -170,7 +176,7 @@ export function usePlay() {
         inputRef.current.value.length,
       )
     })
-  }
+  }, [])
 
   async function execCommand(cmd: string, displayCmd?: string) {
     if (!token || !id || commandPending || gameOver || isPacing) return
@@ -466,6 +472,7 @@ export function usePlay() {
     bottomRef,
     transcriptRef,
     inputRef,
+    focusInput,
     commandHistoryRef,
     historyIndexRef,
     draftInputRef,
