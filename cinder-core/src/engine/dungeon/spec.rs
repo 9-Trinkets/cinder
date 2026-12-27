@@ -295,7 +295,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"npc\": {{\"recurring_id\": \"optional_existing_cast_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_gold\": null, \"join_as_ally\": false}}]}},\n\
   \"vault_key_name\": \"...\", \"vault_key_inspect\": \"...\",\n\
   \"vault_treasure_name\": \"...\", \"vault_treasure_inspect\": \"...\", \"vault_treasure_slot\": \"weapon|armor|accessory\",\n\
-  \"spring_name\": \"...\", \"spring_inspect\": \"...\",\n\
+  \"spring_name\": \"Magic Spring\", \"spring_inspect\": \"describe its floor-specific appearance without giving it another name\",\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
   \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"]}}\n\
 }}",

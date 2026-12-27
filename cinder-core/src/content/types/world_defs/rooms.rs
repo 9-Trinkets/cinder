@@ -89,12 +89,15 @@ pub struct RoomDescriptionOverride {
 }
 
 /// What a feature reads like while its conditions hold, such as a lamp that
-/// is dim. The first description whose conditions hold replaces `inspect_text`.
+/// is dim. The first description whose conditions hold may replace its visible
+/// label and replaces `inspect_text`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FeatureDescription {
     #[serde(default)]
     pub when: Vec<Condition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
     pub inspect_text: String,
 }
 

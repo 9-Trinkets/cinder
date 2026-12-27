@@ -63,7 +63,7 @@ pub(crate) fn render_room_observation(
             .map(|override_| override_.inspect_text.clone())
             .unwrap_or_else(|| room.inspect_text.clone()),
     };
-    let features = render_features(content, room);
+    let features = render_features(content, state, room);
     let (people_slot, party_slot) = render_occupants(content, state, room_id);
     let visible_exits = render_exits(content, state, room);
     let items = render_items(content, state, room_id);
@@ -92,22 +92,27 @@ pub(crate) fn render_room_observation(
     Some(lines)
 }
 
-fn render_features(content: &ContentPack, room: &RoomDefinition) -> String {
+fn render_features(content: &ContentPack, state: &WorldState, room: &RoomDefinition) -> String {
     if room.features.is_empty() {
+        return String::new();
+    }
+    let labels = room
+        .features
+        .iter()
+        .filter(|feature| {
+            state
+                .feature_state(content, &room.id, &feature.id)
+                .as_deref()
+                != Some("absent")
+        })
+        .map(|feature| content.feature_label(state, &room.id, feature))
+        .collect::<Vec<_>>();
+    if labels.is_empty() {
         return String::new();
     }
     content.render_template(
         &content.presentation.presentation_text.features,
-        &[(
-            "features",
-            &content.join_list(
-                &room
-                    .features
-                    .iter()
-                    .map(|feature| feature.label.as_str())
-                    .collect::<Vec<_>>(),
-            ),
-        )],
+        &[("features", &content.join_list(&labels))],
     )
 }
 

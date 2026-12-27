@@ -288,7 +288,7 @@ fn fallback_room_flavor(
                 .to_string(),
         ),
         FloorRoomRole::Spring => (
-            theme.spring_name.to_string(),
+            "Magic Spring".to_string(),
             format!(
                 "Mist rises from a clear basin tucked inside the {}.",
                 theme.biome

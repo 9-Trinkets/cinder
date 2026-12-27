@@ -35,10 +35,12 @@ fn lamp() -> RoomFeatureDefinition {
         descriptions: vec![
             FeatureDescription {
                 when: vec![feature_is("test-lamp", "dim")],
+                label: None,
                 inspect_text: "The lamp glows low and amber.".to_string(),
             },
             FeatureDescription {
                 when: vec![feature_is("test-lamp", "off")],
+                label: None,
                 inspect_text: "The lamp is dark.".to_string(),
             },
         ],

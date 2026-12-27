@@ -64,6 +64,7 @@ impl CinderRuntime {
             {
                 continue;
             }
+            let title = self.content.feature_label(&state, current_room_id, feature);
             let alias = feature
                 .aliases
                 .first()
@@ -71,7 +72,7 @@ impl CinderRuntime {
                 .unwrap_or(&feature.label);
             options.push(PanelOption {
                 id: format!("feature:{}", feature.id),
-                title: feature.label.clone(),
+                title,
                 command: format!("x {alias}"),
                 menu_text: String::new(),
                 group: None,

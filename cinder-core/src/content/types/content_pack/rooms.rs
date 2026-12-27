@@ -1,6 +1,6 @@
 use super::ContentPack;
 use crate::content::types::{
-    MapDefinition, RoomDefinition, RoomExitDefinition, RoomFeatureDefinition,
+    FeatureDescription, MapDefinition, RoomDefinition, RoomExitDefinition, RoomFeatureDefinition,
     TeleportAnchorDefinition,
 };
 use crate::engine::state::WorldState;
@@ -51,6 +51,33 @@ impl ContentPack {
             .find(|feature| feature.id == feature_id)
     }
 
+    fn active_feature_description<'a>(
+        &'a self,
+        state: &WorldState,
+        room_id: &str,
+        feature: &'a RoomFeatureDefinition,
+    ) -> Option<&'a FeatureDescription> {
+        feature.descriptions.iter().find(|description| {
+            crate::engine::conditions::all_hold(
+                &description.when,
+                &crate::engine::conditions::ConditionContext::new(self, state, room_id),
+            )
+        })
+    }
+
+    /// The feature label visible in its current state.
+    pub fn feature_label(
+        &self,
+        state: &WorldState,
+        room_id: &str,
+        feature: &RoomFeatureDefinition,
+    ) -> String {
+        self.active_feature_description(state, room_id, feature)
+            .and_then(|description| description.label.clone())
+            .filter(|label| !label.trim().is_empty())
+            .unwrap_or_else(|| feature.label.clone())
+    }
+
     /// What inspecting a feature reads right now: the first description whose
     /// conditions hold, else its plain text.
     pub fn feature_inspect_text(
@@ -59,15 +86,7 @@ impl ContentPack {
         room_id: &str,
         feature: &RoomFeatureDefinition,
     ) -> String {
-        feature
-            .descriptions
-            .iter()
-            .find(|description| {
-                crate::engine::conditions::all_hold(
-                    &description.when,
-                    &crate::engine::conditions::ConditionContext::new(self, state, room_id),
-                )
-            })
+        self.active_feature_description(state, room_id, feature)
             .map(|description| description.inspect_text.clone())
             .unwrap_or_else(|| feature.inspect_text.clone())
     }

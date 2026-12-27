@@ -157,7 +157,11 @@ fn build_waystone_feature(ids: &FloorIds) -> RoomFeatureDefinition {
 }
 
 fn build_spring_feature(spec: &GeneratedFloorSpec, ids: &FloorIds) -> RoomFeatureDefinition {
-    let label = non_empty(&spec.spring_name, "Healing Spring");
+    let label = "Magic Spring".to_string();
+    let inspect_text = non_empty(
+        &spec.spring_inspect,
+        "Luminous subterranean water brimming with restorative mana.",
+    );
     let mut effects = vec![WorldEffect::AdjustActorStat {
         actor_id: ids.player_actor_id.clone(),
         stat: ids.health_stat_id.clone(),
@@ -177,11 +181,12 @@ fn build_spring_feature(spec: &GeneratedFloorSpec, ids: &FloorIds) -> RoomFeatur
     RoomFeatureDefinition {
         id: "healing_spring".to_string(),
         label: label.clone(),
-        aliases: vec!["spring".to_string(), "water".to_string()],
-        inspect_text: non_empty(
-            &spec.spring_inspect,
-            "Luminous subterranean water brimming with restorative mana.",
-        ),
+        aliases: vec![
+            "spring".to_string(),
+            "magic spring".to_string(),
+            "water".to_string(),
+        ],
+        inspect_text,
         states: vec!["full".to_string(), "spent".to_string()],
         state: "full".to_string(),
         descriptions: vec![FeatureDescription {
@@ -189,9 +194,9 @@ fn build_spring_feature(spec: &GeneratedFloorSpec, ids: &FloorIds) -> RoomFeatur
                 feature: "healing_spring".to_string(),
                 state: "spent".to_string(),
             }],
-            inspect_text: format!(
-                "The waters of {label} have stilled for now. Returning to the surface will replenish them."
-            ),
+            label: Some("Spent Magic Spring".to_string()),
+            inspect_text: "The magic spring's waters have stilled for now. Returning to the surface will replenish them."
+                .to_string(),
         }],
         interactions: vec![Interaction {
             id: "drink_spring".to_string(),
@@ -214,15 +219,18 @@ fn build_spring_feature(spec: &GeneratedFloorSpec, ids: &FloorIds) -> RoomFeatur
 }
 
 fn build_vault_feature(ids: &FloorIds) -> RoomFeatureDefinition {
+    let label = "Treasure Chest".to_string();
     RoomFeatureDefinition {
         id: "vault_chest".to_string(),
-        label: "Sealed Vault Coffer".to_string(),
+        label: label.clone(),
         aliases: vec![
             "chest".to_string(),
+            "treasure chest".to_string(),
             "vault".to_string(),
             "coffer".to_string(),
         ],
-        inspect_text: "A heavy ironbound coffer locked by a resonant floor seal.".to_string(),
+        inspect_text: "A heavy ironbound treasure chest locked by a resonant floor seal."
+            .to_string(),
         states: vec!["locked".to_string(), "opened".to_string()],
         state: "locked".to_string(),
         descriptions: vec![FeatureDescription {
@@ -230,12 +238,13 @@ fn build_vault_feature(ids: &FloorIds) -> RoomFeatureDefinition {
                 feature: "vault_chest".to_string(),
                 state: "opened".to_string(),
             }],
-            inspect_text: "The ironbound coffer stands open, its treasure already claimed."
+            label: Some("Opened Treasure Chest".to_string()),
+            inspect_text: "The ironbound treasure chest stands open, its treasure already claimed."
                 .to_string(),
         }],
         interactions: vec![Interaction {
             id: "unlock_vault".to_string(),
-            label: "Unlock Sealed Vault Coffer".to_string(),
+            label: format!("Unlock {label}"),
             aliases: vec!["unlock".to_string(), "open chest".to_string()],
             when: vec![
                 Condition::FeatureIs {
@@ -283,6 +292,7 @@ fn build_stairs_down_feature(ids: &FloorIds) -> RoomFeatureDefinition {
         ),
         descriptions: vec![FeatureDescription {
             when: vec![Condition::Defeated(ids.guardian_actor_id.clone())],
+            label: None,
             inspect_text: format!(
                 "With the Floor Guardian defeated, the way down to Floor {next_floor} stands open."
             ),
