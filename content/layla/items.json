@@ -55,6 +55,7 @@
     ],
     "kind": "misc",
     "use_hook": "item.scroll_read",
+    "use_label": "Read Worn Scroll",
     "description": "A dry scroll of old bark, faintly warm. A spiral of charcoal spirals on the bark — a diagram for sapping the strength of whatever stands within. Reading it presses the words for drawing a draining sigil into your head."
   },
   {
@@ -67,6 +68,7 @@
     ],
     "kind": "misc",
     "use_hook": "item.spawn_scroll_read",
+    "use_label": "Read Ember Scroll",
     "description": "A sheet of fire-cured bark marked with a round amber sigil. Amber strokes circle a tiny ember at the scroll's center — a diagram for a spawning sigil. Reading it reveals the lines that call a creature into being."
   },
   {
@@ -259,6 +261,7 @@
     ],
     "kind": "misc",
     "use_hook": "item.teleport_scroll_read",
+    "use_label": "Read Teleport Scroll",
     "description": "A heavy brass-leaf scroll etched with fine geometric circuits. Reading the dual intersecting triangles teaches the Teleportation Sigil."
   },
   {
@@ -481,6 +484,7 @@
     ],
     "kind": "misc",
     "use_hook": "item.bind_scroll_read",
+    "use_label": "Read Bind Scroll",
     "description": "A parchment scroll covered in glowing silver runes recovered from Seer Valerius. Reading it teaches you the Bind Sigil."
   },
   {

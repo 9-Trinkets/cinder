@@ -355,16 +355,6 @@ pub(crate) fn build_use_panel_options(
                     }
                     None => (title_case(label), None),
                 }
-            } else if item_id.ends_with("-scroll") || label.ends_with("scroll") {
-                (
-                    msg_fmt(
-                        content,
-                        "ui.read_item",
-                        &format!("Read {}", title_case(label)),
-                        &[("item", &title_case(label))],
-                    ),
-                    None,
-                )
             } else if let Some(hazard) = item
                 .and_then(|i| i.hazard.as_ref())
                 .filter(|h| h.trigger == cinder_core::content::types::HazardTriggerMode::OnEnter)
