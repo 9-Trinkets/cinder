@@ -506,6 +506,7 @@
     {
       "id": "comms",
       "label": "Comms",
+      "capabilities": ["remote_communication"],
       "kind": "support",
       "target": "none",
       "description": "Enables remote radio and synaptic dispatches to relay tactical updates and battlefield status across rooms.",

@@ -137,6 +137,7 @@ fn validate_capabilities(skill: &SkillDefinition, diagnostics: &mut Diagnostics)
                 .autonomous
                 .iter()
                 .any(|use_| use_.action == SkillAutonomousAction::Summon),
+            SkillCapability::RemoteCommunication => skill.kind == Some(SkillKind::Support),
         };
         if !valid {
             diagnostics.push(format!(

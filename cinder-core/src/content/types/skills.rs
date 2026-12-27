@@ -111,6 +111,7 @@ pub enum SkillCapability {
     ResourceDrain,
     TelegraphedAttack,
     Summon,
+    RemoteCommunication,
 }
 
 impl SkillCapability {
@@ -122,6 +123,7 @@ impl SkillCapability {
             Self::ResourceDrain => "resource_drain",
             Self::TelegraphedAttack => "telegraphed_attack",
             Self::Summon => "summon",
+            Self::RemoteCommunication => "remote_communication",
         }
     }
 }

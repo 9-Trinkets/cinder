@@ -12,7 +12,7 @@ use cinder_core::content::types::{
     FeatureRecyclerDefinition, HazardTargets, HazardTriggerMode, Interaction, ItemDefinition,
     ItemHazardDefinition, ItemKind, ItemStorageTarget, PackMessage, PanelDataSource,
     PartyController, PartyDefinition, PlayerCommandTargetMode, RoomDefinition, RoomExitDefinition,
-    RoomFeatureDefinition, WorldEffect,
+    RoomFeatureDefinition, SkillCapability, SkillDefinition, SkillKind, WorldEffect,
 };
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
@@ -125,16 +125,22 @@ fn combat_pack() -> ContentPack {
         ..RoomFeatureDefinition::default()
     });
     pack.opening.start_room_id = "yard".to_string();
+    pack.skills.skills.push(SkillDefinition {
+        id: "field_radio".to_string(),
+        kind: Some(SkillKind::Support),
+        capabilities: vec![SkillCapability::RemoteCommunication],
+        ..SkillDefinition::default()
+    });
     let mut player = actor("player", "Player", "yard", 30);
     player.initial_stats.insert("confidence".to_string(), 10);
     let mut commander = actor("commander", "Commander", "ditch", 30);
     commander
         .skills
-        .push(ActorSkillAssignment::Id("comms".to_string()));
+        .push(ActorSkillAssignment::Id("field_radio".to_string()));
     let mut scout = actor("scout", "Scout", "ditch", 20);
     scout
         .skills
-        .push(ActorSkillAssignment::Id("comms".to_string()));
+        .push(ActorSkillAssignment::Id("field_radio".to_string()));
     let mut raider = actor("raider", "Raider", "yard", 15);
     raider.initial_stats.insert("confidence".to_string(), 6);
     raider.tags = vec!["raider".to_string()];
@@ -326,8 +332,8 @@ fn offscreen_comms_priority_sanitization_and_area_cleared_cleanup() {
     let mut state = WorldState::new(&pack);
     state.current_room_id = "tower".to_string();
     state.clock.turn_number = 1;
-    assert!(actor_can_use_comms(&state, "commander"));
-    assert!(!actor_can_use_comms(&state, "civ_1"));
+    assert!(actor_can_use_comms(&state, &pack, "commander"));
+    assert!(!actor_can_use_comms(&state, &pack, "civ_1"));
 
     for ally in ["commander", "scout"] {
         state.set_actor_stance(&pack, ally, ActorStance::Allied, false);

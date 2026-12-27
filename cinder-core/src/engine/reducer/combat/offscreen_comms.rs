@@ -1,22 +1,25 @@
 use std::collections::BTreeSet;
 
-use crate::content::types::ContentPack;
+use crate::content::types::{ContentPack, SkillCapability};
 use crate::engine::narrative::{CommsMilestone, NarrativeLines, PendingCommsUpgrade};
 use crate::engine::state::{ActorStance, WorldState};
 
 use super::actor_display_name;
 
 /// Whether an actor possesses the ability to transmit tactical comms dispatches.
-/// This includes named allies with the authored `comms` skill and any party member
-/// who has undergone awakening (transformation).
-pub fn actor_can_use_comms(state: &WorldState, actor_id: &str) -> bool {
-    state.actor_has_skill(actor_id, "comms") || state.is_actor_awakened(actor_id)
+/// This includes allies with an authored remote-communication capability and
+/// any party member who has undergone awakening (transformation).
+pub fn actor_can_use_comms(state: &WorldState, content: &ContentPack, actor_id: &str) -> bool {
+    state
+        .actor_skill_with_capability(content, actor_id, SkillCapability::RemoteCommunication)
+        .is_some()
+        || state.is_actor_awakened(actor_id)
 }
 
 /// Selects a single primary reporter for a room:
-/// 1. The first actor among candidates possessing the `comms` skill, prioritizing
-///    authored order in the content pack.
-/// 2. Any other candidate possessing the `comms` skill.
+/// 1. The first actor among candidates possessing remote communication,
+///    prioritizing authored order in the content pack.
+/// 2. Any other candidate possessing remote communication.
 /// 3. Fallback to the first candidate.
 pub fn select_reporter<'a>(
     state: &WorldState,
@@ -26,18 +29,19 @@ pub fn select_reporter<'a>(
     if candidates.is_empty() {
         return None;
     }
-    if let Some(id) = content
-        .actors
-        .iter()
-        .map(|a| a.id.as_str())
-        .find(|&id| candidates.contains(&id) && state.actor_has_skill(id, "comms"))
-    {
+    if let Some(id) = content.actors.iter().map(|a| a.id.as_str()).find(|&id| {
+        candidates.contains(&id)
+            && state
+                .actor_skill_with_capability(content, id, SkillCapability::RemoteCommunication)
+                .is_some()
+    }) {
         return Some(id);
     }
-    if let Some(&id) = candidates
-        .iter()
-        .find(|&&id| state.actor_has_skill(id, "comms"))
-    {
+    if let Some(&id) = candidates.iter().find(|&&id| {
+        state
+            .actor_skill_with_capability(content, id, SkillCapability::RemoteCommunication)
+            .is_some()
+    }) {
         return Some(id);
     }
     candidates.first().copied()
@@ -159,7 +163,7 @@ fn evaluate_room_offscreen_comms(
     let living_hostiles = living_hostiles_in_room(state, content, room_id, health_stat);
     let mut comms_candidates: Vec<&str> = living_party_ids
         .iter()
-        .filter(|id| actor_can_use_comms(state, id))
+        .filter(|id| actor_can_use_comms(state, content, id))
         .map(String::as_str)
         .collect();
     comms_candidates.sort();
