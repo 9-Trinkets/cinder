@@ -28,6 +28,7 @@ pub enum ActorCapability {
     CombatHealer,
     RelentlessHunter,
     HubRumorListener,
+    Merchant,
 }
 
 impl ActorCapability {
@@ -40,6 +41,7 @@ impl ActorCapability {
             Self::CombatHealer => "combat_healer",
             Self::RelentlessHunter => "relentless_hunter",
             Self::HubRumorListener => "hub_rumor_listener",
+            Self::Merchant => "merchant",
         }
     }
 }
@@ -74,6 +76,9 @@ pub struct ActorDefinition {
     /// Typed engine behavior, independent from descriptive tags.
     #[serde(default)]
     pub capabilities: Vec<ActorCapability>,
+    /// Reusable pack-authored behavior recipes applied in declaration order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<String>,
     #[serde(default)]
     pub inspect_text: String,
     /// Purely visual, neutral appearance description observed by other actors
@@ -180,6 +185,7 @@ impl Default for ActorDefinition {
             aliases: Vec::new(),
             tags: Vec::new(),
             capabilities: Vec::new(),
+            profiles: Vec::new(),
             inspect_text: String::new(),
             appearance: None,
             memory_id: None,

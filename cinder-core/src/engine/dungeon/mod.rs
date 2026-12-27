@@ -2,14 +2,21 @@ pub mod chronicle;
 mod chronicle_facts;
 mod chronicle_grounding;
 pub mod fallback;
+mod item_blueprints;
 pub mod materialize;
 mod materialize_actors;
 mod materialize_drops;
+mod materialize_items;
+mod materialize_npcs;
 mod materialize_rooms;
 mod materialize_tactics;
 mod materialize_tactics_builders;
+mod profile_catalog;
 pub mod skeleton;
 pub mod spec;
+#[cfg(test)]
+#[path = "spec_tests.rs"]
+mod spec_tests;
 pub mod tactics;
 pub mod telemetry;
 pub mod types;
@@ -21,7 +28,9 @@ pub use chronicle::{
 pub use chronicle_facts::{WorldFact, WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 pub use chronicle_grounding::collect_conversation_digests;
 pub use fallback::fallback_floor_spec;
+pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
+pub use profile_catalog::ActorProfileBrief;
 pub use skeleton::{
     FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,
 };

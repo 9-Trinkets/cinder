@@ -15,7 +15,8 @@ pub fn room_merchant<'a>(
 ) -> Option<&'a ActorDefinition> {
     let health_stat = &content.settings.combat.health_stat_id;
     state.actors(content).find(|actor| {
-        !actor.shop_inventory.is_empty()
+        actor.has_capability(crate::content::types::ActorCapability::Merchant)
+            && !actor.shop_inventory.is_empty()
             && !content.is_player_actor(&actor.id)
             && state.actor_is_in_room(content, &actor.id, room_id)
             && !state.actor_is_offstage(content, &actor.id)

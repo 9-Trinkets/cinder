@@ -137,10 +137,12 @@ pub struct DungeonSettingsDefinition {
     /// by the pack rather than embedded in the engine.
     #[serde(default)]
     pub fallback_themes: Vec<DungeonFallbackThemeDefinition>,
-    /// Pack-authored drops for regular generated monsters.
+    /// Optional authored supplemental drops for regular generated monsters.
+    /// Generated economic trade goods are materialized independently.
     #[serde(default)]
     pub regular_monster_drops: Vec<DungeonDropDefinition>,
-    /// Pack-authored drops for generated floor guardians.
+    /// Optional authored supplemental drops for generated floor guardians.
+    /// The generated guardian relic is materialized independently.
     #[serde(default)]
     pub guardian_drops: Vec<DungeonDropDefinition>,
     /// Optional supply-sharing choice included by the deterministic fallback

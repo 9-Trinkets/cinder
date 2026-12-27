@@ -1,0 +1,82 @@
+[
+  {
+    "id": "merchant",
+    "description": "A non-hostile trader who buys and sells authored goods.",
+    "tags": ["npc", "merchant"],
+    "capabilities": ["merchant"],
+    "prompt_context": {
+      "response_notes": [
+        "Discuss prices, stock, and trade in a concise manner consistent with the character."
+      ]
+    }
+  },
+  {
+    "id": "combat_skirmisher",
+    "description": "A quick, balanced dungeon combatant.",
+    "tags": ["monster"],
+    "capabilities": ["dungeon_combatant"],
+    "skills": [
+      { "skill_capability": "primary_attack" }
+    ],
+    "combat": {
+      "role": "skirmisher",
+      "health": { "base": 14, "per_level": 5 },
+      "attack": { "base": 5, "per_level": 2 },
+      "defense": { "base": 1, "per_level": 1, "divisor": 2 },
+      "xp": { "base": 18, "per_level": 8 }
+    }
+  },
+  {
+    "id": "combat_brute",
+    "description": "A durable dungeon combatant that relies on force.",
+    "tags": ["monster"],
+    "capabilities": ["dungeon_combatant"],
+    "skills": [
+      { "skill_capability": "primary_attack" }
+    ],
+    "combat": {
+      "role": "brute",
+      "health": { "base": 20, "per_level": 7 },
+      "attack": { "base": 6, "per_level": 2 },
+      "defense": { "base": 3, "per_level": 1 },
+      "xp": { "base": 24, "per_level": 10 }
+    }
+  },
+  {
+    "id": "combat_caster",
+    "description": "A fragile dungeon combatant with high offensive power.",
+    "tags": ["monster"],
+    "capabilities": ["dungeon_combatant"],
+    "skills": [
+      { "skill_capability": "primary_attack" }
+    ],
+    "combat": {
+      "role": "caster",
+      "health": { "base": 12, "per_level": 4 },
+      "attack": { "base": 7, "per_level": 3 },
+      "defense": { "base": 1, "per_level": 1, "divisor": 2 },
+      "xp": { "base": 22, "per_level": 9 }
+    }
+  },
+  {
+    "id": "combat_healer",
+    "description": "A dungeon combatant that restores wounded allies.",
+    "tags": ["monster", "healer"],
+    "capabilities": ["dungeon_combatant", "combat_healer"],
+    "skills": [
+      { "skill_capability": "primary_attack" },
+      {
+        "skill_capability": "healing",
+        "power": { "base": 4, "per_level": 2 },
+        "narration_key": "combat.hostile_heal"
+      }
+    ],
+    "combat": {
+      "role": "healer",
+      "health": { "base": 13, "per_level": 5 },
+      "attack": { "base": 4, "per_level": 2 },
+      "defense": { "base": 2, "per_level": 1, "divisor": 2 },
+      "xp": { "base": 24, "per_level": 9 }
+    }
+  }
+]

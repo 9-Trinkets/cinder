@@ -1,3 +1,4 @@
+mod actor_profiles;
 mod actors;
 mod items;
 mod rooms;
@@ -26,6 +27,7 @@ pub struct ContentPack {
     pub maps: Vec<MapDefinition>,
     pub rooms: Vec<RoomDefinition>,
     pub actors: Vec<ActorDefinition>,
+    pub actor_profiles: Vec<ActorProfileDefinition>,
     pub stats: StatsDefinition,
     pub actions: Vec<ActionDefinition>,
     pub movement: MovementConfigDefinition,

@@ -1,6 +1,6 @@
 use super::super::PanelConfigData;
-use cinder_core::content::types::ContentPack;
-use cinder_core::content::types::PanelConfig;
+use cinder_core::content::types::{ContentPack, PanelConfig, PanelDataSource};
+use cinder_core::engine::state::WorldState;
 
 pub(crate) fn panel_config_data(pc: &PanelConfig) -> PanelConfigData {
     PanelConfigData {
@@ -10,6 +10,22 @@ pub(crate) fn panel_config_data(pc: &PanelConfig) -> PanelConfigData {
         on_select: pc.on_select.clone(),
         layout: pc.layout.clone(),
     }
+}
+
+pub(crate) fn contextual_panel_config_data(
+    pc: &PanelConfig,
+    content: &ContentPack,
+    state: &WorldState,
+) -> PanelConfigData {
+    let mut data = panel_config_data(pc);
+    if pc.data_source == PanelDataSource::Shop
+        && let Some(merchant) =
+            cinder_core::engine::shop::room_merchant(content, state, &state.current_room_id)
+    {
+        data.title = format!("Trade with {}", merchant.name);
+        data.prompt = "Buy or sell goods.".to_string();
+    }
+    data
 }
 
 pub(crate) fn title_case(s: &str) -> String {

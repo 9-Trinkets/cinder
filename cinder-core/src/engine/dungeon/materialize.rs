@@ -1,4 +1,5 @@
-use super::materialize_actors::build_floor_actors;
+use super::materialize_actors::{FloorActorItemIds, build_floor_actors};
+use super::materialize_items::build_floor_items;
 use super::materialize_rooms::build_floor_rooms;
 use super::materialize_tactics::apply_tactical_plan;
 use super::skeleton::{FloorRoomRole, FloorSkeleton};
@@ -6,10 +7,7 @@ use super::spec::GeneratedFloorSpec;
 use super::tactics::{floor_threat_budget, resolve_tactical_plan};
 use super::telemetry::PlayerTacticalProfile;
 use super::types::GeneratedFloor;
-use crate::content::types::{
-    Condition, ContentPack, ItemDefinition, ItemKind, MapDefinition, MapRoomDefinition,
-};
-use std::collections::BTreeMap;
+use crate::content::types::{Condition, ContentPack, MapDefinition, MapRoomDefinition};
 
 pub(super) struct FloorIds {
     pub(super) floor_number: u32,
@@ -60,9 +58,20 @@ pub fn materialize_floor_with_context(
         .map(|p| p.unlocked_damage_kinds.as_slice())
         .unwrap_or(&[]);
 
-    let mut items = build_floor_items(&ids, spec, content);
-    let (mut actors, respawnable_actor_ids) =
-        build_floor_actors(skeleton, spec, &ids, &plan, unlocked_damage_kinds, content);
+    let materialized_items = build_floor_items(&ids, spec, content);
+    let mut items = materialized_items.items;
+    let (mut actors, respawnable_actor_ids) = build_floor_actors(
+        skeleton,
+        spec,
+        &ids,
+        &plan,
+        unlocked_damage_kinds,
+        FloorActorItemIds {
+            monster_drops: &materialized_items.monster_drop_ids,
+            merchant_stock: &materialized_items.merchant_stock_ids,
+        },
+        content,
+    );
     let (mut rooms, spring_feature_keys) = build_floor_rooms(skeleton, spec, &ids);
     let tactics = apply_tactical_plan(
         skeleton,
@@ -107,144 +116,6 @@ pub fn materialize_floor_with_context(
         movement_actors: tactics.movement_actors,
         waves: tactics.waves,
         hooks: tactics.hooks,
-    }
-}
-
-fn build_floor_items(
-    ids: &FloorIds,
-    spec: &GeneratedFloorSpec,
-    content: &ContentPack,
-) -> Vec<ItemDefinition> {
-    let key_item = ItemDefinition {
-        id: ids.key_item_id.clone(),
-        label: non_empty(
-            &spec.vault_key_name,
-            &format!("Floor {} Seal Key", ids.floor_number),
-        ),
-        aliases: vec!["key".to_string(), "seal key".to_string()],
-        description: non_empty(
-            &spec.vault_key_inspect,
-            "An engraved key attuned to the sealed vault on this floor.",
-        ),
-        kind: ItemKind::Key,
-        ..Default::default()
-    };
-    let treasure_item = build_gear_item(
-        &ids.treasure_item_id,
-        non_empty(
-            &spec.vault_treasure_name,
-            &format!("Floor {} Treasure", ids.floor_number),
-        ),
-        non_empty(
-            &spec.vault_treasure_inspect,
-            "A finely forged dungeon relic.",
-        ),
-        &spec.vault_treasure_slot,
-        ids.floor_number,
-        false,
-        content,
-    );
-    let relic_item = build_gear_item(
-        &ids.relic_item_id,
-        non_empty(
-            &spec.guardian.relic_name,
-            &format!("Floor {} Guardian Relic", ids.floor_number),
-        ),
-        non_empty(
-            &spec.guardian.relic_inspect,
-            "A trophy claimed from a defeated Floor Guardian.",
-        ),
-        &spec.guardian.relic_slot,
-        ids.floor_number,
-        true,
-        content,
-    );
-    vec![key_item, treasure_item, relic_item]
-}
-
-fn build_gear_item(
-    id: &str,
-    label: String,
-    description: String,
-    requested_slot: &str,
-    floor: u32,
-    is_boss_relic: bool,
-    content: &ContentPack,
-) -> ItemDefinition {
-    let slot = resolve_equipment_slot(requested_slot, content);
-    let bonus_tier = floor as i32 + i32::from(is_boss_relic);
-    let mut stat_bonuses = BTreeMap::new();
-    let kind = match slot.as_deref() {
-        Some("weapon") => {
-            insert_if_declared(
-                content,
-                &mut stat_bonuses,
-                &content.settings.combat.attack_stat_id,
-                2 + bonus_tier,
-            );
-            insert_if_declared(
-                content,
-                &mut stat_bonuses,
-                "intelligence",
-                1 + bonus_tier / 2,
-            );
-            ItemKind::Weapon
-        }
-        Some("armor") => {
-            insert_if_declared(
-                content,
-                &mut stat_bonuses,
-                &content.settings.combat.defense_stat_id,
-                2 + bonus_tier,
-            );
-            insert_if_declared(
-                content,
-                &mut stat_bonuses,
-                &content.settings.combat.health_stat_id,
-                4 + bonus_tier * 2,
-            );
-            ItemKind::Armor
-        }
-        Some(_) => {
-            insert_if_declared(content, &mut stat_bonuses, "intelligence", 2 + bonus_tier);
-            insert_if_declared(content, &mut stat_bonuses, "mp", 4 + bonus_tier * 2);
-            ItemKind::Trinket
-        }
-        None => ItemKind::Misc,
-    };
-    let base_value = if is_boss_relic {
-        60 * floor
-    } else {
-        35 * floor
-    };
-    ItemDefinition {
-        id: id.to_string(),
-        label,
-        description,
-        kind,
-        equip_slots: slot.into_iter().collect(),
-        stat_bonuses,
-        value: Some(base_value),
-        ..Default::default()
-    }
-}
-
-fn resolve_equipment_slot(requested: &str, content: &ContentPack) -> Option<String> {
-    let lower = requested.trim().to_ascii_lowercase();
-    if content.settings.equipment_slots.contains(&lower) {
-        return Some(lower);
-    }
-    content.settings.equipment_slots.iter().next().cloned()
-}
-
-fn insert_if_declared(
-    content: &ContentPack,
-    bonuses: &mut BTreeMap<String, i32>,
-    stat_id: &str,
-    value: i32,
-) {
-    if content.stats.actor.contains_key(stat_id) && value != 0 {
-        bonuses.insert(stat_id.to_string(), value);
     }
 }
 

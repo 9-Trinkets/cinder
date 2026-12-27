@@ -2,7 +2,7 @@ use super::super::{
     OverflowAction, PanelOptionData, PanelOptionGroups, UiContext,
     append_stage_menu_overflow_actions,
 };
-use super::panel_config_data;
+use super::contextual_panel_config_data;
 use cinder_core::content::types::{ActionDefinition, ActionSurface, ContentPack};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::action_is_available;
@@ -104,7 +104,11 @@ pub(crate) fn build_overflow_actions(
                         .panel_key(&action.id)
                         .unwrap_or_default()
                         .to_string(),
-                    panel_config: action.ui.panel_config.as_ref().map(panel_config_data),
+                    panel_config: action
+                        .ui
+                        .panel_config
+                        .as_ref()
+                        .map(|config| contextual_panel_config_data(config, content, state)),
                 },
             )
         })

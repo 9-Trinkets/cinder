@@ -3,9 +3,9 @@
 //! Engine integration tests for content-driven merchant shops (`BuyItem` / `SellItem`).
 
 use cinder_core::content::types::{
-    ActionDefinition, ActionPlayerCommand, ActionPlayerInput, ActorDefinition, CommandEffect,
-    Condition, ContentPack, CurrencySettingsDefinition, ItemDefinition, ItemKind, ShopListing,
-    StatDefinition,
+    ActionDefinition, ActionPlayerCommand, ActionPlayerInput, ActorCapability, ActorDefinition,
+    ActorProfileDefinition, CommandEffect, Condition, ContentPack, CurrencySettingsDefinition,
+    ItemDefinition, ItemKind, ShopListing, StatDefinition,
 };
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::runtime::CinderRuntime;
@@ -79,10 +79,16 @@ fn shop_pack() -> ContentPack {
         cinder_core::content::types::DropSpec::Always(1),
     );
 
-    let merchant = ActorDefinition {
+    pack.actor_profiles.push(ActorProfileDefinition {
+        id: "merchant".to_string(),
+        capabilities: vec![ActorCapability::Merchant],
+        ..Default::default()
+    });
+    let mut merchant = ActorDefinition {
         id: "maren".to_string(),
         name: "Maren".to_string(),
         room_id,
+        profiles: vec!["merchant".to_string()],
         shop_inventory: vec![
             ShopListing {
                 item_id: "tonic".to_string(),
@@ -97,6 +103,7 @@ fn shop_pack() -> ContentPack {
         ],
         ..Default::default()
     };
+    pack.apply_actor_profiles(&mut merchant);
 
     pack.actors = vec![player, merchant];
     for (id, phrase, effect) in [

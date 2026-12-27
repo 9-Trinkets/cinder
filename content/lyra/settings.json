@@ -79,28 +79,6 @@
     "gate_feature_id": "descent_gate",
     "transition_heading": "Descending to Floor {floor}...",
     "transition_subtitle": "Lantern light fades behind you as an uncharted floor takes shape below.",
-    "regular_monster_drops": [
-      {
-        "item_id": "magic_stone",
-        "max_floor": 2
-      },
-      {
-        "item_id": "greater_magic_stone",
-        "min_floor": 3
-      },
-      {
-        "item_id": "herb_draught",
-        "chance_percent": 35
-      }
-    ],
-    "guardian_drops": [
-      {
-        "item_id": "greater_magic_stone"
-      },
-      {
-        "item_id": "mana_crystal"
-      }
-    ],
     "fallback_aid_choice": {
       "id_prefix": "share_tonic",
       "story_flag_prefix": "helped_npc_floor",

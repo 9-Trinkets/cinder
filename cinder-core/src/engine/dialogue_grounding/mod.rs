@@ -146,4 +146,49 @@ mod tests {
         assert_eq!(clean, "請喝杯熱茶吧。");
         assert_eq!(gifts, vec!["hot-tea"]);
     }
+
+    #[test]
+    fn merchant_dialogue_is_grounded_in_current_shop_inventory() {
+        use crate::content::types::{
+            ActorCapability, CurrencySettingsDefinition, ItemDefinition, ShopListing,
+        };
+        use crate::engine::state::WorldState;
+        use crate::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
+
+        let mut pack = minimal_test_pack();
+        pack.settings.currency = Some(CurrencySettingsDefinition {
+            stat_id: "gold".to_string(),
+            label: "Gold".to_string(),
+            sell_rate_percent: 50,
+        });
+        pack.items.push(ItemDefinition {
+            id: "wayfarer-blade".to_string(),
+            label: "Wayfarer's Blade".to_string(),
+            description: "A balanced blade made for narrow dungeon passages.".to_string(),
+            value: Some(70),
+            ..Default::default()
+        });
+        let merchant = pack.actor_index["blair"];
+        pack.actors[merchant].add_capability(ActorCapability::Merchant);
+        pack.actors[merchant].shop_inventory.push(ShopListing {
+            item_id: "wayfarer-blade".to_string(),
+            price: Some(65),
+            when: Vec::new(),
+        });
+        rebuild_test_pack_indexes(&mut pack);
+        let state = WorldState::new(&pack);
+
+        let request = build_grounded_dialogue_request(&pack, &state, "blair", "lounge", None)
+            .expect("grounded merchant dialogue request");
+        let inventory_note = request
+            .response_notes
+            .iter()
+            .find(|note| note.contains("current shop inventory"))
+            .expect("merchant inventory grounding");
+
+        assert!(inventory_note.contains("Wayfarer's Blade"));
+        assert!(inventory_note.contains("balanced blade"));
+        assert!(inventory_note.contains("65 Gold"));
+        assert!(inventory_note.contains("do not claim that other items"));
+    }
 }

@@ -242,6 +242,7 @@ pub fn test_actor(id: &str, name: &str, room_id: &str) -> ActorDefinition {
         initial_pair_stats: BTreeMap::new(),
         aliases: vec![],
         tags: vec![],
+        profiles: vec![],
         capabilities: vec![],
         appearance: None,
         memory_id: None,

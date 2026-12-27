@@ -75,6 +75,7 @@
   {
     "id": "maren",
     "capabilities": ["hub_rumor_listener"],
+    "profiles": ["merchant"],
     "name": "Maren",
     "room_id": "guild_exchange",
     "level": 6,
@@ -86,7 +87,7 @@
       "intelligence": 9
     },
     "aliases": ["provisioner", "merchant", "shopkeeper", "appraiser"],
-    "tags": ["guild", "npc", "merchant"],
+    "tags": ["guild"],
     "attackable": false,
     "initial_hostile": false,
     "inspect_text": "Guild Provisioner Maren inspects a violet Magic Stone through a brass loupe, a leather apron buckled over her crisp Guild tunic.",
@@ -96,9 +97,6 @@
         "Maren is the brisk, fair-dealing Guild Provisioner and appraiser who runs the Provisioner's Exchange west of the Guild Hall.",
         "She buys Magic Stones and dungeon relics for Gold and stocks stronger tonics and Spellblade gear as delvers chart deeper floors.",
         "She used to delve the upper floors herself and takes pride in keeping young Spellblades well equipped."
-      ],
-      "response_notes": [
-        "Speak briskly and warmly in 1 to 2 sentences like a trustworthy JRPG Guild shopkeeper."
       ]
     },
     "interactions": [

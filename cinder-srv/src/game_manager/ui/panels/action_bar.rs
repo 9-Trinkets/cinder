@@ -2,7 +2,9 @@ use super::super::{
     ActionBarAction, PanelOptionData, PanelOptionGroups, PartyMember, droppable_inventory_items,
 };
 use super::overflow::item_panel_options;
-use super::{build_equipment_panel_options, msg, msg_fmt, panel_config_data, title_case};
+use super::{
+    build_equipment_panel_options, contextual_panel_config_data, msg, msg_fmt, title_case,
+};
 use cinder_core::content::types::{ActionSurface, ContentPack};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::{ActionStatus, action_status};
@@ -61,7 +63,11 @@ fn build_standard_action_bar_actions(
                     label: a.label.clone(),
                     tone: a.ui.tone,
                     panel: a.ui.panel_key(&a.id).map(str::to_string),
-                    panel_config: a.ui.panel_config.as_ref().map(panel_config_data),
+                    panel_config: a
+                        .ui
+                        .panel_config
+                        .as_ref()
+                        .map(|config| contextual_panel_config_data(config, content, state)),
                     shortcut: a.ui.shortcut,
                     cooldown_remaining,
                     direct_command: None,

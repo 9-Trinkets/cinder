@@ -54,10 +54,11 @@ pub use combat_defs::*;
 
 mod world_defs;
 pub use world_defs::{
-    ActorCapability, ActorDefinition, ActorMovementRulesDefinition,
-    ActorMovementTargetRuleDefinition, ActorPromptContext, ActorTransformation, DropChanceSpec,
+    ActorCapability, ActorCombatProfileDefinition, ActorCombatRole, ActorDefinition,
+    ActorMovementRulesDefinition, ActorMovementTargetRuleDefinition, ActorProfileDefinition,
+    ActorProfileSkillDefinition, ActorPromptContext, ActorTransformation, DropChanceSpec,
     DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec, ErrorTextDefinition,
-    FeatureDescription, FeatureRecyclerDefinition, MovementConfigDefinition,
+    FeatureDescription, FeatureRecyclerDefinition, LevelScaledValue, MovementConfigDefinition,
     MovementDefaultsDefinition, MovementOrderDefinition, MovementTargetBehavior,
     PresentationDefinition, PresentationTextDefinition, RoomDefinition, RoomDescriptionOverride,
     RoomExitDefinition, RoomFeatureDefinition, ShopListing, StatDefinition, StatsDefinition,

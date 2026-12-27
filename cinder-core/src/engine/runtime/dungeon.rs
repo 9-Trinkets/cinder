@@ -1,8 +1,8 @@
 use super::CinderRuntime;
 use crate::engine::dungeon::{
-    DungeonFloorRequest, PreviousFloorSummary, WorldFactKind, WorldFactUpdate, WorldFactVisibility,
-    build_floor_skeleton, collect_conversation_digests, enter_existing_floor, floor_threat_budget,
-    materialize_floor_with_context, register_generated_floor,
+    ActorProfileBrief, DungeonFloorRequest, PreviousFloorSummary, WorldFactKind, WorldFactUpdate,
+    WorldFactVisibility, build_floor_skeleton, collect_conversation_digests, enter_existing_floor,
+    floor_threat_budget, materialize_floor_with_context, register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -75,6 +75,20 @@ impl CinderRuntime {
                         .dungeon
                         .as_ref()
                         .and_then(|dungeon| dungeon.fallback_aid_choice.clone()),
+                )
+                .with_actor_profiles(
+                    self.content
+                        .actor_profiles
+                        .iter()
+                        .map(|profile| ActorProfileBrief {
+                            id: profile.id.clone(),
+                            description: profile.description.clone(),
+                            combat_role: profile.combat.as_ref().map(|combat| combat.role),
+                            merchant: profile
+                                .capabilities
+                                .contains(&crate::content::types::ActorCapability::Merchant),
+                        })
+                        .collect(),
                 )
                 .with_campaign_context(
                     chronicle,

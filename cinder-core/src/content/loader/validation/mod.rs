@@ -5,6 +5,7 @@
 //! validator and aggregates the results, so a malformed pack surfaces its whole
 //! error list in a single load instead of one failure at a time.
 
+mod actor_profiles;
 mod actors;
 mod conditions;
 mod dungeon;
@@ -95,6 +96,7 @@ pub(super) trait ContentValidator {
 
 fn validators() -> &'static [&'static dyn ContentValidator] {
     &[
+        &actor_profiles::ActorProfilesValidator,
         &actors::ActorCapabilitiesValidator,
         &skills::SkillDeclarationsValidator,
         &skills::ActorSkillAssignmentsValidator,

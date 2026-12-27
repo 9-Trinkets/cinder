@@ -148,9 +148,14 @@ fn item_shop_summary(content: &ContentPack, item: &ItemDefinition) -> String {
 #[cfg(test)]
 mod tests {
     use super::build_shop_panels;
+    use cinder_core::content::loader::load_named_pack;
     use cinder_core::content::types::{
-        ActorDefinition, CurrencySettingsDefinition, DropSpec, ItemDefinition, ItemKind,
-        ShopListing, StatDefinition,
+        ActorCapability, ActorDefinition, ActorProfileDefinition, CurrencySettingsDefinition,
+        DropSpec, ItemDefinition, ItemKind, ShopListing, StatDefinition,
+    };
+    use cinder_core::engine::dungeon::{
+        ActorProfileBrief, DungeonFloorRequest, GeneratedWorld, build_floor_skeleton,
+        fallback_floor_spec, materialize_floor,
     };
     use cinder_core::engine::state::WorldState;
     use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
@@ -207,10 +212,16 @@ mod tests {
         player
             .initial_inventory
             .insert("magic_stone".to_string(), DropSpec::Always(3));
-        let merchant = ActorDefinition {
+        pack.actor_profiles.push(ActorProfileDefinition {
+            id: "merchant".to_string(),
+            capabilities: vec![ActorCapability::Merchant],
+            ..Default::default()
+        });
+        let mut merchant = ActorDefinition {
             id: "maren".to_string(),
             name: "Maren".to_string(),
             room_id,
+            profiles: vec!["merchant".to_string()],
             shop_inventory: vec![
                 ShopListing {
                     item_id: "tonic".to_string(),
@@ -225,6 +236,7 @@ mod tests {
             ],
             ..Default::default()
         };
+        pack.apply_actor_profiles(&mut merchant);
         pack.actors = vec![player, merchant];
         rebuild_test_pack_indexes(&mut pack);
 
@@ -253,6 +265,72 @@ mod tests {
         assert!(
             sell.iter()
                 .any(|o| o.command.as_deref() == Some("sell magic_stone"))
+        );
+    }
+
+    #[test]
+    fn generated_merchant_stock_reaches_trade_panels() {
+        let mut pack = load_named_pack("lyra", Some("en")).expect("load Lyra");
+        let skeleton = build_floor_skeleton(2, 23);
+        let dungeon = pack.settings.dungeon.as_ref().expect("dungeon settings");
+        let profiles = pack
+            .actor_profiles
+            .iter()
+            .map(|profile| ActorProfileBrief {
+                id: profile.id.clone(),
+                description: profile.description.clone(),
+                combat_role: profile.combat.as_ref().map(|combat| combat.role),
+                merchant: profile.capabilities.contains(&ActorCapability::Merchant),
+            })
+            .collect();
+        let request = DungeonFloorRequest::from_skeleton(&skeleton, 2, "en", "Lyra", Vec::new())
+            .with_fallback_content(
+                dungeon.fallback_themes.clone(),
+                dungeon.fallback_aid_choice.clone(),
+            )
+            .with_actor_profiles(profiles);
+        let spec = fallback_floor_spec(&request).expect("fallback floor");
+        let floor = materialize_floor(&skeleton, &spec, &pack);
+        let merchant = floor
+            .actors
+            .iter()
+            .find(|actor| actor.has_capability(ActorCapability::Merchant))
+            .expect("generated merchant");
+        let merchant_room = merchant.room_id.clone();
+        let expected_title = format!("Trade with {}", merchant.name);
+        let mut world = GeneratedWorld::default();
+        world.floors.insert(2, floor);
+        world.apply_to(&mut pack);
+        let mut state = WorldState::new(&pack);
+        state.current_room_id = merchant_room;
+        let shop_action = pack.action("shop").expect("shop action");
+        assert!(cinder_core::engine::turn_policies::action_is_available(
+            &pack,
+            &state,
+            shop_action,
+            &state.current_room_id,
+        ));
+        let (actions, _, _) = super::super::action_bar::build_action_bar_items(&pack, &state, &[]);
+        let shop = actions
+            .iter()
+            .find(|action| action.id == "shop")
+            .expect("shop action");
+        assert_eq!(
+            shop.panel_config
+                .as_ref()
+                .map(|config| config.title.as_str()),
+            Some(expected_title.as_str())
+        );
+        let mut panels = BTreeMap::new();
+
+        let top = build_shop_panels(&pack, &state, &mut panels);
+
+        assert_eq!(top.len(), 2);
+        assert_eq!(panels["shop-buy"].len(), 2);
+        assert!(
+            panels["shop-buy"]
+                .iter()
+                .all(|option| option.id.starts_with("floor_2_merchant_stock_"))
         );
     }
 }

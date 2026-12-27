@@ -151,8 +151,60 @@ const MINIMAL_PACK_FILES: &[(&str, &str)] = &[
     ("locales/en/opening.json", OPENING_JSON),
     ("locales/en/rooms.json", ROOMS_JSON),
     ("locales/en/actors.json", ACTORS_JSON),
+    ("actor_profiles.json", ACTOR_PROFILES_JSON),
     ("stats.json", STATS_JSON),
 ];
+
+const ACTOR_PROFILES_JSON: &str = r#"[
+  {
+    "id": "combat_skirmisher",
+    "description": "A balanced synthetic combatant.",
+    "capabilities": ["dungeon_combatant"],
+    "combat": {
+      "role": "skirmisher",
+      "health": { "base": 14, "per_level": 5 },
+      "attack": { "base": 5, "per_level": 2 },
+      "defense": { "base": 1, "per_level": 1, "divisor": 2 },
+      "xp": { "base": 18, "per_level": 8 }
+    }
+  },
+  {
+    "id": "combat_brute",
+    "description": "A durable synthetic combatant.",
+    "capabilities": ["dungeon_combatant"],
+    "combat": {
+      "role": "brute",
+      "health": { "base": 20, "per_level": 7 },
+      "attack": { "base": 6, "per_level": 2 },
+      "defense": { "base": 3, "per_level": 1 },
+      "xp": { "base": 24, "per_level": 10 }
+    }
+  },
+  {
+    "id": "combat_caster",
+    "description": "A powerful synthetic combatant.",
+    "capabilities": ["dungeon_combatant"],
+    "combat": {
+      "role": "caster",
+      "health": { "base": 12, "per_level": 4 },
+      "attack": { "base": 7, "per_level": 3 },
+      "defense": { "base": 1, "per_level": 1, "divisor": 2 },
+      "xp": { "base": 22, "per_level": 9 }
+    }
+  },
+  {
+    "id": "combat_healer",
+    "description": "A restorative synthetic combatant.",
+    "capabilities": ["dungeon_combatant", "combat_healer"],
+    "combat": {
+      "role": "healer",
+      "health": { "base": 13, "per_level": 5 },
+      "attack": { "base": 4, "per_level": 2 },
+      "defense": { "base": 2, "per_level": 1, "divisor": 2 },
+      "xp": { "base": 24, "per_level": 9 }
+    }
+  }
+]"#;
 
 const OPENING_JSON: &str = r#"{
   "id": "opening",

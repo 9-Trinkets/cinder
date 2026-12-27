@@ -11,11 +11,11 @@ use crate::content::loader::fs::{LocalizedPaths, read_optional_json};
 use crate::content::loader::index::build_index;
 use crate::content::loader::overlay::read_with_overlay;
 use crate::content::types::{
-    ActorDefinition, BeatsDefinition, ContentPack, ContentSettingsDefinition, ItemDefinition,
-    LevelingDefinition, MapDefinition, MovementConfigDefinition, OpeningDefinition,
-    OpeningMenuDefinition, OpeningMovieDefinition, PartyDefinition, PresentationDefinition,
-    RoomDefinition, SequencesDefinition, SkillsDefinition, StatsDefinition,
-    TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
+    ActorDefinition, ActorProfileDefinition, BeatsDefinition, ContentPack,
+    ContentSettingsDefinition, ItemDefinition, LevelingDefinition, MapDefinition,
+    MovementConfigDefinition, OpeningDefinition, OpeningMenuDefinition, OpeningMovieDefinition,
+    PartyDefinition, PresentationDefinition, RoomDefinition, SequencesDefinition, SkillsDefinition,
+    StatsDefinition, TeleportNetworkDefinition, UiTextDefinition, WavesDefinition,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -180,6 +180,12 @@ pub fn load_pack_from_dir_with_locale(
     let messages = read_messages(&paths)?;
     let rooms = paths.read_required::<Vec<RoomDefinition>>("rooms.json")?;
     let actors = paths.read_required::<Vec<ActorDefinition>>("actors.json")?;
+    let actor_profiles = read_with_overlay::<Vec<ActorProfileDefinition>>(
+        path,
+        &effective_locale,
+        "actor_profiles.json",
+    )?
+    .unwrap_or_default();
     let stats = read_optional_json::<StatsDefinition>(path, "stats.json")?.unwrap_or_default();
 
     let mut actions = read_actions(path, &effective_locale)?;
@@ -212,7 +218,7 @@ pub fn load_pack_from_dir_with_locale(
     let action_index = build_index(&actions, |action| &action.id);
     let skill_index = build_index(&skills.skills, |skill| &skill.id);
 
-    let pack = ContentPack {
+    let mut pack = ContentPack {
         locale: effective_locale,
         settings,
         ui_text,
@@ -226,6 +232,7 @@ pub fn load_pack_from_dir_with_locale(
         maps,
         rooms,
         actors,
+        actor_profiles,
         stats,
         actions,
         movement,
@@ -242,6 +249,11 @@ pub fn load_pack_from_dir_with_locale(
         action_index,
         skill_index,
     };
+    let mut actors = std::mem::take(&mut pack.actors);
+    for actor in &mut actors {
+        pack.apply_actor_profiles(actor);
+    }
+    pack.actors = actors;
     validation::validate(&pack)?;
     Ok(pack)
 }

@@ -3,9 +3,10 @@ use super::notes::{
     build_current_beat_notes, build_setting_notes, current_objective_beat_notes,
     describe_player_appearance, viewer_participant_id,
 };
-use crate::content::types::ContentPack;
+use crate::content::types::{ActorCapability, ActorDefinition, ContentPack};
 use crate::engine::dialogue::DialogueRequest;
 use crate::engine::hooks::{actor_state_notes, pair_state_note};
+use crate::engine::shop::{available_shop_listings, currency_settings};
 use crate::engine::state::{
     ConversationMemoryLine, WorldState, display_actor_name, resolved_actor_prompt_context,
 };
@@ -82,6 +83,9 @@ pub(crate) fn build_grounded_dialogue_request(
             "You are carrying: {items_str}. If you choose to give an item to {other_person_name} as part of your response, append '[GIVE: <item_id>]' (e.g. '[GIVE: date-flatbread]') to your speech. Only give items you are currently carrying."
         ));
     }
+    if let Some(note) = merchant_inventory_note(content, state, actor) {
+        response_notes.push(note);
+    }
     let mut subtext_notes = prompt_context.subtext_notes.clone();
     subtext_notes.extend(content.opening.prompt_context.subtext_notes.clone());
     if let Some(note) = pair_state_note(
@@ -123,6 +127,38 @@ pub(crate) fn build_grounded_dialogue_request(
         include_conversation_summary_section: true,
         include_latest_line_section: true,
     })
+}
+
+fn merchant_inventory_note(
+    content: &ContentPack,
+    state: &WorldState,
+    actor: &ActorDefinition,
+) -> Option<String> {
+    if !actor.has_capability(ActorCapability::Merchant) {
+        return None;
+    }
+    let listings = available_shop_listings(content, state, actor);
+    if listings.is_empty() {
+        return None;
+    }
+    let currency_label = currency_settings(content).map(|currency| currency.label.as_str());
+    let inventory = listings
+        .into_iter()
+        .map(|(_, item, price)| {
+            let price = currency_label.map_or_else(
+                || price.to_string(),
+                |currency| format!("{price} {currency}"),
+            );
+            format!(
+                "{}: {} Asking price: {price}.",
+                item.label, item.description
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    Some(format!(
+        "Your current shop inventory is exactly: {inventory} Treat this list as authoritative and current. You may describe, recommend, compare, and quote these wares in conversation, but do not claim that other items are currently for sale."
+    ))
 }
 
 fn recent_exchange_memory(

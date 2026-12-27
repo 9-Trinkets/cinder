@@ -88,6 +88,11 @@ impl ContentPack {
         if let Some(rules) = self.movement.actors.get(&actor.id) {
             return rules.clone();
         }
+        for profile_id in &actor.profiles {
+            if let Some(rules) = self.movement.actors.get(profile_id) {
+                return rules.clone();
+            }
+        }
         if let Some(rules) = self.movement_rules_from_tags(&actor.tags) {
             return rules;
         }

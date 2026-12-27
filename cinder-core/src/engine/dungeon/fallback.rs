@@ -5,6 +5,8 @@ use super::spec::{
     GeneratedNpcFlavor, GeneratedRoomFlavor, GeneratedStoryChoice, SkeletonRoomBrief,
 };
 use super::tactics::{FloorTacticalPlan, resolve_tactical_plan};
+use super::{GeneratedItemBlueprint, GeneratedItemTemplate};
+use crate::content::types::ActorCombatRole;
 use crate::content::types::DungeonFallbackThemeDefinition;
 
 /// Deterministic, atmospheric fallback floor generator (offline & test friendly).
@@ -162,23 +164,26 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                     "A nimble denizen of the {} stalking the corridors.",
                     theme.biome
                 ),
-                archetype: "skirmisher".to_string(),
+                profile_id: profile_for_role(request, ActorCombatRole::Skirmisher),
                 weakness: theme.primary_weakness.to_string(),
                 resistance: Some(theme.primary_resistance.to_string()),
+                economic_drop: Some(fallback_economic_drop(&theme.skirmisher, &theme.biome)),
             },
             GeneratedMonsterFlavor {
                 name: theme.brute.to_string(),
                 inspect_text: format!("A hulking predator forged by the {}.", theme.biome),
-                archetype: "brute".to_string(),
+                profile_id: profile_for_role(request, ActorCombatRole::Brute),
                 weakness: theme.secondary_weakness.to_string(),
                 resistance: Some("physical".to_string()),
+                economic_drop: Some(fallback_economic_drop(&theme.brute, &theme.biome)),
             },
             GeneratedMonsterFlavor {
                 name: theme.caster.to_string(),
                 inspect_text: format!("An eerie conduit of ambient {} mana.", theme.biome),
-                archetype: "caster".to_string(),
+                profile_id: profile_for_role(request, ActorCombatRole::Caster),
                 weakness: "arcane".to_string(),
                 resistance: Some(theme.primary_resistance.to_string()),
+                economic_drop: Some(fallback_economic_drop(&theme.caster, &theme.biome)),
             },
             GeneratedMonsterFlavor {
                 name: theme.healer.to_string(),
@@ -186,9 +191,10 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                     "A pale {} acolyte weaving restorative wards over nearby monsters.",
                     theme.biome
                 ),
-                archetype: "healer".to_string(),
+                profile_id: profile_for_role(request, ActorCombatRole::Healer),
                 weakness: theme.primary_weakness.to_string(),
                 resistance: Some("arcane".to_string()),
+                economic_drop: Some(fallback_economic_drop(&theme.healer, &theme.biome)),
             },
         ],
         guardian: GeneratedGuardianFlavor {
@@ -221,6 +227,8 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                 format!("Tactical warning: {}", resolved_tactics.counterplay_hint),
             ],
             choices: npc_choices,
+            profiles: merchant_profile(request, floor).into_iter().collect(),
+            merchant_stock: fallback_merchant_stock(theme, floor),
         },
         vault_key_name: theme.key_name.to_string(),
         vault_key_inspect: format!(
@@ -240,6 +248,62 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
         }),
         chronicle_delta: Some(chronicle_delta),
     })
+}
+
+fn fallback_economic_drop(creature: &str, biome: &str) -> GeneratedItemBlueprint {
+    GeneratedItemBlueprint {
+        name: format!("{creature} Remnant"),
+        description: format!(
+            "A valuable remnant carrying traces of the {biome}, recovered from {creature}."
+        ),
+        template: GeneratedItemTemplate::TradeGood,
+    }
+}
+
+fn merchant_profile(request: &DungeonFloorRequest, floor: u32) -> Option<String> {
+    floor.is_multiple_of(2).then(|| {
+        request
+            .actor_profiles
+            .iter()
+            .find(|profile| profile.merchant)
+            .map(|profile| profile.id.clone())
+    })?
+}
+
+fn fallback_merchant_stock(
+    theme: &DungeonFallbackThemeDefinition,
+    floor: u32,
+) -> Vec<GeneratedItemBlueprint> {
+    if !floor.is_multiple_of(2) {
+        return Vec::new();
+    }
+    vec![
+        GeneratedItemBlueprint {
+            name: format!("{} Wayfarer's Blade", theme.title),
+            description: format!(
+                "A practical blade adapted to the hazards of the {}.",
+                theme.biome
+            ),
+            template: GeneratedItemTemplate::Weapon,
+        },
+        GeneratedItemBlueprint {
+            name: format!("{} Warding Charm", theme.title),
+            description: format!(
+                "A merchant's charm made from materials gathered in the {}.",
+                theme.biome
+            ),
+            template: GeneratedItemTemplate::Accessory,
+        },
+    ]
+}
+
+fn profile_for_role(request: &DungeonFloorRequest, role: ActorCombatRole) -> String {
+    request
+        .actor_profiles
+        .iter()
+        .find(|profile| profile.combat_role == Some(role))
+        .map(|profile| profile.id.clone())
+        .unwrap_or_else(|| format!("combat_{}", role.as_str()))
 }
 
 fn fallback_room_flavor(

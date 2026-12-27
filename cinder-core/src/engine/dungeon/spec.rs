@@ -1,4 +1,6 @@
 use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
+use super::item_blueprints::GeneratedItemBlueprint;
+use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
 use super::skeleton::FloorSkeleton;
 use super::tactics::{FloorTacticalPlan, tactical_catalog_prompt};
 use super::telemetry::PlayerTacticalProfile;
@@ -50,6 +52,8 @@ pub struct DungeonFloorRequest {
     pub fallback_themes: Vec<DungeonFallbackThemeDefinition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
+    #[serde(default)]
+    pub actor_profiles: Vec<ActorProfileBrief>,
 }
 
 impl DungeonFloorRequest {
@@ -87,6 +91,7 @@ impl DungeonFloorRequest {
             threat_budget,
             fallback_themes: Vec::new(),
             fallback_aid_choice: None,
+            actor_profiles: Vec::new(),
         }
     }
 
@@ -119,6 +124,11 @@ impl DungeonFloorRequest {
         fallback_themes: Vec<DungeonFallbackThemeDefinition>,
     ) -> Self {
         self.with_fallback_content(fallback_themes, None)
+    }
+
+    pub fn with_actor_profiles(mut self, actor_profiles: Vec<ActorProfileBrief>) -> Self {
+        self.actor_profiles = actor_profiles;
+        self
     }
 }
 
@@ -166,12 +176,14 @@ pub struct GeneratedRoomFlavor {
 pub struct GeneratedMonsterFlavor {
     pub name: String,
     pub inspect_text: String,
-    #[serde(default = "default_skirmisher")]
-    pub archetype: String,
+    #[serde(default = "default_skirmisher_profile", alias = "archetype")]
+    pub profile_id: String,
     #[serde(default = "default_fire")]
     pub weakness: String,
     #[serde(default)]
     pub resistance: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub economic_drop: Option<GeneratedItemBlueprint>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -227,6 +239,10 @@ pub struct GeneratedNpcFlavor {
     pub persona_notes: Vec<String>,
     #[serde(default)]
     pub choices: Vec<GeneratedStoryChoice>,
+    #[serde(default)]
+    pub profiles: Vec<String>,
+    #[serde(default)]
+    pub merchant_stock: Vec<GeneratedItemBlueprint>,
 }
 
 fn default_weapon_slot() -> String {
@@ -237,8 +253,8 @@ fn default_accessory_slot() -> String {
     "accessory".to_string()
 }
 
-fn default_skirmisher() -> String {
-    "skirmisher".to_string()
+fn default_skirmisher_profile() -> String {
+    "combat_skirmisher".to_string()
 }
 
 fn default_fire() -> String {
@@ -278,8 +294,9 @@ pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
     let chronicle_section = format_chronicle_section(request);
     let telemetry_section = format_telemetry_section(request);
     let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
+    let actor_profile_section = format_actor_profile_section(&request.actor_profiles);
     let rooms_json = serde_json::to_string_pretty(&request.rooms).unwrap_or_default();
-    let monster_prompt = r#"4 objects covering distinct roles (include a "healer" if using field_healers): {"name": "...", "inspect_text": "...", "archetype": "skirmisher|brute|caster|healer", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null"}"#;
+    let monster_prompt = r#"4 objects using only provided combat profile ids (include a healer profile if using field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "species-appropriate trade material", "description": "...", "template": "trade_good"}}"#;
     format!(
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
@@ -287,6 +304,8 @@ Campaign Chronicle & Player History (continue active arcs, reuse recurring cast 
 World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics to challenge the player without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
+Available Actor Profiles (select profile_id values from this catalog; profiles own mechanics):\n{actor_profile_section}\n\n\
+Generated Item Rules: You provide only names, descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. Economic monster drops must use trade_good. Merchant stock may use weapon, armor, or accessory. If the NPC selects a merchant profile, provide 2-3 merchant_stock entries; otherwise merchant_stock must be empty. Do not invent item ids or numeric mechanics.\n\n\
 Room Skeleton (provide one room entry per slot_id; only mention compass directions that appear in that room's exits):\n{rooms_json}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
@@ -296,7 +315,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"rooms\": [{{\"slot_id\": \"...\", \"title\": \"...\", \"summary\": \"...\", \"inspect_text\": \"...\", \"landmark_name\": \"...\", \"landmark_inspect\": \"...\"}}],\n\
   \"monsters\": [{monster_prompt}],\n\
   \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"...\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}},\n\
-  \"npc\": {{\"recurring_id\": \"optional_existing_cast_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_gold\": null, \"join_as_ally\": false}}]}},\n\
+  \"npc\": {{\"recurring_id\": \"optional_existing_cast_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"profiles\": [\"optional noncombat profile id\"], \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_gold\": null, \"join_as_ally\": false}}]}},\n\
   \"vault_key_name\": \"...\", \"vault_key_inspect\": \"...\",\n\
   \"vault_treasure_name\": \"...\", \"vault_treasure_inspect\": \"...\", \"vault_treasure_slot\": \"weapon|armor|accessory\",\n\
   \"spring_name\": \"Magic Spring\", \"spring_inspect\": \"describe its floor-specific appearance without giving it another name\",\n\
@@ -449,52 +468,5 @@ fn strip_code_fences(text: &str) -> &str {
         after_lang.strip_suffix("```").unwrap_or(after_lang).trim()
     } else {
         trimmed
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::engine::dungeon::fallback::fallback_floor_spec;
-    use crate::engine::dungeon::skeleton::build_floor_skeleton;
-    use crate::engine::dungeon::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
-    use crate::engine::test_fixtures::minimal_dungeon_fallback_theme;
-
-    #[test]
-    fn parse_floor_spec_accepts_fenced_json_and_rejects_blank_title() {
-        let skel = build_floor_skeleton(1, 7);
-        let req = DungeonFloorRequest::from_skeleton(&skel, 1, "en", "Test", Vec::new())
-            .with_fallback_content(vec![minimal_dungeon_fallback_theme()], None);
-        let fallback = fallback_floor_spec(&req).expect("fallback spec");
-        let fenced = format!(
-            "```json\n{}\n```",
-            serde_json::to_string_pretty(&fallback).unwrap()
-        );
-        let parsed = parse_floor_spec(&fenced).expect("parse fenced json");
-        assert_eq!(parsed.title, fallback.title);
-        assert_eq!(parsed.rooms.len(), skel.rooms.len());
-        assert!(parsed.chronicle_delta.is_some());
-        assert!(parse_floor_spec(r#"{"title":"","biome":"cave"}"#).is_err());
-    }
-
-    #[test]
-    fn floor_prompt_preserves_existing_facts_and_requests_interaction_driven_lore() {
-        let skel = build_floor_skeleton(2, 9);
-        let mut req = DungeonFloorRequest::from_skeleton(&skel, 2, "en", "Test", Vec::new());
-        req.chronicle.record_fact(
-            1,
-            WorldFactUpdate {
-                id: "moon_moth".to_string(),
-                topics: vec!["Moon Moth".to_string()],
-                statement: "Moon moths carry memories in their silver wing scales.".to_string(),
-                kind: WorldFactKind::Species,
-                visibility: WorldFactVisibility::Public,
-            },
-        );
-        let prompt = build_dungeon_floor_prompt(&req);
-        assert!(prompt.contains("Moon moths carry memories"));
-        assert!(prompt.contains("\"fact_updates\""));
-        assert!(prompt.contains("Add at most 2 fact_updates"));
-        assert!(prompt.contains("Never publish private conversation details"));
     }
 }
