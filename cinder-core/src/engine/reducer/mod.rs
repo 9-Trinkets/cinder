@@ -93,7 +93,6 @@ pub fn apply_events(
     // condition became true, whether or not the actor auto-equipped anything.
     transformations::apply_pending_transformations(state, content, &mut lines);
     lines.extend_lines(crate::engine::waves::step_wave_controllers(state, content));
-    protection::apply_active_protection_rules(state, content, &mut lines);
     lines.extend_lines(tick::advance_story_var_objectives(state, content));
     combat::defeat_player_if_dead(state, content, &mut lines);
     ReducerOutput {

@@ -77,37 +77,6 @@ pub(super) fn crossed_interval_steps(
     (current_time_minutes / interval).saturating_sub(previous_time_minutes / interval)
 }
 
-pub(super) fn advance_house_progress_objectives(
-    state: &mut WorldState,
-    content: &ContentPack,
-) -> Vec<NarrativeLine> {
-    let met_everyone = all_actors_have_met_everyone(state, content);
-    let learned_house = all_actors_have_learned_house(state, content);
-    let mut messages = Vec::new();
-    if met_everyone {
-        messages.extend(advance_objective_for_signal(
-            state,
-            content,
-            "all-actors-met-everyone",
-        ));
-    }
-    if learned_house {
-        messages.extend(advance_objective_for_signal(
-            state,
-            content,
-            "all-actors-learned-house",
-        ));
-    }
-    if met_everyone && learned_house {
-        messages.extend(advance_objective_for_signal(
-            state,
-            content,
-            "all-actors-met-everyone-and-learned-house",
-        ));
-    }
-    messages
-}
-
 pub(super) fn increment_shared_room_safety(state: &mut WorldState, content: &ContentPack) {
     let onstage_ids: Vec<(String, String)> = state
         .onstage_actors(content)
@@ -172,17 +141,6 @@ pub(super) fn pending_reply_broken_by_move(
         .cloned()
 }
 
-pub(super) fn all_actors_have_met_everyone(state: &WorldState, content: &ContentPack) -> bool {
-    content.actors.iter().enumerate().all(|(index, actor)| {
-        content.actors.iter().skip(index + 1).all(|other| {
-            state
-                .conversation_history(&actor.id, &other.id)
-                .iter()
-                .any(|line| line.kind == ConversationMemoryKind::Speech)
-        })
-    })
-}
-
 pub(super) fn advance_stat_threshold_objectives(
     state: &mut WorldState,
     content: &ContentPack,
@@ -229,19 +187,6 @@ pub(super) fn advance_story_var_objectives(
         }
     }
     Vec::new()
-}
-
-pub(super) fn all_actors_have_learned_house(state: &WorldState, content: &ContentPack) -> bool {
-    let room_ids = content
-        .rooms
-        .iter()
-        .map(|room| room.id.as_str())
-        .collect::<Vec<_>>();
-    content.actors.iter().all(|actor| {
-        room_ids
-            .iter()
-            .all(|room_id| state.actor_has_visited_room(&actor.id, room_id))
-    })
 }
 
 pub(super) fn record_room_action_memory(

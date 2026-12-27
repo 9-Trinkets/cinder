@@ -332,18 +332,9 @@ fn advance_active_wave(
         sched.stopped = true;
     }
 
-    let wave_num = controller_state.current_wave_index + 1;
-    let pack_prefix = content.settings.title.to_lowercase();
-    state
-        .story_vars
-        .set_unchecked(&format!("{pack_prefix}_wave_{wave_num}_completed"), "true");
     state
         .story_vars
         .set_unchecked(&format!("wave_completed_{}", current_wave.id), "true");
-    state.story_vars.set_unchecked(
-        &format!("{pack_prefix}_wave_completed"),
-        &wave_num.to_string(),
-    );
 
     let cooldown = current_wave
         .cooldown_seconds
@@ -352,9 +343,6 @@ fn advance_active_wave(
     if cooldown > 0 {
         controller_state.status = WaveControllerStatus::Cooldown;
         controller_state.current_wave_started_at = controller_now(state, controller_def);
-        state
-            .story_vars
-            .set_unchecked(&format!("{pack_prefix}_wave_phase"), "cooldown");
 
         if let Some(ref cooldown_msg) = controller_def.cooldown_message {
             crate::engine::reducer::handlers::push_message(lines, content, cooldown_msg, &[]);
@@ -399,11 +387,6 @@ fn advance_to_next_wave(
     controller_def: &WaveControllerDefinition,
     controller_state: &mut WaveControllerState,
 ) {
-    let pack_prefix = content.settings.title.to_lowercase();
-    state
-        .story_vars
-        .set_unchecked(&format!("{pack_prefix}_wave_phase"), "active");
-
     let now = controller_now(state, controller_def);
     let next_idx = controller_state.current_wave_index + 1;
     if next_idx < controller_def.waves.len() {

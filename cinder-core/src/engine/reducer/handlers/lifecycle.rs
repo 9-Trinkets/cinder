@@ -3,8 +3,7 @@ use crate::content::types::ContentPack;
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::{advance_objective_for_signal, time_reached_signals};
 use crate::engine::reducer::tick::{
-    advance_actor_stats_on_tick, advance_house_progress_objectives,
-    advance_stat_threshold_objectives, increment_shared_room_safety,
+    advance_actor_stats_on_tick, advance_stat_threshold_objectives, increment_shared_room_safety,
 };
 use crate::engine::state::WorldState;
 
@@ -56,7 +55,6 @@ fn advance_world_clock_and_objectives(
     for signal in time_reached_signals(previous_time_minutes, state.clock.current_time_minutes) {
         lines.extend_lines(advance_objective_for_signal(state, content, &signal));
     }
-    lines.extend_lines(advance_house_progress_objectives(state, content));
     lines.extend_lines(advance_stat_threshold_objectives(state, content));
 }
 

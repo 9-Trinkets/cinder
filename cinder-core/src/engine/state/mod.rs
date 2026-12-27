@@ -156,9 +156,6 @@ pub struct WorldState {
     /// Ordered from oldest to newest.
     #[serde(default)]
     pub chalk_anchors: Vec<String>,
-    /// Runtime state for content-authored room protection rules, keyed by stage id.
-    #[serde(default)]
-    pub protection_rule_states: BTreeMap<String, ProtectionRuleState>,
     /// Runtime tracking for autonomous remote comms dispatches during offscreen party combat.
     #[serde(default)]
     pub offscreen_combat_states: BTreeMap<String, OffscreenCombatState>,
@@ -191,13 +188,6 @@ pub struct OffscreenCombatState {
     pub reported_fallen_allies: BTreeSet<String>,
     #[serde(default)]
     pub newly_fallen_allies: Vec<String>,
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-pub struct ProtectionRuleState {
-    pub next_actor_index: usize,
-    pub at_risk_actor_id: Option<String>,
-    pub breach_started_minutes: Option<u32>,
 }
 
 /// Summary milestone recorded upon transitioning from one area / act to the
@@ -354,7 +344,6 @@ impl WorldState {
             transition_summaries: BTreeMap::new(),
             spawn_counter: 0,
             chalk_anchors: Vec::new(),
-            protection_rule_states: BTreeMap::new(),
             offscreen_combat_states: BTreeMap::new(),
             hazard_cues_reported: BTreeMap::new(),
             wave_controllers: BTreeMap::new(),

@@ -7,7 +7,6 @@ use crate::engine::reducer::command_effects::{
     ActorMoveTransitionContext, apply_actor_move_transition,
 };
 use crate::engine::reducer::summaries::summarize_actor_names;
-use crate::engine::reducer::tick::advance_house_progress_objectives;
 use crate::engine::state::WorldState;
 use serde_json::json;
 
@@ -16,14 +15,11 @@ use super::feedback::push_message;
 
 pub(crate) fn handle_actor_relocated(ctx: &mut ReduceCtx<'_>, actor_id: &str, to_room_id: &str) {
     let state = &mut *ctx.state;
-    let content = ctx.content;
-    let lines = &mut *ctx.lines;
     state.mark_actor_room_visited(actor_id, to_room_id);
     state
         .actors
         .actor_room_overrides
         .insert(actor_id.to_string(), to_room_id.to_string());
-    lines.extend_lines(advance_house_progress_objectives(state, content));
 }
 
 pub(crate) fn handle_actor_moved(

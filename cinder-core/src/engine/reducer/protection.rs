@@ -5,14 +5,6 @@ use crate::engine::state::WorldState;
 use super::beat_advance::advance_objective_for_signal;
 use super::handlers::rendered_message_line;
 
-pub(super) fn apply_active_protection_rules(
-    _state: &mut WorldState,
-    _content: &ContentPack,
-    _lines: &mut NarrativeLines,
-) {
-    // Spatial live combat handles civilian protection directly.
-}
-
 pub(in crate::engine::reducer) fn handle_protected_actor_defeat(
     state: &mut WorldState,
     content: &ContentPack,

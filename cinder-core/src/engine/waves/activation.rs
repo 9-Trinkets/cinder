@@ -21,12 +21,6 @@ pub(crate) fn activate_wave(
         .entry(wave.id.clone())
         .or_insert(state.clock.current_time_minutes);
 
-    // Record story var for wave progression
-    let wave_var = format!("{}_wave", content.settings.title.to_lowercase());
-    state
-        .story_vars
-        .set_unchecked(&wave_var, &(wave_idx + 1).to_string());
-
     // Apply on-start effects
     crate::engine::effects::apply_stage_effects(state, content, &wave.on_start_effects, lines);
 

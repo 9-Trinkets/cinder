@@ -5,7 +5,6 @@ use crate::engine::messaging::{ChannelAudience, ChannelKind, ChannelMessage};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::context::ReduceCtx;
-use crate::engine::reducer::tick::advance_house_progress_objectives;
 use crate::engine::state::{ConversationMemoryKind, ConversationMemoryLine, WorldState};
 use serde_json::json;
 
@@ -25,7 +24,6 @@ pub(crate) fn handle_channel_message(ctx: &mut ReduceCtx<'_>, message: &ChannelM
         } => handle_targeted_message(state, content, lines, message, recipient_id, recipient_name),
         ChannelAudience::Broadcast => handle_broadcast_message(state, content, lines, message),
     }
-    lines.extend_lines(advance_house_progress_objectives(state, content));
 }
 
 fn handle_targeted_message(

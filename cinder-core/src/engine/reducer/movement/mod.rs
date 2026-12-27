@@ -12,7 +12,7 @@ use serde_json::json;
 
 use super::beat_advance::advance_objective_for_signal;
 use super::observation::render_room_observation;
-use super::tick::{advance_house_progress_objectives, pending_reply_broken_by_move};
+use super::tick::pending_reply_broken_by_move;
 
 pub(super) struct ActorMoveTransitionContext<'a> {
     pub(super) actor_id: &'a str,
@@ -91,7 +91,6 @@ pub(super) fn apply_actor_move_transition(
             movement.actor_id, movement.to_room_id
         ),
     ));
-    lines.extend_lines(advance_house_progress_objectives(state, content));
     sync_followers_of_actor(
         state,
         content,

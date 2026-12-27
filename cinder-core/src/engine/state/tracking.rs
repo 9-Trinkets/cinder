@@ -85,7 +85,7 @@ impl WorldState {
             || (stance != ActorStance::Allied
                 && self
                     .actor(content, actor_id)
-                    .is_some_and(|a| a.tags.iter().any(|t| t == "enemy" || t == "alien")))
+                    .is_some_and(|a| a.tags.iter().any(|t| t == "enemy")))
     }
 
     /// IDs of all living, onstage hostile actors currently in `room_id`.

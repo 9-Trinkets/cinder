@@ -181,12 +181,7 @@ fn resolve_play_room_name(
     generated_world_json: Option<&str>,
     room_id: &str,
 ) -> String {
-    let lookup_id = if room_id == "watchtower_front" {
-        "exterior_gate"
-    } else {
-        room_id
-    };
-    if let Some(title) = pack_titles.get(lookup_id) {
+    if let Some(title) = pack_titles.get(room_id) {
         return title.clone();
     }
     if let Some(title) = resolve_generated_room_title(generated_world_json, room_id) {
