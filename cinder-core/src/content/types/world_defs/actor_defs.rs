@@ -17,6 +17,33 @@ pub struct ActorPromptContext {
     pub behavior_examples: Vec<String>,
 }
 
+/// Reusable engine behavior supplied by an actor definition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActorCapability {
+    TargetsCivilians,
+    ProtectedCivilian,
+    MajorEnemy,
+    DungeonCombatant,
+    CombatHealer,
+    RelentlessHunter,
+    HubRumorListener,
+}
+
+impl ActorCapability {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::TargetsCivilians => "targets_civilians",
+            Self::ProtectedCivilian => "protected_civilian",
+            Self::MajorEnemy => "major_enemy",
+            Self::DungeonCombatant => "dungeon_combatant",
+            Self::CombatHealer => "combat_healer",
+            Self::RelentlessHunter => "relentless_hunter",
+            Self::HubRumorListener => "hub_rumor_listener",
+        }
+    }
+}
+
 /// A single actor defined in `actors.json`. `room_id` is optional: empty means
 /// the actor is offstage and has no spatial location.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -44,6 +71,9 @@ pub struct ActorDefinition {
     pub aliases: Vec<String>,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Typed engine behavior, independent from descriptive tags.
+    #[serde(default)]
+    pub capabilities: Vec<ActorCapability>,
     #[serde(default)]
     pub inspect_text: String,
     /// Purely visual, neutral appearance description observed by other actors
@@ -114,7 +144,8 @@ pub struct ActorDefinition {
     /// do not hold and the actor is in their home room, the actor is considered
     /// imprisoned: they cannot move on their own, cannot follow the player,
     /// cannot be charmed/converted via encirclement, and are not targeted by
-    /// siege troops. An actor with no conditions is never imprisoned.
+    /// actors with `TargetsCivilians`. An actor with no conditions is never
+    /// imprisoned.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unlocked_when: Vec<Condition>,
     /// Authored things the player can say to this actor from the Talk panel.
@@ -148,6 +179,7 @@ impl Default for ActorDefinition {
             initial_pair_stats: BTreeMap::new(),
             aliases: Vec::new(),
             tags: Vec::new(),
+            capabilities: Vec::new(),
             inspect_text: String::new(),
             appearance: None,
             memory_id: None,
@@ -174,6 +206,16 @@ impl Default for ActorDefinition {
 }
 
 impl ActorDefinition {
+    pub fn has_capability(&self, capability: ActorCapability) -> bool {
+        self.capabilities.contains(&capability)
+    }
+
+    pub fn add_capability(&mut self, capability: ActorCapability) {
+        if !self.has_capability(capability) {
+            self.capabilities.push(capability);
+        }
+    }
+
     pub fn skill(&self, skill_id: &str) -> Option<&ActorSkillAssignment> {
         self.skills.iter().find(|skill| skill.id() == skill_id)
     }

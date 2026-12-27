@@ -79,13 +79,8 @@ impl WorldState {
     }
 
     /// Whether `actor_id` is currently hostile to the player.
-    pub fn is_hostile_actor(&self, content: &ContentPack, actor_id: &str) -> bool {
-        let stance = self.stance(actor_id);
-        stance == ActorStance::Hostile
-            || (stance != ActorStance::Allied
-                && self
-                    .actor(content, actor_id)
-                    .is_some_and(|a| a.tags.iter().any(|t| t == "enemy")))
+    pub fn is_hostile_actor(&self, _content: &ContentPack, actor_id: &str) -> bool {
+        self.stance(actor_id) == ActorStance::Hostile
     }
 
     /// IDs of all living, onstage hostile actors currently in `room_id`.

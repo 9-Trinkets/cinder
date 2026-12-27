@@ -1,5 +1,5 @@
 use super::chronicle::{ConversationDigest, WorldChronicle};
-use crate::content::types::ContentPack;
+use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::state::WorldState;
 
 impl WorldChronicle {
@@ -35,15 +35,13 @@ impl WorldChronicle {
     pub fn grounding_notes_for_actor(
         &self,
         memory_actor_id: &str,
-        actor_tags: &[String],
+        actor_capabilities: &[ActorCapability],
     ) -> Vec<String> {
         if self.is_empty() {
             return Vec::new();
         }
         let mut notes = Vec::new();
-        let is_hub_npc = actor_tags
-            .iter()
-            .any(|t| t == "guild" || t == "merchant" || t == "hub");
+        let is_hub_npc = actor_capabilities.contains(&ActorCapability::HubRumorListener);
 
         if let Some(memories) = self.personal_memories.get(memory_actor_id) {
             for mem in memories.iter().rev().take(4) {

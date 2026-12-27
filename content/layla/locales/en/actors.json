@@ -1975,6 +1975,7 @@
   },
   {
     "id": "fire-elemental",
+    "capabilities": ["major_enemy"],
     "name": "fire elemental",
     "room_id": "oas",
     "aliases": [
@@ -2364,6 +2365,9 @@
       "elder",
       "village"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "An elderly man with white hair, slumped in a carved oak chair behind a table piled high with official garrison rolls. His face is lined and grey, and his hands tremble around a stamped parchment.",
     "attackable": false,
     "initial_stats": {
@@ -2449,6 +2453,9 @@
       "civilian",
       "baker",
       "village"
+    ],
+    "capabilities": [
+      "protected_civilian"
     ],
     "inspect_text": "A vigorous, flour-dusted woman in a heavy leather apron, sleeves rolled up. Flour smudges her cheek, and her dark eyes are bright with anger. She takes it out on the dough — kneading hard, muttering under her breath.",
     "attackable": false,
@@ -2537,6 +2544,9 @@
       "artisan",
       "village"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "A lean artisan with jeweler's loupes pushed up on his forehead. His fingers stay steady on the brass gears even while he talks. The workshop ticks and hums around him like a living thing.",
     "attackable": false,
     "initial_stats": {
@@ -2620,6 +2630,9 @@
       "village",
       "laborer"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "A broad-shouldered woman in a wet apron, sleeves shoved past the elbow. She fills a brass canteen, then sets it on the stone and waits before she moves it, the way you would test a floor you did not trust. Her hands are clean. Everything else about her is wet.",
     "attackable": false,
     "initial_stats": {
@@ -2670,6 +2683,9 @@
       "civilian",
       "village",
       "child"
+    ],
+    "capabilities": [
+      "protected_civilian"
     ],
     "inspect_text": "A boy of about eleven sitting on the overlook wall with his boots hanging over the drop, counting the ore carts on the rail far below. He marks each one off on his fingers. He gets to nine, runs out of fingers, and starts over from the beginning without complaining.",
     "attackable": false,
@@ -2725,6 +2741,9 @@
       "civilian",
       "orphan",
       "prisoner"
+    ],
+    "capabilities": [
+      "protected_civilian"
     ],
     "inspect_text": "An eleven-year-old boy with a smudge of dark soot across his nose and untamed hair. His chin is held high and his small fists are clenched in stubborn defiance against the iron bars.",
     "attackable": false,
@@ -2863,6 +2882,7 @@
   },
   {
     "id": "captain_malik",
+    "capabilities": ["major_enemy"],
     "name": "Captain Malik",
     "room_id": "command_bastion",
     "aliases": [
@@ -2925,6 +2945,7 @@
   },
   {
     "id": "sakhra",
+    "capabilities": ["major_enemy"],
     "name": "Sakhra",
     "room_id": "village_square",
     "aliases": [
@@ -3506,6 +3527,7 @@
   },
   {
     "id": "frost_wolf_raider",
+    "capabilities": ["targets_civilians"],
     "name": "Frost-Wolf Raider",
     "room_id": "",
     "aliases": [
@@ -3549,6 +3571,7 @@
   },
   {
     "id": "iron_ram_mauler",
+    "capabilities": ["targets_civilians"],
     "name": "Iron-Ram Mauler",
     "room_id": "",
     "aliases": [
@@ -3592,6 +3615,7 @@
   },
   {
     "id": "frost_leopard_hunter",
+    "capabilities": ["targets_civilians"],
     "name": "Frost-Leopard Hunter",
     "room_id": "",
     "aliases": [
@@ -3771,6 +3795,9 @@
       "offering",
       "salt_reach"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "A Kalaallit supply clerk from Salt Reach in a sealskin-trimmed work coat. Nivi keeps a tally of blankets and food scraps on the inside of one cuff.",
     "attackable": false,
     "initial_hostile": false,
@@ -3809,6 +3836,9 @@
       "offering",
       "glassbank"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "A Czech signal-lamp tester from Glassbank wearing a smoke-grey wool coat with cobalt glass buttons. Eliška watches every flicker in the courtyard machinery.",
     "attackable": false,
     "initial_hostile": false,
@@ -3845,6 +3875,9 @@
       "offering",
       "woolcross"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "A young Quechua loom mechanic from Woolcross in a bright woven chullo and a thick striped poncho. Amaru stays close to the other captives even while his hands shake.",
     "attackable": false,
     "initial_hostile": false,
@@ -3880,6 +3913,9 @@
       "civilian",
       "offering",
       "greenrest"
+    ],
+    "capabilities": [
+      "protected_civilian"
     ],
     "inspect_text": "A Yoruba grower from Greenrest in an indigo headwrap and a patched farm apron scented faintly with dried medicinal leaves. Abeni helps Einar steady the wounded.",
     "attackable": false,
@@ -3918,6 +3954,9 @@
       "offering",
       "brass_yard"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "A Taiwanese apprentice machinist from Brass Yard in a blue work jacket with rolled sleeves. Yu-xin studies every lock, pump, and damaged gear within sight.",
     "attackable": false,
     "initial_hostile": false,
@@ -3941,6 +3980,7 @@
   },
   {
     "id": "lord_vane",
+    "capabilities": ["major_enemy"],
     "name": "Lord Vane",
     "room_id": "",
     "level": 8,
@@ -4015,6 +4055,7 @@
   },
   {
     "id": "warmaster_torin",
+    "capabilities": ["major_enemy"],
     "name": "Warmaster Torin",
     "room_id": "",
     "level": 8,
@@ -4089,6 +4130,7 @@
   },
   {
     "id": "lady_sylvan",
+    "capabilities": ["major_enemy"],
     "name": "Lady Sylvan",
     "room_id": "",
     "level": 8,
@@ -4209,6 +4251,9 @@
       "healer",
       "halfling"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "A young halfling woman with soft dark hair and rounded, furry ear tips, kneeling beside the glowing plants. A scarred porcelain mask lies in the soil beside her. She watches you with large, wary brown eyes.",
     "prompt_context": {
       "character_notes": [
@@ -4289,6 +4334,7 @@
   },
   {
     "id": "the_seer",
+    "capabilities": ["major_enemy"],
     "name": "Seer Valerius",
     "room_id": "sanctuary_sanctum",
     "level": 8,
@@ -4357,6 +4403,7 @@
   },
   {
     "id": "sanctuary_dragon",
+    "capabilities": ["major_enemy"],
     "name": "Soul Chimera Dragon",
     "room_id": "sanctuary_sanctum",
     "level": 10,
@@ -4536,6 +4583,9 @@
       "halfling",
       "servant"
     ],
+    "capabilities": [
+      "protected_civilian"
+    ],
     "inspect_text": "A tiny halfling servant in an oversized robe and a white porcelain half-mask, whispering the same prayer over and over as she scrubs a root.",
     "prompt_context": {
       "character_notes": [
@@ -4607,6 +4657,9 @@
       "civilian",
       "halfling",
       "servant"
+    ],
+    "capabilities": [
+      "protected_civilian"
     ],
     "inspect_text": "A small halfling servant in a white robe and porcelain half-mask. She stands very close to the basin, one hand pressed over the pocket of her apron where something crumbles.",
     "prompt_context": {
@@ -4685,6 +4738,9 @@
       "civilian",
       "halfling",
       "servant"
+    ],
+    "capabilities": [
+      "protected_civilian"
     ],
     "inspect_text": "A thin halfling servant in a white robe, her mask chipped at one edge. She is tying herbs into bundles of exactly seven stalks, over and over.",
     "prompt_context": {

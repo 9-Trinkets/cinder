@@ -29,6 +29,7 @@
   },
   {
     "id": "elda",
+    "capabilities": ["hub_rumor_listener"],
     "name": "Elda",
     "room_id": "guild_hall",
     "level": 5,
@@ -73,6 +74,7 @@
   },
   {
     "id": "maren",
+    "capabilities": ["hub_rumor_listener"],
     "name": "Maren",
     "room_id": "guild_exchange",
     "level": 6,
@@ -129,6 +131,7 @@
   },
   {
     "id": "seraphine",
+    "capabilities": ["hub_rumor_listener"],
     "name": "Seraphine",
     "room_id": "revival_altar",
     "level": 9,

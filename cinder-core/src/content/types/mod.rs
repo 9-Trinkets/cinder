@@ -54,14 +54,15 @@ pub use combat_defs::*;
 
 mod world_defs;
 pub use world_defs::{
-    ActorDefinition, ActorMovementRulesDefinition, ActorMovementTargetRuleDefinition,
-    ActorPromptContext, ActorTransformation, DropChanceSpec, DropConditionSpec, DropPoolEntry,
-    DropPoolSpec, DropSpec, ErrorTextDefinition, FeatureDescription, FeatureRecyclerDefinition,
-    MovementConfigDefinition, MovementDefaultsDefinition, MovementOrderDefinition,
-    MovementTargetBehavior, PresentationDefinition, PresentationTextDefinition, RoomDefinition,
-    RoomDescriptionOverride, RoomExitDefinition, RoomFeatureDefinition, ShopListing,
-    StatDefinition, StatsDefinition, TeleportAnchorDefinition, TeleportNetworkDefinition,
-    TransformationRename, TransformationTrigger,
+    ActorCapability, ActorDefinition, ActorMovementRulesDefinition,
+    ActorMovementTargetRuleDefinition, ActorPromptContext, ActorTransformation, DropChanceSpec,
+    DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec, ErrorTextDefinition,
+    FeatureDescription, FeatureRecyclerDefinition, MovementConfigDefinition,
+    MovementDefaultsDefinition, MovementOrderDefinition, MovementTargetBehavior,
+    PresentationDefinition, PresentationTextDefinition, RoomDefinition, RoomDescriptionOverride,
+    RoomExitDefinition, RoomFeatureDefinition, ShopListing, StatDefinition, StatsDefinition,
+    TeleportAnchorDefinition, TeleportNetworkDefinition, TransformationRename,
+    TransformationTrigger,
 };
 
 mod interaction;

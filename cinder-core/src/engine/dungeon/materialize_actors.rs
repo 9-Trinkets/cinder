@@ -7,8 +7,8 @@ use super::spec::{
 };
 use super::tactics::{ResolvedTacticalPlan, TacticalTag, ensure_solvable_resistance};
 use crate::content::types::{
-    ActorDefinition, ActorPromptContext, ActorSkillAssignment, ActorSkillConfig, Condition,
-    ContentPack, Interaction, PackMessage, SkillCapability, WorldEffect,
+    ActorCapability, ActorDefinition, ActorPromptContext, ActorSkillAssignment, ActorSkillConfig,
+    Condition, ContentPack, Interaction, PackMessage, SkillCapability, WorldEffect,
 };
 use crate::engine::narrative::NarrativeLineKind;
 use std::collections::BTreeMap;
@@ -220,8 +220,10 @@ fn build_regular_monster(
     }
 
     let mut tags = vec!["monster".to_string(), format!("floor_{floor}")];
+    let mut capabilities = vec![ActorCapability::DungeonCombatant];
     if archetype == "healer" {
         tags.push("healer".to_string());
+        capabilities.push(ActorCapability::CombatHealer);
     }
 
     ActorDefinition {
@@ -231,6 +233,7 @@ fn build_regular_monster(
         level: floor,
         initial_stats,
         tags,
+        capabilities,
         inspect_text,
         attackable: true,
         initial_hostile: true,
@@ -288,6 +291,7 @@ fn build_guardian_actor(
             "boss".to_string(),
             format!("floor_{floor}"),
         ],
+        capabilities: vec![ActorCapability::MajorEnemy],
         inspect_text: non_empty(
             &guardian.inspect_text,
             "A formidable Floor Guardian blocking the stairs downward.",

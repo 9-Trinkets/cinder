@@ -29,10 +29,7 @@ pub(in crate::engine::reducer) fn defeat_actor(
     };
     let actor_name = actor_display_name(state, content, actor_id);
     let is_civilian = state.actor(content, actor_id).is_some_and(|actor| {
-        actor
-            .tags
-            .iter()
-            .any(|tag| tag == "civilian" || tag == "offering")
+        actor.has_capability(crate::content::types::ActorCapability::ProtectedCivilian)
     });
     let is_allied = state.stance(actor_id) == crate::engine::state::ActorStance::Allied;
     super::record_dungeon_defeat(

@@ -9,9 +9,9 @@ use super::skeleton::{FloorRoomRole, FloorSkeleton};
 use super::spec::GeneratedFloorSpec;
 use super::tactics::{ResolvedTacticalPlan, TacticalTag};
 use crate::content::types::{
-    ActorDefinition, ActorMovementRulesDefinition, ActorSkillAssignment, ActorSkillConfig,
-    ContentPack, ItemDefinition, MovementOrderDefinition, PartyController, PartyDefinition,
-    RoomDefinition, SkillCapability, WaveControllerDefinition,
+    ActorCapability, ActorDefinition, ActorMovementRulesDefinition, ActorSkillAssignment,
+    ActorSkillConfig, ContentPack, ItemDefinition, MovementOrderDefinition, PartyController,
+    PartyDefinition, RoomDefinition, SkillCapability, WaveControllerDefinition,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -84,20 +84,23 @@ fn apply_movement_motifs(
 ) {
     if plan.has(TacticalTag::RelentlessHunter)
         && let Some(mob) = actors.iter_mut().find(|a| {
-            a.tags.iter().any(|t| t == "monster")
-                && !a.tags.iter().any(|t| t == "healer" || t == "hunter")
+            a.has_capability(ActorCapability::DungeonCombatant)
+                && !a.has_capability(ActorCapability::CombatHealer)
+                && !a.has_capability(ActorCapability::RelentlessHunter)
         })
     {
         add_tag_once(mob, "roamer");
         add_tag_once(mob, "hunter");
+        mob.add_capability(ActorCapability::RelentlessHunter);
         out.movement_actors
             .insert(mob.id.clone(), movement_order("hunt", 3));
     }
 
     if plan.has(TacticalTag::RoamingPatrol)
         && let Some(mob) = actors.iter_mut().find(|a| {
-            a.tags.iter().any(|t| t == "monster")
-                && !a.tags.iter().any(|t| t == "healer" || t == "hunter")
+            a.has_capability(ActorCapability::DungeonCombatant)
+                && !a.has_capability(ActorCapability::CombatHealer)
+                && !a.has_capability(ActorCapability::RelentlessHunter)
         })
     {
         add_tag_once(mob, "roamer");
@@ -278,8 +281,8 @@ fn apply_boss_and_skill_motifs(
 fn assign_mana_siphon(actors: &mut [ActorDefinition], floor: u32, skill_id: &str) {
     let drain_amt = 3 + (floor as i32 / 2);
     if let Some(mob) = actors.iter_mut().find(|a| {
-        a.tags.iter().any(|t| t == "monster")
-            && !a.tags.iter().any(|t| t == "healer")
+        a.has_capability(ActorCapability::DungeonCombatant)
+            && !a.has_capability(ActorCapability::CombatHealer)
             && a.skill(skill_id).is_none()
     }) {
         mob.skills
@@ -354,7 +357,7 @@ fn movement_order(token: &str, cadence_ticks: u32) -> ActorMovementRulesDefiniti
 fn find_multi_monster_rooms(actors: &[ActorDefinition]) -> Vec<(String, Vec<String>)> {
     let mut by_room: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for actor in actors {
-        if actor.tags.iter().any(|t| t == "monster") {
+        if actor.has_capability(ActorCapability::DungeonCombatant) {
             by_room
                 .entry(actor.room_id.clone())
                 .or_default()

@@ -204,10 +204,7 @@ fn narrate_fallen_actor(
         return;
     }
     let is_civilian = state.actor(content, target_id).is_some_and(|actor| {
-        actor
-            .tags
-            .iter()
-            .any(|tag| tag == "civilian" || tag == "offering")
+        actor.has_capability(crate::content::types::ActorCapability::ProtectedCivilian)
     });
     if !is_civilian
         && let Some(line) =

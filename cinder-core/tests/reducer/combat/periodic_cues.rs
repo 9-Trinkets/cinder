@@ -127,7 +127,7 @@ fn boss_triggers_emit_boss_cues_for_adjacent_and_distant_rooms() {
         ),
     );
     let mut elemental = test_actor("fire-elemental", "fire elemental", KITCHEN_ID);
-    elemental.tags = vec!["boss".to_string()];
+    elemental.capabilities = vec![cinder_core::content::types::ActorCapability::MajorEnemy];
     elemental.initial_stats = BTreeMap::from([("stamina".to_string(), 18)]);
     pack.actors.push(elemental);
     rebuild_test_pack_indexes(&mut pack);

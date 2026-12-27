@@ -261,9 +261,9 @@ pub(super) fn record_dungeon_defeat(
     if content.settings.dungeon.is_none() || is_allied || is_civilian {
         return;
     }
-    let is_guardian = state
-        .actor(content, actor_id)
-        .is_some_and(|a| a.tags.iter().any(|t| t == "guardian" || t == "boss"));
+    let is_guardian = state.actor(content, actor_id).is_some_and(|actor| {
+        actor.has_capability(crate::content::types::ActorCapability::MajorEnemy)
+    });
     state
         .generated_world
         .telemetry

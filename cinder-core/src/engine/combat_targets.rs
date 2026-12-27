@@ -1,4 +1,4 @@
-use crate::content::types::ContentPack;
+use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::orders::is_hold;
 use crate::engine::state::{ActorStance, WorldState};
 
@@ -26,11 +26,11 @@ pub(crate) fn select_hostile_target(
     }
 
     // 2. Defenseless civilians/offerings in the attacker's room.
-    // Only hostile siege attackers target civilians or offerings.
-    let is_siege_attacker = state
+    // Only hostile actors with the authored capability target protected civilians.
+    let targets_civilians = state
         .actor(content, attacker_id)
-        .is_some_and(|a| a.tags.iter().any(|t| t == "siege"));
-    if is_siege_attacker {
+        .is_some_and(|actor| actor.has_capability(ActorCapability::TargetsCivilians));
+    if targets_civilians {
         let civilians = living_civilians_in_room(content, state, &room_id);
         if let Some(civilian) = civilians.first() {
             return Some(HostileCombatTarget::Actor(civilian.clone()));
@@ -139,10 +139,7 @@ fn living_civilians_in_room(
         .filter(|actor| {
             !content.is_player_actor(&actor.id)
                 && state.stance(&actor.id) != ActorStance::Hostile
-                && actor
-                    .tags
-                    .iter()
-                    .any(|tag| tag == "civilian" || tag == "offering")
+                && actor.has_capability(ActorCapability::ProtectedCivilian)
                 && !state.actor_is_imprisoned(content, &actor.id)
                 && state.actor_is_in_room(content, &actor.id, room_id)
                 && !state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
@@ -155,10 +152,7 @@ fn living_civilians_in_room(
                 .values()
                 .filter(|actor| {
                     state.stance(&actor.id) != ActorStance::Hostile
-                        && actor
-                            .tags
-                            .iter()
-                            .any(|tag| tag == "civilian" || tag == "offering")
+                        && actor.has_capability(ActorCapability::ProtectedCivilian)
                         && !state.actor_is_imprisoned(content, &actor.id)
                         && state.actor_is_in_room(content, &actor.id, room_id)
                         && !state
@@ -206,8 +200,12 @@ mod tests {
         let hostile_id = content.actors[0].id.clone();
         let room_id = content.actors[0].room_id.clone();
         let civilian_id = content.actors[1].id.clone();
-        content.actors[0].tags.push("siege".to_string());
-        content.actors[1].tags.push("civilian".to_string());
+        content.actors[0]
+            .capabilities
+            .push(ActorCapability::TargetsCivilians);
+        content.actors[1]
+            .capabilities
+            .push(ActorCapability::ProtectedCivilian);
         let mut player_actor = content.actors[0].clone();
         player_actor.id = player_id.clone();
         player_actor.name = "Player".to_string();
@@ -267,13 +265,16 @@ mod tests {
     }
 
     #[test]
-    fn non_siege_hostile_does_not_target_civilians() {
+    fn hostile_without_targeting_capability_does_not_target_civilians() {
         let mut content = crate::engine::test_fixtures::minimal_test_pack();
         let player_id = content.settings.combat.player_actor_id.clone();
         let hostile_id = content.actors[0].id.clone();
         let room_id = content.actors[0].room_id.clone();
         let civilian_id = content.actors[1].id.clone();
-        content.actors[1].tags.push("civilian".to_string());
+        content.actors[0].tags.push("siege".to_string());
+        content.actors[1]
+            .capabilities
+            .push(ActorCapability::ProtectedCivilian);
         let mut player_actor = content.actors[0].clone();
         player_actor.id = player_id;
         player_actor.name = "Player".to_string();
@@ -288,7 +289,7 @@ mod tests {
             .actor_room_overrides
             .insert(civilian_id, room_id);
 
-        // Hostile is in room with civilian, but lacks "siege" tag. Must not target civilian!
+        // The legacy tag alone must not opt the hostile into civilian targeting.
         assert_eq!(select_hostile_target(&content, &state, &hostile_id), None);
     }
 
@@ -298,8 +299,12 @@ mod tests {
         let hostile_id = content.actors[0].id.clone();
         let room_id = content.actors[0].room_id.clone();
         let offering_id = content.actors[1].id.clone();
-        content.actors[0].tags.push("siege".to_string());
-        content.actors[1].tags.push("offering".to_string());
+        content.actors[0]
+            .capabilities
+            .push(ActorCapability::TargetsCivilians);
+        content.actors[1]
+            .capabilities
+            .push(ActorCapability::ProtectedCivilian);
         content.actors[1].unlocked_when = vec![crate::content::types::Condition::StoryVar(
             "courtyard_cages_opened".to_string(),
         )];

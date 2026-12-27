@@ -219,9 +219,9 @@ fn narrate_on_tick_hazard(
             }
         }
     } else if remaining > 0 {
-        let is_boss = content
-            .actor(actor_id)
-            .is_some_and(|a| a.tags.iter().any(|t| t == "boss"));
+        let is_boss = content.actor(actor_id).is_some_and(|actor| {
+            actor.has_capability(crate::content::types::ActorCapability::MajorEnemy)
+        });
         maybe_emit_ambient_cue(
             state, content, item_id, hazard, actor_name, is_boss, room_id, perception, lines,
         );

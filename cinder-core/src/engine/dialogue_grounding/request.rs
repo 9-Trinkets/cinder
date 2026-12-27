@@ -96,7 +96,7 @@ pub(crate) fn build_grounded_dialogue_request(
         state
             .generated_world
             .chronicle
-            .grounding_notes_for_actor(memory_actor_id, &actor.tags),
+            .grounding_notes_for_actor(memory_actor_id, &actor.capabilities),
     );
     Ok(DialogueRequest {
         actor_id: actor.id.clone(),

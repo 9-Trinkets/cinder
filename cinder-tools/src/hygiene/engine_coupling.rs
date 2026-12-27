@@ -10,6 +10,10 @@ const ENGINE_ROOT: &str = "cinder-core/src/engine";
 const CONTENT_ROOT: &str = "content";
 const LOOKUP_METHODS: &[&str] = &["actor", "actor_has_skill", "item", "room", "skill"];
 const PACK_LOADING_FUNCTIONS: &[&str] = &["load_named_pack", "pack_dir"];
+const RETIRED_ACTOR_ROLE_TAGS: &[&str] = &[
+    "boss", "civilian", "enemy", "guild", "guardian", "healer", "hub", "hunter", "merchant",
+    "monster", "offering", "siege",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EngineCouplingWarning {
@@ -112,6 +116,18 @@ impl<'ast> Visit<'ast> for CouplingScanner<'_> {
                 ),
             );
         }
+        if method == "any"
+            && is_tags_iterator(call.receiver.as_ref())
+            && let Some(literal) = call.args.iter().find_map(retired_actor_role_literal)
+        {
+            self.push(
+                literal.span(),
+                format!(
+                    "production engine branches on retired semantic actor tag '{}'; use ActorCapability",
+                    literal.value()
+                ),
+            );
+        }
         visit::visit_expr_method_call(self, call);
     }
 
@@ -140,6 +156,37 @@ fn string_literal(expression: &Expr) -> Option<&syn::LitStr> {
         return None;
     };
     Some(literal)
+}
+
+fn is_tags_iterator(expression: &Expr) -> bool {
+    let Expr::MethodCall(iteration) = expression else {
+        return false;
+    };
+    if iteration.method != "iter" {
+        return false;
+    }
+    let Expr::Field(field) = iteration.receiver.as_ref() else {
+        return false;
+    };
+    matches!(&field.member, syn::Member::Named(member) if member == "tags")
+}
+
+fn retired_actor_role_literal(expression: &Expr) -> Option<&syn::LitStr> {
+    match expression {
+        Expr::Closure(closure) => retired_actor_role_literal(closure.body.as_ref()),
+        Expr::Binary(binary) => retired_actor_role_literal(binary.left.as_ref())
+            .or_else(|| retired_actor_role_literal(binary.right.as_ref())),
+        Expr::Lit(expression) => match &expression.lit {
+            Lit::Str(literal) if RETIRED_ACTOR_ROLE_TAGS.contains(&literal.value().as_str()) => {
+                Some(literal)
+            }
+            _ => None,
+        },
+        Expr::Group(group) => retired_actor_role_literal(group.expr.as_ref()),
+        Expr::Paren(paren) => retired_actor_role_literal(paren.expr.as_ref()),
+        Expr::Reference(reference) => retired_actor_role_literal(reference.expr.as_ref()),
+        _ => None,
+    }
 }
 
 fn is_cfg_test(attrs: &[Attribute]) -> bool {
@@ -280,5 +327,26 @@ mod tests {
 
         fs::remove_dir_all(&root).expect("remove fixture");
         assert!(warnings.is_empty(), "{warnings:#?}");
+    }
+
+    #[test]
+    fn reports_retired_semantic_actor_tag_branches() {
+        let root = fixture_root();
+        write(&root, "content/lyra/items.json", "[]");
+        write(
+            &root,
+            "cinder-core/src/engine/runtime.rs",
+            r#"
+fn coupled(actor: &ActorDefinition) -> bool {
+    actor.tags.iter().any(|tag| tag == "boss" || tag == "guardian")
+}
+"#,
+        );
+
+        let warnings = check_engine_content_coupling(&root);
+
+        fs::remove_dir_all(&root).expect("remove fixture");
+        assert_eq!(warnings.len(), 1, "{warnings:#?}");
+        assert!(warnings[0].reason.contains("ActorCapability"));
     }
 }

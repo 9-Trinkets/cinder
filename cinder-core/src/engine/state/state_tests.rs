@@ -44,6 +44,20 @@ fn authored_initial_relationship_seeds_allied_over_shorthand_hostile() {
 }
 
 #[test]
+fn hostility_uses_relationship_state_not_legacy_actor_tags() {
+    let mut content = crate::engine::test_fixtures::minimal_test_pack();
+    let actor_id = content.actors[0].id.clone();
+    content.actors[0].initial_hostile = false;
+    content.actors[0].tags.push("enemy".to_string());
+    let mut state = WorldState::new(&content);
+
+    assert!(!state.is_hostile_actor(&content, &actor_id));
+
+    state.set_stance(&actor_id, ActorStance::Hostile);
+    assert!(state.is_hostile_actor(&content, &actor_id));
+}
+
+#[test]
 fn from_saved_json_accepts_current_v2_state_unchanged() {
     let mut content = crate::engine::test_fixtures::minimal_test_pack();
     content
