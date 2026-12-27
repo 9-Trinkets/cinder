@@ -1,7 +1,7 @@
 [
   {
     "id": "surface_hub",
-    "label": "Guildhouse (Surface)",
+    "label": "Surface Guildhouse",
     "floor": "Surface",
     "fog": false,
     "rooms": [

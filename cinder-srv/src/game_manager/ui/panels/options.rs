@@ -229,7 +229,7 @@ pub(crate) fn craftable_item_panel_options(
                         Some(msg_fmt(
                             content,
                             "ui.craft_mp_of",
-                            &format!("{mp_cost} MP (have {player_mp})"),
+                            &format!("Requires {mp_cost} MP · {player_mp} available"),
                             &[
                                 ("mp", &mp_cost.to_string()),
                                 ("mp_max", &player_mp.to_string()),
@@ -418,20 +418,22 @@ fn build_castable_skill_entry(
     let stat_label = cast.cost_stat.to_ascii_uppercase();
     let current_resource = state.effective_actor_stat(content, player_id, &cast.cost_stat);
     let insufficient = cost > 0 && current_resource < cost;
-    let cost_suffix = if cost > 0 {
-        format!(" ({cost} {stat_label})")
-    } else {
-        String::new()
-    };
     let summary = skill
         .format_summary(level)
         .unwrap_or_else(|| skill.description.clone());
     let subtitle = if insufficient {
-        Some(format!("{cost} {stat_label} (have {current_resource})"))
-    } else if summary.is_empty() {
-        Some(format!("Lv {level}"))
+        Some(format!(
+            "Requires {cost} {stat_label} · {current_resource} available"
+        ))
     } else {
-        Some(format!("Lv {level} — {summary}"))
+        let mut details = vec![format!("Level {level}")];
+        if cost > 0 {
+            details.push(format!("{cost} {stat_label}"));
+        }
+        if !summary.is_empty() {
+            details.push(summary);
+        }
+        Some(details.join(" · "))
     };
 
     if skill.cast_is_self_target() || skill.cast_is_all_enemies() {
@@ -442,7 +444,7 @@ fn build_castable_skill_entry(
         };
         return Some(PanelOptionData {
             id: skill.id.clone(),
-            title: format!("{}{aoe_tag}{cost_suffix}", skill.label),
+            title: format!("{}{aoe_tag}", skill.label),
             subtitle,
             command: (!insufficient).then(|| format!("cast {}", skill.id)),
             disabled: insufficient,
@@ -472,7 +474,7 @@ fn build_castable_skill_entry(
 
     Some(PanelOptionData {
         id: skill.id.clone(),
-        title: format!("{}{cost_suffix}", skill.label),
+        title: skill.label.clone(),
         subtitle,
         command: None,
         disabled: insufficient,

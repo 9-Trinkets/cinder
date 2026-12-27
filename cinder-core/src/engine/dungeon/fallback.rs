@@ -118,16 +118,13 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
     if let Some(aid) = &request.fallback_aid_choice {
         npc_choices.push(GeneratedStoryChoice {
             id: format!("{}_f{floor}", aid.id_prefix),
-            label: format!(
-                "Share {} with {npc_name} (Gain Intel & {} Gold)",
-                aid.item_label, aid.reward_gold
-            ),
+            label: format!("Share {} with {npc_name}", aid.item_label),
             response_line: format!(
                 "{npc_name} accepts the supplies gratefully, pressing a pouch of coin and floor sketches into your hand."
             ),
             story_flag: format!("{}_{}", aid.story_flag_prefix, floor),
             deed_summary: format!(
-                "Shared supplies with {npc_name} on Floor {floor} ({}).",
+                "Shared supplies with {npc_name} on Floor {floor}, {}.",
                 theme.title
             ),
             cost_item: Some(aid.item_id.clone()),

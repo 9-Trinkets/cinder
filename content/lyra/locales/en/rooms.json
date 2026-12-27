@@ -10,7 +10,7 @@
         "id": "adventurer_ledger",
         "label": "Adventurer Ledger",
         "aliases": ["ledger", "board", "notices"],
-        "inspect_text": "A thick leather-bound register recording your Spellblade discipline and your deepest charted floor (Floor {deepest_floor}).",
+        "inspect_text": "A thick leather-bound register records your Spellblade discipline, with Floor {deepest_floor} marked as your deepest descent.",
         "interactions": [
           {
             "id": "read_ledger",
@@ -93,7 +93,7 @@
         "interactions": [
           {
             "id": "rest_hearth",
-            "label": "Rest by the Hearth (Restore HP & MP)",
+            "label": "Rest by the Hearth",
             "aliases": ["rest", "sleep"],
             "lines": [
               "You sit beside the crackling fire, letting the warmth knit every bruise and refill your mana to full."
@@ -183,7 +183,7 @@
         "interactions": [
           {
             "id": "descend_floor_1",
-            "label": "Descend into Floor 1 (Uncharted)",
+            "label": "Descend into Uncharted Floor 1",
             "aliases": ["descend", "enter dungeon", "floor 1"],
             "when": ["!floor_1_discovered"],
             "effects": [

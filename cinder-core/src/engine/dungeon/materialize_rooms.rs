@@ -206,7 +206,7 @@ fn build_spring_feature(spec: &GeneratedFloorSpec, ids: &FloorIds) -> RoomFeatur
         }],
         interactions: vec![Interaction {
             id: "drink_spring".to_string(),
-            label: format!("Drink from {label} (Full HP & MP)"),
+            label: format!("Drink from {label}"),
             aliases: vec!["drink".to_string(), "rest".to_string()],
             when: vec![Condition::FeatureIs {
                 feature: "healing_spring".to_string(),

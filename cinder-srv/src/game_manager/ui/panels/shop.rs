@@ -28,13 +28,21 @@ pub(super) fn build_shop_panels(
         .map(|(_, item, price)| {
             let affordable = balance >= *price;
             let subtitle = if !affordable {
-                Some(format!("Need {price} {} (have {balance})", currency.label))
+                Some(format!(
+                    "Requires {price} {} · {balance} available",
+                    currency.label
+                ))
             } else {
-                Some(item_shop_summary(content, item))
+                let summary = item_shop_summary(content, item);
+                Some(if summary.is_empty() {
+                    format!("{price} {}", currency.label)
+                } else {
+                    format!("{price} {} · {summary}", currency.label)
+                })
             };
             PanelOptionData {
                 id: item.id.clone(),
-                title: format!("{} ({price} {})", item.label, currency.label),
+                title: item.label.clone(),
                 subtitle,
                 command: affordable.then(|| format!("buy {}", item.id)),
                 disabled: !affordable,
@@ -53,8 +61,11 @@ pub(super) fn build_shop_panels(
             let total = unit_price.saturating_mul(*count);
             sell_options.push(PanelOptionData {
                 id: format!("all:{}", item.id),
-                title: format!("Sell All {} (+{total} {})", item.label, currency.label),
-                subtitle: Some(format!("{count} × {unit_price} {}", currency.label)),
+                title: format!("Sell All {}", item.label),
+                subtitle: Some(format!(
+                    "{count} × {unit_price} {} · {total} {} total",
+                    currency.label, currency.label
+                )),
                 command: Some(format!("sell all {}", item.id)),
                 disabled: false,
                 selected: false,
@@ -65,8 +76,8 @@ pub(super) fn build_shop_panels(
         }
         sell_options.push(PanelOptionData {
             id: item.id.clone(),
-            title: format!("{} (+{unit_price} {})", item.label, currency.label),
-            subtitle: Some(format!("Sell 1 for {unit_price} {}", currency.label)),
+            title: item.label.clone(),
+            subtitle: Some(format!("Sell one · {unit_price} {}", currency.label)),
             command: Some(format!("sell {}", item.id)),
             disabled: false,
             selected: false,
@@ -227,12 +238,14 @@ mod tests {
 
         let buy = &panels["shop-buy"];
         assert_eq!(buy.len(), 2);
+        assert!(buy.iter().all(|option| !option.title.contains('(')));
         assert!(!buy[0].disabled);
         assert_eq!(buy[0].command.as_deref(), Some("buy tonic"));
         assert!(buy[1].disabled);
         assert_eq!(buy[1].command, None);
 
         let sell = &panels["shop-sell"];
+        assert!(sell.iter().all(|option| !option.title.contains('(')));
         assert!(
             sell.iter()
                 .any(|o| o.command.as_deref() == Some("sell all magic_stone"))

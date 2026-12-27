@@ -105,7 +105,7 @@ fn mixed_reactions_are_narrated_in_execution_order_without_nonadjacent_grouping(
             .map(|line| line.text.as_str())
             .collect::<Vec<_>>(),
         vec![
-            "Casey strikes Drew! Drew takes 3 damage. (7 HP remaining)",
+            "Casey strikes Drew! Drew takes 3 damage; 7 HP remains.",
             "Blair hits Casey for 3 fire. (17 remaining)",
             "Drew supports Alex for 3. (20 remaining)",
             "Evan hits Casey for 5 cold. (12 remaining)",

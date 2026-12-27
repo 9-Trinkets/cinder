@@ -468,6 +468,7 @@ fn snapshot_surfaces_pending_transition_and_cast_panel_options() {
     // Step 1 (`cast` panel) lists each castable skill exactly once.
     let cast_opts = &snapshot.panel_options["cast"];
     assert_eq!(cast_opts.len(), 3);
+    assert!(cast_opts.iter().all(|option| !option.title.contains('(')));
     let mend = cast_opts.iter().find(|o| o.id == "mend").expect("mend");
     assert_eq!(mend.command.as_deref(), Some("cast mend"));
     assert_eq!(mend.panel, None);

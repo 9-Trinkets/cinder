@@ -15,7 +15,7 @@
     "exits": "",
     "feature_items": "\n\n{feature_label}上擺著：{items}。",
     "actor_speech": "{actor_name}：{text}",
-    "actor_targeted_speech": "{actor_name}（對{target_name}）：{text}",
+    "actor_targeted_speech": "{actor_name}對{target_name}說：{text}",
     "actor_departed": "{actor_name}動身前往{room_title}。",
     "actor_arrived": "{actor_name}從{room_title}回來了。",
     "act_ended": "",

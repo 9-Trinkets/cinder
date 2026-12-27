@@ -30,6 +30,22 @@ fn feature_label(floor: &GeneratedFloor, feature_id: &str) -> String {
         .expect("recurring feature")
 }
 
+fn interaction_label(floor: &GeneratedFloor, feature_id: &str, interaction_id: &str) -> String {
+    floor
+        .rooms
+        .iter()
+        .flat_map(|room| &room.features)
+        .find(|feature| feature.id == feature_id)
+        .and_then(|feature| {
+            feature
+                .interactions
+                .iter()
+                .find(|interaction| interaction.id == interaction_id)
+        })
+        .map(|interaction| interaction.label.clone())
+        .expect("feature interaction")
+}
+
 #[test]
 fn opened_generated_chest_stays_open_after_surface_return_and_floor_reentry() {
     let mut pack = minimal_test_pack();
@@ -88,4 +104,8 @@ fn recurring_generated_features_keep_recognizable_names_across_floors() {
     assert_eq!(feature_label(&floor_2, "vault_chest"), "Treasure Chest");
     assert_eq!(feature_label(&floor_1, "healing_spring"), "Magic Spring");
     assert_eq!(feature_label(&floor_2, "healing_spring"), "Magic Spring");
+    assert_eq!(
+        interaction_label(&floor_1, "healing_spring", "drink_spring"),
+        "Drink from Magic Spring"
+    );
 }

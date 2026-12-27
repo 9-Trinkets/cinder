@@ -61,7 +61,8 @@ fn take_panel_formats_variant_group_options_with_batch_take_all() {
     }
 
     let (_, take) = build_action_bar_and_take(&content, &state);
-    assert_eq!(take[0].title, "Take All Husks (3 husks)");
+    assert_eq!(take[0].title, "Take All Husks");
+    assert_eq!(take[0].count, Some(3));
     assert_eq!(take[0].command.as_deref(), Some("take all"));
     let titles: Vec<&str> = take.iter().map(|opt| opt.title.as_str()).collect();
     assert_eq!(

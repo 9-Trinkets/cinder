@@ -132,11 +132,8 @@ fn append_bulk_take_options(
         .map(|(group, _)| *group);
 
     let take_all_label = match all_matching_group {
-        Some(group) => format!(
-            "{} ({total_loose_count} {})",
-            group.label, group.plural_noun
-        ),
-        None => format!("Take All ({total_loose_count} items)"),
+        Some(group) => group.label.clone(),
+        None => "Take All".to_string(),
     };
 
     options.push(simple_panel_option(
@@ -144,17 +141,17 @@ fn append_bulk_take_options(
         take_all_label,
         ground_subtitle.map(ToString::to_string),
         Some("take all".to_string()),
-        None,
+        Some(total_loose_count),
     ));
 
     for (group, group_count) in group_counts {
         if group_count > 0 && group_count < total_loose_count {
             options.push(simple_panel_option(
                 format!("take_all_{}", group.id),
-                format!("{} ({group_count} {})", group.label, group.plural_noun),
+                group.label.clone(),
                 ground_subtitle.map(ToString::to_string),
                 Some(group.command.clone()),
-                None,
+                Some(group_count),
             ));
         }
     }
@@ -226,7 +223,7 @@ fn append_companion_take_options(
             let subtitle = msg_fmt(
                 content,
                 "ui.from_actor_equipped",
-                &format!("From {} ({})", member.label, item.slot),
+                &format!("From {} · {}", member.label, item.slot),
                 &[("actor", &member.label), ("slot", &item.slot)],
             );
             options.push(simple_panel_option(

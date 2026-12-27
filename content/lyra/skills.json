@@ -89,7 +89,7 @@
         "parameters": {
           "power": { "base": 4, "growth_per_level": 2 }
         },
-        "summary_template": "Fire +{power} (STR)"
+        "summary_template": "Fire +{power} · STR"
       },
       "cast": {
         "cost_stat": "mp",
@@ -111,7 +111,7 @@
         "parameters": {
           "heal": { "base": 8, "growth_per_level": 3 }
         },
-        "summary_template": "Heals +{heal} (INT)"
+        "summary_template": "Heals +{heal} · INT"
       },
       "cast": {
         "cost_stat": "mp",
@@ -132,7 +132,7 @@
         "parameters": {
           "power": { "base": 7, "growth_per_level": 3 }
         },
-        "summary_template": "Ice +{power} (INT)"
+        "summary_template": "Ice +{power} · INT"
       },
       "cast": {
         "cost_stat": "mp",
@@ -154,7 +154,7 @@
         "parameters": {
           "mp_gain": { "base": 4, "growth_per_level": 1 }
         },
-        "summary_template": "Physical (STR) · Restores +{mp_gain} MP"
+        "summary_template": "Physical · STR · Restores +{mp_gain} MP"
       },
       "cast": {
         "cost_stat": "mp",
@@ -178,7 +178,7 @@
         "parameters": {
           "power": { "base": 6, "growth_per_level": 2 }
         },
-        "summary_template": "Arcane +{power} (INT) · Hits all enemies"
+        "summary_template": "Arcane +{power} · INT · Hits all enemies"
       },
       "cast": {
         "cost_stat": "mp",

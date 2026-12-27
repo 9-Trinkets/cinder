@@ -335,7 +335,7 @@ pub(crate) fn default_stat_default_value() -> i32 {
 }
 
 pub(crate) fn default_actor_targeted_speech() -> String {
-    "{actor_name} (to {target_name}): {text}".to_string()
+    "{actor_name} to {target_name}: {text}".to_string()
 }
 
 fn default_default_language() -> String {
