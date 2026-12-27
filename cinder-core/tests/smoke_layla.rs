@@ -1,3 +1,5 @@
+//! Test tier: smoke
+//!
 //! Critical-path playthrough smoke tests for the `layla` content pack
 //! (Floor 1 through Floor 6 milestones + `zh-TW` command phrase smoke).
 

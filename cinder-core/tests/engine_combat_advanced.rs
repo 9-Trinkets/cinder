@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Synthetic engine integration tests for advanced combat & field mechanics:
 //! - Invisibility potion countdown, hostile avoidance, and attack-breaks-cloak
 //! - Offscreen comms dispatches, single-reporter priority, area-cleared cleanup,

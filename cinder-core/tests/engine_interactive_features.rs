@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Features with a state and interactions, checked on a synthetic pack with a
 //! lamp and a shelf so they do not depend on any shipped pack's story.
 

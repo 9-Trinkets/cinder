@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Synthetic engine integration tests for narrative, menus, transformations,
 //! actor interactions, beat completion messages, paced movies, and voice templates.
 

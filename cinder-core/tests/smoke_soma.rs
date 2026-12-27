@@ -1,3 +1,5 @@
+//! Test tier: smoke
+//!
 //! Critical-path playthrough smoke tests for the `soma` content pack
 //! (Act 1 through Act 4 escape ending + Protocol Zero stall failure).
 

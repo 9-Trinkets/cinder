@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Engine integration tests for player-castable spells and martial skills (`CommandEffect::CastSkill`).
 
 use cinder_core::content::types::{

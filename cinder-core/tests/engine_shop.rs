@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Engine integration tests for content-driven merchant shops (`BuyItem` / `SellItem`).
 
 use cinder_core::content::types::{

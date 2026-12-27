@@ -175,11 +175,24 @@ the narrator joins the result into a `TurnOutcome`.
 
 Guide rails and developer tooling are provided by the `cinder-tools` crate and enforced as a warning-only git pre-commit hook (see `scripts/pre-commit` and `scripts/install_hooks.sh`):
 
-- `cargo run -p cinder-tools -- hygiene` — flags source files over 500 lines and integration tests misplaced under `src/`.
+- `cargo run -p cinder-tools -- hygiene` — flags source files over 500 lines,
+  source tests not gated by `#[cfg(test)]`, and crate-level test entrypoints
+  without an explicit `integration`, `content-contract`, or `smoke` tier.
 - `cargo run -p cinder-tools -- lint` — validates pack references, rooms, exits, actors, drops, and hooks.
 - `cargo run -p cinder-tools -- floor build` — procedural room and dungeon zone grid builder.
 - `cargo run -p cinder-tools -- new-pack <name>` — scaffolds a new content pack.
 - `cargo run -p cinder-tools -- transcript <file>` — renders NDJSON session traces into human-readable transcripts.
+
+Test tiers are semantic boundaries, not filename conventions:
+
+- **Unit tests** live under `src/`, are gated by `#[cfg(test)]`, and may exercise
+  private implementation details.
+- **Integration tests** live under a crate's `tests/` directory, use public APIs,
+  and declare `//! Test tier: integration` in the entrypoint.
+- **Content contracts** validate schemas and authored packs and declare
+  `//! Test tier: content-contract`.
+- **Smoke tests** execute shipped critical paths and declare
+  `//! Test tier: smoke`.
 
 Before committing:
 

@@ -2,7 +2,7 @@
 # Pre-commit hook source. Installed into .git/hooks/pre-commit by
 # scripts/install_hooks.sh with the absolute repo root baked in. Enforces
 # rustfmt, then runs warning-only health checks at every commit: file lengths,
-# test placement, and pack linting. Always exits 0 for the health checks so
+# test-tier boundaries, and pack linting. Always exits 0 for the health checks so
 # they never block a commit.
 set -u
 # REPO_ROOT is substituted at install time by install_hooks.sh.

@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Synthetic engine integration tests for party management & AI squads:
 //! - `order <id> dismiss` for spawned allies (frees cap) and rejection for non-spawned
 //! - Allied conversion reassigning an AI-party member to the `"player"` party

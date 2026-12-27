@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Integration tests for Phases 1–3 of Lyra's dynamic dungeon engine:
 //! - Phase 1: `WorldChronicle` story spine, branching NPC choices, conversation
 //!   distillation, and live dialogue grounding for surface hub NPCs.

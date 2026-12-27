@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Synthetic engine integration tests for teleportation (temporary chalk
 //! anchors, FIFO eviction, permanent platforms, solo vs party-carrying transit),
 //! `erase`, Trace MP discount scaling, and dual-discipline SP awards.

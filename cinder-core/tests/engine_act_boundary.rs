@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Ending an act keeps the world. Only variables declared with act scope are
 //! cleared, so what the player carries, where they stand and what they have
 //! changed all carry into the next act.

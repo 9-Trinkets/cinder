@@ -1,3 +1,5 @@
+//! Test tier: smoke
+//!
 //! Critical-path playthrough smoke tests for the `ella` content pack.
 
 use cinder_core::content::loader::load_named_pack;

@@ -1,3 +1,5 @@
+//! Test tier: content-contract
+//!
 //! Shipped content pack validation and cross-pack lint checks.
 //!
 //! Tier 3A of the test suite: validates every shipped pack and locale loads

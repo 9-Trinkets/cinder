@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Integration tests for `engine::turn_policies`, driven through the public
 //! API (`action_is_available`).
 

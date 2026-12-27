@@ -1,3 +1,5 @@
+//! Test tier: smoke
+//!
 //! Critical-path playthrough smoke tests for the `isla` content pack
 //! (Act 1 Wren → act boundary → Act 2 Leo → GameEnded, plus `zh-TW` smoke).
 

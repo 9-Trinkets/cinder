@@ -1,3 +1,5 @@
+//! Test tier: smoke
+//!
 //! Tier 3 smoke playthrough for the `lyra` vertical dungeon JRPG pack.
 
 use cinder_core::content::loader::load_named_pack;

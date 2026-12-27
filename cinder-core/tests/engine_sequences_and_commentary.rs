@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Synthetic engine integration tests for scripted sequences, transition
 //! commentary, and zero-advance clock mode.
 

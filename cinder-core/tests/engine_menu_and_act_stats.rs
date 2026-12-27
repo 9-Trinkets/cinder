@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Generic engine behavior checked against synthetic packs so the tests do
 //! not depend on any shipped pack's story.
 

@@ -29,10 +29,7 @@ pub fn run(limit: usize, complexity: usize) {
 
     let test_warnings = hygiene::check_test_placement(root);
     for tw in &test_warnings {
-        println!(
-            "warning: [{}] is an integration test suite under src/; move it to tests/",
-            tw.display()
-        );
+        println!("warning: [{}] {}", tw.path.display(), tw.reason);
     }
 
     println!(

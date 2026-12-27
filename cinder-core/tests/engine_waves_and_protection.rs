@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Synthetic engine integration tests for wave controllers, protection rules,
 //! and survivor rewards (`WaveControllerDefinition`, `ProtectionRuleDefinition`,
 //! `WorldEffect::ResolveSurvivorRewards`).

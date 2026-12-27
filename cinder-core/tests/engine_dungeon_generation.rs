@@ -1,5 +1,5 @@
-//! Engine integration tests for `GeneratedWorld` hydration, `DescendToFloor`,
-//! dungeon floor respawn, and knockout rescue.
+//! Test tier: integration
+//! Engine integration tests for generated-world hydration, descent, respawn, and knockout rescue.
 
 use cinder_core::content::types::{
     ActorDefinition, ContentPack, DungeonSettingsDefinition, Interaction, MapDefinition,

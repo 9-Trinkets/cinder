@@ -1,3 +1,5 @@
+//! Test tier: content-contract
+//!
 //! Guard: the engine must stay free of pack-specific identity.
 //!
 //! Cinder's architecture rule is that `cinder-core/src/engine` implements

@@ -1,3 +1,5 @@
+//! Test tier: integration
+//!
 //! Integration tests for appearance-first encounters and strict separation of
 //! individual NPC memory, anonymous public rumors, and GM-only world memory.
 
