@@ -107,6 +107,10 @@ pub struct RoomFeatureDefinition {
     pub label: String,
     #[serde(default)]
     pub aliases: Vec<String>,
+    /// Stable facts supplied to dialogue grounding when this feature is
+    /// discussed. Keep floor-specific atmosphere in `inspect_text`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub grounding_facts: Vec<String>,
     /// Items this feature holds, item id → how many are there when play starts.
     /// The player can take them (unless the item is a consumable, which is used
     /// in place), and a count of zero marks an item that belongs here and shows

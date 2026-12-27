@@ -111,6 +111,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             floor.saturating_sub(1),
             theme.guardian
         )],
+        fact_updates: Vec::new(),
     };
 
     let mut npc_choices = Vec::new();

@@ -1,3 +1,4 @@
+use super::chronicle_facts::{WorldFact, WorldFactUpdate};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -22,6 +23,10 @@ pub struct WorldChronicle {
     pub player_ledger: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rumors: Vec<String>,
+    /// Durable objective lore used by future GM generations and, when public,
+    /// by NPC dialogue. Mechanical rules remain authored in the content pack.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub facts: Vec<WorldFact>,
     /// Per-character direct memories (keyed by canonical `memory_id`) for
     /// non-dialogue events that specific NPC directly witnessed.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -81,6 +86,8 @@ pub struct ChronicleDelta {
     pub cast_updates: Vec<CastUpdate>,
     #[serde(default)]
     pub rumors: Vec<String>,
+    #[serde(default)]
+    pub fact_updates: Vec<WorldFactUpdate>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -142,6 +149,7 @@ impl WorldChronicle {
             && self.cast.is_empty()
             && self.player_ledger.is_empty()
             && self.rumors.is_empty()
+            && self.facts.is_empty()
             && self.personal_memories.is_empty()
     }
 
@@ -196,6 +204,7 @@ impl WorldChronicle {
         self.apply_faction_updates(&delta.faction_updates);
         self.apply_cast_updates(floor_number, &delta.cast_updates);
         self.apply_rumors(&delta.rumors);
+        self.apply_fact_updates(floor_number, &delta.fact_updates);
     }
 
     /// Ensures a floor's generated NPC is tracked in the recurring cast roster.

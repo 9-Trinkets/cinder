@@ -1,3 +1,4 @@
+use super::collect_canonical_facts;
 use super::notes::{
     build_current_beat_notes, build_setting_notes, current_objective_beat_notes,
     describe_player_appearance, viewer_participant_id,
@@ -48,6 +49,7 @@ pub(crate) fn build_grounded_dialogue_request(
         other_person_message.as_deref(),
         &objective_notes,
     );
+    let canonical_facts = collect_canonical_facts(content, state, other_person_message.as_deref());
     let prompt_context = resolved_actor_prompt_context(content, state, actor);
     let actor_name = display_actor_name(state, actor);
     let mut response_notes = prompt_context.response_notes.clone();
@@ -108,6 +110,7 @@ pub(crate) fn build_grounded_dialogue_request(
         system_text: content.system_text.clone(),
         character_notes: prompt_context.character_notes,
         setting_notes,
+        canonical_facts,
         current_beat_notes,
         subtext_notes,
         behavior_examples: prompt_context.behavior_examples,

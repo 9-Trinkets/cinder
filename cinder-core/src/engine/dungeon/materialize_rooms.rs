@@ -186,6 +186,12 @@ fn build_spring_feature(spec: &GeneratedFloorSpec, ids: &FloorIds) -> RoomFeatur
             "magic spring".to_string(),
             "water".to_string(),
         ],
+        grounding_facts: vec![
+            "A full Magic Spring completely restores a delver's health and mana when drunk."
+                .to_string(),
+            "A Magic Spring becomes spent after use and replenishes when the delver returns to the surface."
+                .to_string(),
+        ],
         inspect_text,
         states: vec!["full".to_string(), "spent".to_string()],
         state: "full".to_string(),
@@ -228,6 +234,12 @@ fn build_vault_feature(ids: &FloorIds) -> RoomFeatureDefinition {
             "treasure chest".to_string(),
             "vault".to_string(),
             "coffer".to_string(),
+        ],
+        grounding_facts: vec![
+            "A Treasure Chest is sealed by its dungeon floor and requires that floor's key to open."
+                .to_string(),
+            "Once opened, a Treasure Chest remains open and its treasure remains claimed."
+                .to_string(),
         ],
         inspect_text: "A heavy ironbound treasure chest locked by a resonant floor seal."
             .to_string(),

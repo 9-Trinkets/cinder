@@ -1,8 +1,8 @@
 use super::CinderRuntime;
 use crate::engine::dungeon::{
-    DungeonFloorRequest, PreviousFloorSummary, build_floor_skeleton, collect_conversation_digests,
-    enter_existing_floor, floor_threat_budget, materialize_floor_with_context,
-    register_generated_floor,
+    DungeonFloorRequest, PreviousFloorSummary, WorldFactKind, WorldFactUpdate, WorldFactVisibility,
+    build_floor_skeleton, collect_conversation_digests, enter_existing_floor, floor_threat_budget,
+    materialize_floor_with_context, register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -137,6 +137,23 @@ impl CinderRuntime {
                 .map_err(|_| "failed to lock runtime state to commit generated floor")?;
             let mut chronicle = state.generated_world.chronicle.clone();
             chronicle.distill_from_state(self.content.as_ref(), &state);
+            chronicle.record_fact(
+                target_floor,
+                WorldFactUpdate {
+                    id: format!("dungeon_floor_{target_floor}"),
+                    topics: vec![
+                        format!("Floor {target_floor}"),
+                        spec.title.clone(),
+                        spec.biome.clone(),
+                    ],
+                    statement: format!(
+                        "Floor {target_floor} is called {}. Its biome is {}. {}",
+                        spec.title, spec.biome, spec.summary
+                    ),
+                    kind: WorldFactKind::Location,
+                    visibility: WorldFactVisibility::Public,
+                },
+            );
             if let Some(delta) = spec.chronicle_delta.as_ref() {
                 chronicle.apply_delta(target_floor, delta);
             }

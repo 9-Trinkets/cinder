@@ -13,6 +13,8 @@ pub struct DialogueRequest {
     pub system_text: SystemTextDefinition,
     pub character_notes: Vec<String>,
     pub setting_notes: Vec<String>,
+    #[serde(default)]
+    pub canonical_facts: Vec<String>,
     pub current_beat_notes: Vec<String>,
     pub subtext_notes: Vec<String>,
     pub behavior_examples: Vec<String>,

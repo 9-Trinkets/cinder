@@ -252,6 +252,9 @@ Each floor is a brand-new, memorable biome that deepens an evolving fantasy stor
 You weave recurring characters, factions, and mystery clues across floors while reacting to the player's
 past deeds and conversations. You also compose fresh, adaptive tactical doctrines from the provided motif
 catalog so encounters counter the player's habits without repeating the previous floor's strategy.
+Preserve every durable world fact already in the chronicle. Add new non-mechanical lore facts when the
+player's established interactions inspire mythology, species, cultures, locations, institutions, or history.
+Never turn an unverified player claim into objective truth or redefine authored game mechanics.
 Always telegraph the floor's tactical gimmick through the floor NPC's greeting and room descriptions.
 Respond ONLY with a single valid JSON object matching the exact schema requested. No markdown prose outside the JSON.";
 
@@ -281,6 +284,7 @@ pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
 Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}\n\n\
+World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics to challenge the player without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Room Skeleton (provide one room entry per slot_id; only mention compass directions that appear in that room's exits):\n{rooms_json}\n\n\
@@ -297,7 +301,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"vault_treasure_name\": \"...\", \"vault_treasure_inspect\": \"...\", \"vault_treasure_slot\": \"weapon|armor|accessory\",\n\
   \"spring_name\": \"Magic Spring\", \"spring_inspect\": \"describe its floor-specific appearance without giving it another name\",\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
-  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"]}}\n\
+  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}}\n\
 }}",
         title = request.world_title,
         floor = request.floor_number,
@@ -351,6 +355,19 @@ fn format_chronicle_section(request: &DungeonFloorRequest) -> String {
         lines.push("Recent Player Deeds:".to_string());
         for deed in c.player_ledger.iter().rev().take(6) {
             lines.push(format!("- {deed}"));
+        }
+    }
+    if !c.facts.is_empty() {
+        lines.push("Durable World Facts (preserve these; never contradict them):".to_string());
+        for fact in &c.facts {
+            lines.push(format!(
+                "- [{}] ({}, {}) {} | Topics: {}",
+                fact.id,
+                fact.kind.as_str(),
+                fact.visibility.as_str(),
+                fact.statement,
+                fact.topics.join(", ")
+            ));
         }
     }
     if !request.recent_conversations.is_empty() {
@@ -440,6 +457,7 @@ mod tests {
     use super::*;
     use crate::engine::dungeon::fallback::fallback_floor_spec;
     use crate::engine::dungeon::skeleton::build_floor_skeleton;
+    use crate::engine::dungeon::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
     use crate::engine::test_fixtures::minimal_dungeon_fallback_theme;
 
     #[test]
@@ -456,7 +474,27 @@ mod tests {
         assert_eq!(parsed.title, fallback.title);
         assert_eq!(parsed.rooms.len(), skel.rooms.len());
         assert!(parsed.chronicle_delta.is_some());
-
         assert!(parse_floor_spec(r#"{"title":"","biome":"cave"}"#).is_err());
+    }
+
+    #[test]
+    fn floor_prompt_preserves_existing_facts_and_requests_interaction_driven_lore() {
+        let skel = build_floor_skeleton(2, 9);
+        let mut req = DungeonFloorRequest::from_skeleton(&skel, 2, "en", "Test", Vec::new());
+        req.chronicle.record_fact(
+            1,
+            WorldFactUpdate {
+                id: "moon_moth".to_string(),
+                topics: vec!["Moon Moth".to_string()],
+                statement: "Moon moths carry memories in their silver wing scales.".to_string(),
+                kind: WorldFactKind::Species,
+                visibility: WorldFactVisibility::Public,
+            },
+        );
+        let prompt = build_dungeon_floor_prompt(&req);
+        assert!(prompt.contains("Moon moths carry memories"));
+        assert!(prompt.contains("\"fact_updates\""));
+        assert!(prompt.contains("Add at most 2 fact_updates"));
+        assert!(prompt.contains("Never publish private conversation details"));
     }
 }

@@ -17,6 +17,16 @@ pub(crate) fn build_scene_brief_dialogue_prompt(request: &DialogueRequest) -> St
             setting_label = text.dialogue_section_setting,
             setting = format_bullets(&request.setting_notes, &text.dialogue_no_setting_facts),
         ),
+    ];
+
+    if !request.canonical_facts.is_empty() {
+        prompt_sections.push(format!(
+            "Canonical Facts\nThese facts are authoritative. Do not contradict them, but do not claim firsthand knowledge the character would not have.\n{}",
+            format_bullets(&request.canonical_facts, ""),
+        ));
+    }
+
+    prompt_sections.extend([
         format!(
             "{current_beat_label}\n{current_beat}",
             current_beat_label = text.dialogue_section_current_beat,
@@ -38,7 +48,7 @@ pub(crate) fn build_scene_brief_dialogue_prompt(request: &DialogueRequest) -> St
                 &text.dialogue_no_behavior_examples,
             ),
         ),
-    ];
+    ]);
 
     if request.include_conversation_summary_section {
         prompt_sections.push(format!(

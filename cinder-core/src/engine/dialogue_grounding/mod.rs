@@ -1,7 +1,9 @@
+mod facts;
 mod notes;
 mod request;
 mod tags;
 
+pub(crate) use facts::collect_canonical_facts;
 pub(crate) use notes::{
     build_current_beat_notes, build_setting_notes, current_objective_beat_notes, render_story_text,
     viewer_participant_id,

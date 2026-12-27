@@ -1,4 +1,5 @@
 pub mod chronicle;
+mod chronicle_facts;
 mod chronicle_grounding;
 pub mod fallback;
 pub mod materialize;
@@ -17,6 +18,7 @@ pub use chronicle::{
     CastUpdate, ChronicleDelta, ConversationDigest, FactionUpdate, RecurringCharacter, StoryArc,
     StoryArcUpdate, WorldChronicle, WorldFaction,
 };
+pub use chronicle_facts::{WorldFact, WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 pub use chronicle_grounding::collect_conversation_digests;
 pub use fallback::fallback_floor_spec;
 pub use materialize::{materialize_floor, materialize_floor_with_context};
