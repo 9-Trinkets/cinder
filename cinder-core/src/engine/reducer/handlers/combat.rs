@@ -109,7 +109,14 @@ fn apply_unintercepted_actor_damage(
         return;
     }
 
-    crate::engine::reducer::award_actor_skill_sp(state, content, actor_id, "strike", 1, lines);
+    crate::engine::reducer::award_actor_capability_sp(
+        state,
+        content,
+        actor_id,
+        crate::content::types::SkillCapability::PrimaryAttack,
+        1,
+        lines,
+    );
     state
         .adjust_actor_stat(content, target_id, &combat.health_stat_id, -damage)
         .unwrap_or_else(|error| eprintln!("[cinder] combat stat error: {error}"));
@@ -348,7 +355,14 @@ pub(crate) fn handle_hostile_heal(
     }
 
     let before = state.actor_stat(target_id, &combat.health_stat_id);
-    crate::engine::reducer::award_actor_skill_sp(state, content, actor_id, "heal", 2, lines);
+    crate::engine::reducer::award_actor_capability_sp(
+        state,
+        content,
+        actor_id,
+        crate::content::types::SkillCapability::Healing,
+        2,
+        lines,
+    );
     state
         .adjust_actor_stat(content, target_id, &combat.health_stat_id, amount.max(0))
         .unwrap_or_else(|error| eprintln!("[cinder] hostile heal stat error: {error}"));

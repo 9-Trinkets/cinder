@@ -7,7 +7,7 @@ use super::spec::{
 use super::tactics::{ResolvedTacticalPlan, TacticalTag, ensure_solvable_resistance};
 use crate::content::types::{
     ActorDefinition, ActorPromptContext, ActorSkillAssignment, ActorSkillConfig, Condition,
-    ContentPack, DropSpec, Interaction, PackMessage, SkillAutonomousAction, WorldEffect,
+    ContentPack, DropSpec, Interaction, PackMessage, SkillCapability, WorldEffect,
 };
 use crate::engine::narrative::NarrativeLineKind;
 use std::collections::BTreeMap;
@@ -204,11 +204,11 @@ fn build_regular_monster(
     let drops = regular_monster_drops(floor, content);
 
     let mut skills = Vec::new();
-    if let Some(skill) = content.skill_with_autonomous_action(SkillAutonomousAction::Strike) {
+    if let Some(skill) = content.skill_with_capability(SkillCapability::PrimaryAttack) {
         skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
     if archetype == "healer"
-        && let Some(skill) = content.skill_with_autonomous_action(SkillAutonomousAction::Heal)
+        && let Some(skill) = content.skill_with_capability(SkillCapability::Healing)
     {
         skills.push(ActorSkillAssignment::Configured(ActorSkillConfig {
             id: skill.id.clone(),
@@ -298,12 +298,12 @@ fn build_guardian_actor(
         drops.insert("mana_crystal".to_string(), DropSpec::Always(1));
     }
 
-    let skills =
-        if let Some(skill) = content.skill_with_autonomous_action(SkillAutonomousAction::Strike) {
-            vec![ActorSkillAssignment::Id(skill.id.clone())]
-        } else {
-            Vec::new()
-        };
+    let skills = if let Some(skill) = content.skill_with_capability(SkillCapability::PrimaryAttack)
+    {
+        vec![ActorSkillAssignment::Id(skill.id.clone())]
+    } else {
+        Vec::new()
+    };
     ActorDefinition {
         id: actor_id.to_string(),
         name: non_empty(&guardian.name, &format!("Floor {floor} Guardian")),

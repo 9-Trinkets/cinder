@@ -1,5 +1,5 @@
 use super::WorldState;
-use crate::content::types::{ContentPack, SkillDefinition, SkillKind};
+use crate::content::types::{ContentPack, SkillCapability, SkillDefinition, SkillKind};
 
 impl WorldState {
     pub fn is_actor_awakened(&self, actor_id: &str) -> bool {
@@ -199,6 +199,20 @@ impl WorldState {
             .iter()
             .filter_map(|skill_id| content.skill(skill_id))
             .find(|skill| skill.kind == Some(kind))
+    }
+
+    pub fn actor_skill_with_capability<'a>(
+        &self,
+        content: &'a ContentPack,
+        actor_id: &str,
+        capability: SkillCapability,
+    ) -> Option<&'a SkillDefinition> {
+        self.combat
+            .actor_skills
+            .get(actor_id)?
+            .iter()
+            .filter_map(|skill_id| content.skill(skill_id))
+            .find(|skill| skill.has_capability(capability))
     }
 
     /// Transformation stages applied to an actor, in application order.

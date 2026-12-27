@@ -321,6 +321,7 @@ fn a_renamed_intercept_skill_uses_its_authored_damage_reduction() {
         serde_json::from_value(serde_json::json!({
             "id": SKILL_ID,
             "label": "Bodyguard",
+            "capabilities": ["intercept"],
             "kind": "defend",
             "scaling": {
                 "parameters": {

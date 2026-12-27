@@ -15,6 +15,7 @@
     {
       "id": "strike",
       "label": "Laser Strike",
+      "capabilities": ["primary_attack"],
       "kind": "attack",
       "target": "single_enemy",
       "description": "Soma fires a high-intensity pulse from his Solar laser zapper at a target in the room.",
@@ -170,6 +171,7 @@
     {
       "id": "heal",
       "label": "Field Repair",
+      "capabilities": ["healing"],
       "kind": "heal",
       "target": "lowest_health_ally",
       "description": "Pip rushes to patch up wounded allies with quick welding and field repairs, restoring health.",
@@ -244,6 +246,7 @@
     {
       "id": "intercept",
       "label": "Intercept",
+      "capabilities": ["intercept"],
       "kind": "defend",
       "target": "single_ally",
       "description": "Bumble steps in front of incoming attacks aimed at Soma or Pip, absorbing the blow.",

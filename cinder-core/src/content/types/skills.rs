@@ -101,6 +101,31 @@ pub enum SkillKind {
     Support,
 }
 
+/// Semantic engine capability supplied by a pack-authored skill.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SkillCapability {
+    PrimaryAttack,
+    Intercept,
+    Healing,
+    ResourceDrain,
+    TelegraphedAttack,
+    Summon,
+}
+
+impl SkillCapability {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::PrimaryAttack => "primary_attack",
+            Self::Intercept => "intercept",
+            Self::Healing => "healing",
+            Self::ResourceDrain => "resource_drain",
+            Self::TelegraphedAttack => "telegraphed_attack",
+            Self::Summon => "summon",
+        }
+    }
+}
+
 /// Target selection mode for skill execution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -303,6 +328,10 @@ fn default_cast_sp_reward() -> u32 {
 pub struct SkillDefinition {
     pub id: String,
     pub label: String,
+    /// Reusable engine roles this skill fulfills. Capability lookup never
+    /// depends on the skill's id, label, or scaling parameter names.
+    #[serde(default)]
+    pub capabilities: Vec<SkillCapability>,
     #[serde(default)]
     pub kind: Option<SkillKind>,
     #[serde(default)]
@@ -337,6 +366,10 @@ pub struct SkillDefinition {
 }
 
 impl SkillDefinition {
+    pub fn has_capability(&self, capability: SkillCapability) -> bool {
+        self.capabilities.contains(&capability)
+    }
+
     /// Evaluates a named scaling parameter at the given skill level.
     pub fn param_value(&self, param_name: &str, level: u32) -> Option<i64> {
         let scaling = self.scaling.as_ref()?;

@@ -4,6 +4,7 @@
     {
       "id": "strike",
       "label": "Blade Strike",
+      "capabilities": ["primary_attack"],
       "kind": "attack",
       "target": "single_enemy",
       "description": "A swift physical slash with your equipped blade.",
@@ -215,6 +216,7 @@
     {
       "id": "heal",
       "label": "Dark Restoration",
+      "capabilities": ["healing"],
       "kind": "heal",
       "target": "lowest_health_ally",
       "description": "Channels dungeon mana to mend wounded monster allies.",
@@ -257,6 +259,7 @@
     {
       "id": "intercept",
       "label": "Vanguard Intercept",
+      "capabilities": ["intercept"],
       "kind": "defend",
       "target": "single_ally",
       "description": "Steps in front of physical attacks aimed at a sworn leader, absorbing the blow.",
@@ -270,6 +273,7 @@
     {
       "id": "mana_siphon",
       "label": "Aether Siphon",
+      "capabilities": ["resource_drain"],
       "kind": "spell",
       "target": "single_enemy",
       "description": "Drains ambient mana directly from an adventurer's reserves.",
@@ -311,6 +315,7 @@
     {
       "id": "telegraphed_cleave",
       "label": "Sundering Wind-Up",
+      "capabilities": ["telegraphed_attack"],
       "kind": "attack",
       "target": "single_enemy",
       "description": "Gathers overwhelming force for one turn before unleashing a heavy strike.",
@@ -352,6 +357,7 @@
     {
       "id": "call_minion",
       "label": "Labyrinth Summon",
+      "capabilities": ["summon"],
       "kind": "support",
       "target": "room",
       "description": "Calls forth a lesser dungeon creature to reinforce the chamber.",

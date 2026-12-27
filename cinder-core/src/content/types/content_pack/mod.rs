@@ -56,27 +56,11 @@ impl ContentPack {
             .and_then(|&index| self.skills.skills.get(index))
     }
 
-    /// First authored skill with this autonomous behavior.
-    pub fn skill_with_autonomous_action(
-        &self,
-        action: SkillAutonomousAction,
-    ) -> Option<&SkillDefinition> {
-        self.skills.skills.iter().find(|skill| {
-            skill
-                .autonomous
-                .iter()
-                .any(|activation| activation.action == action)
-        })
-    }
-
-    /// First authored skill declaring the named scaling parameter.
-    pub fn skill_with_parameter(&self, parameter: &str) -> Option<&SkillDefinition> {
-        self.skills.skills.iter().find(|skill| {
-            skill
-                .scaling
-                .as_ref()
-                .is_some_and(|scaling| scaling.parameters.contains_key(parameter))
-        })
+    pub fn skill_with_capability(&self, capability: SkillCapability) -> Option<&SkillDefinition> {
+        self.skills
+            .skills
+            .iter()
+            .find(|skill| skill.has_capability(capability))
     }
 
     /// SP thresholds for a given skill. Uses skill's own thresholds if set,

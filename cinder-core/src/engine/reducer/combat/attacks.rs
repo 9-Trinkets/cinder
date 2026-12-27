@@ -95,17 +95,22 @@ pub(in crate::engine::reducer) fn apply_attack_target(
             lines.narration(line);
         }
     } else {
-        crate::engine::reducer::award_actor_skill_sp(
+        crate::engine::reducer::award_actor_capability_sp(
             state,
             content,
             &combat.player_actor_id,
-            "strike",
+            crate::content::types::SkillCapability::PrimaryAttack,
             1,
             lines,
         );
         for ally_id in &allied_participants {
-            crate::engine::reducer::award_actor_skill_sp(
-                state, content, ally_id, "strike", 1, lines,
+            crate::engine::reducer::award_actor_capability_sp(
+                state,
+                content,
+                ally_id,
+                crate::content::types::SkillCapability::PrimaryAttack,
+                1,
+                lines,
             );
         }
         let remaining = adjust_actor_stat(

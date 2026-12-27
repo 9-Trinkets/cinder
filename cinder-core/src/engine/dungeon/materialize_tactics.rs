@@ -11,7 +11,7 @@ use super::tactics::{ResolvedTacticalPlan, TacticalTag};
 use crate::content::types::{
     ActorDefinition, ActorMovementRulesDefinition, ActorSkillAssignment, ActorSkillConfig,
     ContentPack, ItemDefinition, MovementOrderDefinition, PartyController, PartyDefinition,
-    RoomDefinition, WaveControllerDefinition,
+    RoomDefinition, SkillCapability, WaveControllerDefinition,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -138,9 +138,7 @@ fn apply_party_motifs(
     if plan.has(TacticalTag::CounterattackPack)
         && let Some((_, pair)) = paired_rooms.first()
     {
-        if let Some(skill) = content
-            .skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
-        {
+        if let Some(skill) = content.skill_with_capability(SkillCapability::PrimaryAttack) {
             out.parties
                 .push(build_counterattack_party(f, pair, &skill.id));
         }
@@ -235,21 +233,17 @@ fn apply_boss_and_skill_motifs(
     }
 
     if plan.has(TacticalTag::ManaSiphonFoes)
-        && let Some(skill) = content
-            .skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::StatDrain)
+        && let Some(skill) = content.skill_with_capability(SkillCapability::ResourceDrain)
     {
         assign_mana_siphon(actors, f, &skill.id);
     }
     if plan.has(TacticalTag::TelegraphedHeavy)
-        && let Some(skill) = content.skill_with_autonomous_action(
-            crate::content::types::SkillAutonomousAction::TelegraphedStrike,
-        )
+        && let Some(skill) = content.skill_with_capability(SkillCapability::TelegraphedAttack)
     {
         assign_telegraphed_cleave(actors, &ids.guardian_actor_id, f, &skill.id);
     }
     if plan.has(TacticalTag::BattlefieldSummoner)
-        && let Some(skill) = content
-            .skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Summon)
+        && let Some(skill) = content.skill_with_capability(SkillCapability::Summon)
     {
         let tpl_id = format!("floor_{f}_summon_tpl");
         out.extra_actors

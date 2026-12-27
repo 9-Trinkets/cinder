@@ -21,7 +21,7 @@ pub(crate) use self::handlers::handler_speaker_name;
 pub(crate) use self::observation::{
     render_actor_speech_line, render_room_observation, render_story_text,
 };
-pub use self::skills::award_actor_skill_sp;
+pub use self::skills::{award_actor_capability_sp, award_actor_skill_sp};
 
 use self::context::ReduceCtx;
 use crate::content::types::ContentPack;

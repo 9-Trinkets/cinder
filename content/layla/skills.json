@@ -15,6 +15,7 @@
     {
       "id": "strike",
       "label": "Strike",
+      "capabilities": ["primary_attack"],
       "kind": "attack",
       "target": "single_enemy",
       "description": "A focused physical attack against a target in the room.",
@@ -148,6 +149,7 @@
     {
       "id": "intercept",
       "label": "Intercept",
+      "capabilities": ["intercept"],
       "kind": "defend",
       "target": "single_ally",
       "description": "Steps in front of incoming attacks aimed at a vulnerable ally, absorbing the blow.",
@@ -250,6 +252,7 @@
     {
       "id": "heal",
       "label": "Heal",
+      "capabilities": ["healing"],
       "kind": "heal",
       "target": "lowest_health_ally",
       "description": "Unseals soothing draughts for any wounded ally, restoring health.",

@@ -6,8 +6,8 @@ use crate::content::types::{
     ActorTransformation, Condition, ContentPack, HazardTargets, HazardTriggerMode, ItemDefinition,
     ItemHazardDefinition, ItemKind, PartyCombatDecisionRule, PartyController,
     PartyDecisionCondition, PartyDecisionTier, PartyDefinition, PartyReactionAction,
-    PartyReactionCooldown, PartyReactionWindow, PartyTargetSelection, TransformationTrigger,
-    WaveClock, WaveControllerDefinition, WaveDefinition,
+    PartyReactionCooldown, PartyReactionWindow, PartyTargetSelection, SkillCapability,
+    TransformationTrigger, WaveClock, WaveControllerDefinition, WaveDefinition,
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -25,12 +25,10 @@ pub(super) fn build_guardian_bodyguard(
     stats.insert(content.settings.combat.attack_stat_id.clone(), 5 + 2 * f);
     stats.insert(content.settings.combat.defense_stat_id.clone(), 4 + f);
     let mut skills = Vec::new();
-    if let Some(skill) =
-        content.skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
-    {
+    if let Some(skill) = content.skill_with_capability(SkillCapability::PrimaryAttack) {
         skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
-    if let Some(skill) = content.skill_with_parameter("damage_soaked") {
+    if let Some(skill) = content.skill_with_capability(SkillCapability::Intercept) {
         skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
     ActorDefinition {
@@ -63,7 +61,7 @@ pub(super) fn build_guardian_court_party(
     content: &ContentPack,
 ) -> PartyDefinition {
     let mut combat_rules = Vec::new();
-    if let Some(skill) = content.skill_with_parameter("damage_soaked") {
+    if let Some(skill) = content.skill_with_capability(SkillCapability::Intercept) {
         combat_rules.push(PartyCombatDecisionRule {
             id: format!("floor_{floor}_guard_intercept"),
             skill_id: skill.id.clone(),
@@ -201,9 +199,7 @@ pub(super) fn build_symbiotic_totem(
     stats.insert(content.settings.combat.attack_stat_id.clone(), 3 + f);
     stats.insert(content.settings.combat.defense_stat_id.clone(), 2 + f / 2);
     let mut skills = Vec::new();
-    if let Some(skill) =
-        content.skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Heal)
-    {
+    if let Some(skill) = content.skill_with_capability(SkillCapability::Healing) {
         skills.push(ActorSkillAssignment::Configured(ActorSkillConfig {
             id: skill.id.clone(),
             power: Some(4 + 2 * f),
@@ -211,9 +207,7 @@ pub(super) fn build_symbiotic_totem(
             ..Default::default()
         }));
     }
-    if let Some(skill) =
-        content.skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
-    {
+    if let Some(skill) = content.skill_with_capability(SkillCapability::PrimaryAttack) {
         skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
     ActorDefinition {
@@ -293,9 +287,7 @@ pub(super) fn build_offstage_minion_template(
     stats.insert(content.settings.combat.attack_stat_id.clone(), 4 + 2 * f);
     stats.insert(content.settings.combat.defense_stat_id.clone(), 1 + f / 2);
     let mut skills = Vec::new();
-    if let Some(skill) =
-        content.skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
-    {
+    if let Some(skill) = content.skill_with_capability(SkillCapability::PrimaryAttack) {
         skills.push(ActorSkillAssignment::Id(skill.id.clone()));
     }
     ActorDefinition {

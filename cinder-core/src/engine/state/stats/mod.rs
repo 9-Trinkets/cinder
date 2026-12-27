@@ -256,7 +256,11 @@ impl WorldState {
             0
         };
         let strike_bonus = self
-            .actor_skill_of_kind(content, actor_id, crate::content::types::SkillKind::Attack)
+            .actor_skill_with_capability(
+                content,
+                actor_id,
+                crate::content::types::SkillCapability::PrimaryAttack,
+            )
             .and_then(|skill| {
                 crate::engine::skills::actor_skill_param(
                     content,

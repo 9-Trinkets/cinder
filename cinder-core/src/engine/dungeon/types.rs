@@ -130,7 +130,7 @@ fn apply_floor_rooms(floor: &GeneratedFloor, content: &mut ContentPack) {
 
 fn apply_floor_actors(floor: &GeneratedFloor, content: &mut ContentPack) {
     let strike_skill_id = content
-        .skill_with_autonomous_action(crate::content::types::SkillAutonomousAction::Strike)
+        .skill_with_capability(crate::content::types::SkillCapability::PrimaryAttack)
         .map(|skill| skill.id.clone());
     for actor in &floor.actors {
         if content.actor_index.contains_key(&actor.id) {
@@ -355,6 +355,7 @@ mod tests {
             serde_json::from_value(serde_json::json!({
                 "id": "slash",
                 "label": "Slash",
+                "capabilities": ["primary_attack"],
                 "kind": "attack",
                 "autonomous": [{
                     "id": "hostile-slash",

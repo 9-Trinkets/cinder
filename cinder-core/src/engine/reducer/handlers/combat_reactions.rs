@@ -166,11 +166,11 @@ fn resolve_counterattack(
             no_effect: true,
         })
     } else {
-        crate::engine::reducer::award_actor_skill_sp(
+        crate::engine::reducer::award_actor_capability_sp(
             state,
             content,
             &decision.actor_id,
-            "strike",
+            crate::content::types::SkillCapability::PrimaryAttack,
             1,
             lines,
         );
@@ -217,11 +217,11 @@ fn resolve_support(
         return None;
     };
     let heal_delta = if stat == &content.settings.combat.health_stat_id {
-        crate::engine::reducer::award_actor_skill_sp(
+        crate::engine::reducer::award_actor_capability_sp(
             state,
             content,
             &decision.actor_id,
-            "heal",
+            crate::content::types::SkillCapability::Healing,
             2,
             lines,
         );

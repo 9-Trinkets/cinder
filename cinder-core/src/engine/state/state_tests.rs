@@ -101,13 +101,14 @@ fn restored_state_backfills_authored_skills_without_losing_acquired_skills() {
 }
 
 #[test]
-fn combat_attack_bonus_uses_attack_kind_instead_of_a_canonical_skill_id() {
+fn combat_attack_bonus_uses_capability_instead_of_a_canonical_skill_id() {
     let mut content = crate::engine::test_fixtures::minimal_test_pack();
     let actor_id = content.actors[0].id.clone();
     content.skills.skills = vec![
         serde_json::from_value(serde_json::json!({
             "id": "blade_mastery",
             "label": "Blade Mastery",
+            "capabilities": ["primary_attack"],
             "kind": "attack",
             "scaling": {
                 "parameters": {
