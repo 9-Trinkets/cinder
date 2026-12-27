@@ -6,9 +6,10 @@
 
 use cinder_core::content::types::{
     ActionAvailability, ActionDefinition, ActionItemCreation, ActionPlayerCommand,
-    ActionPlayerInput, ActorDefinition, CommandInputMode, Condition, ContentPack, ItemDefinition,
-    ItemStorageTarget, PackMessage, PanelDataSource, SkillDefinition, SkillParameterScaling,
-    SkillScalingDefinition, StatDefinition, TeleportAnchorDefinition, TeleportNetworkDefinition,
+    ActionPlayerCommandKind, ActionPlayerInput, ActorDefinition, CommandInputMode, Condition,
+    ContentPack, ItemDefinition, ItemStorageTarget, PackMessage, PanelDataSource, SkillDefinition,
+    SkillParameterScaling, SkillScalingDefinition, StatDefinition, TeleportAnchorDefinition,
+    TeleportNetworkDefinition,
 };
 use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::runtime::CinderRuntime;
@@ -178,7 +179,7 @@ fn teleport_test_pack() -> ContentPack {
             },
             player_command: Some(ActionPlayerCommand {
                 advances_time: true,
-                kind: "teleport".to_string(),
+                kind: ActionPlayerCommandKind::Teleport,
                 input: Some(ActionPlayerInput {
                     required: true,
                     ..Default::default()
@@ -194,7 +195,7 @@ fn teleport_test_pack() -> ContentPack {
             player_enabled: true,
             player_command: Some(ActionPlayerCommand {
                 advances_time: true,
-                kind: "erase".to_string(),
+                kind: ActionPlayerCommandKind::Erase,
                 input: Some(ActionPlayerInput {
                     required: false,
                     ..Default::default()

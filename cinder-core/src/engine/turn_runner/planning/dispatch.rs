@@ -9,7 +9,9 @@ use super::shop::{plan_buy_item_command, plan_sell_item_command};
 use super::targeted::plan_targeted_state_command;
 use super::targetless::plan_targetless_command;
 use super::teleport::plan_teleport_command;
-use crate::content::types::{ActionDefinition, CommandEffect, CommandOutcomeMode, ContentPack};
+use crate::content::types::{
+    ActionDefinition, ActionPlayerCommandKind, CommandEffect, CommandOutcomeMode, ContentPack,
+};
 use crate::engine::turn_runner::planner_handler::items::{
     plan_drop_command, plan_equip_command, plan_take_command, plan_unequip_command,
 };
@@ -187,19 +189,19 @@ pub(crate) fn plan_authored_command(
     let action = content
         .command(command_id)
         .unwrap_or_else(|| panic!("missing command definition '{command_id}'"));
-    if action
+    match action
         .player_command
         .as_ref()
-        .is_some_and(|metadata| metadata.kind == "teleport")
+        .map(|metadata| metadata.kind)
+        .unwrap_or_default()
     {
-        return plan_teleport_command(content, action, input, &context, planned);
-    }
-    if action
-        .player_command
-        .as_ref()
-        .is_some_and(|metadata| metadata.kind == "erase")
-    {
-        return plan_erase_command(content, action, input, &context, planned);
+        ActionPlayerCommandKind::Teleport => {
+            return plan_teleport_command(content, action, input, &context, planned);
+        }
+        ActionPlayerCommandKind::Erase => {
+            return plan_erase_command(content, action, input, &context, planned);
+        }
+        ActionPlayerCommandKind::Standard => {}
     }
     if action.outcome_mode == CommandOutcomeMode::Dialogue {
         plan_dialogue_command(content, action, input, &context, planned)

@@ -78,8 +78,8 @@ pub use command_defs::{
 mod action_defs;
 pub use action_defs::{
     ActionAvailability, ActionDefinition, ActionItemCreation, ActionPlayerCommand,
-    ActionPlayerInput, ActionSurface, ActionTone, ActionUi, ActionVerbKind, ActionsDefinition,
-    PanelConfig, PanelDataSource, PanelSelectAction,
+    ActionPlayerCommandKind, ActionPlayerInput, ActionSurface, ActionTone, ActionUi,
+    ActionVerbKind, ActionsDefinition, PanelConfig, PanelDataSource, PanelSelectAction,
 };
 
 mod content_pack;

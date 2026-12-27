@@ -180,8 +180,8 @@ fn trace_panel_keeps_already_traced_marks_disabled_and_consolidates_erase_out_of
 fn teleport_panel_options_adapt_command_phrase_groups_and_subtitles() {
     use super::options::build_panel_options;
     use cinder_core::content::types::{
-        ActionPlayerCommand, ActionUi, PanelConfig, PanelDataSource, PanelSelectAction,
-        TeleportAnchorDefinition, TeleportNetworkDefinition,
+        ActionPlayerCommand, ActionPlayerCommandKind, ActionUi, PanelConfig, PanelDataSource,
+        PanelSelectAction, TeleportAnchorDefinition, TeleportNetworkDefinition,
     };
 
     // Case 1: Layla-style teleport with chalk enabled -> permanent/ephemeral groups and "teleport" phrase.
@@ -209,7 +209,7 @@ fn teleport_panel_options_adapt_command_phrase_groups_and_subtitles() {
         phrases: vec!["teleport".to_string()],
         player_enabled: true,
         player_command: Some(ActionPlayerCommand {
-            kind: "teleport".to_string(),
+            kind: ActionPlayerCommandKind::Teleport,
             ..Default::default()
         }),
         ui: ActionUi {
@@ -265,7 +265,7 @@ fn teleport_panel_options_adapt_command_phrase_groups_and_subtitles() {
         phrases: vec!["descend".to_string()],
         player_enabled: true,
         player_command: Some(ActionPlayerCommand {
-            kind: "teleport".to_string(),
+            kind: ActionPlayerCommandKind::Teleport,
             ..Default::default()
         }),
         ui: ActionUi {

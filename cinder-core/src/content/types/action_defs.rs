@@ -154,6 +154,18 @@ pub struct ActionPlayerInput {
     pub required: bool,
 }
 
+/// Engine planner used for an authored player command.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ActionPlayerCommandKind {
+    /// Use the action's authored effects, dialogue mode, or generic content
+    /// command planning.
+    #[default]
+    Standard,
+    Teleport,
+    Erase,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ActionPlayerCommand {
     #[serde(default)]
@@ -166,10 +178,9 @@ pub struct ActionPlayerCommand {
     pub advances_time: bool,
     #[serde(default)]
     pub input: Option<ActionPlayerInput>,
-    /// Optional engine-kind tag (e.g. `"teleport"`) used to route the
-    /// command to a dedicated engine planner instead of matching by id.
+    /// Dedicated engine planner used instead of matching by action id.
     #[serde(default)]
-    pub kind: String,
+    pub kind: ActionPlayerCommandKind,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -317,7 +328,7 @@ pub struct ActionsDefinition {
 
 #[cfg(test)]
 mod tests {
-    use super::ActionItemCreation;
+    use super::{ActionItemCreation, ActionPlayerCommand, ActionPlayerCommandKind};
 
     #[test]
     fn rejects_removed_target_item_compatibility_flag() {
@@ -331,5 +342,16 @@ mod tests {
                 .to_string()
                 .contains("creates_item_resolve_from_target")
         );
+    }
+
+    #[test]
+    fn player_command_kind_deserializes_known_planners_and_rejects_unknown_ones() {
+        let teleport =
+            serde_json::from_str::<ActionPlayerCommand>(r#"{"kind":"teleport"}"#).unwrap();
+        assert_eq!(teleport.kind, ActionPlayerCommandKind::Teleport);
+
+        let error =
+            serde_json::from_str::<ActionPlayerCommand>(r#"{"kind":"missing"}"#).unwrap_err();
+        assert!(error.to_string().contains("unknown variant"));
     }
 }
