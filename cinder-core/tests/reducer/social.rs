@@ -1,4 +1,7 @@
 use super::common::*;
+use cinder_core::content::types::{
+    ActorMovementRulesDefinition, Interaction, MovementOrderDefinition,
+};
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::messaging::ChannelMessage;
 use cinder_core::engine::narrative::NarrativeLineKind;
@@ -171,6 +174,89 @@ fn speech_increases_connection_and_confidence() {
     assert_eq!(
         state.actor_stat(ACTOR_A_ID, "confidence"),
         starting_confidence + 1
+    );
+}
+
+#[test]
+fn targeted_player_speech_pauses_configured_actor_movement() {
+    let mut pack = reducer_test_pack();
+    pack.settings.combat.player_actor_id = ACTOR_A_ID.to_string();
+    pack.movement.actors.insert(
+        ACTOR_B_ID.to_string(),
+        ActorMovementRulesDefinition {
+            engagement_pause_ticks: 3,
+            order: Some(MovementOrderDefinition {
+                token: "patrol".to_string(),
+                cadence_ticks: 1,
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+    );
+    let mut state = WorldState::new(&pack);
+    state.clock.current_time_minutes = 7;
+    let events = [TimestampedWorldEvent::now(WorldEvent::ChannelMessage {
+        message: ChannelMessage::targeted(
+            (ACTOR_A_ID, ACTOR_A_NAME),
+            (ACTOR_B_ID, ACTOR_B_NAME),
+            "Hello.",
+            LOUNGE_ID,
+            None,
+        ),
+    })];
+
+    apply_events(&mut state, &pack, &events);
+
+    assert!(state.actor_is_engaged(ACTOR_B_ID));
+    assert_eq!(
+        state.actor_engagement_until_minute.get(ACTOR_B_ID),
+        Some(&10)
+    );
+}
+
+#[test]
+fn actor_interaction_pauses_configured_actor_movement() {
+    let mut pack = reducer_test_pack();
+    pack.actors
+        .iter_mut()
+        .find(|actor| actor.id == ACTOR_B_ID)
+        .expect("actor")
+        .interactions
+        .push(Interaction {
+            id: "pet".to_string(),
+            label: "Pet".to_string(),
+            repeatable: true,
+            ..Default::default()
+        });
+    pack.movement.actors.insert(
+        ACTOR_B_ID.to_string(),
+        ActorMovementRulesDefinition {
+            engagement_pause_ticks: 3,
+            order: Some(MovementOrderDefinition {
+                token: "patrol".to_string(),
+                cadence_ticks: 1,
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+    );
+    rebuild_test_pack_indexes(&mut pack);
+    let mut state = WorldState::new(&pack);
+    state.clock.current_time_minutes = 4;
+
+    apply_events(
+        &mut state,
+        &pack,
+        &[TimestampedWorldEvent::now(WorldEvent::InteractionUsed {
+            owner: format!("actor:{ACTOR_B_ID}"),
+            interaction_id: "pet".to_string(),
+        })],
+    );
+
+    assert!(state.actor_is_engaged(ACTOR_B_ID));
+    assert_eq!(
+        state.actor_engagement_until_minute.get(ACTOR_B_ID),
+        Some(&7)
     );
 }
 

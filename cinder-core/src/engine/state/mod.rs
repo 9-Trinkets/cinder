@@ -99,6 +99,8 @@ pub struct WorldState {
     pub conversation_event_sequence: u64,
     pub conversation_memory: BTreeMap<String, Vec<ConversationMemoryLine>>,
     pub conversation_summaries: BTreeMap<String, ConversationSummaryState>,
+    #[serde(default)]
+    pub actor_engagement_until_minute: BTreeMap<String, u32>,
     #[serde(flatten)]
     pub combat: CombatState,
     pub pending_replies: BTreeMap<String, PendingReplyState>,
@@ -250,6 +252,7 @@ impl WorldState {
             conversation_event_sequence: 0,
             conversation_memory: BTreeMap::new(),
             conversation_summaries: BTreeMap::new(),
+            actor_engagement_until_minute: BTreeMap::new(),
             combat: CombatState {
                 actor_stat_defs: content.stats.actor.clone(),
                 pair_stat_defs: content.stats.pair.clone(),

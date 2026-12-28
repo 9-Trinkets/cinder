@@ -34,10 +34,14 @@ impl MovementEligibilityPolicy for DefaultMovementEligibilityPolicy {
         let is_hostile = state.stance(&actor.id) == ActorStance::Hostile;
         let is_autonomous_ally =
             state.stance(&actor.id) == ActorStance::Allied && !state.follows_player(&actor.id);
-        if !is_hostile && !is_autonomous_ally {
+        let is_wanderer = actor.has_capability(crate::content::types::ActorCapability::Wanderer);
+        if !is_hostile && !is_autonomous_ally && !is_wanderer {
             return false;
         }
         if state.followed_actor(&actor.id).is_some() {
+            return false;
+        }
+        if state.actor_is_engaged(&actor.id) {
             return false;
         }
         if state.actor_stat(&actor.id, &content.settings.combat.health_stat_id) <= 0 {

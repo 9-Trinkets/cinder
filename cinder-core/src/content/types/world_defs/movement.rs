@@ -53,6 +53,10 @@ pub struct MovementOrderDefinition {
 pub struct ActorMovementRulesDefinition {
     #[serde(default)]
     pub target_rules: Vec<ActorMovementTargetRuleDefinition>,
+    /// Number of actor ticks to hold position after the player directly
+    /// engages this actor through speech or an authored interaction.
+    #[serde(default)]
+    pub engagement_pause_ticks: u32,
     /// Per-actor order; falls back to the pack-wide default in
     /// `MovementConfigDefinition::defaults.order`.
     #[serde(default)]

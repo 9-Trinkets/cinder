@@ -41,6 +41,32 @@ pub const MAX_CONVERSATION_RECENT_LINES: usize = 4;
 pub const CONVERSATION_SUMMARY_TRIGGER_LINES: usize = 4;
 
 impl WorldState {
+    pub fn engage_actor(&mut self, actor_id: &str, pause_minutes: u32) {
+        if pause_minutes == 0 {
+            return;
+        }
+        let until_minute = self
+            .clock
+            .current_time_minutes
+            .saturating_add(pause_minutes);
+        self.actor_engagement_until_minute
+            .entry(actor_id.to_string())
+            .and_modify(|current| *current = (*current).max(until_minute))
+            .or_insert(until_minute);
+    }
+
+    pub fn actor_is_engaged(&self, actor_id: &str) -> bool {
+        self.actor_engagement_until_minute
+            .get(actor_id)
+            .is_some_and(|until_minute| self.clock.current_time_minutes <= *until_minute)
+    }
+
+    pub(crate) fn clear_expired_actor_engagements(&mut self) {
+        let current_time_minutes = self.clock.current_time_minutes;
+        self.actor_engagement_until_minute
+            .retain(|_, until_minute| *until_minute >= current_time_minutes);
+    }
+
     pub fn conversation_history(
         &self,
         first_participant_id: &str,

@@ -1,6 +1,6 @@
 use super::super::PanelOptionData;
 use cinder_core::content::types::{
-    ActionDefinition, ActionTone, ContentPack, PanelDataSource, PanelSelectAction,
+    ActionDefinition, ActionTone, ActorCapability, ContentPack, PanelDataSource, PanelSelectAction,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
@@ -43,18 +43,23 @@ pub(crate) fn build_interaction_panels(
             let panel_key = format!("interact-{kind}:{target_id}");
             let mut options = Vec::new();
             if kind == "actor" {
-                options.push(PanelOptionData {
-                    id: format!("talk:{target_id}"),
-                    title: "Talk".to_string(),
-                    subtitle: None,
-                    command: None,
-                    disabled: false,
-                    selected: false,
-                    group: None,
-                    panel: None,
-                    prefill: Some(format!("@{} ", target.title)),
-                    count: None,
-                });
+                let can_talk = state
+                    .actor(content, target_id)
+                    .is_none_or(|actor| !actor.has_capability(ActorCapability::Nonverbal));
+                if can_talk {
+                    options.push(PanelOptionData {
+                        id: format!("talk:{target_id}"),
+                        title: "Talk".to_string(),
+                        subtitle: None,
+                        command: None,
+                        disabled: false,
+                        selected: false,
+                        group: None,
+                        panel: None,
+                        prefill: Some(format!("@{} ", target.title)),
+                        count: None,
+                    });
+                }
                 for action in &actor_actions {
                     let phrase = action
                         .phrases

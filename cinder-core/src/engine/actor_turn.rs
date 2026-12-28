@@ -57,6 +57,9 @@ fn is_actor_movement_locked(content: &ContentPack, state: &WorldState, actor_id:
     if state.actor_is_defeated(actor_id, &content.settings.combat.health_stat_id) {
         return true;
     }
+    if state.actor_is_engaged(actor_id) {
+        return true;
+    }
     if content
         .movement
         .stage_locks

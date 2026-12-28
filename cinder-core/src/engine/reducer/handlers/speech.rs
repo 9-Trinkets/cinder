@@ -40,6 +40,7 @@ fn handle_targeted_message(
 
     let actor_id = message.speaker_id.as_str();
     let actor_name = message.speaker_name.as_str();
+    engage_player_conversation(state, content, message, recipient_id);
     record_targeted_speech_memory(state, content, message, recipient_id, recipient_name);
     apply_world_hook_effects(
         state,
@@ -75,6 +76,36 @@ fn handle_targeted_message(
         }
     }
     emit_targeted_speech_signals(state, content, message, recipient_id, lines);
+}
+
+fn engage_player_conversation(
+    state: &mut WorldState,
+    content: &ContentPack,
+    message: &ChannelMessage,
+    recipient_id: &str,
+) {
+    if message.delivery.kind != ChannelKind::Local {
+        return;
+    }
+    let viewer_id = format!("viewer:{}", content.opening.id);
+    let speaker_is_player =
+        content.is_player_actor(&message.speaker_id) || message.speaker_id == viewer_id;
+    let recipient_is_player = content.is_player_actor(recipient_id) || recipient_id == viewer_id;
+    let actor_id = match (speaker_is_player, recipient_is_player) {
+        (true, false) => recipient_id,
+        (false, true) => message.speaker_id.as_str(),
+        _ => return,
+    };
+    let Some(actor) = state.actor(content, actor_id) else {
+        return;
+    };
+    let pause_ticks = content
+        .movement_rules_for_actor(actor)
+        .engagement_pause_ticks;
+    state.engage_actor(
+        actor_id,
+        pause_ticks.saturating_mul(content.settings.tick_minutes_per_turn.max(1)),
+    );
 }
 
 fn recipient_is_co_present_if_local(

@@ -1,9 +1,9 @@
 use super::*;
 use cinder_core::content::types::{
-    ActionDefinition, ActionSurface, ActionUi, AdvanceSignal, BeatDefinition, Condition,
-    Interaction, ItemDefinition, ItemHazardDefinition, ItemKind, MapDefinition, MapRoomDefinition,
-    OpeningMenuDefinition, OpeningMenuOptionDefinition, PanelConfig, PanelDataSource,
-    PanelSelectAction, RoomFeatureDefinition, SidebarSectionDefinition,
+    ActionDefinition, ActionSurface, ActionUi, ActorCapability, AdvanceSignal, BeatDefinition,
+    Condition, Interaction, ItemDefinition, ItemHazardDefinition, ItemKind, MapDefinition,
+    MapRoomDefinition, OpeningMenuDefinition, OpeningMenuOptionDefinition, PanelConfig,
+    PanelDataSource, PanelSelectAction, RoomFeatureDefinition, SidebarSectionDefinition,
 };
 use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
 use std::collections::BTreeMap;
@@ -149,6 +149,30 @@ fn interact_panel_groups_actor_interactions_under_their_target() {
     assert_eq!(snapshot.ui_text.look_group_items, "Tote bag");
     assert_eq!(snapshot.ui_text.quests_sidebar_label, "To do");
     assert_eq!(snapshot.ui_text.quests_completed_label, "Done");
+}
+
+#[test]
+fn nonverbal_actor_interactions_do_not_offer_talk() {
+    let mut pack = minimal_test_pack();
+    pack.actors[0].add_capability(ActorCapability::Nonverbal);
+    pack.actors[0].interactions.push(Interaction {
+        id: "pet".to_string(),
+        label: "Pet Blair".to_string(),
+        repeatable: true,
+        ..Default::default()
+    });
+    rebuild_test_pack_indexes(&mut pack);
+
+    let runtime = CinderRuntime::new(pack, false).expect("runtime");
+    let snapshot = build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
+    let target = snapshot.panel_options["interact"]
+        .iter()
+        .find(|option| option.id == "actor:blair")
+        .expect("Blair target");
+    let options = &snapshot.panel_options[target.panel.as_deref().expect("actor subpanel")];
+
+    assert!(!options.iter().any(|option| option.title == "Talk"));
+    assert!(options.iter().any(|option| option.title == "Pet Blair"));
 }
 
 #[test]

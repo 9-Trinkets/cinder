@@ -6,6 +6,12 @@
     "capabilities": ["public_rumor_listener"]
   },
   {
+    "id": "wanderer",
+    "description": "A curious non-hostile traveler who moves independently between nearby rooms.",
+    "tags": ["npc"],
+    "capabilities": ["wanderer"]
+  },
+  {
     "id": "merchant",
     "description": "A non-hostile trader who buys and sells authored goods.",
     "tags": ["npc", "merchant"],

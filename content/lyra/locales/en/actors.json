@@ -58,6 +58,32 @@
     }
   },
   {
+    "id": "tansy",
+    "name": "Tansy",
+    "room_id": "guild_hall",
+    "level": 1,
+    "profiles": ["wanderer"],
+    "capabilities": ["nonverbal"],
+    "aliases": ["pet", "elda's pet", "fern-hound"],
+    "tags": ["guild", "pet"],
+    "attackable": false,
+    "initial_hostile": false,
+    "inspect_text": "Tansy, Elda's small tawny fern-hound, pads between the Guild desks on charcoal paws. Long leaf-shaped ears frame a tiny crown of curled horn buds.",
+    "appearance": "A small tawny fern-hound with charcoal paws, long leaf-shaped ears, and two curled horn buds.",
+    "prompt_context": {},
+    "interactions": [
+      {
+        "id": "pet",
+        "label": "Pet Tansy",
+        "aliases": ["pet", "pat", "scratch behind the ears"],
+        "lines": [
+          "Tansy leans into your hand, tail brushing the floor in a soft, contented rhythm."
+        ],
+        "repeatable": true
+      }
+    ]
+  },
+  {
     "id": "maren",
     "profiles": ["merchant", "informant"],
     "name": "Maren",

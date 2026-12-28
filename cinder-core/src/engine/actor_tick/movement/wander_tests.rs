@@ -1,6 +1,7 @@
 use super::*;
 use crate::content::types::{
-    ActorMovementTargetRuleDefinition, MovementOrderDefinition, MovementTargetBehavior,
+    ActorCapability, ActorMovementTargetRuleDefinition, MovementOrderDefinition,
+    MovementTargetBehavior,
 };
 use crate::engine::test_fixtures::minimal_test_pack;
 
@@ -165,6 +166,49 @@ fn patrolling_allied_member_wanders_via_movement_engine() {
         WorldEvent::ActorMoved { actor_id, from_room_id, .. }
             if actor_id == &ally_id && from_room_id == "lounge"
     )));
+}
+
+#[test]
+fn neutral_wanderer_patrols_until_the_player_engages_them() {
+    let mut content = minimal_test_pack();
+    let wanderer_id = content.actors[0].id.clone();
+    content.actors[0].room_id = "lounge".to_string();
+    content.actors[0].profiles = vec!["wanderer".to_string()];
+    content.actors[0].add_capability(ActorCapability::Wanderer);
+    content
+        .movement
+        .actors
+        .entry("wanderer".to_string())
+        .or_default()
+        .order = Some(MovementOrderDefinition {
+        token: "patrol".to_string(),
+        cadence_ticks: 1,
+        ..Default::default()
+    });
+
+    let mut state = WorldState::new(&content);
+    state.current_room_id = "kitchen".to_string();
+    state
+        .combat
+        .actor_stats
+        .entry(wanderer_id.clone())
+        .or_default()
+        .insert("hp".to_string(), 10);
+
+    let roaming = plan_wander_moves(&content, &state);
+    assert!(roaming.iter().any(|event| matches!(
+        event,
+        WorldEvent::ActorMoved { actor_id, from_room_id, .. }
+            if actor_id == &wanderer_id && from_room_id == "lounge"
+    )));
+
+    let resume_minute = state.clock.current_time_minutes + 4;
+    state.engage_actor(&wanderer_id, 3);
+    assert!(plan_wander_moves(&content, &state).is_empty());
+
+    state.clock.current_time_minutes = resume_minute;
+    assert!(!state.actor_is_engaged(&wanderer_id));
+    assert!(!plan_wander_moves(&content, &state).is_empty());
 }
 
 #[test]

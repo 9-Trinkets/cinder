@@ -255,6 +255,17 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     }
 
     let interaction = found.interaction;
+    if found.is_actor()
+        && let Some(actor) = state.actor(content, found.owner_id())
+    {
+        let pause_ticks = content
+            .movement_rules_for_actor(actor)
+            .engagement_pause_ticks;
+        state.engage_actor(
+            found.owner_id(),
+            pause_ticks.saturating_mul(content.settings.tick_minutes_per_turn.max(1)),
+        );
+    }
     for msg in &interaction.lines {
         let rendered = render_story_text(msg.text(), state);
         super::feedback::push_pack_message(lines, content, Some(state), msg, rendered);

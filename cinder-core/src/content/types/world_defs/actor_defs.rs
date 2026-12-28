@@ -30,6 +30,8 @@ pub enum ActorCapability {
     PublicRumorListener,
     Merchant,
     Healer,
+    Wanderer,
+    Nonverbal,
 }
 
 impl ActorCapability {
@@ -44,6 +46,8 @@ impl ActorCapability {
             Self::PublicRumorListener => "public_rumor_listener",
             Self::Merchant => "merchant",
             Self::Healer => "healer",
+            Self::Wanderer => "wanderer",
+            Self::Nonverbal => "nonverbal",
         }
     }
 }

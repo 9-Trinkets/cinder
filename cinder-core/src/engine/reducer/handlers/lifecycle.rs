@@ -23,6 +23,7 @@ pub(crate) fn handle_turn_started(
     }
 
     advance_world_clock_and_objectives(state, content, suppressed_actor_stats, lines);
+    state.clear_expired_actor_engagements();
     tick_invisibility_expiry(state, content, lines);
     // Strike policy is external (tick workflows, rules or LLM); the reducer
     // only resolves declared HostileStrike events.
