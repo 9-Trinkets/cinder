@@ -127,7 +127,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             id: format!("{}_f{floor}", aid.id_prefix),
             label: format!("Share {} with {npc_name}", aid.item_label),
             response_line: format!(
-                "{npc_name} accepts the supplies gratefully and returns {} Gold with a set of floor sketches.",
+                "Much obliged! Take these {} Gold and my sketches of Floor {floor}—stay sharp ahead.",
                 aid.reward_gold
             ),
             story_flag: format!("{}_{}", aid.story_flag_prefix, floor),
@@ -140,6 +140,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             reward_blueprint: None,
             reward_gold: Some(aid.reward_gold),
             join_as_ally: false,
+            reveal_floor_map: true,
         });
     }
     Ok(GeneratedFloorSpec {

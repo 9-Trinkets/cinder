@@ -291,17 +291,21 @@ fn build_story_choice_interaction(
         .reward_gold
         .filter(|&gold| gold > 0)
         .filter(|_| content.settings.currency.is_some());
-    if validated_cost.is_none()
-        && validated_reward.is_none()
-        && gold_reward.is_none()
-        && !choice.join_as_ally
-    {
+    let has_other_reward =
+        validated_reward.is_some() || gold_reward.is_some() || choice.join_as_ally;
+    if !has_other_reward && !choice.reveal_floor_map {
         return None;
     }
 
     let id = non_empty(&choice.id, &format!("choice_{floor}_{index}"));
     let flag = non_empty(&choice.story_flag, &format!("floor_{floor}_{id}"));
+    let map_flag = format!("floor_{floor}_map_revealed");
     let mut when = vec![Condition::Not(Box::new(Condition::StoryVar(flag.clone())))];
+    if choice.reveal_floor_map && !has_other_reward {
+        when.push(Condition::Not(Box::new(Condition::StoryVar(
+            map_flag.clone(),
+        ))));
+    }
     let mut effects = vec![WorldEffect::SetStoryVar {
         key: flag.clone(),
         value: "true".to_string(),
@@ -320,10 +324,65 @@ fn build_story_choice_interaction(
         messages: Vec::new(),
     });
 
+    let mut lines = Vec::new();
     if let Some(cost_item) = validated_cost {
+        let cost_label = content.item_label(&cost_item).to_string();
         when.push(Condition::Carries(cost_item.clone()));
-        effects.push(WorldEffect::ConsumeItem { item_id: cost_item });
+        effects.push(WorldEffect::RemoveItem {
+            item_id: cost_item,
+            count: 1,
+            message: String::new(),
+        });
+        lines.push(PackMessage::styled(
+            NarrativeLineKind::Narration,
+            format!("You hand {cost_label} to {npc_name}."),
+        ));
     }
+
+    let response = non_empty(&choice.response_line, "I appreciate it. Stay sharp ahead.");
+    lines.push(PackMessage::Styled {
+        kind: NarrativeLineKind::Speech,
+        text: response,
+        speaker: Some(actor_id.to_string()),
+        target: None,
+    });
+
+    append_choice_rewards(
+        floor,
+        actor_id,
+        npc_name,
+        choice,
+        validated_reward,
+        gold_reward,
+        map_flag,
+        content,
+        &mut effects,
+        &mut lines,
+    );
+
+    Some(Interaction {
+        id,
+        label: label.to_string(),
+        when,
+        lines,
+        effects,
+        ..Default::default()
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn append_choice_rewards(
+    floor: u32,
+    actor_id: &str,
+    npc_name: &str,
+    choice: &GeneratedStoryChoice,
+    validated_reward: Option<String>,
+    gold_reward: Option<i32>,
+    map_flag: String,
+    content: &ContentPack,
+    effects: &mut Vec<WorldEffect>,
+    lines: &mut Vec<PackMessage>,
+) {
     if let Some(reward_item) = validated_reward {
         effects.push(WorldEffect::AcquireItem {
             item_id: reward_item,
@@ -338,6 +397,21 @@ fn build_story_choice_interaction(
             stat: currency.stat_id.clone(),
             delta: gold.min(100),
         });
+        lines.push(PackMessage::styled(
+            NarrativeLineKind::Narration,
+            format!("You receive {gold} {}.", currency.label),
+        ));
+    }
+    if choice.reveal_floor_map {
+        effects.push(WorldEffect::SetStoryVar {
+            key: map_flag,
+            value: "true".to_string(),
+            messages: Vec::new(),
+        });
+        lines.push(PackMessage::styled(
+            NarrativeLineKind::Narration,
+            format!("The full layout of Floor {floor} is now charted on your map."),
+        ));
     }
     if choice.join_as_ally {
         effects.push(WorldEffect::ConvertActorToAlly {
@@ -345,25 +419,11 @@ fn build_story_choice_interaction(
             follows_player: true,
             messages: Vec::new(),
         });
+        lines.push(PackMessage::styled(
+            NarrativeLineKind::Narration,
+            format!("{npc_name} joins your party."),
+        ));
     }
-
-    let mut response = non_empty(
-        &choice.response_line,
-        &format!("{npc_name} nods solemnly and remembers your choice."),
-    );
-    if let Some(gold) = gold_reward
-        && let Some(currency) = content.settings.currency.as_ref()
-    {
-        response.push_str(&format!("\n\nYou receive {gold} {}.", currency.label));
-    }
-    Some(Interaction {
-        id,
-        label: label.to_string(),
-        when,
-        lines: vec![PackMessage::styled(NarrativeLineKind::Narration, response)],
-        effects,
-        ..Default::default()
-    })
 }
 
 fn resolve_pack_item_id(raw: Option<&str>, content: &ContentPack) -> Option<Option<String>> {
@@ -374,97 +434,5 @@ fn resolve_pack_item_id(raw: Option<&str>, content: &ContentPack) -> Option<Opti
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::content::loader::load_named_pack;
-    use crate::engine::effects::{EffectContext, apply_world_effects_strict};
-    use crate::engine::state::WorldState;
-    use crate::engine::test_fixtures::minimal_test_pack;
-
-    fn npc_with_choices(choices: Vec<GeneratedStoryChoice>) -> GeneratedNpcFlavor {
-        GeneratedNpcFlavor {
-            actor_id: None,
-            name: "Bram the Tinker".to_string(),
-            inspect_text: "A soot-streaked tinker.".to_string(),
-            greeting: "The seals shift when the guardians wake.".to_string(),
-            persona_notes: vec!["Knows the lower tunnels.".to_string()],
-            choices,
-            profiles: Vec::new(),
-            merchant_stock: Vec::new(),
-        }
-    }
-
-    #[test]
-    fn generated_npc_keeps_dialogue_in_conversation_and_only_materializes_mechanics() {
-        let content = minimal_test_pack();
-        let npc = npc_with_choices(vec![
-            GeneratedStoryChoice {
-                id: "ask_seals".to_string(),
-                label: "Ask about the shifting seals".to_string(),
-                response_line: "Each guardian carries part of the old key.".to_string(),
-                ..Default::default()
-            },
-            GeneratedStoryChoice {
-                id: "join".to_string(),
-                label: "Invite Bram to join".to_string(),
-                join_as_ally: true,
-                ..Default::default()
-            },
-        ]);
-
-        let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
-
-        assert_eq!(actor.interactions.len(), 1);
-        assert_eq!(actor.interactions[0].id, "join");
-        assert!(
-            actor
-                .prompt_context
-                .character_notes
-                .iter()
-                .any(|note| note.contains("guardian") && note.contains("old key"))
-        );
-        assert!(
-            actor
-                .prompt_context
-                .character_notes
-                .iter()
-                .any(|note| note.contains("seals shift"))
-        );
-    }
-
-    #[test]
-    fn generated_exchange_applies_and_reports_its_gold_reward() {
-        let content = load_named_pack("lyra", None).expect("Lyra pack");
-        let npc = npc_with_choices(vec![GeneratedStoryChoice {
-            id: "share_tonic".to_string(),
-            label: "Share a Herb Draught".to_string(),
-            response_line: "Bram accepts the draught.".to_string(),
-            cost_item: Some("herb_draught".to_string()),
-            reward_gold: Some(20),
-            ..Default::default()
-        }]);
-        let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
-        let exchange = actor.interactions.first().expect("exchange");
-        let mut state = WorldState::new(&content);
-        let starting_gold = state.actor_stat("player", "gold");
-        let starting_draughts = state.item_count("herb_draught");
-
-        apply_world_effects_strict(
-            &mut state,
-            &content,
-            &exchange.effects,
-            EffectContext::stage(),
-            None,
-        )
-        .expect("exchange effects");
-
-        assert_eq!(state.actor_stat("player", "gold"), starting_gold + 20);
-        assert_eq!(state.item_count("herb_draught"), starting_draughts - 1);
-        assert!(
-            exchange
-                .lines
-                .iter()
-                .any(|line| line.text().contains("You receive 20 Gold."))
-        );
-    }
-}
+#[path = "materialize_npcs_tests.rs"]
+mod tests;

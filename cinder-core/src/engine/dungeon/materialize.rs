@@ -139,7 +139,10 @@ fn build_floor_map(
         label: format!("Floor {f} — {}", spec.title.trim()),
         floor: Some(format!("F{f}")),
         fog: true,
-        reveal_when: vec![Condition::Defeated(guardian_actor_id.to_string())],
+        reveal_when: vec![Condition::Any(vec![
+            Condition::Defeated(guardian_actor_id.to_string()),
+            Condition::StoryVar(format!("floor_{f}_map_revealed")),
+        ])],
         rooms: skeleton
             .rooms
             .iter()

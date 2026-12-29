@@ -1,0 +1,194 @@
+use super::*;
+use crate::content::loader::load_named_pack;
+use crate::engine::conditions::{ConditionContext, all_hold};
+use crate::engine::dungeon::{
+    DungeonFloorRequest, build_floor_skeleton, fallback_floor_spec, materialize_floor,
+};
+use crate::engine::effects::{EffectContext, apply_world_effects_strict};
+use crate::engine::narrative::NarrativeLines;
+use crate::engine::state::WorldState;
+use crate::engine::test_fixtures::minimal_test_pack;
+
+fn npc_with_choices(choices: Vec<GeneratedStoryChoice>) -> GeneratedNpcFlavor {
+    GeneratedNpcFlavor {
+        actor_id: None,
+        name: "Bram the Tinker".to_string(),
+        inspect_text: "A soot-streaked tinker.".to_string(),
+        greeting: "The seals shift when the guardians wake.".to_string(),
+        persona_notes: vec!["Knows the lower tunnels.".to_string()],
+        choices,
+        profiles: Vec::new(),
+        merchant_stock: Vec::new(),
+    }
+}
+
+#[test]
+fn generated_npc_keeps_dialogue_in_conversation_and_only_materializes_mechanics() {
+    let content = minimal_test_pack();
+    let npc = npc_with_choices(vec![
+        GeneratedStoryChoice {
+            id: "ask_seals".to_string(),
+            label: "Ask about the shifting seals".to_string(),
+            response_line: "Each guardian carries part of the old key.".to_string(),
+            ..Default::default()
+        },
+        GeneratedStoryChoice {
+            id: "join".to_string(),
+            label: "Invite Bram to join".to_string(),
+            join_as_ally: true,
+            ..Default::default()
+        },
+    ]);
+
+    let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
+
+    assert_eq!(actor.interactions.len(), 1);
+    assert_eq!(actor.interactions[0].id, "join");
+    assert!(
+        actor
+            .prompt_context
+            .character_notes
+            .iter()
+            .any(|note| note.contains("guardian") && note.contains("old key"))
+    );
+    assert!(
+        actor
+            .prompt_context
+            .character_notes
+            .iter()
+            .any(|note| note.contains("seals shift"))
+    );
+}
+
+#[test]
+fn generated_exchange_hands_over_item_renders_speech_and_rejects_cost_only_trades() {
+    let content = load_named_pack("lyra", None).expect("Lyra pack");
+    let npc = npc_with_choices(vec![
+        // Cost-only trade promising vague "directions" with zero mechanical reward -> rejected!
+        GeneratedStoryChoice {
+            id: "fake_insights".to_string(),
+            label: "Trade a Herb Draught for local insights".to_string(),
+            response_line: "I offer directions to the safest paths.".to_string(),
+            cost_item: Some("herb_draught".to_string()),
+            ..Default::default()
+        },
+        // Valid trade with gold reward -> accepted, hands over item without "You use ...",
+        // and renders NPC response as Speech with speaker attribution.
+        GeneratedStoryChoice {
+            id: "share_tonic".to_string(),
+            label: "Share a Herb Draught".to_string(),
+            response_line: "A wise trade—take these coins.".to_string(),
+            cost_item: Some("herb_draught".to_string()),
+            reward_gold: Some(20),
+            ..Default::default()
+        },
+    ]);
+    let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
+    assert_eq!(
+        actor.interactions.len(),
+        1,
+        "cost-only choice without mechanical reward must be rejected"
+    );
+    let exchange = &actor.interactions[0];
+    assert_eq!(exchange.id, "share_tonic");
+    assert!(exchange.lines.iter().any(|line| {
+        line.kind() == NarrativeLineKind::Narration
+            && line
+                .text()
+                .contains("You hand Herb Draught to Bram the Tinker.")
+    }));
+    assert!(exchange.lines.iter().any(|line| {
+        line.kind() == NarrativeLineKind::Speech
+            && line.speaker() == Some(actor.id.as_str())
+            && line.text().contains("A wise trade")
+    }));
+    assert!(
+        exchange
+            .lines
+            .iter()
+            .any(|line| line.text().contains("You receive 20 Gold."))
+    );
+
+    let mut state = WorldState::new(&content);
+    let starting_gold = state.actor_stat("player", "gold");
+    let starting_draughts = state.item_count("herb_draught");
+    let mut effect_lines = NarrativeLines::default();
+    apply_world_effects_strict(
+        &mut state,
+        &content,
+        &exchange.effects,
+        EffectContext::stage(),
+        Some(&mut effect_lines),
+    )
+    .expect("exchange effects");
+
+    assert_eq!(state.actor_stat("player", "gold"), starting_gold + 20);
+    assert_eq!(state.item_count("herb_draught"), starting_draughts - 1);
+    assert!(
+        !effect_lines.to_text().contains("You use"),
+        "handing over cost_item must not emit 'You use ...': {:?}",
+        effect_lines.0
+    );
+}
+
+#[test]
+fn reveal_floor_map_choice_uncovers_generated_floor_map() {
+    let mut content = load_named_pack("lyra", None).expect("Lyra pack");
+    let skeleton = build_floor_skeleton(1, 55);
+    let dungeon = content.settings.dungeon.as_ref().expect("dungeon settings");
+    let req = DungeonFloorRequest::from_skeleton(&skeleton, 1, "en", "Lyra", vec![])
+        .with_fallback_content(dungeon.fallback_themes.clone(), None);
+    let mut spec = fallback_floor_spec(&req).expect("fallback spec");
+    spec.npc.choices = vec![GeneratedStoryChoice {
+        id: "trade_chart".to_string(),
+        label: "Trade a Herb Draught for floor charts".to_string(),
+        response_line: "Here—every corridor on this floor, marked in charcoal.".to_string(),
+        cost_item: Some("herb_draught".to_string()),
+        reveal_floor_map: true,
+        ..Default::default()
+    }];
+
+    let floor = materialize_floor(&skeleton, &spec, &content);
+    let npc = floor
+        .actors
+        .iter()
+        .find(|a| !a.attackable)
+        .expect("floor npc")
+        .clone();
+    let chart_choice = npc
+        .interactions
+        .iter()
+        .find(|i| i.id == "trade_chart")
+        .expect("map reveal interaction");
+    assert!(
+        chart_choice
+            .lines
+            .iter()
+            .any(|line| line.text().contains("charted on your map"))
+    );
+
+    let mut state = WorldState::new(&content);
+    crate::engine::dungeon::register_generated_floor(&mut state, &content, floor.clone());
+    state.generated_world.apply_to(&mut content);
+    let ctx_before = ConditionContext::new(&content, &state, &floor.entrance_room_id);
+    assert!(
+        !all_hold(&floor.map.reveal_when, &ctx_before),
+        "floor map should remain fogged before trading for charts"
+    );
+
+    apply_world_effects_strict(
+        &mut state,
+        &content,
+        &chart_choice.effects,
+        EffectContext::stage(),
+        None,
+    )
+    .expect("apply map reveal choice");
+
+    assert_eq!(state.story_vars.get("floor_1_map_revealed"), Some("true"));
+    let ctx_after = ConditionContext::new(&content, &state, &floor.entrance_room_id);
+    assert!(
+        all_hold(&floor.map.reveal_when, &ctx_after),
+        "reveal_floor_map choice must satisfy floor.map.reveal_when"
+    );
+}

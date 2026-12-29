@@ -164,7 +164,7 @@ Known Labyrinth Characters (every dungeon NPC is a persistent actor in the world
 Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
 Available Non-Combat Actor Profiles (for a NEW character, select optional profiles from this catalog; if relocating an existing actor_id, their established profile is preserved automatically; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
 Available Supply Item IDs (ONLY use these exact ids for choice cost_item or reward_item; to gift a custom item instead, leave reward_item null and provide reward_blueprint):\n{available_items_section}\n\n\
-NPC Authoring Rules: Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore in persona_notes. Use choices only for tangible exchanges, rewards, or recruitment. Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom weapon/armor/accessory/curio, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good\"}}.\n\n\
+NPC Authoring Rules: Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, join_as_ally: true, or reveal_floor_map: true (which uncovers the full floor minimap). Never create a cost_item trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom weapon/armor/accessory/curio, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good\"}}.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"actor_id\": \"optional_existing_known_npc_actor_id_or_null\",\n\
@@ -174,7 +174,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"persona_notes\": [\"...\"],\n\
   \"profiles\": [\"optional noncombat profile id\"],\n\
   \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}],\n\
-  \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false}}]\n\
+  \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"direct spoken dialogue from the NPC\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false, \"reveal_floor_map\": false}}]\n\
 }}",
         title = request.world_title,
         floor = request.floor_number,
