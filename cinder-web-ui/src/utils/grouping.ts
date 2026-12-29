@@ -41,19 +41,16 @@ export function groupLookOptions(
   const room = options.filter(option => option.id === '__room__')
   if (room.length > 0) grouped.push([uiText.look_group_room, room])
 
-  const itemsGroupLabel = uiText.look_group_items?.trim()
-  const isGroupedItem = (option: api.LookOptionData) => option.id.startsWith('item:') && Boolean(option.group)
-  const things = options.filter(
-    option =>
-      option.id.startsWith('feature:') ||
-      (!itemsGroupLabel && option.id.startsWith('item:') && !isGroupedItem(option)),
-  )
+  const itemsGroupLabel = uiText.look_group_items?.trim() || t('hud.items')
+  const isGroupedItem = (option: api.LookOptionData) =>
+    option.id.startsWith('item:') && Boolean(option.group)
+  const things = options.filter(option => option.id.startsWith('feature:'))
   if (things.length > 0) grouped.push([uiText.look_group_things, things])
 
-  const carried = itemsGroupLabel
-    ? options.filter(option => option.id.startsWith('item:') && !isGroupedItem(option))
-    : []
-  if (carried.length > 0) grouped.push([itemsGroupLabel!, carried])
+  const ungroupedItems = options.filter(
+    option => option.id.startsWith('item:') && !isGroupedItem(option),
+  )
+  if (ungroupedItems.length > 0) grouped.push([itemsGroupLabel, ungroupedItems])
 
   // Items a pack groups together, such as the pages of a journal, each get their own heading.
   const itemGroups = new Map<string, api.LookOptionData[]>()

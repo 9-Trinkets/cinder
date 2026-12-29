@@ -172,6 +172,7 @@ export const zhTW: Record<MessageKey, string> = {
   'hud.equipped': '裝備',
   'hud.carrying': '攜帶',
   'hud.inventory': '物品欄',
+  'hud.items': '物品',
   'hud.onTheGround': '地上',
   'hud.takeItem': '拾取 {item}',
   'hud.use': '使用',

@@ -177,6 +177,7 @@ export const en = {
   'hud.equipped': 'Equipped',
   'hud.carrying': 'Carrying',
   'hud.inventory': 'Inventory',
+  'hud.items': 'Items',
   'hud.onTheGround': 'On the ground',
   'hud.takeItem': 'Take {item}',
   'hud.use': 'Use',
