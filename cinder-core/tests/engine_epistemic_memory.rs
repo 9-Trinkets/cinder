@@ -125,27 +125,45 @@ fn recurring_floor_npc_preserves_individual_memory_across_floors_while_strangers
     )
     .expect("boot runtime");
 
-    // Generate Floor 1 -> meet Kaelen (floor_1_npc, memory_id = "kaelen").
+    // Generate Floor 1 -> meet Kaelen as a persistent dungeon NPC (npc_kaelen).
     runtime.run_turn("go dungeon_gate").unwrap();
     runtime.run_turn("do descent_gate:descend_floor_1").unwrap();
     runtime.generate_pending_floor().unwrap();
 
+    let f1_npc_id = runtime
+        .export_state()
+        .unwrap()
+        .generated_world
+        .floors
+        .get(&1)
+        .unwrap()
+        .actors
+        .iter()
+        .find(|a| !a.attackable)
+        .expect("floor 1 npc")
+        .id
+        .clone();
+
     let mut st = runtime.export_state().unwrap();
     st.current_room_id = "floor_1_npc".to_string();
     let f1_dialogue = Arc::new(
-        ScriptedDialogueGenerator::default().with_reply("floor_1_npc", "Nice to meet you, Lyra!"),
+        ScriptedDialogueGenerator::default().with_reply(&f1_npc_id, "Nice to meet you, Lyra!"),
     );
     let f1_log = f1_dialogue.request_log();
     let runtime =
         CinderRuntime::with_dialogue_generator(runtime.content().clone(), st, f1_dialogue).unwrap();
     runtime
-        .run_turn("talk to floor_1_npc I'm Lyra, good luck mapping this floor!")
+        .run_turn(&format!(
+            "talk to {f1_npc_id} I'm Lyra, good luck mapping this floor!"
+        ))
         .unwrap();
     assert!(
         !request_mentions_text(&f1_log.lock().unwrap()[0], "Lyra"),
         "Kaelen should not know Lyra's name before she introduces herself"
     );
-    runtime.run_turn("do floor_1_npc:share_tonic_f1").unwrap();
+    runtime
+        .run_turn(&format!("do {f1_npc_id}:share_tonic_f1"))
+        .unwrap();
 
     // Defeat Floor 1 Guardian and generate Floor 2 -> brand-new NPC Bram (memory_id = "bram").
     let f1 = runtime
@@ -172,17 +190,30 @@ fn recurring_floor_npc_preserves_individual_memory_across_floors_while_strangers
     runtime.generate_pending_floor().unwrap();
 
     // Talk to Floor 2's Bram -> must NOT know "Lyra" OR Kaelen's private tonic!
+    let f2_npc_id = runtime
+        .export_state()
+        .unwrap()
+        .generated_world
+        .floors
+        .get(&2)
+        .unwrap()
+        .actors
+        .iter()
+        .find(|a| !a.attackable)
+        .expect("floor 2 npc")
+        .id
+        .clone();
+    assert_ne!(f2_npc_id, f1_npc_id);
     let mut st = runtime.export_state().unwrap();
     st.current_room_id = "floor_2_npc".to_string();
     let f2_dialogue = Arc::new(
-        ScriptedDialogueGenerator::default()
-            .with_reply("floor_2_npc", "Watch the embers, stranger."),
+        ScriptedDialogueGenerator::default().with_reply(&f2_npc_id, "Watch the embers, stranger."),
     );
     let f2_log = f2_dialogue.request_log();
     let runtime =
         CinderRuntime::with_dialogue_generator(runtime.content().clone(), st, f2_dialogue).unwrap();
     runtime
-        .run_turn("talk to floor_2_npc Any tips for this floor?")
+        .run_turn(&format!("talk to {f2_npc_id} Any tips for this floor?"))
         .unwrap();
     {
         let logged = f2_log.lock().unwrap();
@@ -197,7 +228,7 @@ fn recurring_floor_npc_preserves_individual_memory_across_floors_while_strangers
         );
     }
 
-    // Defeat Floor 2 Guardian and generate Floor 3 -> Kaelen returns with memory_id = "kaelen"!
+    // Defeat Floor 2 Guardian and generate Floor 3 -> Kaelen relocates to Floor 3 with the same actor_id!
     let f2 = runtime
         .export_state()
         .unwrap()
@@ -212,7 +243,7 @@ fn recurring_floor_npc_preserves_individual_memory_across_floors_while_strangers
     st.adjust_actor_stat(runtime.content(), &g2, "hp", -999)
         .unwrap();
     let mut floor3 = scripted_dungeon_floor(runtime.content(), 3);
-    floor3.npc.recurring_id = Some("kaelen".to_string());
+    floor3.npc.actor_id = Some(f1_npc_id.clone());
     let mut runtime = CinderRuntime::with_dialogue_generator(
         runtime.content().clone(),
         st,
@@ -222,18 +253,34 @@ fn recurring_floor_npc_preserves_individual_memory_across_floors_while_strangers
     runtime.run_turn("do stairs_down:descend_floor_3").unwrap();
     runtime.generate_pending_floor().unwrap();
 
+    // Verify Kaelen relocated onto Floor 3 (single persistent actor, no longer on Floor 1).
+    let relocated_state = runtime.export_state().unwrap();
+    assert_eq!(
+        relocated_state.actor_current_room_id(runtime.content(), &f1_npc_id),
+        "floor_3_npc"
+    );
+    assert_eq!(
+        runtime
+            .content()
+            .actors
+            .iter()
+            .filter(|a| a.id == f1_npc_id)
+            .count(),
+        1
+    );
+
     // Talk to Kaelen on Floor 3 -> remembers BOTH his Floor 1 chat ("I'm Lyra") AND the shared tonic!
-    let mut st = runtime.export_state().unwrap();
+    let mut st = relocated_state;
     st.current_room_id = "floor_3_npc".to_string();
-    let f3_dialogue = Arc::new(ScriptedDialogueGenerator::default().with_reply(
-        "floor_3_npc",
-        "Lyra! Fancy running into you again down here!",
-    ));
+    let f3_dialogue = Arc::new(
+        ScriptedDialogueGenerator::default()
+            .with_reply(&f1_npc_id, "Lyra! Fancy running into you again down here!"),
+    );
     let f3_log = f3_dialogue.request_log();
     let runtime =
         CinderRuntime::with_dialogue_generator(runtime.content().clone(), st, f3_dialogue).unwrap();
     runtime
-        .run_turn("talk to floor_3_npc Fancy seeing you again!")
+        .run_turn(&format!("talk to {f1_npc_id} Fancy seeing you again!"))
         .unwrap();
     {
         let logged = f3_log.lock().unwrap();

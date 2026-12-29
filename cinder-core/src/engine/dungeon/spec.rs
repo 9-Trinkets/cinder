@@ -1,4 +1,5 @@
 use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
+use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
 use super::item_blueprints::GeneratedItemBlueprint;
 use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
 use super::skeleton::FloorSkeleton;
@@ -25,6 +26,22 @@ pub struct SkeletonRoomBrief {
     pub exits: Vec<String>,
 }
 
+/// Summary of a persistent dungeon NPC already present in the Labyrinth,
+/// passed to the Character Writer so it can either relocate an existing
+/// character deeper onto this floor or introduce someone new.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KnownDungeonNpc {
+    pub actor_id: String,
+    pub name: String,
+    pub last_floor: u32,
+    #[serde(default)]
+    pub profiles: Vec<String>,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub interacted: bool,
+}
+
 /// Request sent to `DialogueGenerator::generate_dungeon_floor`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DungeonFloorRequest {
@@ -38,6 +55,9 @@ pub struct DungeonFloorRequest {
     /// Persistent story bible carried forward across floors.
     #[serde(default)]
     pub chronicle: WorldChronicle,
+    /// Relevant persistent dungeon NPCs already in the Labyrinth (prompt window).
+    #[serde(default)]
+    pub known_npcs: Vec<KnownDungeonNpc>,
     /// Distilled summaries of recent player conversations with NPCs.
     #[serde(default)]
     pub recent_conversations: Vec<ConversationDigest>,
@@ -86,6 +106,7 @@ impl DungeonFloorRequest {
             previous_floors,
             rooms,
             chronicle: WorldChronicle::default(),
+            known_npcs: Vec::new(),
             recent_conversations: Vec::new(),
             tactical_profile: PlayerTacticalProfile::default(),
             threat_budget,
@@ -128,6 +149,11 @@ impl DungeonFloorRequest {
 
     pub fn with_actor_profiles(mut self, actor_profiles: Vec<ActorProfileBrief>) -> Self {
         self.actor_profiles = actor_profiles;
+        self
+    }
+
+    pub fn with_known_npcs(mut self, known_npcs: Vec<KnownDungeonNpc>) -> Self {
+        self.known_npcs = known_npcs;
         self
     }
 }
@@ -244,8 +270,11 @@ impl GeneratedStoryChoice {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GeneratedNpcFlavor {
+    /// Optional existing persistent dungeon NPC `actor_id` to relocate onto
+    /// this floor (preserving their profiles, gear, and memories). Leave
+    /// `None` to introduce a brand-new persistent NPC.
     #[serde(default)]
-    pub recurring_id: Option<String>,
+    pub actor_id: Option<String>,
     pub name: String,
     pub inspect_text: String,
     pub greeting: String,
@@ -330,7 +359,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"rooms\": [{{\"slot_id\": \"...\", \"title\": \"...\", \"summary\": \"...\", \"inspect_text\": \"...\", \"landmark_name\": \"...\", \"landmark_inspect\": \"...\"}}],\n\
   \"monsters\": [{monster_prompt}],\n\
   \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"...\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}},\n\
-  \"npc\": {{\"recurring_id\": \"optional_existing_cast_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"profiles\": [\"optional noncombat profile id\"], \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_gold\": null, \"join_as_ally\": false}}]}},\n\
+  \"npc\": {{\"actor_id\": \"optional_existing_npc_actor_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"profiles\": [\"optional noncombat profile id\"], \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_gold\": null, \"join_as_ally\": false}}]}},\n\
   \"vault_key_name\": \"...\", \"vault_key_inspect\": \"...\",\n\
   \"vault_treasure_name\": \"...\", \"vault_treasure_inspect\": \"...\", \"vault_treasure_slot\": \"weapon|armor|accessory\",\n\
   \"spring_name\": \"Magic Spring\", \"spring_inspect\": \"describe its floor-specific appearance without giving it another name\",\n\
@@ -342,119 +371,6 @@ Return ONLY a valid JSON object with these exact keys:\n\
         level = request.hero_level,
         locale = request.locale,
     )
-}
-
-pub(super) fn format_chronicle_section(request: &DungeonFloorRequest) -> String {
-    let mut lines = Vec::new();
-    let c = &request.chronicle;
-    if !c.arcs.is_empty() {
-        lines.push("Active Story Arcs:".to_string());
-        for arc in &c.arcs {
-            lines.push(format!(
-                "- [{}] {} ({}): {} | Clues: {}",
-                arc.id,
-                arc.title,
-                arc.stage,
-                arc.premise,
-                if arc.clues.is_empty() {
-                    "none".to_string()
-                } else {
-                    arc.clues.join("; ")
-                }
-            ));
-        }
-    }
-    if !c.factions.is_empty() {
-        lines.push("Factions:".to_string());
-        for f in &c.factions {
-            lines.push(format!(
-                "- [{}] {} (disposition {}): {}",
-                f.id, f.name, f.disposition, f.agenda
-            ));
-        }
-    }
-    if !c.cast.is_empty() {
-        lines.push(
-            "Recurring Cast (reuse an id in npc.recurring_id to continue their story!):"
-                .to_string(),
-        );
-        for m in &c.cast {
-            lines.push(format!(
-                "- [{}] {} ({}, status: {}, last Floor {}, rel: {}): {}",
-                m.id, m.name, m.role, m.status, m.last_floor, m.relationship, m.goal
-            ));
-        }
-    }
-    if !c.player_ledger.is_empty() {
-        lines.push("Recent Player Deeds:".to_string());
-        for deed in c.player_ledger.iter().rev().take(6) {
-            lines.push(format!("- {deed}"));
-        }
-    }
-    if !c.facts.is_empty() {
-        lines.push("Durable World Facts (preserve these; never contradict them):".to_string());
-        for fact in &c.facts {
-            lines.push(format!(
-                "- [{}] ({}, {}) {} | Topics: {}",
-                fact.id,
-                fact.kind.as_str(),
-                fact.visibility.as_str(),
-                fact.statement,
-                fact.topics.join(", ")
-            ));
-        }
-    }
-    if !request.recent_conversations.is_empty() {
-        lines.push("Recent Conversations:".to_string());
-        for conv in &request.recent_conversations {
-            lines.push(format!("- {}: {}", conv.actor_name, conv.summary));
-        }
-    }
-    if lines.is_empty() {
-        "Fresh expedition — seed 1-2 compelling overarching mysteries, 1-2 factions, and introduce the first recurring fellow delver.".to_string()
-    } else {
-        lines.join("\n")
-    }
-}
-
-pub(super) fn format_telemetry_section(request: &DungeonFloorRequest) -> String {
-    let p = &request.tactical_profile;
-    let mut lines = Vec::new();
-    if !p.dominant_style.is_empty() {
-        lines.push(format!("- Dominant Style: {}", p.dominant_style));
-    }
-    if !p.top_skills.is_empty() {
-        lines.push(format!("- Top Skills Used: {}", p.top_skills.join(", ")));
-    }
-    if !p.unlocked_damage_kinds.is_empty() {
-        lines.push(format!(
-            "- Unlocked Damage Kinds (never make a foe immune to all of these!): {}",
-            p.unlocked_damage_kinds.join(", ")
-        ));
-    }
-    lines.push(format!(
-        "- Knockouts: {}, Potions Used: {}",
-        p.knockouts, p.potions_used
-    ));
-    if !p.recent_doctrines.is_empty() {
-        let hist: Vec<String> = p
-            .recent_doctrines
-            .iter()
-            .map(|d| {
-                format!(
-                    "F{}: {} [{}]",
-                    d.floor_number,
-                    d.doctrine_name,
-                    d.motifs.join(", ")
-                )
-            })
-            .collect();
-        lines.push(format!(
-            "- Recent Floor Doctrines (DO NOT repeat): {}",
-            hist.join(" | ")
-        ));
-    }
-    lines.join("\n")
 }
 
 /// Extracts a top-level JSON object slice from raw LLM text (stripping optional code fences).

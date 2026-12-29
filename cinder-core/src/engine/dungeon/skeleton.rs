@@ -63,21 +63,17 @@ impl FloorSkeleton {
     }
 }
 
-/// Builds a deterministic 7–12 room grid skeleton for `floor_number`:
+/// Builds a deterministic 7–24 room grid skeleton for `floor_number`:
 /// - Non-overlapping `(x, y)` grid coordinates for clean minimap rendering.
 /// - Reciprocal orthogonal exits (`North`/`South`/`East`/`West`).
-/// - Progressive floor size & loop complexity (1 loop on Floors 1–2, 2 on 3–4, 3 on 5+).
+/// - Progressive floor size & loop complexity (7 rooms on Floor 1 scaling up
+///   to 24 rooms & 6 loops on Floor 18+, with a second Magic Spring on floors
+///   of 15+ rooms for delve pacing).
 /// - Strict Key-before-Vault invariant: `Key` is strictly closer to `Entrance`
 ///   than `Vault` and reachable without traversing `Vault`.
 /// - `Guardian` chamber placed at maximum graph distance from `Entrance`.
 pub fn build_floor_skeleton(floor_number: u32, seed: u64) -> FloorSkeleton {
-    let (room_count, target_loops): (usize, usize) = match floor_number {
-        1 => (7, 1),
-        2 => (9, 1),
-        3 => (10, 2),
-        4 => (11, 2),
-        _ => (12, 3),
-    };
+    let (room_count, target_loops) = floor_dimensions(floor_number);
     let mut rng =
         SplitMix64::new(seed ^ (u64::from(floor_number).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
     let coords = grow_grid_cells(room_count, &mut rng);
@@ -85,17 +81,18 @@ pub fn build_floor_skeleton(floor_number: u32, seed: u64) -> FloorSkeleton {
     add_loop_edges(&coords, &mut adj, target_loops);
     let distances = bfs_distances(0, &adj);
     let roles = assign_roles(room_count, &distances);
+    let slot_ids = assign_slot_ids(&roles);
 
     let rooms = coords
         .iter()
         .enumerate()
         .map(|(idx, &(x, y))| {
-            let slot_id = slot_id_for(idx, roles[idx]);
+            let slot_id = slot_ids[idx].clone();
             let room_id = format!("floor_{floor_number}_{slot_id}");
             let mut exits: Vec<SkeletonExit> = adj[idx]
                 .iter()
                 .map(|&nbr| SkeletonExit {
-                    to_slot: slot_id_for(nbr, roles[nbr]),
+                    to_slot: slot_ids[nbr].clone(),
                     direction: direction_label(x, y, coords[nbr].0, coords[nbr].1),
                 })
                 .collect();
@@ -117,16 +114,51 @@ pub fn build_floor_skeleton(floor_number: u32, seed: u64) -> FloorSkeleton {
     }
 }
 
-fn slot_id_for(index: usize, role: FloorRoomRole) -> String {
-    match role {
-        FloorRoomRole::Entrance => "entrance".to_string(),
-        FloorRoomRole::Npc => "npc".to_string(),
-        FloorRoomRole::Key => "key".to_string(),
-        FloorRoomRole::Spring => "spring".to_string(),
-        FloorRoomRole::Vault => "vault".to_string(),
-        FloorRoomRole::Guardian => "guardian".to_string(),
-        FloorRoomRole::Encounter => format!("encounter_{index}"),
-    }
+/// Progressive `(room_count, target_loops)` scaling with dungeon depth:
+/// F1=7, F2=9, F3=11, F4=13, F5=15, F6..=10=16..=20, then +1 per 2 floors up to 24.
+pub fn floor_dimensions(floor_number: u32) -> (usize, usize) {
+    let rooms = match floor_number {
+        0 | 1 => 7,
+        2 => 9,
+        3 => 11,
+        4 => 13,
+        5 => 15,
+        6..=10 => 15 + (floor_number - 5) as usize,
+        n => (20 + ((n - 10) / 2) as usize).min(24),
+    };
+    let loops = match floor_number {
+        0 | 1 | 2 => 1,
+        3 | 4 => 2,
+        5 | 6 => 3,
+        7 | 8 => 4,
+        9 | 10 => 5,
+        _ => 6,
+    };
+    (rooms, loops)
+}
+
+fn assign_slot_ids(roles: &[FloorRoomRole]) -> Vec<String> {
+    let mut spring_seen = 0usize;
+    roles
+        .iter()
+        .enumerate()
+        .map(|(index, &role)| match role {
+            FloorRoomRole::Entrance => "entrance".to_string(),
+            FloorRoomRole::Npc => "npc".to_string(),
+            FloorRoomRole::Key => "key".to_string(),
+            FloorRoomRole::Spring => {
+                spring_seen += 1;
+                if spring_seen == 1 {
+                    "spring".to_string()
+                } else {
+                    format!("spring_{spring_seen}")
+                }
+            }
+            FloorRoomRole::Vault => "vault".to_string(),
+            FloorRoomRole::Guardian => "guardian".to_string(),
+            FloorRoomRole::Encounter => format!("encounter_{index}"),
+        })
+        .collect()
 }
 
 fn grow_grid_cells(count: usize, rng: &mut SplitMix64) -> Vec<(i32, i32)> {
@@ -261,12 +293,17 @@ fn assign_roles(count: usize, distances: &[usize]) -> Vec<FloorRoomRole> {
         let npc_idx = by_dist.remove(0);
         roles[npc_idx] = FloorRoomRole::Npc;
     }
-    // Mid-depth: Healing Spring room (helps hero recover before the Guardian).
+    // Deep pre-Guardian Healing Spring room (helps hero recover before the Guardian).
     if !by_dist.is_empty() {
         let spring_idx = by_dist.pop().unwrap();
         roles[spring_idx] = FloorRoomRole::Spring;
     }
-    // Remaining 1–3 rooms stay FloorRoomRole::Encounter.
+    // Large floors (15+ rooms) gain a second mid-delve Healing Spring for pacing.
+    if count >= 15 && by_dist.len() >= 3 {
+        let mid_idx = by_dist.remove(by_dist.len() / 2);
+        roles[mid_idx] = FloorRoomRole::Spring;
+    }
+    // Remaining rooms stay FloorRoomRole::Encounter.
     roles
 }
 
@@ -303,14 +340,19 @@ mod tests {
 
     #[test]
     fn skeleton_preserves_connectivity_unique_coords_and_key_before_vault() {
-        for floor in 1..=6 {
+        for floor in 1..=20 {
             for seed in [1u64, 42, 999] {
                 let skel = build_floor_skeleton(floor, seed);
-                assert!((7..=12).contains(&skel.rooms.len()));
+                let (expected_rooms, _) = floor_dimensions(floor);
+                assert_eq!(skel.rooms.len(), expected_rooms);
+                assert!((7..=24).contains(&skel.rooms.len()));
 
-                // Unique (x, y) coordinates
+                // Unique (x, y) coordinates and unique slot_ids
                 let coords: BTreeSet<(i32, i32)> = skel.rooms.iter().map(|r| (r.x, r.y)).collect();
                 assert_eq!(coords.len(), skel.rooms.len());
+                let unique_slots: BTreeSet<&str> =
+                    skel.rooms.iter().map(|r| r.slot_id.as_str()).collect();
+                assert_eq!(unique_slots.len(), skel.rooms.len());
 
                 // Build adjacency by slot
                 let slot_to_idx: BTreeMap<&str, usize> = skel
@@ -338,12 +380,16 @@ mod tests {
                 let dists = bfs_distances(0, &adj);
                 assert!(dists.iter().all(|&d| d < usize::MAX));
 
-                // Required roles exist
+                // Required roles exist (and deep floors get a second Magic Spring)
                 let key_idx = slot_to_idx["key"];
                 let vault_idx = slot_to_idx["vault"];
                 let guardian_idx = slot_to_idx["guardian"];
                 assert!(skel.room_by_role(FloorRoomRole::Npc).is_some());
-                assert!(skel.room_by_role(FloorRoomRole::Spring).is_some());
+                let expected_springs = if expected_rooms >= 15 { 2 } else { 1 };
+                assert_eq!(
+                    skel.rooms_by_role(FloorRoomRole::Spring).len(),
+                    expected_springs
+                );
                 assert!(!skel.rooms_by_role(FloorRoomRole::Encounter).is_empty());
 
                 // Key-before-Vault & Guardian at maximum distance

@@ -94,8 +94,7 @@ pub struct ActorDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appearance: Option<String>,
     /// Optional stable identity key used for conversation and personal memory
-    /// (lets recurring procedural NPCs such as `floor_1_npc` and `floor_3_npc`
-    /// share one continuous memory under e.g. `"kaelen"`).
+    /// when distinct actor definitions represent the same individual.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_id: Option<String>,
     /// Whether the player can attack this actor. Defaults to false; combat

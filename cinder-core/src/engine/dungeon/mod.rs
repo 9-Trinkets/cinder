@@ -31,7 +31,7 @@ pub use chronicle::{
     StoryArcUpdate, WorldChronicle, WorldFaction,
 };
 pub use chronicle_facts::{WorldFact, WorldFactKind, WorldFactUpdate, WorldFactVisibility};
-pub use chronicle_grounding::collect_conversation_digests;
+pub use chronicle_grounding::{collect_conversation_digests, collect_known_dungeon_npcs};
 pub use design_desk::{
     DesignDeskRole, FloorEncounterSpec, FloorPitchSpec, FloorPropsSpec, FloorRoomsChunkSpec,
     ROOM_CHUNK_SIZE, assemble_floor_spec, run_design_desk_pipeline, split_room_chunks,
@@ -46,8 +46,8 @@ pub use skeleton::{
 pub use spec::{
     DUNGEON_FLOOR_GM_SYSTEM_PROMPT, DungeonFloorRequest, GeneratedFloorSpec,
     GeneratedGuardianFlavor, GeneratedMonsterFlavor, GeneratedNpcFlavor, GeneratedRoomFlavor,
-    GeneratedStoryChoice, PreviousFloorSummary, SkeletonRoomBrief, build_dungeon_floor_prompt,
-    parse_floor_spec,
+    GeneratedStoryChoice, KnownDungeonNpc, PreviousFloorSummary, SkeletonRoomBrief,
+    build_dungeon_floor_prompt, parse_floor_spec,
 };
 pub use tactics::{
     FloorTacticalPlan, ResolvedTacticalPlan, TacticalTag, ensure_solvable_resistance,
@@ -249,6 +249,7 @@ fn seed_generated_actor(
     content: &ContentPack,
     actor: &crate::content::types::ActorDefinition,
 ) {
+    let is_existing = state.combat.actor_stats.contains_key(&actor.id);
     let mut stats = content
         .stats
         .actor
@@ -275,7 +276,11 @@ fn seed_generated_actor(
     for skill in &actor.skills {
         state.grant_actor_skill(&actor.id, skill.id());
     }
-    if let Some(rel) = actor.initial_relationship {
+    if is_existing {
+        // Relocate persistent dungeon NPCs cleanly onto their new floor while
+        // preserving established relationships, conversations, and memories.
+        state.set_actor_room(&actor.id, &actor.room_id);
+    } else if let Some(rel) = actor.initial_relationship {
         state.set_relationship(&actor.id, rel);
     } else if actor.initial_hostile {
         state.set_relationship(

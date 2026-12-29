@@ -71,6 +71,8 @@ pub struct RecurringCharacter {
     pub last_floor: u32,
     #[serde(default)]
     pub relationship: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<String>,
     #[serde(default)]
     pub persona_notes: Vec<String>,
 }
@@ -207,35 +209,44 @@ impl WorldChronicle {
         self.apply_fact_updates(floor_number, &delta.fact_updates);
     }
 
-    /// Ensures a floor's generated NPC is tracked in the recurring cast roster.
+    /// Records or updates a persistent dungeon NPC in the chronicle roster,
+    /// preserving their established profiles and updating their latest floor.
     pub fn register_floor_npc(
         &mut self,
         floor_number: u32,
-        recurring_id: Option<&str>,
+        actor_id: &str,
         name: &str,
+        profiles: &[String],
         persona_notes: &[String],
     ) {
-        let id = recurring_id
-            .map(normalize_id)
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| normalize_id(name));
+        let id = normalize_id(actor_id);
         if id.is_empty() {
             return;
         }
-        if let Some(existing) = self.cast.iter_mut().find(|c| c.id == id) {
+        let trimmed_name = name.trim();
+        if let Some(existing) = self.cast.iter_mut().find(|c| {
+            c.id == id
+                || format!("npc_{}", c.id) == id
+                || (!trimmed_name.is_empty() && c.name.eq_ignore_ascii_case(trimmed_name))
+        }) {
+            existing.id = id;
             existing.last_floor = floor_number;
+            if existing.profiles.is_empty() && !profiles.is_empty() {
+                existing.profiles = profiles.to_vec();
+            }
             if existing.persona_notes.is_empty() {
                 existing.persona_notes = persona_notes.iter().take(3).cloned().collect();
             }
-        } else if self.cast.len() < MAX_CAST {
+        } else {
             self.cast.push(RecurringCharacter {
                 id,
-                name: name.trim().to_string(),
+                name: trimmed_name.to_string(),
                 role: "delver".to_string(),
                 goal: format!("Exploring Floor {floor_number} of the Labyrinth."),
                 status: "delving".to_string(),
                 last_floor: floor_number,
                 relationship: "stranger".to_string(),
+                profiles: profiles.to_vec(),
                 persona_notes: persona_notes.iter().take(3).cloned().collect(),
             });
         }
@@ -420,6 +431,7 @@ fn new_cast_member(id: String, floor_number: u32, update: &CastUpdate) -> Recurr
             .filter(|s| !s.is_empty())
             .unwrap_or("neutral")
             .to_string(),
+        profiles: Vec::new(),
         persona_notes,
     }
 }

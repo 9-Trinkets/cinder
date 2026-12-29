@@ -1,8 +1,9 @@
 use super::CinderRuntime;
 use crate::engine::dungeon::{
     ActorProfileBrief, DungeonFloorRequest, PreviousFloorSummary, WorldFactKind, WorldFactUpdate,
-    WorldFactVisibility, build_floor_skeleton, collect_conversation_digests, enter_existing_floor,
-    floor_threat_budget, materialize_floor_with_context, register_generated_floor,
+    WorldFactVisibility, build_floor_skeleton, collect_conversation_digests,
+    collect_known_dungeon_npcs, enter_existing_floor, floor_threat_budget,
+    materialize_floor_with_context, register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -50,6 +51,7 @@ impl CinderRuntime {
                 chronicle.distill_from_state(self.content.as_ref(), &state);
                 let recent_conversations =
                     collect_conversation_digests(self.content.as_ref(), &state);
+                let known_npcs = collect_known_dungeon_npcs(self.content.as_ref(), &state, 8);
                 let tactical_profile = state
                     .generated_world
                     .telemetry
@@ -93,7 +95,8 @@ impl CinderRuntime {
                     recent_conversations,
                     tactical_profile,
                     threat_budget,
-                );
+                )
+                .with_known_npcs(known_npcs);
                 (
                     floor_number,
                     Some(req),
@@ -169,12 +172,19 @@ impl CinderRuntime {
             if let Some(delta) = spec.chronicle_delta.as_ref() {
                 chronicle.apply_delta(target_floor, delta);
             }
-            chronicle.register_floor_npc(
-                target_floor,
-                spec.npc.recurring_id.as_deref(),
-                &spec.npc.name,
-                &spec.npc.persona_notes,
-            );
+            if let Some(npc_actor) = floor
+                .actors
+                .iter()
+                .find(|actor| !actor.attackable && !self.content.is_player_actor(&actor.id))
+            {
+                chronicle.register_floor_npc(
+                    target_floor,
+                    &npc_actor.id,
+                    &npc_actor.name,
+                    &npc_actor.profiles,
+                    &spec.npc.persona_notes,
+                );
+            }
             state.generated_world.chronicle = chronicle;
             register_generated_floor(&mut state, self.content.as_ref(), floor.clone());
             let mut updated_pack = (*self.content).clone();

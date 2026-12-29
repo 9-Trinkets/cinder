@@ -1,6 +1,8 @@
 use super::chronicle::{ConversationDigest, WorldChronicle};
+use super::spec::{DungeonFloorRequest, KnownDungeonNpc};
 use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::state::WorldState;
+use std::collections::BTreeMap;
 
 impl WorldChronicle {
     /// Distills durable conversation summaries and recent story choices from
@@ -163,4 +165,190 @@ fn other_participant<'a>(key: &'a str, viewer_id: &str) -> Option<&'a str> {
     } else {
         None
     }
+}
+
+/// Collects the most relevant persistent dungeon NPCs across all discovered
+/// floors for prompt windowing, prioritizing NPCs the player actually talked
+/// to, traded with, or helped, then most recently encountered floors.
+pub fn collect_known_dungeon_npcs(
+    content: &ContentPack,
+    state: &WorldState,
+    max_count: usize,
+) -> Vec<KnownDungeonNpc> {
+    let viewer_id = format!("viewer:{}", content.opening.id);
+    let mut by_id: BTreeMap<String, KnownDungeonNpc> = BTreeMap::new();
+
+    for (&floor_number, floor) in &state.generated_world.floors {
+        for actor in floor
+            .actors
+            .iter()
+            .filter(|a| !a.attackable && !content.is_player_actor(&a.id))
+        {
+            let interacted = player_interacted_with_npc(state, &viewer_id, &actor.id);
+            let summary = state
+                .generated_world
+                .chronicle
+                .cast
+                .iter()
+                .find(|c| c.id == actor.id)
+                .map(|c| c.goal.clone())
+                .filter(|g| !g.trim().is_empty())
+                .unwrap_or_else(|| actor.inspect_text.clone());
+            by_id.insert(
+                actor.id.clone(),
+                KnownDungeonNpc {
+                    actor_id: actor.id.clone(),
+                    name: actor.name.clone(),
+                    last_floor: floor_number,
+                    profiles: actor.profiles.clone(),
+                    summary,
+                    interacted,
+                },
+            );
+        }
+    }
+
+    let mut list: Vec<KnownDungeonNpc> = by_id.into_values().collect();
+    list.sort_by(|a, b| {
+        b.interacted
+            .cmp(&a.interacted)
+            .then_with(|| b.last_floor.cmp(&a.last_floor))
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    list.truncate(max_count);
+    list
+}
+
+fn player_interacted_with_npc(state: &WorldState, viewer_id: &str, actor_id: &str) -> bool {
+    if state
+        .generated_world
+        .chronicle
+        .personal_memories
+        .get(actor_id)
+        .is_some_and(|m| !m.is_empty())
+    {
+        return true;
+    }
+    let has_conv = state
+        .conversation_memory
+        .keys()
+        .any(|key| other_participant(key, viewer_id).is_some_and(|other| other == actor_id))
+        || state
+            .conversation_summaries
+            .keys()
+            .any(|key| other_participant(key, viewer_id).is_some_and(|other| other == actor_id));
+    has_conv
+}
+
+pub(super) fn format_chronicle_section(request: &DungeonFloorRequest) -> String {
+    let mut lines = Vec::new();
+    let c = &request.chronicle;
+    if !c.arcs.is_empty() {
+        lines.push("Active Story Arcs:".to_string());
+        for arc in &c.arcs {
+            lines.push(format!(
+                "- [{}] {} ({}): {} | Clues: {}",
+                arc.id,
+                arc.title,
+                arc.stage,
+                arc.premise,
+                if arc.clues.is_empty() {
+                    "none".to_string()
+                } else {
+                    arc.clues.join("; ")
+                }
+            ));
+        }
+    }
+    if !c.factions.is_empty() {
+        lines.push("Factions:".to_string());
+        for f in &c.factions {
+            lines.push(format!(
+                "- [{}] {} (disposition {}): {}",
+                f.id, f.name, f.disposition, f.agenda
+            ));
+        }
+    }
+    if !c.cast.is_empty() {
+        lines.push(
+            "Known Cast Notes (reuse an actor_id in npc.actor_id to relocate them and continue their story!):"
+                .to_string(),
+        );
+        for m in &c.cast {
+            lines.push(format!(
+                "- [{}] {} ({}, status: {}, last Floor {}, rel: {}): {}",
+                m.id, m.name, m.role, m.status, m.last_floor, m.relationship, m.goal
+            ));
+        }
+    }
+    if !c.player_ledger.is_empty() {
+        lines.push("Recent Player Deeds:".to_string());
+        for deed in c.player_ledger.iter().rev().take(6) {
+            lines.push(format!("- {deed}"));
+        }
+    }
+    if !c.facts.is_empty() {
+        lines.push("Durable World Facts (preserve these; never contradict them):".to_string());
+        for fact in &c.facts {
+            lines.push(format!(
+                "- [{}] ({}, {}) {} | Topics: {}",
+                fact.id,
+                fact.kind.as_str(),
+                fact.visibility.as_str(),
+                fact.statement,
+                fact.topics.join(", ")
+            ));
+        }
+    }
+    if !request.recent_conversations.is_empty() {
+        lines.push("Recent Conversations:".to_string());
+        for conv in &request.recent_conversations {
+            lines.push(format!("- {}: {}", conv.actor_name, conv.summary));
+        }
+    }
+    if lines.is_empty() {
+        "Fresh expedition — seed 1-2 compelling overarching mysteries, 1-2 factions, and introduce the first fellow delver.".to_string()
+    } else {
+        lines.join("\n")
+    }
+}
+
+pub(super) fn format_telemetry_section(request: &DungeonFloorRequest) -> String {
+    let p = &request.tactical_profile;
+    let mut lines = Vec::new();
+    if !p.dominant_style.is_empty() {
+        lines.push(format!("- Dominant Style: {}", p.dominant_style));
+    }
+    if !p.top_skills.is_empty() {
+        lines.push(format!("- Top Skills Used: {}", p.top_skills.join(", ")));
+    }
+    if !p.unlocked_damage_kinds.is_empty() {
+        lines.push(format!(
+            "- Unlocked Damage Kinds (never make a foe immune to all of these!): {}",
+            p.unlocked_damage_kinds.join(", ")
+        ));
+    }
+    lines.push(format!(
+        "- Knockouts: {}, Potions Used: {}",
+        p.knockouts, p.potions_used
+    ));
+    if !p.recent_doctrines.is_empty() {
+        let hist: Vec<String> = p
+            .recent_doctrines
+            .iter()
+            .map(|d| {
+                format!(
+                    "F{}: {} [{}]",
+                    d.floor_number,
+                    d.doctrine_name,
+                    d.motifs.join(", ")
+                )
+            })
+            .collect();
+        lines.push(format!(
+            "- Recent Floor Doctrines (DO NOT repeat): {}",
+            hist.join(" | ")
+        ));
+    }
+    lines.join("\n")
 }

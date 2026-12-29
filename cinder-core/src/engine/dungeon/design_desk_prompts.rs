@@ -1,12 +1,10 @@
 //! Focused prompts for the four collaborating Design Desk specialists:
 //! Lead Designer, Environment Designer, Encounter Designer, and Character Writer.
 
+use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
 use super::profile_catalog::format_actor_profile_section;
-use super::spec::{
-    DungeonFloorRequest, GeneratedRoomFlavor, SkeletonRoomBrief, format_chronicle_section,
-    format_telemetry_section,
-};
+use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, SkeletonRoomBrief};
 use super::tactics::tactical_catalog_prompt;
 
 pub(super) const LEAD_DESIGNER_SYSTEM_PROMPT: &str = "\
@@ -154,18 +152,20 @@ pub fn build_character_writer_prompt(
     let profile_section = format_actor_profile_section(&noncombat_profiles);
     let map_digest = format_rooms_digest(rooms);
     let bestiary_digest = format_encounters_digest(encounters);
+    let known_npcs_section = format_known_npcs_section(request);
 
     format!(
         "World: {title}\nFloor Number: {floor}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}\n\n\
 Finished Floor Geography & Landmarks (reference real room titles and landmarks naturally):\n{map_digest}\n\n\
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
-Campaign Chronicle & Player History (reuse a recurring_id from Recurring Cast when fitting):\n{chronicle_section}\n\n\
-Available Non-Combat Actor Profiles (select optional profiles from this catalog; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
+Known Labyrinth Characters (every dungeon NPC is a persistent actor in the world — set actor_id to relocate one of these existing characters onto this floor while preserving their profiles, gear, and memories, OR set actor_id to null to introduce someone new):\n{known_npcs_section}\n\n\
+Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
+Available Non-Combat Actor Profiles (for a NEW character, select optional profiles from this catalog; if relocating an existing actor_id, their established profile is preserved automatically; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
 NPC Authoring Rules: Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore in persona_notes. Use choices only for tangible exchanges, rewards, or recruitment. Never invent item ids or numeric mechanics.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
-  \"recurring_id\": \"optional_existing_cast_id_or_null\",\n\
+  \"actor_id\": \"optional_existing_known_npc_actor_id_or_null\",\n\
   \"name\": \"...\",\n\
   \"inspect_text\": \"...\",\n\
   \"greeting\": \"... (hint at floor tactic + real landmarks/creatures + story)\",\n\
@@ -178,6 +178,34 @@ Return ONLY a valid JSON object with these exact keys:\n\
         floor = request.floor_number,
         locale = request.locale,
     )
+}
+
+fn format_known_npcs_section(request: &DungeonFloorRequest) -> String {
+    if request.known_npcs.is_empty() {
+        return "- None yet — introduce the first persistent delver or trader on this floor."
+            .to_string();
+    }
+    request
+        .known_npcs
+        .iter()
+        .map(|npc| {
+            let profiles = if npc.profiles.is_empty() {
+                "none".to_string()
+            } else {
+                npc.profiles.join(", ")
+            };
+            let met = if npc.interacted {
+                ", spoke with player"
+            } else {
+                ""
+            };
+            format!(
+                "- [{}] {} (profiles: {}, last Floor {}{}): {}",
+                npc.actor_id, npc.name, profiles, npc.last_floor, met, npc.summary
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn format_previous_floors(request: &DungeonFloorRequest) -> String {

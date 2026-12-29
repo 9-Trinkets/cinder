@@ -36,7 +36,6 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
             )
             .with_dungeon_floor(1, floor1),
     );
-    let request_log = dialogue.request_log();
     let mut runtime =
         CinderRuntime::with_dialogue_generator(pack, state, dialogue).expect("boot runtime");
 
@@ -50,22 +49,26 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
     assert!(!after_f1.generated_world.chronicle.factions.is_empty());
     assert!(!after_f1.generated_world.chronicle.cast.is_empty());
     let first_npc_id = after_f1.generated_world.chronicle.cast[0].id.clone();
+    let first_npc_profiles = runtime
+        .content()
+        .actor(&first_npc_id)
+        .expect("floor 1 persistent npc")
+        .profiles
+        .clone();
 
     // Move to Floor 1 NPC camp and take the branching story choice ("share_tonic_f1").
     let gold_before = after_f1.actor_stat("player", "gold");
     let mut st = after_f1;
     st.current_room_id = "floor_1_npc".to_string();
-    let hydrated_pack = runtime.content().clone();
     let dialogue2 = Arc::new(
         ScriptedDialogueGenerator::default()
             .with_reply("elda", "I heard you helped Kaelen down there!"),
     );
-    let request_log_2 = dialogue2.request_log();
-    let runtime = CinderRuntime::with_dialogue_generator(hydrated_pack, st, dialogue2)
+    let runtime = CinderRuntime::with_dialogue_generator(runtime.content().clone(), st, dialogue2)
         .expect("runtime at npc camp");
 
     runtime
-        .run_turn("do floor_1_npc:share_tonic_f1")
+        .run_turn(&format!("do {first_npc_id}:share_tonic_f1"))
         .expect("take branching story choice");
     let after_choice = runtime.export_state().unwrap();
     assert_eq!(after_choice.actor_stat("player", "gold"), gold_before + 20);
@@ -105,25 +108,14 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
 
     // Floor 2 generation distills the Floor 1 story choice deed into WorldChronicle!
     let after_f2 = runtime.export_state().unwrap();
+    let ledger = &after_f2.generated_world.chronicle.player_ledger;
     assert!(
-        after_f2
-            .generated_world
-            .chronicle
-            .player_ledger
-            .iter()
-            .any(|d| d.contains("Shared supplies")),
-        "expected distilled choice deed in chronicle: {:?}",
-        after_f2.generated_world.chronicle.player_ledger
+        ledger.iter().any(|d| d.contains("Shared supplies")),
+        "expected distilled choice deed in chronicle: {ledger:?}"
     );
     assert!(
-        after_f2
-            .generated_world
-            .chronicle
-            .player_ledger
-            .iter()
-            .any(|d| d.contains("Defeated Floor Guardian")),
-        "expected guardian defeat deed in chronicle: {:?}",
-        after_f2.generated_world.chronicle.player_ledger
+        ledger.iter().any(|d| d.contains("Defeated Floor Guardian")),
+        "expected guardian defeat deed in chronicle: {ledger:?}"
     );
 
     // Return to Guild Hall and talk to Elda -> she gets anonymous Guild rumors + visual appearance,
@@ -170,24 +162,16 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
         "Elda must NOT see private Floor 1 choices made with Kaelen: {:?}",
         elda_req.subtext_notes
     );
-    let _ = (request_log, request_log_2);
 
     // Generate Floor 3 with the recurring delver from Floor 1.
-    let f2 = runtime
-        .export_state()
-        .unwrap()
-        .generated_world
-        .floors
-        .get(&2)
-        .unwrap()
-        .clone();
-    let g2_id = f2.guardian_actor_id.clone().unwrap();
     let mut st = runtime.export_state().unwrap();
+    let f2 = st.generated_world.floors[&2].clone();
+    let g2_id = f2.guardian_actor_id.clone().unwrap();
     st.current_room_id = f2.guardian_room_id.clone();
     st.adjust_actor_stat(runtime.content(), &g2_id, "hp", -999)
         .unwrap();
     let mut floor3 = scripted_dungeon_floor(runtime.content(), 3);
-    floor3.npc.recurring_id = Some(first_npc_id.clone());
+    floor3.npc.actor_id = Some(first_npc_id.clone());
     let mut runtime = CinderRuntime::with_dialogue_generator(
         runtime.content().clone(),
         st,
@@ -197,11 +181,21 @@ fn chronicle_evolves_across_floors_tracks_choices_and_grounds_hub_npcs() {
     runtime.run_turn("do stairs_down:descend_floor_3").unwrap();
     runtime.generate_pending_floor().expect("generate floor 3");
 
-    let f3_npc = runtime.content().actor("floor_3_npc").expect("floor 3 npc");
-    assert!(
-        f3_npc.tags.iter().any(|t| t == &first_npc_id),
-        "Floor 3 NPC should continue recurring cast member '{first_npc_id}', got tags: {:?}",
-        f3_npc.tags
+    let f3_npc = runtime
+        .content()
+        .actor(&first_npc_id)
+        .expect("relocated floor 3 npc");
+    assert_eq!(f3_npc.room_id, "floor_3_npc");
+    assert_eq!(f3_npc.profiles, first_npc_profiles);
+    assert!(f3_npc.tags.iter().any(|t| t == "floor_3"));
+    assert_eq!(
+        runtime
+            .content()
+            .actors
+            .iter()
+            .filter(|a| a.id == first_npc_id)
+            .count(),
+        1
     );
 }
 

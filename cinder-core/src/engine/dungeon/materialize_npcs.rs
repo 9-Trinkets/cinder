@@ -14,24 +14,24 @@ pub(super) fn build_wandering_npc(
     merchant_stock_ids: &[String],
     content: &ContentPack,
 ) -> ActorDefinition {
-    let actor_id = format!("floor_{floor}_npc");
-    let name = non_empty(&npc.name, "Wandering Delver");
+    let raw_name = non_empty(&npc.name, "Wandering Delver");
+    let (actor_id, existing) = resolve_persistent_npc_identity(npc, &raw_name, content);
+    let name = existing
+        .map(|actor| actor.name.clone())
+        .filter(|existing_name| !existing_name.trim().is_empty())
+        .unwrap_or(raw_name);
     let greeting = non_empty(
         &npc.greeting,
         "Stay sharp down here, adventurer. Watch for elemental weaknesses.",
     );
 
-    let mut tags = vec!["npc".to_string(), format!("floor_{floor}")];
-    let memory_id = npc
-        .recurring_id
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(|s| s.to_ascii_lowercase());
-    if let Some(ref recurring_id) = memory_id {
-        tags.push(recurring_id.clone());
+    let mut tags = existing
+        .map(|actor| actor.tags.clone())
+        .unwrap_or_else(|| vec!["npc".to_string()]);
+    let floor_tag = format!("floor_{floor}");
+    if !tags.iter().any(|tag| tag == &floor_tag) {
+        tags.push(floor_tag);
     }
-    let canonical_id = memory_id.as_deref().unwrap_or(actor_id.as_str());
 
     let mut interactions = Vec::new();
     for (index, choice) in npc
@@ -42,13 +42,7 @@ pub(super) fn build_wandering_npc(
         .enumerate()
     {
         if let Some(interaction) = build_story_choice_interaction(
-            floor,
-            index,
-            &actor_id,
-            canonical_id,
-            &name,
-            choice,
-            content,
+            floor, index, &actor_id, &actor_id, &name, choice, content,
         ) {
             interactions.push(interaction);
         }
@@ -56,10 +50,11 @@ pub(super) fn build_wandering_npc(
 
     let inspect_text = non_empty(
         &npc.inspect_text,
-        "A weathered dungeon explorer resting by lantern light.",
+        existing
+            .map(|actor| actor.inspect_text.as_str())
+            .unwrap_or("A weathered dungeon explorer resting by lantern light."),
     );
-    let mut character_notes = npc.persona_notes.clone();
-    character_notes.push(format!("Opening conversational context: {greeting}"));
+    let mut character_notes = merge_character_notes(existing, npc, &greeting);
     character_notes.extend(
         npc.choices
             .iter()
@@ -69,17 +64,18 @@ pub(super) fn build_wandering_npc(
                 (!response.is_empty()).then(|| response.to_string())
             }),
     );
-    let profiles = resolve_npc_profiles(npc, canonical_id, content);
+    let profiles = resolve_npc_profiles(npc, existing, &actor_id, content);
+    let level = existing.map_or(floor, |actor| floor.max(actor.level));
     let mut actor = ActorDefinition {
         id: actor_id,
         name,
         room_id: room_id.to_string(),
-        level: floor,
+        level,
         profiles,
         initial_stats: BTreeMap::new(),
         tags,
         appearance: Some(inspect_text.clone()),
-        memory_id,
+        memory_id: None,
         inspect_text,
         prompt_context: ActorPromptContext {
             character_notes,
@@ -109,11 +105,127 @@ pub(super) fn build_wandering_npc(
     actor
 }
 
+/// Resolves a stable, world-wide actor id for a generated dungeon NPC.
+/// If `npc.actor_id` (or the normalized `npc_<name>` slug) matches an existing
+/// generated dungeon NPC, that exact actor is relocated instead of cloned.
+fn resolve_persistent_npc_identity<'a>(
+    npc: &GeneratedNpcFlavor,
+    name: &str,
+    content: &'a ContentPack,
+) -> (String, Option<&'a ActorDefinition>) {
+    if let Some(requested) = npc
+        .actor_id
+        .as_deref()
+        .map(normalize_npc_slug)
+        .filter(|slug| !slug.is_empty())
+    {
+        if let Some(actor) = find_generated_npc(content, &requested) {
+            return (actor.id.clone(), Some(actor));
+        }
+        let prefixed = ensure_npc_prefix(&requested);
+        if let Some(actor) = find_generated_npc(content, &prefixed) {
+            return (actor.id.clone(), Some(actor));
+        }
+        return (unique_non_static_id(&prefixed, content), None);
+    }
+
+    let slug = normalize_npc_slug(name);
+    let candidate = ensure_npc_prefix(if slug.is_empty() { "delver" } else { &slug });
+    if let Some(actor) = find_generated_npc(content, &candidate) {
+        return (actor.id.clone(), Some(actor));
+    }
+    (unique_non_static_id(&candidate, content), None)
+}
+
+fn find_generated_npc<'a>(content: &'a ContentPack, id: &str) -> Option<&'a ActorDefinition> {
+    content.actor(id).filter(|actor| {
+        !content.is_player_actor(&actor.id) && !actor.attackable && is_generated_npc(actor)
+    })
+}
+
+fn is_generated_npc(actor: &ActorDefinition) -> bool {
+    actor.id.starts_with("npc_") || actor.tags.iter().any(|tag| tag.starts_with("floor_"))
+}
+
+fn unique_non_static_id(base: &str, content: &ContentPack) -> String {
+    if content.actor(base).is_none() {
+        return base.to_string();
+    }
+    let mut suffix = 2u32;
+    loop {
+        let candidate = format!("{base}_{suffix}");
+        if content.actor(&candidate).is_none() {
+            return candidate;
+        }
+        suffix += 1;
+    }
+}
+
+fn ensure_npc_prefix(slug: &str) -> String {
+    if slug.starts_with("npc_") {
+        slug.to_string()
+    } else {
+        format!("npc_{slug}")
+    }
+}
+
+fn normalize_npc_slug(raw: &str) -> String {
+    let mut slug = String::new();
+    let mut prev_sep = false;
+    for ch in raw.trim().chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+            prev_sep = false;
+        } else if !prev_sep && !slug.is_empty() {
+            slug.push('_');
+            prev_sep = true;
+        }
+    }
+    slug.trim_matches('_').to_string()
+}
+
+fn merge_character_notes(
+    existing: Option<&ActorDefinition>,
+    npc: &GeneratedNpcFlavor,
+    greeting: &str,
+) -> Vec<String> {
+    let mut notes = Vec::new();
+    if let Some(prior) = existing {
+        for note in &prior.prompt_context.character_notes {
+            if !note.starts_with("Opening conversational context:")
+                && !notes.iter().any(|n| n == note)
+            {
+                notes.push(note.clone());
+            }
+        }
+    }
+    for note in &npc.persona_notes {
+        let trimmed = note.trim();
+        if !trimmed.is_empty() && !notes.iter().any(|n| n == trimmed) {
+            notes.push(trimmed.to_string());
+        }
+    }
+    if notes.len() > 6 {
+        let drain_count = notes.len() - 6;
+        notes.drain(0..drain_count);
+    }
+    notes.push(format!("Opening conversational context: {greeting}"));
+    notes
+}
+
 fn resolve_npc_profiles(
     npc: &GeneratedNpcFlavor,
+    existing: Option<&ActorDefinition>,
     canonical_id: &str,
     content: &ContentPack,
 ) -> Vec<String> {
+    // Preserve an existing persistent NPC's established profile(s) when they
+    // relocate deeper into the Labyrinth.
+    if let Some(prior) = existing
+        && !prior.profiles.is_empty()
+    {
+        return prior.profiles.clone();
+    }
     let mut profiles: Vec<String> = npc
         .profiles
         .iter()
@@ -259,7 +371,7 @@ mod tests {
 
     fn npc_with_choices(choices: Vec<GeneratedStoryChoice>) -> GeneratedNpcFlavor {
         GeneratedNpcFlavor {
-            recurring_id: None,
+            actor_id: None,
             name: "Bram the Tinker".to_string(),
             inspect_text: "A soot-streaked tinker.".to_string(),
             greeting: "The seals shift when the guardians wake.".to_string(),

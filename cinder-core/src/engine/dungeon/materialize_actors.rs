@@ -35,8 +35,9 @@ pub(super) fn build_floor_actors(
         || plan.has(TacticalTag::CounterattackPack)
         || plan.has(TacticalTag::RoamingWarband);
     let allow_healers = plan.has(TacticalTag::FieldHealers);
+    let encounter_count = encounter_rooms.len();
     for (idx, room) in encounter_rooms.iter().enumerate() {
-        let squad_size = encounter_squad_size(f, idx, needs_squads);
+        let squad_size = encounter_squad_size(f, idx, encounter_count, needs_squads);
         let flavors = select_squad_flavors(&spec.monsters, allow_healers, idx, squad_size, content);
         for (slot, flavor) in flavors.into_iter().enumerate() {
             let economic_drop_id = flavor
@@ -91,16 +92,16 @@ pub(super) fn build_floor_actors(
     (actors, respawnable)
 }
 
-fn encounter_squad_size(floor: u32, encounter_idx: usize, needs_squads: bool) -> usize {
-    if !needs_squads {
+fn encounter_squad_size(
+    floor: u32,
+    encounter_idx: usize,
+    encounter_count: usize,
+    needs_squads: bool,
+) -> usize {
+    if !needs_squads || floor <= 1 {
         return 1;
     }
-    let multi_rooms = match floor {
-        0 | 1 => 0,
-        2 => 1,
-        3 => 2,
-        _ => 3,
-    };
+    let multi_rooms = ((floor - 1) as usize).min(encounter_count.div_ceil(2));
     if encounter_idx < multi_rooms { 2 } else { 1 }
 }
 

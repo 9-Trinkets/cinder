@@ -2,7 +2,7 @@ use super::design_desk::*;
 use super::fallback::fallback_floor_spec;
 use super::materialize::materialize_floor_with_context;
 use super::skeleton::build_floor_skeleton;
-use super::spec::{DungeonFloorRequest, SkeletonRoomBrief};
+use super::spec::{DungeonFloorRequest, KnownDungeonNpc, SkeletonRoomBrief};
 use crate::content::types::{ActorCapability, ActorCombatRole};
 use crate::engine::dungeon::ActorProfileBrief;
 use crate::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
@@ -14,6 +14,14 @@ fn sample_request(floor_number: u32) -> (super::skeleton::FloorSkeleton, Dungeon
     let skeleton = build_floor_skeleton(floor_number, 17);
     let request = DungeonFloorRequest::from_skeleton(&skeleton, floor_number, "en", "Test", vec![])
         .with_fallback_content(vec![minimal_dungeon_fallback_theme()], None)
+        .with_known_npcs(vec![KnownDungeonNpc {
+            actor_id: "npc_kaelen".to_string(),
+            name: "Kaelen the Cartographer".to_string(),
+            last_floor: 1,
+            profiles: vec!["delver_arcanist".to_string()],
+            summary: "Charts the sunken stairways.".to_string(),
+            interacted: true,
+        }])
         .with_actor_profiles(vec![
             ActorProfileBrief {
                 id: "combat_skirmisher".to_string(),
@@ -146,7 +154,7 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
             DesignDeskRole::CharacterWriter => {
                 *captured_npc_prompt.lock().unwrap() = prompt;
                 Ok(json!({
-                    "recurring_id": null,
+                    "actor_id": null,
                     "name": "Bellwright Orin",
                     "inspect_text": "A salt-streaked delver tuning a brass fork.",
                     "greeting": "Watch the Glass-Backed Stalker near the Cracked Silver Bell—frost shatters its shell!",
@@ -185,6 +193,8 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
     assert!(npc_prompt.contains("Glass-Backed Stalker"));
     assert!(npc_prompt.contains("Cantor of the Drowned Nave"));
     assert!(npc_prompt.contains("- merchant ("));
+    assert!(npc_prompt.contains("npc_kaelen"));
+    assert!(npc_prompt.contains("delver_arcanist"));
     assert!(!npc_prompt.contains("combat_skirmisher"));
 
     // Assembled spec preserves skeleton room order and materializes cleanly.

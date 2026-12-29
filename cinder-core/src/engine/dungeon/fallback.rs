@@ -42,17 +42,17 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
         _ => "accessory",
     };
 
-    // Reintroduce an earlier recurring delver on odd floors >= 3 to demonstrate cast continuity.
-    let returning_cast = (floor >= 3 && floor % 2 == 1)
-        .then(|| request.chronicle.cast.first())
+    // Relocate an earlier persistent dungeon NPC on odd floors >= 3 to demonstrate continuity.
+    let returning_known = (floor >= 3 && floor % 2 == 1)
+        .then(|| request.known_npcs.first())
         .flatten();
-    let (recurring_id, npc_name, npc_inspect, npc_greeting) = if let Some(member) = returning_cast {
+    let (actor_id, npc_name, npc_inspect, npc_greeting) = if let Some(known) = returning_known {
         (
-            Some(member.id.clone()),
-            member.name.clone(),
+            Some(known.actor_id.clone()),
+            known.name.clone(),
             format!(
                 "{} kneels beside a shaded lantern, comparing notes from Floor {} with the {} walls.",
-                member.name, member.last_floor, theme.biome
+                known.name, known.last_floor, theme.biome
             ),
             format!(
                 "We meet again on Floor {floor}! {} {}",
@@ -60,8 +60,13 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             ),
         )
     } else {
+        let fallback_id = if theme.npc_id.starts_with("npc_") {
+            theme.npc_id.to_string()
+        } else {
+            format!("npc_{}", theme.npc_id)
+        };
         (
-            Some(theme.npc_id.to_string()),
+            Some(fallback_id),
             theme.npc_name.to_string(),
             theme.npc_inspect.to_string(),
             format!(
@@ -97,7 +102,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             notes: format!("Scouts reported sightings near Floor {floor} ({}).", theme.title),
         }],
         cast_updates: vec![CastUpdate {
-            id: recurring_id
+            id: actor_id
                 .clone()
                 .unwrap_or_else(|| theme.npc_id.to_string()),
             name: npc_name.clone(),
@@ -198,7 +203,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             relic_slot: relic_slot.to_string(),
         },
         npc: GeneratedNpcFlavor {
-            recurring_id,
+            actor_id,
             name: npc_name,
             inspect_text: npc_inspect,
             greeting: npc_greeting,

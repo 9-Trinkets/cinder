@@ -133,9 +133,6 @@ fn apply_floor_actors(floor: &GeneratedFloor, content: &mut ContentPack) {
         .skill_with_capability(crate::content::types::SkillCapability::PrimaryAttack)
         .map(|skill| skill.id.clone());
     for actor in &floor.actors {
-        if content.actor_index.contains_key(&actor.id) {
-            continue;
-        }
         let mut actor = actor.clone();
         if let Some(skill_id) = strike_skill_id.as_ref()
             && actor.attackable
@@ -148,9 +145,15 @@ fn apply_floor_actors(floor: &GeneratedFloor, content: &mut ContentPack) {
                 ));
             actor.attack_interval_minutes = None;
         }
-        let idx = content.actors.len();
-        content.actor_index.insert(actor.id.clone(), idx);
-        content.actors.push(actor);
+        if let Some(&existing_idx) = content.actor_index.get(&actor.id) {
+            // Relocating a persistent dungeon NPC onto a deeper floor updates
+            // the single canonical actor in place instead of cloning them.
+            content.actors[existing_idx] = actor;
+        } else {
+            let idx = content.actors.len();
+            content.actor_index.insert(actor.id.clone(), idx);
+            content.actors.push(actor);
+        }
     }
 }
 
