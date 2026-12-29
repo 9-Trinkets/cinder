@@ -1,7 +1,7 @@
 use super::ContentPack;
 use crate::content::types::{
-    ActorCombatRole, ActorDefinition, ActorProfileDefinition, ActorProfileSkillDefinition,
-    ActorSkillAssignment, ActorSkillConfig,
+    ActorCapability, ActorCombatRole, ActorDefinition, ActorProfileDefinition,
+    ActorProfileSkillDefinition, ActorSkillAssignment, ActorSkillConfig,
 };
 
 impl ContentPack {
@@ -9,6 +9,16 @@ impl ContentPack {
         self.actor_profiles
             .iter()
             .find(|profile| profile.id == profile_id)
+    }
+
+    pub fn actor_profiles_with_capability(
+        &self,
+        capability: ActorCapability,
+    ) -> Vec<&ActorProfileDefinition> {
+        self.actor_profiles
+            .iter()
+            .filter(|profile| profile.capabilities.contains(&capability))
+            .collect()
     }
 
     pub fn actor_profile_for_combat_role(
@@ -92,6 +102,7 @@ fn apply_profile(
             actor.shop_inventory.push(listing.clone());
         }
     }
+    apply_profile_stats_and_loadout(actor, profile);
     if let Some(combat) = &profile.combat {
         let settings = &content.settings.combat;
         actor
@@ -111,6 +122,46 @@ fn apply_profile(
         }
         actor.attackable |= combat.attackable;
         actor.initial_hostile |= combat.initially_hostile;
+    }
+}
+
+fn apply_profile_stats_and_loadout(actor: &mut ActorDefinition, profile: &ActorProfileDefinition) {
+    for (stat_id, scaled) in &profile.stats {
+        actor
+            .initial_stats
+            .entry(stat_id.clone())
+            .or_insert_with(|| scaled.resolve(actor.level));
+    }
+    let active_tier = profile
+        .loadout_tiers
+        .iter()
+        .filter(|tier| tier.min_level <= actor.level)
+        .max_by_key(|tier| tier.min_level);
+    if let Some(tier) = active_tier {
+        for (slot, item_id) in &tier.equipment {
+            actor
+                .initial_equipment
+                .entry(slot.clone())
+                .or_insert_with(|| item_id.clone());
+        }
+        for (item_id, spec) in &tier.inventory {
+            actor
+                .initial_inventory
+                .entry(item_id.clone())
+                .or_insert_with(|| spec.clone());
+        }
+    }
+    for (slot, item_id) in &profile.equipment {
+        actor
+            .initial_equipment
+            .entry(slot.clone())
+            .or_insert_with(|| item_id.clone());
+    }
+    for (item_id, spec) in &profile.inventory {
+        actor
+            .initial_inventory
+            .entry(item_id.clone())
+            .or_insert_with(|| spec.clone());
     }
 }
 

@@ -64,6 +64,7 @@ fn validate_profile(
 ) {
     validate_capabilities(profile, diagnostics);
     validate_skills(pack, profile, diagnostics);
+    validate_stats_and_loadout(pack, profile, diagnostics);
     validate_combat(profile, diagnostics);
     validate_interactions(profile, diagnostics);
     validate_shop_inventory(pack, profile, diagnostics);
@@ -124,6 +125,85 @@ fn validate_skills(
             diagnostics.push(format!(
                 "actor profile '{}' skill power divisor must be greater than zero",
                 profile.id
+            ));
+        }
+    }
+}
+
+fn validate_stats_and_loadout(
+    pack: &ContentPack,
+    profile: &crate::content::types::ActorProfileDefinition,
+    diagnostics: &mut Diagnostics,
+) {
+    for (stat_id, value) in &profile.stats {
+        if !pack.stats.actor.contains_key(stat_id) {
+            diagnostics.push(format!(
+                "actor profile '{}' references unknown stat '{stat_id}'",
+                profile.id
+            ));
+        }
+        if value.divisor == 0 {
+            diagnostics.push(format!(
+                "actor profile '{}' stat '{stat_id}' divisor must be greater than zero",
+                profile.id
+            ));
+        }
+    }
+    validate_loadout_maps(
+        pack,
+        &profile.id,
+        &profile.equipment,
+        &profile.inventory,
+        diagnostics,
+    );
+    for tier in &profile.loadout_tiers {
+        if tier.min_level == 0 {
+            diagnostics.push(format!(
+                "actor profile '{}' loadout tier min_level must be at least 1",
+                profile.id
+            ));
+        }
+        validate_loadout_maps(
+            pack,
+            &profile.id,
+            &tier.equipment,
+            &tier.inventory,
+            diagnostics,
+        );
+    }
+}
+
+fn validate_loadout_maps(
+    pack: &ContentPack,
+    profile_id: &str,
+    equipment: &std::collections::BTreeMap<String, String>,
+    inventory: &std::collections::BTreeMap<String, crate::content::types::DropSpec>,
+    diagnostics: &mut Diagnostics,
+) {
+    for (slot, item_id) in equipment {
+        if !pack.settings.equipment_slots.is_empty()
+            && !pack.settings.equipment_slots.contains(slot)
+        {
+            diagnostics.push(format!(
+                "actor profile '{profile_id}' equips unknown slot '{slot}'"
+            ));
+        }
+        match pack.item(item_id) {
+            None => diagnostics.push(format!(
+                "actor profile '{profile_id}' equips unknown item '{item_id}'"
+            )),
+            Some(item) if !item.equip_slots.iter().any(|allowed| allowed == slot) => {
+                diagnostics.push(format!(
+                    "actor profile '{profile_id}' item '{item_id}' cannot be equipped in slot '{slot}'"
+                ));
+            }
+            Some(_) => {}
+        }
+    }
+    for item_id in inventory.keys() {
+        if pack.item(item_id).is_none() {
+            diagnostics.push(format!(
+                "actor profile '{profile_id}' inventory references unknown item '{item_id}'"
             ));
         }
     }

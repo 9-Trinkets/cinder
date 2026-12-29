@@ -87,7 +87,12 @@ pub(crate) fn handle_actor_observed(ctx: &mut ReduceCtx<'_>, actor_id: &str) {
             actor.inspect_text.as_str()
         };
         let mut text = render_story_text(inspect, state);
-        if actor.attackable {
+        if let Some(gear_line) = format_actor_equipment_line(content, state, actor_id) {
+            text = append_sentence(text, gear_line);
+        }
+        if actor.attackable
+            || actor.has_capability(crate::content::types::ActorCapability::DungeonDelver)
+        {
             let health_stat = &content.settings.combat.health_stat_id;
             let hp = state.effective_actor_stat(content, actor_id, health_stat);
             let max_hp = state.effective_actor_stat_maximum(content, actor_id, health_stat);
@@ -106,11 +111,7 @@ pub(crate) fn handle_actor_observed(ctx: &mut ReduceCtx<'_>, actor_id: &str) {
                         ],
                     )
                     .unwrap_or_else(|| format!("{actor_name} {condition}."));
-                if text.trim().is_empty() {
-                    text = status;
-                } else {
-                    text = format!("{text} {status}");
-                }
+                text = append_sentence(text, status);
             }
         }
         lines.narration(text);
@@ -311,4 +312,45 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
             found.owner_id()
         ),
     ));
+}
+
+fn append_sentence(base: String, addition: String) -> String {
+    if base.trim().is_empty() {
+        addition
+    } else if addition.trim().is_empty() {
+        base
+    } else {
+        format!("{base} {addition}")
+    }
+}
+
+fn format_actor_equipment_line(
+    content: &ContentPack,
+    state: &WorldState,
+    actor_id: &str,
+) -> Option<String> {
+    let equipment = state.actor_equipment(actor_id);
+    if equipment.is_empty() {
+        return None;
+    }
+    let labels: Vec<String> = equipment
+        .values()
+        .map(|item_id| content.item_label(item_id).to_string())
+        .collect();
+    if labels.is_empty() {
+        return None;
+    }
+    let joined = match labels.as_slice() {
+        [single] => single.clone(),
+        [first, second] => format!("{first} and {second}"),
+        many => {
+            let (last, rest) = many.split_last()?;
+            format!("{}, and {last}", rest.join(", "))
+        }
+    };
+    Some(
+        content
+            .render_message("observation.actor_equipment", &[("items", joined.as_str())])
+            .unwrap_or_else(|| format!("Equipped with {joined}.")),
+    )
 }

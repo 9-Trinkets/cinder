@@ -15,8 +15,6 @@ pub(super) fn build_wandering_npc(
     content: &ContentPack,
 ) -> ActorDefinition {
     let actor_id = format!("floor_{floor}_npc");
-    let mut initial_stats = BTreeMap::new();
-    initial_stats.insert(content.settings.combat.health_stat_id.clone(), 30);
     let name = non_empty(&npc.name, "Wandering Delver");
     let greeting = non_empty(
         &npc.greeting,
@@ -71,22 +69,14 @@ pub(super) fn build_wandering_npc(
                 (!response.is_empty()).then(|| response.to_string())
             }),
     );
+    let profiles = resolve_npc_profiles(npc, canonical_id, content);
     let mut actor = ActorDefinition {
         id: actor_id,
         name,
         room_id: room_id.to_string(),
         level: floor,
-        profiles: npc
-            .profiles
-            .iter()
-            .filter(|profile_id| {
-                content
-                    .actor_profile(profile_id)
-                    .is_some_and(|profile| profile.combat.is_none())
-            })
-            .cloned()
-            .collect(),
-        initial_stats,
+        profiles,
+        initial_stats: BTreeMap::new(),
         tags,
         appearance: Some(inspect_text.clone()),
         memory_id,
@@ -103,6 +93,10 @@ pub(super) fn build_wandering_npc(
         ..Default::default()
     };
     content.apply_actor_profiles(&mut actor);
+    actor
+        .initial_stats
+        .entry(content.settings.combat.health_stat_id.clone())
+        .or_insert(30);
     if actor.has_capability(ActorCapability::Merchant) {
         actor
             .shop_inventory
@@ -113,6 +107,53 @@ pub(super) fn build_wandering_npc(
             }));
     }
     actor
+}
+
+fn resolve_npc_profiles(
+    npc: &GeneratedNpcFlavor,
+    canonical_id: &str,
+    content: &ContentPack,
+) -> Vec<String> {
+    let mut profiles: Vec<String> = npc
+        .profiles
+        .iter()
+        .filter(|profile_id| {
+            content
+                .actor_profile(profile_id)
+                .is_some_and(|profile| profile.combat.is_none())
+        })
+        .cloned()
+        .collect();
+    let is_merchant = profiles.iter().any(|profile_id| {
+        content
+            .actor_profile(profile_id)
+            .is_some_and(|profile| profile.capabilities.contains(&ActorCapability::Merchant))
+    });
+    let has_delver = profiles.iter().any(|profile_id| {
+        content.actor_profile(profile_id).is_some_and(|profile| {
+            profile
+                .capabilities
+                .contains(&ActorCapability::DungeonDelver)
+        })
+    });
+    if !is_merchant
+        && !has_delver
+        && let Some(delver_profile_id) = select_delver_profile_id(content, canonical_id)
+    {
+        profiles.push(delver_profile_id);
+    }
+    profiles
+}
+
+fn select_delver_profile_id(content: &ContentPack, canonical_id: &str) -> Option<String> {
+    let delvers = content.actor_profiles_with_capability(ActorCapability::DungeonDelver);
+    if delvers.is_empty() {
+        return None;
+    }
+    let hash = canonical_id.bytes().fold(0usize, |acc, b| {
+        acc.wrapping_mul(31).wrapping_add(b as usize)
+    });
+    Some(delvers[hash % delvers.len()].id.clone())
 }
 
 fn build_story_choice_interaction(

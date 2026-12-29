@@ -12,6 +12,169 @@
     "capabilities": ["wanderer"]
   },
   {
+    "id": "delver_spellblade",
+    "description": "An armed Labyrinth spellblade who roams dungeon corridors with steel, fire magic, and restorative spells.",
+    "tags": ["npc", "delver"],
+    "capabilities": ["wanderer", "dungeon_delver"],
+    "skills": [
+      { "skill_capability": "primary_attack" },
+      { "skill_id": "flame_edge" },
+      { "skill_id": "mend" }
+    ],
+    "stats": {
+      "hp": { "base": 28, "per_level": 6 },
+      "mp": { "base": 18, "per_level": 4 },
+      "strength": { "base": 6, "per_level": 2 },
+      "defense": { "base": 3, "per_level": 1 },
+      "intelligence": { "base": 6, "per_level": 2 }
+    },
+    "loadout_tiers": [
+      {
+        "min_level": 1,
+        "equipment": {
+          "weapon": "apprentice_spellblade",
+          "armor": "guild_tunic",
+          "accessory": "hearth_pendant"
+        },
+        "inventory": {
+          "herb_draught": 2,
+          "mana_crystal": 1
+        }
+      },
+      {
+        "min_level": 3,
+        "equipment": {
+          "weapon": "iron_spellblade",
+          "armor": "reinforced_coat",
+          "accessory": "aether_band"
+        },
+        "inventory": {
+          "greater_draught": 2,
+          "mana_crystal": 1
+        }
+      },
+      {
+        "min_level": 5,
+        "equipment": {
+          "weapon": "runed_gladius",
+          "armor": "warden_brigandine",
+          "accessory": "starlight_sigil"
+        },
+        "inventory": {
+          "greater_draught": 2,
+          "aether_vial": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "delver_scout",
+    "description": "A hardy Labyrinth vanguard who roams dungeon corridors relying on blade work, siphon strikes, and field tonics.",
+    "tags": ["npc", "delver"],
+    "capabilities": ["wanderer", "dungeon_delver"],
+    "skills": [
+      { "skill_capability": "primary_attack" },
+      { "skill_id": "siphon_slash" },
+      { "skill_id": "flame_edge" }
+    ],
+    "stats": {
+      "hp": { "base": 34, "per_level": 7 },
+      "mp": { "base": 12, "per_level": 3 },
+      "strength": { "base": 7, "per_level": 2 },
+      "defense": { "base": 4, "per_level": 1 },
+      "intelligence": { "base": 4, "per_level": 1 }
+    },
+    "loadout_tiers": [
+      {
+        "min_level": 1,
+        "equipment": {
+          "weapon": "apprentice_spellblade",
+          "armor": "guild_tunic"
+        },
+        "inventory": {
+          "herb_draught": 2
+        }
+      },
+      {
+        "min_level": 3,
+        "equipment": {
+          "weapon": "iron_spellblade",
+          "armor": "reinforced_coat"
+        },
+        "inventory": {
+          "greater_draught": 2
+        }
+      },
+      {
+        "min_level": 5,
+        "equipment": {
+          "weapon": "runed_gladius",
+          "armor": "warden_brigandine"
+        },
+        "inventory": {
+          "greater_draught": 2,
+          "herb_draught": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "delver_arcanist",
+    "description": "A scholar-delver who roams dungeon corridors weaving frost magic and restorative light.",
+    "tags": ["npc", "delver"],
+    "capabilities": ["wanderer", "dungeon_delver"],
+    "skills": [
+      { "skill_capability": "primary_attack" },
+      { "skill_id": "frost_crescent" },
+      { "skill_id": "mend" }
+    ],
+    "stats": {
+      "hp": { "base": 24, "per_level": 5 },
+      "mp": { "base": 24, "per_level": 5 },
+      "strength": { "base": 4, "per_level": 1 },
+      "defense": { "base": 3, "per_level": 1 },
+      "intelligence": { "base": 8, "per_level": 2 }
+    },
+    "loadout_tiers": [
+      {
+        "min_level": 1,
+        "equipment": {
+          "weapon": "apprentice_spellblade",
+          "armor": "guild_tunic",
+          "accessory": "hearth_pendant"
+        },
+        "inventory": {
+          "herb_draught": 1,
+          "mana_crystal": 2
+        }
+      },
+      {
+        "min_level": 3,
+        "equipment": {
+          "weapon": "iron_spellblade",
+          "armor": "reinforced_coat",
+          "accessory": "aether_band"
+        },
+        "inventory": {
+          "greater_draught": 1,
+          "mana_crystal": 2
+        }
+      },
+      {
+        "min_level": 5,
+        "equipment": {
+          "weapon": "runed_gladius",
+          "armor": "warden_brigandine",
+          "accessory": "starlight_sigil"
+        },
+        "inventory": {
+          "greater_draught": 1,
+          "aether_vial": 2
+        }
+      }
+    ]
+  },
+  {
     "id": "merchant",
     "description": "A non-hostile trader who buys and sells authored goods.",
     "tags": ["npc", "merchant"],

@@ -93,6 +93,11 @@ impl ContentPack {
                 return rules.clone();
             }
         }
+        for capability in &actor.capabilities {
+            if let Some(rules) = self.movement.actors.get(capability.as_str()) {
+                return rules.clone();
+            }
+        }
         if let Some(rules) = self.movement_rules_from_tags(&actor.tags) {
             return rules;
         }

@@ -1,5 +1,5 @@
 use super::{MovementStrategy, next_room_toward};
-use crate::content::types::{ActorDefinition, ContentPack};
+use crate::content::types::{ActorCapability, ActorDefinition, ContentPack};
 use crate::engine::state::WorldState;
 use rand::Rng;
 
@@ -49,6 +49,8 @@ impl MovementStrategy for RandomAdjacentStrategy {
     ) -> Option<String> {
         let room = content.room(current_room_id)?;
         let is_hostile = state.stance(&actor.id) == crate::engine::state::ActorStance::Hostile;
+        let is_non_hostile_wanderer =
+            !is_hostile && actor.has_capability(ActorCapability::Wanderer);
         let neighbors: Vec<_> = room
             .exits
             .iter()
@@ -56,6 +58,8 @@ impl MovementStrategy for RandomAdjacentStrategy {
                 content.room_is_reachable(&exit.room_id)
                     && content.exit_is_open(state, current_room_id, exit)
                     && (!is_hostile || !content.room(&exit.room_id).is_some_and(|dest| dest.safe))
+                    && (!is_non_hostile_wanderer
+                        || wanderer_can_enter_room(content, state, room, &exit.room_id))
             })
             .map(|exit| exit.room_id.clone())
             .collect();
@@ -65,6 +69,26 @@ impl MovementStrategy for RandomAdjacentStrategy {
         let index = rand::thread_rng().gen_range(0..neighbors.len());
         Some(neighbors[index].clone())
     }
+}
+
+fn wanderer_can_enter_room(
+    content: &ContentPack,
+    state: &WorldState,
+    current_room: &crate::content::types::RoomDefinition,
+    dest_room_id: &str,
+) -> bool {
+    let Some(dest_room) = content.room(dest_room_id) else {
+        return false;
+    };
+    if dest_room.floor != current_room.floor {
+        return false;
+    }
+    let health_stat = &content.settings.combat.health_stat_id;
+    !state.onstage_actors(content).any(|other| {
+        other.has_capability(ActorCapability::MajorEnemy)
+            && state.actor_is_in_room(content, &other.id, dest_room_id)
+            && !state.actor_is_defeated(&other.id, health_stat)
+    })
 }
 
 /// Pathfinds toward the player's current room.

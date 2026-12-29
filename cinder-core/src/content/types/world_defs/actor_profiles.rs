@@ -1,6 +1,7 @@
-use super::{ActorCapability, ActorPromptContext, ShopListing};
+use super::{ActorCapability, ActorPromptContext, DropSpec, ShopListing};
 use crate::content::types::{Interaction, SkillCapability};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -78,6 +79,16 @@ pub struct ActorProfileSkillDefinition {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ActorProfileLoadoutTier {
+    #[serde(default = "default_scale_divisor")]
+    pub min_level: u32,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub equipment: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub inventory: BTreeMap<String, DropSpec>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ActorProfileDefinition {
     pub id: String,
     #[serde(default)]
@@ -88,6 +99,14 @@ pub struct ActorProfileDefinition {
     pub capabilities: Vec<ActorCapability>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub skills: Vec<ActorProfileSkillDefinition>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stats: BTreeMap<String, LevelScaledValue>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub equipment: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub inventory: BTreeMap<String, DropSpec>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loadout_tiers: Vec<ActorProfileLoadoutTier>,
     #[serde(default)]
     pub prompt_context: ActorPromptContext,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

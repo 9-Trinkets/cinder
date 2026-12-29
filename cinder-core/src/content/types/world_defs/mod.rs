@@ -15,7 +15,7 @@ pub use actor_defs::{
     TransformationRename, TransformationTrigger,
 };
 pub use actor_profiles::{
-    ActorCombatProfileDefinition, ActorCombatRole, ActorProfileDefinition,
+    ActorCombatProfileDefinition, ActorCombatRole, ActorProfileDefinition, ActorProfileLoadoutTier,
     ActorProfileSkillDefinition, LevelScaledValue,
 };
 pub use drops::{DropChanceSpec, DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec};

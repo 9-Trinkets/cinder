@@ -277,6 +277,12 @@ fn seed_generated_actor(
             },
         );
     }
+    if !actor.initial_equipment.is_empty() {
+        state
+            .inventory
+            .actor_equipment
+            .insert(actor.id.clone(), actor.initial_equipment.clone());
+    }
     let specs = if !actor.initial_inventory.is_empty() {
         &actor.initial_inventory
     } else {

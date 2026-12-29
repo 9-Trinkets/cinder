@@ -56,8 +56,8 @@ mod world_defs;
 pub use world_defs::{
     ActorCapability, ActorCombatProfileDefinition, ActorCombatRole, ActorDefinition,
     ActorMovementRulesDefinition, ActorMovementTargetRuleDefinition, ActorProfileDefinition,
-    ActorProfileSkillDefinition, ActorPromptContext, ActorTransformation, DropChanceSpec,
-    DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec, ErrorTextDefinition,
+    ActorProfileLoadoutTier, ActorProfileSkillDefinition, ActorPromptContext, ActorTransformation,
+    DropChanceSpec, DropConditionSpec, DropPoolEntry, DropPoolSpec, DropSpec, ErrorTextDefinition,
     FeatureDescription, FeatureRecyclerDefinition, LevelScaledValue, MovementConfigDefinition,
     MovementDefaultsDefinition, MovementOrderDefinition, MovementTargetBehavior,
     PresentationDefinition, PresentationTextDefinition, RoomDefinition, RoomDescriptionOverride,

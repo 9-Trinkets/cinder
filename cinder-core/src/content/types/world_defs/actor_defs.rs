@@ -32,6 +32,7 @@ pub enum ActorCapability {
     Healer,
     Wanderer,
     Nonverbal,
+    DungeonDelver,
 }
 
 impl ActorCapability {
@@ -48,6 +49,7 @@ impl ActorCapability {
             Self::Healer => "healer",
             Self::Wanderer => "wanderer",
             Self::Nonverbal => "nonverbal",
+            Self::DungeonDelver => "dungeon_delver",
         }
     }
 }
