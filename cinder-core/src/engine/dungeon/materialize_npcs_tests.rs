@@ -2,10 +2,11 @@ use super::*;
 use crate::content::loader::load_named_pack;
 use crate::engine::conditions::{ConditionContext, all_hold};
 use crate::engine::dungeon::{
-    DungeonFloorRequest, build_floor_skeleton, fallback_floor_spec, materialize_floor,
+    DungeonFloorRequest, GeneratedStoryChoice, build_floor_skeleton, fallback_floor_spec,
+    materialize_floor,
 };
 use crate::engine::effects::{EffectContext, apply_world_effects_strict};
-use crate::engine::narrative::NarrativeLines;
+use crate::engine::narrative::{NarrativeLineKind, NarrativeLines};
 use crate::engine::state::WorldState;
 use crate::engine::test_fixtures::minimal_test_pack;
 
@@ -263,4 +264,67 @@ fn generated_healing_and_mana_tonics_materialize_as_usable_potions() {
             .iter()
             .any(|l| l.text.contains("Starlit Dew") && l.text.contains("mana"))
     );
+}
+
+#[test]
+fn gold_cost_choice_checks_balance_deducts_gold_and_rejects_unbacked_gold_trade() {
+    let content = load_named_pack("lyra", None).expect("Lyra pack");
+    let npc = npc_with_choices(vec![
+        // Claims "Trade gold for Herb Draught" without setting cost_gold -> rejected!
+        GeneratedStoryChoice {
+            id: "free_bug".to_string(),
+            label: "Trade gold for Herb Draught".to_string(),
+            response_line: "Here you go.".to_string(),
+            reward_item: Some("herb_draught".to_string()),
+            ..Default::default()
+        },
+        // Proper gold-for-item trade -> gates on gold >= 15, appends price, deducts 15 Gold.
+        GeneratedStoryChoice {
+            id: "buy_draught".to_string(),
+            label: "Trade gold for Herb Draught".to_string(),
+            response_line: "Fair coin for a fresh draught.".to_string(),
+            cost_gold: Some(15),
+            reward_item: Some("herb_draught".to_string()),
+            ..Default::default()
+        },
+    ]);
+
+    let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
+    assert_eq!(actor.interactions.len(), 1);
+    let trade = &actor.interactions[0];
+    assert_eq!(trade.id, "buy_draught");
+    assert_eq!(trade.label, "Trade gold for Herb Draught · 15 Gold");
+    assert!(
+        trade
+            .lines
+            .iter()
+            .any(|l| l.text().contains("You hand 15 Gold to Bram the Tinker."))
+    );
+
+    let mut state = WorldState::new(&content);
+    // Insufficient gold -> condition fails.
+    let current_gold = state.actor_stat("player", "gold");
+    state
+        .adjust_actor_stat(&content, "player", "gold", -current_gold + 10)
+        .unwrap();
+    let poor_ctx = ConditionContext::new(&content, &state, "lounge");
+    assert!(!all_hold(&trade.when, &poor_ctx));
+
+    // Sufficient gold -> condition passes, deducts 15 Gold, grants Herb Draught.
+    state
+        .adjust_actor_stat(&content, "player", "gold", 20)
+        .unwrap();
+    let rich_ctx = ConditionContext::new(&content, &state, "lounge");
+    assert!(all_hold(&trade.when, &rich_ctx));
+    let draughts_before = state.item_count("herb_draught");
+    apply_world_effects_strict(
+        &mut state,
+        &content,
+        &trade.effects,
+        EffectContext::stage(),
+        None,
+    )
+    .expect("gold trade effects");
+    assert_eq!(state.actor_stat("player", "gold"), 15);
+    assert_eq!(state.item_count("herb_draught"), draughts_before + 1);
 }

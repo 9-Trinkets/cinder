@@ -260,6 +260,9 @@ pub struct GeneratedStoryChoice {
     /// Optional item id the player must spend to take this choice (e.g. `"herb_draught"`).
     #[serde(default)]
     pub cost_item: Option<String>,
+    /// Optional gold cost the player must pay to take this choice.
+    #[serde(default)]
+    pub cost_gold: Option<i32>,
     /// Optional existing pack item id granted to the player (e.g. `"mana_crystal"`).
     #[serde(default)]
     pub reward_item: Option<String>,
@@ -381,7 +384,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"rooms\": [{{\"slot_id\": \"...\", \"title\": \"...\", \"summary\": \"...\", \"inspect_text\": \"...\", \"landmark_name\": \"...\", \"landmark_inspect\": \"...\"}}],\n\
   \"monsters\": [{monster_prompt}],\n\
   \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"...\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}},\n\
-  \"npc\": {{\"actor_id\": \"optional_existing_npc_actor_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"profiles\": [\"optional noncombat profile id\"], \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"direct spoken dialogue from the NPC\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false, \"reveal_floor_map\": false}}]}},\n\
+  \"npc\": {{\"actor_id\": \"optional_existing_npc_actor_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"profiles\": [\"optional noncombat profile id\"], \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"direct spoken dialogue from the NPC\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"cost_gold\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false, \"reveal_floor_map\": false}}]}},\n\
   \"vault_key_name\": \"...\", \"vault_key_inspect\": \"...\",\n\
   \"vault_treasure_name\": \"...\", \"vault_treasure_inspect\": \"...\", \"vault_treasure_slot\": \"weapon|armor|accessory\",\n\
   \"spring_name\": \"Magic Spring\", \"spring_inspect\": \"describe its floor-specific appearance without giving it another name\",\n\

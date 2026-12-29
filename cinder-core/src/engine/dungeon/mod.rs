@@ -12,6 +12,7 @@ pub mod materialize;
 mod materialize_actors;
 mod materialize_drops;
 mod materialize_items;
+mod materialize_npc_choices;
 mod materialize_npcs;
 mod materialize_rooms;
 mod materialize_tactics;
