@@ -7,6 +7,7 @@ use crate::content::types::{
 };
 use crate::engine::conditions::{ConditionContext, all_hold, story_var_is_truthy};
 use crate::engine::state::WorldState;
+use std::borrow::Cow;
 
 /// What an interaction belongs to.
 #[derive(Clone, Copy)]
@@ -19,10 +20,10 @@ pub(crate) enum InteractionOwner<'a> {
 }
 
 /// An interaction on offer, with the thing it belongs to.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(crate) struct RoomInteraction<'a> {
     pub owner: InteractionOwner<'a>,
-    pub interaction: &'a Interaction,
+    pub interaction: Cow<'a, Interaction>,
 }
 
 impl RoomInteraction<'_> {
@@ -93,10 +94,21 @@ pub(crate) fn room_interactions<'a>(
         for interaction in &actor.interactions {
             let candidate = RoomInteraction {
                 owner: InteractionOwner::Actor(actor),
-                interaction,
+                interaction: Cow::Borrowed(interaction),
             };
             if is_available(content, state, room_id, &candidate.owner_key(), interaction) {
                 offered.push(candidate);
+            }
+        }
+        for interaction in
+            crate::engine::dungeon::recovery::reviver_interactions_for_actor(state, actor)
+        {
+            let owner_key = format!("actor:{}", actor.id);
+            if is_available(content, state, room_id, &owner_key, &interaction) {
+                offered.push(RoomInteraction {
+                    owner: InteractionOwner::Actor(actor),
+                    interaction: Cow::Owned(interaction),
+                });
             }
         }
     }
@@ -105,7 +117,7 @@ pub(crate) fn room_interactions<'a>(
             for interaction in &feature.interactions {
                 let candidate = RoomInteraction {
                     owner: InteractionOwner::Feature { room, feature },
-                    interaction,
+                    interaction: Cow::Borrowed(interaction),
                 };
                 if is_available(content, state, room_id, &candidate.owner_key(), interaction) {
                     offered.push(candidate);
@@ -228,15 +240,25 @@ pub(crate) fn declared_elsewhere<'a>(
 /// The interaction an event refers to, whether or not it is still on offer.
 pub(crate) fn find_interaction<'a>(
     content: &'a ContentPack,
+    state: &WorldState,
     owner_key: &str,
     interaction_id: &str,
 ) -> Option<RoomInteraction<'a>> {
     if let Some(actor_id) = owner_key.strip_prefix("actor:") {
         let actor = content.actor(actor_id)?;
-        let interaction = actor.interactions.iter().find(|i| i.id == interaction_id)?;
+        if let Some(interaction) = actor.interactions.iter().find(|i| i.id == interaction_id) {
+            return Some(RoomInteraction {
+                owner: InteractionOwner::Actor(actor),
+                interaction: Cow::Borrowed(interaction),
+            });
+        }
+        let dynamic =
+            crate::engine::dungeon::recovery::reviver_interactions_for_actor(state, actor)
+                .into_iter()
+                .find(|i| i.id == interaction_id)?;
         return Some(RoomInteraction {
             owner: InteractionOwner::Actor(actor),
-            interaction,
+            interaction: Cow::Owned(dynamic),
         });
     }
     let (room_id, feature_id) = owner_key.strip_prefix("feature:")?.split_once('/')?;
@@ -248,6 +270,6 @@ pub(crate) fn find_interaction<'a>(
         .find(|i| i.id == interaction_id)?;
     Some(RoomInteraction {
         owner: InteractionOwner::Feature { room, feature },
-        interaction,
+        interaction: Cow::Borrowed(interaction),
     })
 }

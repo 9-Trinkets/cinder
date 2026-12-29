@@ -1,0 +1,273 @@
+//! Test tier: integration
+//! Slice 3 integration tests: fallen recoverable delvers, frictionless corpse
+//! pickup across floor respawns, dynamic Reviver altar revival at 0 Gold,
+//! permanent personal memory grounding, and exclusion of dead delvers from
+//! deeper-floor cast lists until revived.
+
+mod support;
+
+use cinder_core::content::loader::load_named_pack;
+use cinder_core::content::types::{ActorCapability, ContentPack, PanelDataSource};
+use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
+use cinder_core::engine::dungeon::{
+    build_floor_skeleton, collect_known_dungeon_npcs, materialize_floor,
+    recovery::corpse_item_id_for_actor, register_generated_floor, return_to_surface_hub,
+};
+use cinder_core::engine::runtime::CinderRuntime;
+use cinder_core::engine::state::WorldState;
+use std::sync::Arc;
+use support::scripted_dungeon_floor;
+
+fn load_lyra() -> ContentPack {
+    load_named_pack("lyra", Some("en")).expect("load lyra pack")
+}
+
+#[test]
+fn fallen_delver_can_be_carried_to_seraphine_and_revived_with_personal_memory() {
+    let pack = load_lyra();
+    assert!(
+        pack.actor("seraphine")
+            .expect("seraphine")
+            .has_capability(ActorCapability::Reviver),
+        "Seraphine should have Reviver capability"
+    );
+
+    let mut state = WorldState::new(&pack);
+    let skeleton = build_floor_skeleton(1, 42);
+    let spec = scripted_dungeon_floor(&pack, 1);
+    let floor = materialize_floor(&skeleton, &spec, &pack);
+
+    let delver = floor
+        .actors
+        .iter()
+        .find(|a| a.has_capability(ActorCapability::Recoverable))
+        .expect("recoverable floor 1 delver")
+        .clone();
+    let mob = floor
+        .actors
+        .iter()
+        .find(|a| a.attackable && !a.has_capability(ActorCapability::MajorEnemy))
+        .expect("regular floor 1 mob")
+        .clone();
+
+    register_generated_floor(&mut state, &pack, floor);
+    state.clock.turn_number = 1;
+    state.current_room_id = mob.room_id.clone();
+    state.set_actor_room(&delver.id, &mob.room_id);
+    // Keep player invisible so mob targets the delver deterministically.
+    state.combat.invisible_until_minute = Some(state.clock.current_time_minutes + 10);
+
+    // Wound delver to 1 HP and delay their action so the mob kills them on the next tick.
+    let delver_hp = state.actor_stat(&delver.id, "hp");
+    let _ = state.adjust_actor_stat(&pack, &delver.id, "hp", -(delver_hp - 1));
+    state
+        .combat
+        .next_hostile_strike_at
+        .insert(delver.id.clone(), state.clock.current_time_minutes + 50);
+    let gear_before = state.actor_equipment(&delver.id).clone();
+    let inv_before = state.actor_inventory(&delver.id);
+
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let death_tick = runtime.run_tick().expect("fatal mob tick");
+    let after_death = runtime.export_state().expect("state after death");
+    let corpse_id = corpse_item_id_for_actor(&delver.id);
+
+    assert!(
+        after_death.actor_is_defeated(&delver.id, "hp"),
+        "delver should be defeated"
+    );
+    assert!(
+        after_death
+            .generated_world
+            .fallen_delvers
+            .contains_key(&corpse_id),
+        "fallen delver record must be persisted"
+    );
+    assert!(
+        after_death
+            .loose_room_items(&mob.room_id)
+            .iter()
+            .any(|(id, count)| id == &corpse_id && *count == 1),
+        "corpse item should lie loose in the death room"
+    );
+    assert_eq!(
+        after_death.actor_equipment(&delver.id),
+        &gear_before,
+        "fallen delver must keep their equipment intact"
+    );
+    assert_eq!(
+        after_death.actor_inventory(&delver.id),
+        inv_before,
+        "fallen delver must keep their inventory intact rather than dumping monster drops"
+    );
+    assert!(
+        !collect_known_dungeon_npcs(runtime.content(), &after_death, 10)
+            .iter()
+            .any(|npc| npc.actor_id == delver.id),
+        "unrevived fallen delver must not recur onto deeper floors"
+    );
+    let death_text = death_tick
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        death_text.contains("Sanctum of Return") || death_text.contains("altar"),
+        "expected corpse recovery cue on death, got: {death_text}"
+    );
+
+    // 2. Pick up the corpse frictionlessly via normal Take.
+    let take_turn = runtime
+        .run_turn(&format!("take {corpse_id}"))
+        .expect("take corpse");
+    let mut carried_state = runtime.export_state().expect("state after take");
+    assert!(
+        carried_state.has_item(&corpse_id),
+        "player should carry the fallen delver's body in inventory"
+    );
+    let take_text = take_turn
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        take_text.contains(&delver.name),
+        "expected corpse item label in take narration, got: {take_text}"
+    );
+
+    // 3. Return to Surface Hub (triggers respawn_dungeon_floors) -> corpse persists!
+    return_to_surface_hub(&mut carried_state, runtime.content(), None);
+    assert!(
+        carried_state.has_item(&corpse_id),
+        "carried corpse must survive ascending to the Surface Hub"
+    );
+    assert!(
+        carried_state
+            .generated_world
+            .fallen_delvers
+            .contains_key(&corpse_id),
+        "fallen delver record must survive floor respawn"
+    );
+
+    // 4. Walk to the Sanctum of Return -> Seraphine offers "Revive <Name>".
+    carried_state.current_room_id = "revival_altar".to_string();
+    let gold_before = carried_state.actor_stat("player", "gold");
+    let sanctum_rt =
+        CinderRuntime::from_state(pack.clone(), carried_state, false).expect("sanctum runtime");
+    let actor_options = sanctum_rt
+        .panel_options(&PanelDataSource::ActorInteractions)
+        .expect("actor interactions");
+    let expected_opt_id = format!("seraphine:revive_{}", delver.id);
+    assert!(
+        actor_options.iter().any(|opt| opt.id == expected_opt_id),
+        "expected Seraphine to offer '{expected_opt_id}', got: {actor_options:#?}"
+    );
+
+    // 5. Execute revival: 0 Gold fee, corpse consumed, delver revived in Sanctum at full HP/MP.
+    let revive_turn = sanctum_rt
+        .run_turn(&format!("do {expected_opt_id}"))
+        .expect("revive delver");
+    let after_revive = sanctum_rt.export_state().expect("state after revive");
+    assert_eq!(
+        after_revive.actor_stat("player", "gold"),
+        gold_before,
+        "reviving a fallen delver at Seraphine's altar must cost 0 Gold to the player"
+    );
+    assert!(
+        !after_revive.has_item(&corpse_id),
+        "corpse item must be consumed on revival"
+    );
+    assert!(
+        after_revive.generated_world.fallen_delvers.is_empty(),
+        "fallen delver record must be cleared on revival"
+    );
+    assert_eq!(
+        after_revive.actor_current_room_id(sanctum_rt.content(), &delver.id),
+        "revival_altar",
+        "revived delver must wake up in the Sanctum of Return"
+    );
+    assert_eq!(
+        after_revive.actor_stat(&delver.id, "hp"),
+        after_revive.effective_actor_stat_maximum(sanctum_rt.content(), &delver.id, "hp"),
+        "revived delver must be restored to full HP"
+    );
+    assert_eq!(
+        after_revive.actor_stat(&delver.id, "mp"),
+        after_revive.effective_actor_stat_maximum(sanctum_rt.content(), &delver.id, "mp"),
+        "revived delver must be restored to full MP"
+    );
+    assert_eq!(
+        after_revive.actor_equipment(&delver.id),
+        &gear_before,
+        "revived delver must still have all gear equipped"
+    );
+    assert!(
+        collect_known_dungeon_npcs(sanctum_rt.content(), &after_revive, 10)
+            .iter()
+            .any(|npc| npc.actor_id == delver.id),
+        "revived delver is eligible to recur again"
+    );
+    let revive_text = revive_turn
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        revive_text.contains(&delver.name) && revive_text.contains("Seraphine"),
+        "expected revival narration naming delver and Seraphine, got: {revive_text}"
+    );
+
+    // 6. Talk to the revived delver right there -> grounded with permanent personal memory!
+    //    Meanwhile Maren in the Exchange does NOT know that private memory.
+    let dialogue = Arc::new(
+        ScriptedDialogueGenerator::default()
+            .with_reply(&delver.id, "I owe you my life for hauling me back here.")
+            .with_reply("maren", "Need supplies?"),
+    );
+    let req_log = dialogue.request_log();
+    let talk_rt = CinderRuntime::with_dialogue_generator(
+        sanctum_rt.content().clone(),
+        after_revive,
+        dialogue,
+    )
+    .expect("talk runtime");
+    talk_rt
+        .run_turn(&format!("talk to {} Are you alright?", delver.id))
+        .expect("talk to revived delver");
+
+    let mut maren_state = talk_rt.export_state().expect("export state");
+    maren_state.current_room_id = "guild_exchange".to_string();
+    let maren_dialogue =
+        Arc::new(ScriptedDialogueGenerator::default().with_reply("maren", "Need supplies?"));
+    let maren_log = maren_dialogue.request_log();
+    let maren_rt = CinderRuntime::with_dialogue_generator(
+        talk_rt.content().clone(),
+        maren_state,
+        maren_dialogue,
+    )
+    .expect("maren runtime");
+    maren_rt
+        .run_turn("talk to maren Any news?")
+        .expect("talk to maren");
+
+    let delver_req = req_log.lock().unwrap();
+    assert!(
+        delver_req[0]
+            .subtext_notes
+            .iter()
+            .any(|note| note.contains("recovered my body from Floor 1")),
+        "expected personal rescue memory in revived delver prompt, got: {:?}",
+        delver_req[0].subtext_notes
+    );
+    let maren_reqs = maren_log.lock().unwrap();
+    assert!(
+        !maren_reqs[0]
+            .subtext_notes
+            .iter()
+            .any(|note| note.contains("recovered my body")),
+        "private rescue memory must not leak to Maren"
+    );
+}

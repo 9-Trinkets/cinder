@@ -27,6 +27,52 @@ pub(super) fn actor_display_name(
         .unwrap_or_else(|| actor_id.to_string())
 }
 
+pub(super) fn spawn_defeat_drops(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    room_id: &str,
+    lines: &mut crate::engine::narrative::NarrativeLines,
+) {
+    let resolved = state.drain_actor_inventory(actor_id);
+    if resolved.is_empty() {
+        return;
+    }
+    let mut dropped_labels = Vec::new();
+    for (item_id, count) in &resolved {
+        for _ in 0..*count {
+            state.add_item_to_storage(
+                item_id,
+                crate::content::types::ItemStorageTarget::CurrentRoom,
+                room_id,
+            );
+        }
+        if let Some(item) = content.item(item_id) {
+            dropped_labels.push(if *count > 1 {
+                format!("{} x{count}", item.label)
+            } else {
+                item.label.clone()
+            });
+        }
+    }
+    if dropped_labels.is_empty() {
+        return;
+    }
+    if room_id == state.current_room_id {
+        let actor_name = actor_display_name(state, content, actor_id);
+        if let Some(line) = content.render_message(
+            "combat.defeat_drop",
+            &[
+                ("actor", actor_name.as_str()),
+                ("items", content.join_list(&dropped_labels).as_str()),
+                ("room", room_id),
+            ],
+        ) {
+            lines.narration(line);
+        }
+    }
+}
+
 /// Applies a target actor's content-declared resistance to `damage` dealt in
 /// `kind`. Each point of resistance removes that much damage; the result is
 /// floored at zero so a fully-resisted hit yields true immunity (no minimum

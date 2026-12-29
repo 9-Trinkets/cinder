@@ -235,6 +235,10 @@ pub enum WorldEffect {
     /// Respawns regular (non-boss) dungeon monsters and refreshes floor
     /// healing springs while preserving opened chests and defeated guardians.
     RespawnDungeonFloors,
+    /// Revives a fallen recoverable delver whose corpse item is carried by the
+    /// player, restoring them to life in the current room and recording their
+    /// gratitude in personal memory.
+    ReviveFallenDelver { corpse_item_id: String },
 }
 
 /// Payload for [`WorldEffect::SetStanceByTag`].

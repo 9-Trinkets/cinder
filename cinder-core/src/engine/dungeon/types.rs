@@ -22,11 +22,29 @@ pub struct GeneratedWorld {
     /// Rolling combat telemetry feeding the adaptive encounter director.
     #[serde(default, skip_serializing_if = "CombatTelemetry::is_empty")]
     pub telemetry: CombatTelemetry,
+    /// Fallen recoverable delvers awaiting recovery and revival, keyed by
+    /// their carryable `corpse_item_id`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fallen_delvers: BTreeMap<String, FallenDelverRecord>,
+}
+
+/// Persistent record of a fallen `Recoverable` delver whose body can be
+/// carried back to a `Reviver` altar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FallenDelverRecord {
+    pub actor_id: String,
+    pub actor_name: String,
+    pub corpse_item_id: String,
+    pub floor_number: u32,
+    pub death_room_id: String,
 }
 
 impl GeneratedWorld {
     pub fn is_empty(&self) -> bool {
-        self.floors.is_empty() && self.chronicle.is_empty() && self.telemetry.is_empty()
+        self.floors.is_empty()
+            && self.chronicle.is_empty()
+            && self.telemetry.is_empty()
+            && self.fallen_delvers.is_empty()
     }
 
     /// Returns the next uncharted 1-based floor number (1 when no floors exist).
@@ -38,13 +56,26 @@ impl GeneratedWorld {
     /// native engine and UI subsystem (minimap, combat, dialogue, inventory,
     /// gate fast-travel) sees them as ordinary content definitions.
     pub fn apply_to(&self, content: &mut ContentPack) {
-        if self.floors.is_empty() {
+        if self.floors.is_empty() && self.fallen_delvers.is_empty() {
             return;
         }
         for floor in self.floors.values() {
             apply_floor_to_pack(floor, content);
         }
-        apply_dungeon_teleport_anchors(self, content);
+        for record in self.fallen_delvers.values() {
+            if !content
+                .items
+                .iter()
+                .any(|existing| existing.id == record.corpse_item_id)
+            {
+                content
+                    .items
+                    .push(super::recovery::corpse_item_definition_for_record(record));
+            }
+        }
+        if !self.floors.is_empty() {
+            apply_dungeon_teleport_anchors(self, content);
+        }
     }
 }
 

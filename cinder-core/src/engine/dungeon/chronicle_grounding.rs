@@ -184,6 +184,7 @@ pub fn collect_known_dungeon_npcs(
                 && !content.is_player_actor(&a.id)
                 && !state.follows_player(&a.id)
                 && state.stance(&a.id) != crate::engine::state::ActorStance::Allied
+                && !super::recovery::is_actor_currently_fallen(state, &a.id)
         }) {
             let interacted = player_interacted_with_npc(state, &viewer_id, &actor.id);
             let summary = state

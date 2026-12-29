@@ -125,7 +125,7 @@
   },
   {
     "id": "seraphine",
-    "profiles": ["healer", "informant"],
+    "profiles": ["healer", "informant", "reviver"],
     "name": "Seraphine",
     "room_id": "revival_altar",
     "level": 9,

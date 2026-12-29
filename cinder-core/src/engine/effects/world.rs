@@ -73,6 +73,14 @@ pub(super) fn try_apply_world_effect(
         WorldEffect::RespawnDungeonFloors => {
             crate::engine::dungeon::respawn_dungeon_floors(state, content);
         }
+        WorldEffect::ReviveFallenDelver { corpse_item_id } => {
+            crate::engine::dungeon::recovery::revive_fallen_delver(
+                state,
+                content,
+                corpse_item_id,
+                lines,
+            );
+        }
         _ => return Ok(false),
     }
     Ok(true)

@@ -17,6 +17,7 @@ mod materialize_rooms;
 mod materialize_tactics;
 mod materialize_tactics_builders;
 mod profile_catalog;
+pub mod recovery;
 pub mod skeleton;
 pub mod spec;
 #[cfg(test)]
@@ -54,7 +55,7 @@ pub use tactics::{
     floor_threat_budget, resolve_tactical_plan, tactical_catalog_prompt,
 };
 pub use telemetry::{CombatTelemetry, FloorDoctrineHistory, PlayerTacticalProfile};
-pub use types::{GeneratedFloor, GeneratedWorld, PendingTransitionInfo};
+pub use types::{FallenDelverRecord, GeneratedFloor, GeneratedWorld, PendingTransitionInfo};
 
 use crate::content::types::{ContentPack, ItemStorageTarget};
 use crate::engine::narrative::NarrativeLines;

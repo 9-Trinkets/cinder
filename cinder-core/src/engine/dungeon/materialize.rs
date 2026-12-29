@@ -86,6 +86,14 @@ pub fn materialize_floor_with_context(
     );
     actors.extend(tactics.extra_actors);
     items.extend(tactics.extra_items);
+    for actor in &actors {
+        if actor.has_capability(crate::content::types::ActorCapability::Recoverable) {
+            let corpse = super::recovery::corpse_item_definition_for_actor(actor);
+            if !items.iter().any(|existing| existing.id == corpse.id) {
+                items.push(corpse);
+            }
+        }
+    }
     let map = build_floor_map(skeleton, spec, &ids.guardian_actor_id);
 
     let entrance_room_id = skeleton

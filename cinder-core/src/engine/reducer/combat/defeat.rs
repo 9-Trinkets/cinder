@@ -1,6 +1,4 @@
-use crate::content::types::{
-    ContentPack, ItemStorageTarget, LevelDefinition, XpDistributionMode, XpRecipientMode,
-};
+use crate::content::types::{ContentPack, LevelDefinition, XpDistributionMode, XpRecipientMode};
 use crate::engine::hook_ids;
 use crate::engine::hooks::apply_narrating_world_hook_effects;
 use crate::engine::narrative::NarrativeLines;
@@ -65,7 +63,21 @@ pub(in crate::engine::reducer) fn defeat_actor_with_xp(
     {
         lines.narration(line);
     }
-    spawn_defeat_drops(state, content, actor_id, death_room, lines);
+    let is_recoverable = state.actor(content, actor_id).is_some_and(|actor| {
+        actor.has_capability(crate::content::types::ActorCapability::Recoverable)
+    });
+    if is_recoverable {
+        crate::engine::dungeon::recovery::record_fallen_delver_corpse(
+            state,
+            content,
+            actor_id,
+            &actor_name,
+            death_room,
+            lines,
+        );
+    } else {
+        super::spawn_defeat_drops(state, content, actor_id, death_room, lines);
+    }
     apply_narrating_world_hook_effects(
         state,
         content,
@@ -393,48 +405,6 @@ fn narrate_unlocked_skills(
                     ("skill", &skill_id),
                 ],
             );
-        }
-    }
-}
-
-fn spawn_defeat_drops(
-    state: &mut WorldState,
-    content: &ContentPack,
-    actor_id: &str,
-    room_id: &str,
-    lines: &mut NarrativeLines,
-) {
-    let resolved = state.drain_actor_inventory(actor_id);
-    if resolved.is_empty() {
-        return;
-    }
-    let mut dropped_labels = Vec::new();
-    for (item_id, count) in &resolved {
-        for _ in 0..*count {
-            state.add_item_to_storage(item_id, ItemStorageTarget::CurrentRoom, room_id);
-        }
-        if let Some(item) = content.item(item_id) {
-            dropped_labels.push(if *count > 1 {
-                format!("{} x{count}", item.label)
-            } else {
-                item.label.clone()
-            });
-        }
-    }
-    if dropped_labels.is_empty() {
-        return;
-    }
-    if room_id == state.current_room_id {
-        let actor_name = actor_display_name(state, content, actor_id);
-        if let Some(line) = content.render_message(
-            "combat.defeat_drop",
-            &[
-                ("actor", actor_name.as_str()),
-                ("items", content.join_list(&dropped_labels).as_str()),
-                ("room", room_id),
-            ],
-        ) {
-            lines.narration(line);
         }
     }
 }

@@ -6,6 +6,12 @@
     "capabilities": ["public_rumor_listener"]
   },
   {
+    "id": "reviver",
+    "description": "A shrine keeper who can call a fallen delver's soul back to their recovered body at the altar.",
+    "tags": ["npc", "reviver"],
+    "capabilities": ["reviver"]
+  },
+  {
     "id": "wanderer",
     "description": "A curious non-hostile traveler who moves independently between nearby rooms.",
     "tags": ["npc"],
@@ -15,7 +21,7 @@
     "id": "delver_spellblade",
     "description": "An armed Labyrinth spellblade who roams dungeon corridors with steel, fire magic, and restorative spells.",
     "tags": ["npc", "delver"],
-    "capabilities": ["wanderer", "dungeon_delver"],
+    "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
     "skills": [
       { "skill_capability": "primary_attack" },
       { "skill_id": "flame_edge" },
@@ -71,7 +77,7 @@
     "id": "delver_scout",
     "description": "A hardy Labyrinth vanguard who roams dungeon corridors relying on blade work, siphon strikes, and field tonics.",
     "tags": ["npc", "delver"],
-    "capabilities": ["wanderer", "dungeon_delver"],
+    "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
     "skills": [
       { "skill_capability": "primary_attack" },
       { "skill_id": "siphon_slash" },
@@ -122,7 +128,7 @@
     "id": "delver_arcanist",
     "description": "A scholar-delver who roams dungeon corridors weaving frost magic and restorative light.",
     "tags": ["npc", "delver"],
-    "capabilities": ["wanderer", "dungeon_delver"],
+    "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
     "skills": [
       { "skill_capability": "primary_attack" },
       { "skill_id": "frost_crescent" },

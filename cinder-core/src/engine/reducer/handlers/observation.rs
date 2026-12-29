@@ -232,7 +232,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
             (interaction_id, None)
         };
 
-    let Some(found) = find_interaction(content, owner, base_interaction_id) else {
+    let Some(found) = find_interaction(content, state, owner, base_interaction_id) else {
         return;
     };
 
@@ -255,7 +255,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
         return;
     }
 
-    let interaction = found.interaction;
+    let interaction = &found.interaction;
     if found.is_actor()
         && let Some(actor) = state.actor(content, found.owner_id())
     {
