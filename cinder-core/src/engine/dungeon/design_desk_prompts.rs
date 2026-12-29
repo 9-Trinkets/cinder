@@ -114,14 +114,14 @@ pub fn build_encounter_prompt(request: &DungeonFloorRequest, pitch: &FloorPitchS
         .cloned()
         .collect();
     let profile_section = format_actor_profile_section(&combat_profiles);
-    let monster_schema = r#"4 objects using only provided combat profile ids (include a healer profile if the doctrine uses field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "species-appropriate trade material", "description": "...", "template": "trade_good"}}"#;
+    let monster_schema = r#"4 objects using only provided combat profile ids (include a healer profile if the doctrine uses field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "...", "description": "...", "template": "trade_good|healing_tonic|mana_tonic"}}"#;
 
     format!(
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}\n\n\
 Player Combat Profile:\n{telemetry_section}\n\n\
 Available Combat Actor Profiles (select profile_id strictly from this catalog; profiles own mechanics):\n{profile_section}\n\n\
-Generated Item Rules: Provide only names, descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. Economic monster drops must use template \"trade_good\". Do not invent item ids or numeric mechanics.\n\n\
+Generated Item Rules: Provide only names, descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. For monster economic_drop, use \"trade_good\" for raw sellable monster spoils/trophies (fangs, shells, crystals, pelts—never named like potions or wearable gear), OR use \"healing_tonic\" / \"mana_tonic\" for usable restorative consumables dropped by herbal, alchemical, or healer creatures. Do not invent item ids or numeric mechanics.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"monsters\": [{monster_schema}],\n\
@@ -162,9 +162,9 @@ Finished Floor Geography & Landmarks (reference real room titles and landmarks n
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
 Known Labyrinth Characters (every dungeon NPC is a persistent actor in the world — set actor_id to relocate one of these existing characters onto this floor while preserving their profiles, gear, and memories, OR set actor_id to null to introduce someone new):\n{known_npcs_section}\n\n\
 Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
-Available Non-Combat Actor Profiles (for a NEW character, select optional profiles from this catalog; if relocating an existing actor_id, their established profile is preserved automatically; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
+Available Non-Combat Actor Profiles (for a NEW character, select optional profiles from this catalog; if relocating an existing actor_id, their established profile is preserved automatically; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory|healing_tonic|mana_tonic; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
 Available Supply Item IDs (ONLY use these exact ids for choice cost_item or reward_item; to gift a custom item instead, leave reward_item null and provide reward_blueprint):\n{available_items_section}\n\n\
-NPC Authoring Rules: Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, join_as_ally: true, or reveal_floor_map: true (which uncovers the full floor minimap). Never create a cost_item trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom weapon/armor/accessory/curio, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good\"}}.\n\n\
+NPC Authoring Rules: Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, join_as_ally: true, or reveal_floor_map: true (which uncovers the full floor minimap). Never create a cost_item trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom item or tonic, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good|healing_tonic|mana_tonic\"}}.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"actor_id\": \"optional_existing_known_npc_actor_id_or_null\",\n\
@@ -173,7 +173,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"greeting\": \"... (hint at floor tactic + real landmarks/creatures + story)\",\n\
   \"persona_notes\": [\"...\"],\n\
   \"profiles\": [\"optional noncombat profile id\"],\n\
-  \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}],\n\
+  \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|healing_tonic|mana_tonic\"}}],\n\
   \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"direct spoken dialogue from the NPC\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false, \"reveal_floor_map\": false}}]\n\
 }}",
         title = request.world_title,

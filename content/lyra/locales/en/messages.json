@@ -72,6 +72,8 @@
   "item.consumed_use": "You use {label}.",
   "item.consumed_player": "You use {label}.",
   "item.used": "You use {item}.",
+  "item.used_heal": "You use {item}, {recovery}.",
+  "item.used_mana": "You use {item}. Cool resonance flows back into your mana reserve.",
   "item.herb_draught.used": "You drink the Herb Draught. Warm mountain sage eases your wounds.",
   "item.mana_crystal.used": "You crush the Mana Crystal against your palm. Cool azure aether floods back into your focus.",
   "item.greater_draught.used": "You drink the Greater Herb Draught. Silverleaf warmth knits deep wounds swiftly.",

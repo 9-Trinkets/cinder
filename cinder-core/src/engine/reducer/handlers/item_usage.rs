@@ -48,6 +48,15 @@ pub(crate) fn handle_player_used_item(
 
     let room_entry_line_start = lines.0.len();
 
+    let health_stat = content.settings.combat.health_stat_id.clone();
+    let hp_before = state.effective_actor_stat(content, &player_id, &health_stat);
+    let hp_max = state.effective_actor_stat_maximum(content, &player_id, &health_stat);
+    let mp_before = content
+        .stats
+        .actor
+        .contains_key("mp")
+        .then(|| state.effective_actor_stat(content, &player_id, "mp"));
+
     if let Err(error) = crate::engine::hooks::apply_narrating_world_hook_effects(
         state,
         content,
@@ -64,8 +73,13 @@ pub(crate) fn handle_player_used_item(
     }
 
     if specific_line.is_none() && lines.is_empty() {
+        let hp_restored =
+            (state.effective_actor_stat(content, &player_id, &health_stat) - hp_before).max(0);
+        let mp_restored = mp_before
+            .map(|before| (state.effective_actor_stat(content, &player_id, "mp") - before).max(0))
+            .unwrap_or(0);
         if let Some(fallback) =
-            content.render_message("item.used", &[("item", item.label.as_str())])
+            render_fallback_item_usage(content, &item.label, hp_restored, hp_max, mp_restored)
         {
             lines.narration(fallback);
         }
@@ -98,4 +112,25 @@ pub(crate) fn handle_player_used_item(
             Some(room_entry_line_start),
         );
     }
+}
+
+fn render_fallback_item_usage(
+    content: &ContentPack,
+    item_label: &str,
+    hp_restored: i32,
+    hp_max: i32,
+    mp_restored: i32,
+) -> Option<String> {
+    if hp_restored > 0 && content.message("item.used_heal").is_some() {
+        let recovery =
+            crate::engine::combat_prose::describe_heal_magnitude(content, hp_restored, hp_max);
+        return content.render_message(
+            "item.used_heal",
+            &[("item", item_label), ("recovery", recovery.as_str())],
+        );
+    }
+    if mp_restored > 0 && content.message("item.used_mana").is_some() {
+        return content.render_message("item.used_mana", &[("item", item_label)]);
+    }
+    content.render_message("item.used", &[("item", item_label)])
 }

@@ -362,7 +362,7 @@ pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
     let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
     let actor_profile_section = format_actor_profile_section(&request.actor_profiles);
     let rooms_json = serde_json::to_string_pretty(&request.rooms).unwrap_or_default();
-    let monster_prompt = r#"4 objects using only provided combat profile ids (include a healer profile if using field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "species-appropriate trade material", "description": "...", "template": "trade_good"}}"#;
+    let monster_prompt = r#"4 objects using only provided combat profile ids (include a healer profile if using field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "...", "description": "...", "template": "trade_good|healing_tonic|mana_tonic"}}"#;
     format!(
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
@@ -371,7 +371,7 @@ World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mech
 Player Combat Profile & Recent Doctrines (adapt tactics to challenge the player without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Available Actor Profiles (select profile_id values from this catalog; profiles own mechanics):\n{actor_profile_section}\n\n\
-Generated Item Rules: You provide only names, descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. Economic monster drops must use trade_good. Merchant stock may use weapon, armor, or accessory. If the NPC selects a merchant profile, provide 2-3 merchant_stock entries; otherwise merchant_stock must be empty. Do not invent item ids or numeric mechanics.\n\n\
+Generated Item Rules: You provide only names, descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. Monster drops may use trade_good (raw sellable monster trophy/spoil) or healing_tonic / mana_tonic (usable restorative consumables). Merchant stock may use weapon, armor, accessory, healing_tonic, or mana_tonic. If the NPC selects a merchant profile, provide 2-3 merchant_stock entries; otherwise merchant_stock must be empty. Do not invent item ids or numeric mechanics.\n\n\
 Room Skeleton (provide one room entry per slot_id; only mention compass directions that appear in that room's exits):\n{rooms_json}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\

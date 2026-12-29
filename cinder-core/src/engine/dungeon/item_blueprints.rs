@@ -8,6 +8,8 @@ pub enum GeneratedItemTemplate {
     Weapon,
     Armor,
     Accessory,
+    HealingTonic,
+    ManaTonic,
 }
 
 impl GeneratedItemTemplate {
@@ -17,7 +19,13 @@ impl GeneratedItemTemplate {
             Self::Weapon => "weapon",
             Self::Armor => "armor",
             Self::Accessory => "accessory",
+            Self::HealingTonic => "healing_tonic",
+            Self::ManaTonic => "mana_tonic",
         }
+    }
+
+    pub const fn is_consumable(self) -> bool {
+        matches!(self, Self::HealingTonic | Self::ManaTonic)
     }
 }
 

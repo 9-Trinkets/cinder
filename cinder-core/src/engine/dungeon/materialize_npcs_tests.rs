@@ -192,3 +192,75 @@ fn reveal_floor_map_choice_uncovers_generated_floor_map() {
         "reveal_floor_map choice must satisfy floor.map.reveal_when"
     );
 }
+
+#[test]
+fn generated_healing_and_mana_tonics_materialize_as_usable_potions() {
+    use crate::content::types::ItemKind;
+    use crate::engine::delver_actions::potion_hook_stat_delta;
+    use crate::engine::dungeon::{GeneratedItemBlueprint, GeneratedItemTemplate};
+    use crate::engine::runtime::CinderRuntime;
+
+    let pack = load_named_pack("lyra", None).expect("Lyra pack");
+    let skeleton = build_floor_skeleton(2, 88);
+    let dungeon = pack.settings.dungeon.as_ref().expect("dungeon settings");
+    let req = DungeonFloorRequest::from_skeleton(&skeleton, 2, "en", "Lyra", vec![])
+        .with_fallback_content(dungeon.fallback_themes.clone(), None);
+    let mut spec = fallback_floor_spec(&req).expect("fallback spec");
+    spec.monsters[0].economic_drop = Some(GeneratedItemBlueprint {
+        name: "Healing Saltband".to_string(),
+        description: "A brine-soaked poultice wrapped in dry kelp.".to_string(),
+        template: GeneratedItemTemplate::HealingTonic,
+    });
+    spec.monsters[1].economic_drop = Some(GeneratedItemBlueprint {
+        name: "Starlit Dew".to_string(),
+        description: "A cool drop of glowing subterranean nectar.".to_string(),
+        template: GeneratedItemTemplate::ManaTonic,
+    });
+
+    let floor = materialize_floor(&skeleton, &spec, &pack);
+    let mut state = WorldState::new(&pack);
+    crate::engine::dungeon::register_generated_floor(&mut state, &pack, floor);
+    state.add_item("floor_2_monster_tonic_1");
+    state.add_item("floor_2_monster_tonic_2");
+    state.adjust_actor_stat(&pack, "player", "hp", -20).unwrap();
+    state.adjust_actor_stat(&pack, "player", "mp", -15).unwrap();
+    let hp_before = state.actor_stat("player", "hp");
+    let mp_before = state.actor_stat("player", "mp");
+
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let hydrated = runtime.content();
+    let heal_item = hydrated
+        .item("floor_2_monster_tonic_1")
+        .expect("healing tonic");
+    let mana_item = hydrated
+        .item("floor_2_monster_tonic_2")
+        .expect("mana tonic");
+    assert_eq!(heal_item.kind, ItemKind::Potion);
+    assert_eq!(mana_item.kind, ItemKind::Potion);
+    assert!(potion_hook_stat_delta(hydrated, &heal_item.use_hook, "hp").is_some_and(|d| d > 0));
+    assert!(potion_hook_stat_delta(hydrated, &mana_item.use_hook, "mp").is_some_and(|d| d > 0));
+
+    let heal_turn = runtime
+        .run_turn("use floor_2_monster_tonic_1")
+        .expect("use healing tonic");
+    let after_heal = runtime.export_state().expect("state after heal");
+    assert!(after_heal.actor_stat("player", "hp") > hp_before);
+    assert!(
+        heal_turn
+            .lines
+            .iter()
+            .any(|l| l.text.contains("Healing Saltband"))
+    );
+
+    let mana_turn = runtime
+        .run_turn("use floor_2_monster_tonic_2")
+        .expect("use mana tonic");
+    let after_mana = runtime.export_state().expect("state after mana");
+    assert!(after_mana.actor_stat("player", "mp") > mp_before);
+    assert!(
+        mana_turn
+            .lines
+            .iter()
+            .any(|l| l.text.contains("Starlit Dew") && l.text.contains("mana"))
+    );
+}

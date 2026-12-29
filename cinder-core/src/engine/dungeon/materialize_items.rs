@@ -2,10 +2,12 @@ use super::item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 use super::materialize::{FloorIds, non_empty};
 use super::spec::{GeneratedFloorSpec, GeneratedMonsterFlavor};
 use crate::content::types::{ActorCapability, ContentPack, ItemDefinition, ItemKind};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 pub(super) struct MaterializedFloorItems {
     pub items: Vec<ItemDefinition>,
+    pub hooks: BTreeMap<String, Value>,
     pub monster_drop_ids: Vec<String>,
     pub merchant_stock_ids: Vec<String>,
     pub choice_reward_ids: Vec<Option<String>>,
@@ -52,6 +54,7 @@ pub(super) fn build_floor_items(
         ),
         template: template_for_slot(&spec.guardian.relic_slot),
     };
+    let mut hooks = BTreeMap::new();
     let mut items = vec![
         key_item,
         materialize_blueprint(
@@ -60,8 +63,16 @@ pub(super) fn build_floor_items(
             ids.floor_number,
             false,
             content,
+            &mut hooks,
         ),
-        materialize_blueprint(&ids.relic_item_id, &relic, ids.floor_number, true, content),
+        materialize_blueprint(
+            &ids.relic_item_id,
+            &relic,
+            ids.floor_number,
+            true,
+            content,
+            &mut hooks,
+        ),
     ];
 
     let monster_drop_ids = spec
@@ -69,18 +80,30 @@ pub(super) fn build_floor_items(
         .iter()
         .enumerate()
         .map(|(index, monster)| {
-            let item_id = format!(
-                "floor_{}_monster_trade_good_{}",
-                ids.floor_number,
-                index + 1
-            );
             let blueprint = monster
                 .economic_drop
                 .clone()
                 .unwrap_or_else(|| fallback_economic_drop(monster));
-            let value = economic_drop_value(ids.floor_number, &monster.profile_id, content);
-            items.push(materialize_trade_good(&item_id, &blueprint, value));
-            item_id
+            if blueprint.template.is_consumable() {
+                let item_id = format!("floor_{}_monster_tonic_{}", ids.floor_number, index + 1);
+                items.push(materialize_consumable(
+                    &item_id,
+                    &blueprint,
+                    ids.floor_number,
+                    content,
+                    &mut hooks,
+                ));
+                item_id
+            } else {
+                let item_id = format!(
+                    "floor_{}_monster_trade_good_{}",
+                    ids.floor_number,
+                    index + 1
+                );
+                let value = economic_drop_value(ids.floor_number, &monster.profile_id, content);
+                items.push(materialize_trade_good(&item_id, &blueprint, value));
+                item_id
+            }
         })
         .collect();
 
@@ -107,6 +130,7 @@ pub(super) fn build_floor_items(
                 ids.floor_number,
                 false,
                 content,
+                &mut hooks,
             ));
             item_id
         })
@@ -126,6 +150,7 @@ pub(super) fn build_floor_items(
                     ids.floor_number,
                     false,
                     content,
+                    &mut hooks,
                 ));
                 item_id
             })
@@ -134,6 +159,7 @@ pub(super) fn build_floor_items(
 
     MaterializedFloorItems {
         items,
+        hooks,
         monster_drop_ids,
         merchant_stock_ids,
         choice_reward_ids,
@@ -205,16 +231,88 @@ fn materialize_trade_good(
     }
 }
 
+fn materialize_consumable(
+    id: &str,
+    blueprint: &GeneratedItemBlueprint,
+    floor: u32,
+    content: &ContentPack,
+    hooks: &mut BTreeMap<String, Value>,
+) -> ItemDefinition {
+    let floor = floor.max(1);
+    let is_mana = blueprint.template == GeneratedItemTemplate::ManaTonic
+        && content.stats.actor.contains_key("mp");
+    let (stat_id, delta, subtitle, value, default_name, default_desc) = if is_mana {
+        (
+            "mp".to_string(),
+            (10 + 4 * floor) as i32,
+            "Restores mana",
+            18 + 5 * floor,
+            "Aether Tonic",
+            "A distilled dungeon draught that refreshes your mana.",
+        )
+    } else {
+        (
+            content.settings.combat.health_stat_id.clone(),
+            (14 + 6 * floor) as i32,
+            "Restores health",
+            15 + 5 * floor,
+            "Restorative Tonic",
+            "A restorative dungeon remedy that knits your wounds.",
+        )
+    };
+    let hook_id = format!("item.{id}_used");
+    hooks.insert(
+        hook_id.clone(),
+        json!({
+            "rule": "effect_table",
+            "rule_config": {
+                "cases_path": "rules",
+                "next_on_match": "complete",
+                "next_on_default": "complete",
+                "default_payload_template": { "effects": [] }
+            },
+            "input_overlay": {
+                "rules": [
+                    {
+                        "conditions": [],
+                        "payload_template": {
+                            "kind": "adjust_actor_stat",
+                            "actor_id": "$input.actor_id",
+                            "stat": stat_id,
+                            "delta": delta
+                        }
+                    }
+                ]
+            }
+        }),
+    );
+    ItemDefinition {
+        id: id.to_string(),
+        label: non_empty(&blueprint.name, default_name),
+        description: non_empty(&blueprint.description, default_desc),
+        kind: ItemKind::Potion,
+        use_hook: hook_id,
+        use_subtitle: Some(subtitle.to_string()),
+        tags: vec!["consumable".to_string(), "generated".to_string()],
+        value: Some(value),
+        ..Default::default()
+    }
+}
+
 fn materialize_blueprint(
     id: &str,
     blueprint: &GeneratedItemBlueprint,
     floor: u32,
     premium: bool,
     content: &ContentPack,
+    hooks: &mut BTreeMap<String, Value>,
 ) -> ItemDefinition {
     if blueprint.template == GeneratedItemTemplate::TradeGood {
         let value = (15 * floor.max(1)) + u32::from(premium) * 20;
         return materialize_trade_good(id, blueprint, value);
+    }
+    if blueprint.template.is_consumable() {
+        return materialize_consumable(id, blueprint, floor, content, hooks);
     }
     let slot = resolve_equipment_slot(blueprint.template, content);
     let bonus_tier = floor as i32 + i32::from(premium);
@@ -287,7 +385,9 @@ fn resolve_equipment_slot(
         GeneratedItemTemplate::Weapon => "weapon",
         GeneratedItemTemplate::Armor => "armor",
         GeneratedItemTemplate::Accessory => "accessory",
-        GeneratedItemTemplate::TradeGood => return None,
+        GeneratedItemTemplate::TradeGood
+        | GeneratedItemTemplate::HealingTonic
+        | GeneratedItemTemplate::ManaTonic => return None,
     };
     if content.settings.equipment_slots.contains(requested) {
         return Some(requested.to_string());

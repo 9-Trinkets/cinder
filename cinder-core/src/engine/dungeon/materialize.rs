@@ -60,6 +60,7 @@ pub fn materialize_floor_with_context(
 
     let materialized_items = build_floor_items(&ids, spec, content);
     let mut items = materialized_items.items;
+    let mut hooks = materialized_items.hooks;
     let (mut actors, respawnable_actor_ids) = build_floor_actors(
         skeleton,
         spec,
@@ -86,6 +87,7 @@ pub fn materialize_floor_with_context(
     );
     actors.extend(tactics.extra_actors);
     items.extend(tactics.extra_items);
+    hooks.extend(tactics.hooks);
     for actor in &actors {
         if actor.has_capability(crate::content::types::ActorCapability::Recoverable) {
             let corpse = super::recovery::corpse_item_definition_for_actor(actor);
@@ -124,7 +126,7 @@ pub fn materialize_floor_with_context(
         parties: tactics.parties,
         movement_actors: tactics.movement_actors,
         waves: tactics.waves,
-        hooks: tactics.hooks,
+        hooks,
     }
 }
 
