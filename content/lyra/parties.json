@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "id": "player",
+    "controller": "player",
+    "directives": [
+      "follow",
+      "guard",
+      "patrol",
+      "deploy"
+    ]
+  }
+]

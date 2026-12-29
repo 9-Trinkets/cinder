@@ -137,6 +137,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             ),
             cost_item: Some(aid.item_id.clone()),
             reward_item: None,
+            reward_blueprint: None,
             reward_gold: Some(aid.reward_gold),
             join_as_ally: false,
         });

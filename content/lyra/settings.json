@@ -20,6 +20,7 @@
       { "id": "vitals" },
       { "id": "level" },
       { "id": "skills" },
+      { "id": "party" },
       { "id": "equipped" },
       { "id": "inventory" },
       { "id": "room_items" }
@@ -67,11 +68,13 @@
     "level_label": "Lv",
     "xp_label": "EXP",
     "xp_distribution": {
-      "recipients": "player_only",
+      "recipients": "player_and_followers",
       "mode": "full_each"
     },
     "ally_attack": {
-      "participants": "disabled"
+      "participants": "followers_only",
+      "mode": "attack_stat",
+      "contribution_percent": 100
     }
   },
   "dungeon": {

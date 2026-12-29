@@ -69,6 +69,7 @@ pub fn materialize_floor_with_context(
         FloorActorItemIds {
             monster_drops: &materialized_items.monster_drop_ids,
             merchant_stock: &materialized_items.merchant_stock_ids,
+            choice_rewards: &materialized_items.choice_reward_ids,
         },
         content,
     );

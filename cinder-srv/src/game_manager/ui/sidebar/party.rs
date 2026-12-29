@@ -182,6 +182,45 @@ pub(crate) fn build_party_order_panels(
     let deploy_targets = build_deploy_targets_for_player(content, state);
     let mut panels = BTreeMap::new();
 
+    if members.len() > 1 && !directives.is_empty() {
+        let member_options = members
+            .iter()
+            .map(|member| {
+                let order_token = member
+                    .order
+                    .split([' ', ':'])
+                    .next()
+                    .filter(|s| !s.is_empty());
+                let subtitle = order_token.map(|token| {
+                    content
+                        .render_message(&format!("party.directive.{token}.title"), &[])
+                        .unwrap_or_else(|| {
+                            let mut chars = token.chars();
+                            match chars.next() {
+                                Some(first) => {
+                                    first.to_uppercase().collect::<String>() + chars.as_str()
+                                }
+                                None => token.to_string(),
+                            }
+                        })
+                });
+                PanelOptionData {
+                    id: member.id.clone(),
+                    title: member.label.clone(),
+                    subtitle,
+                    command: None,
+                    disabled: false,
+                    selected: false,
+                    group: None,
+                    panel: Some(member.order_panel.clone()),
+                    prefill: None,
+                    count: None,
+                }
+            })
+            .collect();
+        panels.insert("party".to_string(), member_options);
+    }
+
     for member in members {
         let options = directives
             .iter()

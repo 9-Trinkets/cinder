@@ -245,6 +245,36 @@ fn give_options_exclude_distant_companions_and_avoid_recipient_duplication() {
 }
 
 #[test]
+fn party_action_appears_on_bar_when_companions_and_directives_exist() {
+    let mut content = minimal_test_pack();
+    content.settings.ensure_player_party().directives =
+        vec!["follow".to_string(), "guard".to_string()];
+    let state = WorldState::new(&content);
+    let zayd = test_party_member("zayd", "Zayd");
+    let bess = test_party_member("bess", "Bess");
+
+    // Solo -> no Party button.
+    let (solo_bar, _, _) = build_action_bar_items(&content, &state, &[]);
+    assert!(!solo_bar.iter().any(|a| a.id == "party"));
+
+    // One companion -> Party button opens that companion's order panel directly.
+    let (one_bar, _, _) = build_action_bar_items(&content, &state, std::slice::from_ref(&zayd));
+    let one_party = one_bar
+        .iter()
+        .find(|a| a.id == "party")
+        .expect("party action");
+    assert_eq!(one_party.panel.as_deref(), Some("party-order:zayd"));
+
+    // Multiple companions -> Party button opens the companion picker panel.
+    let (multi_bar, _, _) = build_action_bar_items(&content, &state, &[zayd, bess]);
+    let multi_party = multi_bar
+        .iter()
+        .find(|a| a.id == "party")
+        .expect("party action");
+    assert_eq!(multi_party.panel.as_deref(), Some("party"));
+}
+
+#[test]
 fn give_and_drop_surface_extra_inventory_copies_of_equipped_gear() {
     let mut content = minimal_test_pack();
     content.actions.push(ActionDefinition {

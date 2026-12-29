@@ -44,7 +44,7 @@ pub use skeleton::{
     FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,
 };
 pub use spec::{
-    DUNGEON_FLOOR_GM_SYSTEM_PROMPT, DungeonFloorRequest, GeneratedFloorSpec,
+    AvailableItemBrief, DUNGEON_FLOOR_GM_SYSTEM_PROMPT, DungeonFloorRequest, GeneratedFloorSpec,
     GeneratedGuardianFlavor, GeneratedMonsterFlavor, GeneratedNpcFlavor, GeneratedRoomFlavor,
     GeneratedStoryChoice, KnownDungeonNpc, PreviousFloorSummary, SkeletonRoomBrief,
     build_dungeon_floor_prompt, parse_floor_spec,
@@ -161,10 +161,12 @@ pub fn return_to_surface_hub(
         .map(|d| d.hub_room_id.clone())
         .unwrap_or_else(|| content.opening.start_room_id.clone());
     let player_id = content.settings.combat.player_actor_id.clone();
+    let from_room_id = state.current_room_id.clone();
     respawn_dungeon_floors(state, content);
     state.current_room_id = hub_room_id.clone();
     state.mark_actor_room_visited(&player_id, &hub_room_id);
     state.set_actor_room(&player_id, &hub_room_id);
+    move_present_followers_to_room(state, content, &from_room_id, &hub_room_id);
     state.pending_floor_generation = None;
     state.story_vars.set_unchecked("current_floor", "0");
     if let Some(lines) = lines
@@ -188,9 +190,11 @@ pub fn enter_existing_floor(
     lines: Option<&mut NarrativeLines>,
 ) {
     let player_id = content.settings.combat.player_actor_id.clone();
+    let from_room_id = state.current_room_id.clone();
     state.current_room_id = floor.entrance_room_id.clone();
     state.mark_actor_room_visited(&player_id, &floor.entrance_room_id);
     state.set_actor_room(&player_id, &floor.entrance_room_id);
+    move_present_followers_to_room(state, content, &from_room_id, &floor.entrance_room_id);
     state.pending_floor_generation = None;
     state
         .story_vars
@@ -221,6 +225,40 @@ pub fn enter_existing_floor(
             lines.extend_lines(obs.0);
         } else {
             lines.heading(heading);
+        }
+    }
+}
+
+/// Brings every living, non-offstage, non-imprisoned companion currently
+/// following the player in `from_room_id` along through dungeon floor stairs
+/// or return waystones into `to_room_id`.
+fn move_present_followers_to_room(
+    state: &mut WorldState,
+    content: &ContentPack,
+    from_room_id: &str,
+    to_room_id: &str,
+) {
+    if from_room_id == to_room_id {
+        return;
+    }
+    let player_id = &content.settings.combat.player_actor_id;
+    let health_stat = &content.settings.combat.health_stat_id;
+    let follower_ids: Vec<String> = state
+        .relations
+        .relationships
+        .iter()
+        .filter(|(actor_id, rel)| actor_id.as_str() != player_id && rel.follows_player)
+        .map(|(actor_id, _)| actor_id.clone())
+        .collect();
+    for follower_id in follower_ids {
+        if state.actor_is_offstage(content, &follower_id)
+            || state.actor_is_defeated(&follower_id, health_stat)
+            || state.actor_is_imprisoned(content, &follower_id)
+        {
+            continue;
+        }
+        if state.actor_current_room_id(content, &follower_id) == from_room_id {
+            state.set_actor_room(&follower_id, to_room_id);
         }
     }
 }

@@ -144,7 +144,14 @@ pub(in crate::engine::reducer) fn apply_attack_target(
         ) {
             lines.narration(line);
         }
-        render_ally_attack_contribution(state, content, &allied_participants, ally_damage, lines);
+        render_ally_attack_contribution(
+            state,
+            content,
+            &allied_participants,
+            ally_damage,
+            target_max_hp,
+            lines,
+        );
         if remaining <= 0 {
             defeat_actor(state, content, target_actor_id, room_id, lines);
             return;
@@ -155,6 +162,7 @@ pub(in crate::engine::reducer) fn apply_attack_target(
             content: &ContentPack,
             allied_participants: &[String],
             total_damage: i32,
+            target_max_hp: i32,
             lines: &mut NarrativeLines,
         ) {
             let count = allied_participants.len();
@@ -178,6 +186,11 @@ pub(in crate::engine::reducer) fn apply_attack_target(
             {
                 let count = count.to_string();
                 let damage = total_damage.to_string();
+                let impact = crate::engine::combat_prose::describe_damage_impact(
+                    content,
+                    total_damage,
+                    target_max_hp,
+                );
                 push_message(
                     lines,
                     content,
@@ -186,17 +199,28 @@ pub(in crate::engine::reducer) fn apply_attack_target(
                         ("actors", actors.as_str()),
                         ("count", count.as_str()),
                         ("damage", damage.as_str()),
+                        ("impact", impact.as_str()),
                     ],
                 );
                 return;
             }
             for (ally_id, actor_name) in allied_participants.iter().zip(actor_names) {
-                let damage = ally_attack_contribution(state, content, ally_id).to_string();
+                let ally_damage = ally_attack_contribution(state, content, ally_id);
+                let damage = ally_damage.to_string();
+                let impact = crate::engine::combat_prose::describe_damage_impact(
+                    content,
+                    ally_damage,
+                    target_max_hp,
+                );
                 push_message(
                     lines,
                     content,
                     "combat.ally_joins_attack",
-                    &[("actor", actor_name.as_str()), ("damage", damage.as_str())],
+                    &[
+                        ("actor", actor_name.as_str()),
+                        ("damage", damage.as_str()),
+                        ("impact", impact.as_str()),
+                    ],
                 );
             }
         }

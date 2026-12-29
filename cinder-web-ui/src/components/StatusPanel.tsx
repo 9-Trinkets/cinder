@@ -21,11 +21,9 @@ import { QuestsSection } from './status/QuestsSection'
  */
 export default function StatusPanel({
   uiSnapshot,
-  onOpenPanel,
   alwaysShowMap = false,
 }: {
   uiSnapshot: api.UiSnapshot
-  onOpenPanel?: (panel: string) => void
   /** Show the minimap even on desktop (e.g., when the side HUD rail is hidden). */
   alwaysShowMap?: boolean
 }) {
@@ -57,13 +55,7 @@ export default function StatusPanel({
   if (has('party') && uiSnapshot.party.length > 0) {
     characterBlocks.push({
       id: 'party',
-      node: (
-        <PartySection
-          party={uiSnapshot.party}
-          levelsRevealed={levelsRevealed}
-          onOpenPanel={onOpenPanel}
-        />
-      ),
+      node: <PartySection party={uiSnapshot.party} levelsRevealed={levelsRevealed} />,
     })
   }
   if (has('relationships') && uiSnapshot.relationship_pairs.length > 0) {

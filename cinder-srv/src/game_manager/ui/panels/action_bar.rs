@@ -1,11 +1,14 @@
 use super::super::{
-    ActionBarAction, PanelOptionData, PanelOptionGroups, PartyMember, droppable_inventory_items,
+    ActionBarAction, PanelConfigData, PanelOptionData, PanelOptionGroups, PartyMember,
+    droppable_inventory_items,
 };
 use super::overflow::item_panel_options;
 use super::{
     build_equipment_panel_options, contextual_panel_config_data, msg, msg_fmt, title_case,
 };
-use cinder_core::content::types::{ActionSurface, ContentPack};
+use cinder_core::content::types::{
+    ActionSurface, ActionTone, ContentPack, PanelDataSource, PanelSelectAction,
+};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::{ActionStatus, action_status};
 
@@ -28,9 +31,53 @@ pub(crate) fn build_action_bar_items(
         drop: build_drop_panel_options(content, state),
         equipment: build_equipment_panel_options(content, state),
     };
-    let action_bar_actions = build_standard_action_bar_actions(content, state, &panels);
+    let mut action_bar_actions = build_standard_action_bar_actions(content, state, &panels);
+    if let Some(party_action) = build_party_action(content, party) {
+        action_bar_actions.push(party_action);
+    }
 
     (action_bar_actions, panels.take, panels.give)
+}
+
+fn build_party_action(content: &ContentPack, party: &[PartyMember]) -> Option<ActionBarAction> {
+    if party.is_empty() {
+        return None;
+    }
+    let has_directives = content
+        .settings
+        .player_party()
+        .is_some_and(|player_party| !player_party.directives().is_empty());
+    if !has_directives {
+        return None;
+    }
+    let (panel, panel_config) = if party.len() == 1 {
+        (party[0].order_panel.clone(), None)
+    } else {
+        (
+            "party".to_string(),
+            Some(PanelConfigData {
+                title: msg(content, "ui.party_orders_title", "Party Orders"),
+                prompt: msg(
+                    content,
+                    "ui.party_orders_prompt",
+                    "Choose a companion to issue orders to",
+                ),
+                data_source: PanelDataSource::ActorsInRoom,
+                on_select: PanelSelectAction::ExecuteCommand,
+                layout: None,
+            }),
+        )
+    };
+    Some(ActionBarAction {
+        id: "party".to_string(),
+        label: msg(content, "ui.party_action", "Party"),
+        tone: ActionTone::Social,
+        panel: Some(panel),
+        panel_config,
+        shortcut: None,
+        cooldown_remaining: None,
+        direct_command: None,
+    })
 }
 
 fn build_standard_action_bar_actions(

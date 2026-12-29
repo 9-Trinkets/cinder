@@ -8,6 +8,7 @@ pub(super) struct MaterializedFloorItems {
     pub items: Vec<ItemDefinition>,
     pub monster_drop_ids: Vec<String>,
     pub merchant_stock_ids: Vec<String>,
+    pub choice_reward_ids: Vec<Option<String>>,
 }
 
 pub(super) fn build_floor_items(
@@ -111,10 +112,31 @@ pub(super) fn build_floor_items(
         })
         .collect();
 
+    let choice_reward_ids = spec
+        .npc
+        .choices
+        .iter()
+        .enumerate()
+        .map(|(index, choice)| {
+            choice.reward_blueprint.as_ref().map(|blueprint| {
+                let item_id = format!("floor_{}_npc_reward_{}", ids.floor_number, index + 1);
+                items.push(materialize_blueprint(
+                    &item_id,
+                    blueprint,
+                    ids.floor_number,
+                    false,
+                    content,
+                ));
+                item_id
+            })
+        })
+        .collect();
+
     MaterializedFloorItems {
         items,
         monster_drop_ids,
         merchant_stock_ids,
+        choice_reward_ids,
     }
 }
 

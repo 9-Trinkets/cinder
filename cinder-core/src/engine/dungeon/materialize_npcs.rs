@@ -12,6 +12,7 @@ pub(super) fn build_wandering_npc(
     room_id: &str,
     npc: &GeneratedNpcFlavor,
     merchant_stock_ids: &[String],
+    choice_reward_ids: &[Option<String>],
     content: &ContentPack,
 ) -> ActorDefinition {
     let raw_name = non_empty(&npc.name, "Wandering Delver");
@@ -33,20 +34,19 @@ pub(super) fn build_wandering_npc(
         tags.push(floor_tag);
     }
 
-    let mut interactions = Vec::new();
-    for (index, choice) in npc
+    let interactions: Vec<Interaction> = npc
         .choices
         .iter()
-        .filter(|choice| choice.has_mechanical_outcome())
-        .take(2)
         .enumerate()
-    {
-        if let Some(interaction) = build_story_choice_interaction(
-            floor, index, &actor_id, &actor_id, &name, choice, content,
-        ) {
-            interactions.push(interaction);
-        }
-    }
+        .filter(|(_, choice)| choice.has_mechanical_outcome())
+        .filter_map(|(index, choice)| {
+            let reward_id = choice_reward_ids.get(index).and_then(|id| id.as_deref());
+            build_story_choice_interaction(
+                floor, index, &actor_id, &name, choice, reward_id, content,
+            )
+        })
+        .take(2)
+        .collect();
 
     let inspect_text = non_empty(
         &npc.inspect_text,
@@ -271,14 +271,31 @@ fn select_delver_profile_id(content: &ContentPack, canonical_id: &str) -> Option
 fn build_story_choice_interaction(
     floor: u32,
     index: usize,
-    npc_actor_id: &str,
-    canonical_npc_id: &str,
+    actor_id: &str,
     npc_name: &str,
     choice: &GeneratedStoryChoice,
+    generated_reward_id: Option<&str>,
     content: &ContentPack,
 ) -> Option<Interaction> {
     let label = choice.label.trim();
     if label.is_empty() {
+        return None;
+    }
+
+    let validated_cost = resolve_pack_item_id(choice.cost_item.as_deref(), content)?;
+    let validated_reward = match generated_reward_id {
+        Some(id) => Some(id.to_string()),
+        None => resolve_pack_item_id(choice.reward_item.as_deref(), content)?,
+    };
+    let gold_reward = choice
+        .reward_gold
+        .filter(|&gold| gold > 0)
+        .filter(|_| content.settings.currency.is_some());
+    if validated_cost.is_none()
+        && validated_reward.is_none()
+        && gold_reward.is_none()
+        && !choice.join_as_ally
+    {
         return None;
     }
 
@@ -298,34 +315,22 @@ fn build_story_choice_interaction(
         messages: Vec::new(),
     });
     effects.push(WorldEffect::SetStoryVar {
-        key: format!("choice_memory:{canonical_npc_id}:{flag}"),
+        key: format!("choice_memory:{actor_id}:{flag}"),
         value: deed,
         messages: Vec::new(),
     });
 
-    if let Some(cost_item) = choice
-        .cost_item
-        .as_deref()
-        .map(str::trim)
-        .filter(|id| !id.is_empty() && content.item(id).is_some())
-    {
-        when.push(Condition::Carries(cost_item.to_string()));
-        effects.push(WorldEffect::ConsumeItem {
-            item_id: cost_item.to_string(),
-        });
+    if let Some(cost_item) = validated_cost {
+        when.push(Condition::Carries(cost_item.clone()));
+        effects.push(WorldEffect::ConsumeItem { item_id: cost_item });
     }
-    if let Some(reward_item) = choice
-        .reward_item
-        .as_deref()
-        .map(str::trim)
-        .filter(|id| !id.is_empty() && content.item(id).is_some())
-    {
+    if let Some(reward_item) = validated_reward {
         effects.push(WorldEffect::AcquireItem {
-            item_id: reward_item.to_string(),
-            from_actor_id: Some(npc_actor_id.to_string()),
+            item_id: reward_item,
+            from_actor_id: Some(actor_id.to_string()),
         });
     }
-    if let Some(gold) = choice.reward_gold.filter(|&gold| gold > 0)
+    if let Some(gold) = gold_reward
         && let Some(currency) = content.settings.currency.as_ref()
     {
         effects.push(WorldEffect::AdjustActorStat {
@@ -336,7 +341,7 @@ fn build_story_choice_interaction(
     }
     if choice.join_as_ally {
         effects.push(WorldEffect::ConvertActorToAlly {
-            actor_id: npc_actor_id.to_string(),
+            actor_id: actor_id.to_string(),
             follows_player: true,
             messages: Vec::new(),
         });
@@ -346,7 +351,7 @@ fn build_story_choice_interaction(
         &choice.response_line,
         &format!("{npc_name} nods solemnly and remembers your choice."),
     );
-    if let Some(gold) = choice.reward_gold.filter(|&gold| gold > 0)
+    if let Some(gold) = gold_reward
         && let Some(currency) = content.settings.currency.as_ref()
     {
         response.push_str(&format!("\n\nYou receive {gold} {}.", currency.label));
@@ -359,6 +364,13 @@ fn build_story_choice_interaction(
         effects,
         ..Default::default()
     })
+}
+
+fn resolve_pack_item_id(raw: Option<&str>, content: &ContentPack) -> Option<Option<String>> {
+    let Some(trimmed) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Some(None);
+    };
+    content.item(trimmed).map(|_| Some(trimmed.to_string()))
 }
 
 #[cfg(test)]
@@ -400,7 +412,7 @@ mod tests {
             },
         ]);
 
-        let actor = build_wandering_npc(2, "lounge", &npc, &[], &content);
+        let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
 
         assert_eq!(actor.interactions.len(), 1);
         assert_eq!(actor.interactions[0].id, "join");
@@ -431,7 +443,7 @@ mod tests {
             reward_gold: Some(20),
             ..Default::default()
         }]);
-        let actor = build_wandering_npc(2, "lounge", &npc, &[], &content);
+        let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
         let exchange = actor.interactions.first().expect("exchange");
         let mut state = WorldState::new(&content);
         let starting_gold = state.actor_stat("player", "gold");

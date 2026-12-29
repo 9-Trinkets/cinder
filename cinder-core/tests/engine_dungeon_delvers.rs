@@ -7,7 +7,9 @@ mod support;
 use cinder_core::content::loader::load_named_pack;
 use cinder_core::content::types::{ActorCapability, ContentPack};
 use cinder_core::engine::dungeon::{
-    build_floor_skeleton, materialize_floor, register_generated_floor,
+    GeneratedItemBlueprint, GeneratedItemTemplate, GeneratedStoryChoice, build_floor_skeleton,
+    collect_known_dungeon_npcs, enter_existing_floor, materialize_floor, register_generated_floor,
+    return_to_surface_hub,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
@@ -274,5 +276,212 @@ fn relocating_persistent_npc_preserves_profile_upgrades_gear_and_moves_actor() {
             .map(String::as_str),
         Some("iron_spellblade"),
         "relocated delver should upgrade to Floor 3 gear"
+    );
+}
+
+#[test]
+fn recruited_companion_accepts_party_orders_joins_combat_and_follows_across_floors() {
+    let pack = load_lyra();
+    assert!(
+        pack.settings.player_party().is_some(),
+        "Lyra must declare a player party so companions receive directives"
+    );
+    assert!(
+        pack.settings
+            .sidebar
+            .sections
+            .iter()
+            .any(|s| s.id == "party"),
+        "Lyra sidebar must include the party section"
+    );
+
+    let mut state = WorldState::new(&pack);
+    let skel1 = build_floor_skeleton(1, 21);
+    let mut spec1 = scripted_dungeon_floor(&pack, 1);
+    spec1.npc.choices.push(GeneratedStoryChoice {
+        id: "recruit_delver".to_string(),
+        label: "Invite Kaelen to join your delve".to_string(),
+        response_line: "Kaelen straps his pack tight and falls in beside you.".to_string(),
+        join_as_ally: true,
+        ..Default::default()
+    });
+    let floor1 = materialize_floor(&skel1, &spec1, &pack);
+    let npc_id = floor1
+        .actors
+        .iter()
+        .find(|a| !a.attackable)
+        .expect("floor 1 npc")
+        .id
+        .clone();
+    let mob = floor1
+        .actors
+        .iter()
+        .find(|a| a.attackable && a.id != "floor_1_guardian")
+        .expect("floor 1 monster")
+        .clone();
+    register_generated_floor(&mut state, &pack, floor1);
+
+    let skel2 = build_floor_skeleton(2, 22);
+    let spec2 = scripted_dungeon_floor(&pack, 2);
+    let floor2 = materialize_floor(&skel2, &spec2, &pack);
+    register_generated_floor(&mut state, &pack, floor2.clone());
+
+    state.current_room_id = "floor_1_npc".to_string();
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+
+    // 1. Recruit the NPC -> receives "follow" order and is excluded from future NPC relocation.
+    runtime
+        .run_turn(&format!("do {npc_id}:recruit_delver"))
+        .expect("recruit companion");
+    let st = runtime.export_state().expect("state after recruit");
+    assert!(st.follows_player(&npc_id));
+    assert_eq!(
+        st.party_order(runtime.content(), &npc_id).as_deref(),
+        Some("follow")
+    );
+    assert!(
+        collect_known_dungeon_npcs(runtime.content(), &st, 8)
+            .iter()
+            .all(|known| known.actor_id != npc_id),
+        "active party companion must not be offered for NPC-camp relocation"
+    );
+
+    // 2. Party directives work (guard -> follow).
+    runtime
+        .run_turn(&format!("order {npc_id} guard"))
+        .expect("order guard");
+    assert_eq!(
+        runtime
+            .export_state()
+            .unwrap()
+            .party_order(runtime.content(), &npc_id)
+            .as_deref(),
+        Some("guard")
+    );
+    runtime
+        .run_turn(&format!("order {npc_id} follow"))
+        .expect("order follow");
+    assert!(runtime.export_state().unwrap().follows_player(&npc_id));
+
+    // 3. Companion joins combat when player attacks a monster in the same room.
+    let mut combat_state = runtime.export_state().unwrap();
+    combat_state.current_room_id = mob.room_id.clone();
+    combat_state.set_actor_room(&npc_id, &mob.room_id);
+    let combat_rt =
+        CinderRuntime::from_state(runtime.content().clone(), combat_state, false).unwrap();
+    let atk = combat_rt
+        .run_turn(&format!("attack {}", mob.id))
+        .expect("attack with companion");
+    let atk_text = atk
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        atk_text.contains("strikes alongside you"),
+        "expected companion to join attack, got: {atk_text}"
+    );
+
+    // 4. Companion follows across floors (stairs -> Floor 2, waystone -> Hub, descend -> Floor 2).
+    let mut travel_state = combat_rt.export_state().unwrap();
+    enter_existing_floor(&mut travel_state, combat_rt.content(), &floor2, None);
+    assert_eq!(
+        travel_state.actor_current_room_id(combat_rt.content(), &npc_id),
+        floor2.entrance_room_id,
+        "companion must follow player onto Floor 2"
+    );
+
+    return_to_surface_hub(&mut travel_state, combat_rt.content(), None);
+    assert_eq!(
+        travel_state.actor_current_room_id(combat_rt.content(), &npc_id),
+        "dungeon_gate",
+        "companion must follow player back to the Surface Hub"
+    );
+
+    let gate_rt =
+        CinderRuntime::from_state(combat_rt.content().clone(), travel_state, false).unwrap();
+    gate_rt
+        .run_turn("descend floor 2")
+        .expect("descend via gate");
+    assert_eq!(
+        gate_rt
+            .export_state()
+            .unwrap()
+            .actor_current_room_id(gate_rt.content(), &npc_id),
+        floor2.entrance_room_id,
+        "companion must follow player through Descent Gate teleport"
+    );
+}
+
+#[test]
+fn npc_choice_materializes_blueprint_reward_and_rejects_nonexistent_item_ids() {
+    let pack = load_lyra();
+    let skel = build_floor_skeleton(1, 77);
+    let mut spec = scripted_dungeon_floor(&pack, 1);
+    spec.npc.choices = vec![
+        GeneratedStoryChoice {
+            id: "fake_gift".to_string(),
+            label: "Accept nonexistent relic".to_string(),
+            response_line: "Here, take this imaginary amulet.".to_string(),
+            reward_item: Some("nonexistent_moss_amulet".to_string()),
+            ..Default::default()
+        },
+        GeneratedStoryChoice {
+            id: "fake_cost".to_string(),
+            label: "Trade nonexistent token".to_string(),
+            response_line: "Thanks for the imaginary token.".to_string(),
+            cost_item: Some("nonexistent_token".to_string()),
+            reward_gold: Some(30),
+            ..Default::default()
+        },
+        GeneratedStoryChoice {
+            id: "real_gift".to_string(),
+            label: "Accept Kaelen's Mossfang Charm".to_string(),
+            response_line: "Kaelen presses the carved charm into your palm.".to_string(),
+            reward_blueprint: Some(GeneratedItemBlueprint {
+                name: "Mossfang Charm".to_string(),
+                description: "A pale jade charm strung on braided cord.".to_string(),
+                template: GeneratedItemTemplate::Accessory,
+            }),
+            ..Default::default()
+        },
+    ];
+
+    let floor = materialize_floor(&skel, &spec, &pack);
+    let npc = floor
+        .actors
+        .iter()
+        .find(|a| !a.attackable)
+        .expect("floor npc")
+        .clone();
+    assert_eq!(
+        npc.interactions.len(),
+        1,
+        "choices referencing unknown item ids must be rejected, leaving only the real blueprint gift"
+    );
+    assert_eq!(npc.interactions[0].id, "real_gift");
+
+    let mut state = WorldState::new(&pack);
+    register_generated_floor(&mut state, &pack, floor);
+    state.current_room_id = "floor_1_npc".to_string();
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let turn = runtime
+        .run_turn(&format!("do {}:real_gift", npc.id))
+        .expect("accept blueprint gift");
+    let after = runtime.export_state().expect("state after gift");
+    assert!(
+        after.has_item("floor_1_npc_reward_3"),
+        "player must actually receive the materialized reward item"
+    );
+    let text = turn
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        text.contains("Mossfang Charm"),
+        "expected acquired item narration, got: {text}"
     );
 }

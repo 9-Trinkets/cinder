@@ -42,6 +42,14 @@ pub struct KnownDungeonNpc {
     pub interacted: bool,
 }
 
+/// Compact description of a pack-authored item id that the Character Writer
+/// may legally reference in `cost_item` or `reward_item`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AvailableItemBrief {
+    pub id: String,
+    pub label: String,
+}
+
 /// Request sent to `DialogueGenerator::generate_dungeon_floor`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DungeonFloorRequest {
@@ -58,6 +66,9 @@ pub struct DungeonFloorRequest {
     /// Relevant persistent dungeon NPCs already in the Labyrinth (prompt window).
     #[serde(default)]
     pub known_npcs: Vec<KnownDungeonNpc>,
+    /// Pack-authored item ids legal for NPC choice `cost_item`/`reward_item`.
+    #[serde(default)]
+    pub available_items: Vec<AvailableItemBrief>,
     /// Distilled summaries of recent player conversations with NPCs.
     #[serde(default)]
     pub recent_conversations: Vec<ConversationDigest>,
@@ -107,6 +118,7 @@ impl DungeonFloorRequest {
             rooms,
             chronicle: WorldChronicle::default(),
             known_npcs: Vec::new(),
+            available_items: Vec::new(),
             recent_conversations: Vec::new(),
             tactical_profile: PlayerTacticalProfile::default(),
             threat_budget,
@@ -154,6 +166,11 @@ impl DungeonFloorRequest {
 
     pub fn with_known_npcs(mut self, known_npcs: Vec<KnownDungeonNpc>) -> Self {
         self.known_npcs = known_npcs;
+        self
+    }
+
+    pub fn with_available_items(mut self, available_items: Vec<AvailableItemBrief>) -> Self {
+        self.available_items = available_items;
         self
     }
 }
@@ -243,9 +260,13 @@ pub struct GeneratedStoryChoice {
     /// Optional item id the player must spend to take this choice (e.g. `"herb_draught"`).
     #[serde(default)]
     pub cost_item: Option<String>,
-    /// Optional reward item id granted to the player (e.g. `"mana_crystal"`).
+    /// Optional existing pack item id granted to the player (e.g. `"mana_crystal"`).
     #[serde(default)]
     pub reward_item: Option<String>,
+    /// Optional bespoke generated item materialized by the engine and granted
+    /// to the player when this choice is taken.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reward_blueprint: Option<GeneratedItemBlueprint>,
     /// Optional gold reward granted to the player.
     #[serde(default)]
     pub reward_gold: Option<i32>,
@@ -263,6 +284,7 @@ impl GeneratedStoryChoice {
                 .reward_item
                 .as_deref()
                 .is_some_and(|id| !id.trim().is_empty())
+            || self.reward_blueprint.is_some()
             || self.reward_gold.is_some_and(|gold| gold > 0)
             || self.join_as_ally
     }
@@ -359,7 +381,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"rooms\": [{{\"slot_id\": \"...\", \"title\": \"...\", \"summary\": \"...\", \"inspect_text\": \"...\", \"landmark_name\": \"...\", \"landmark_inspect\": \"...\"}}],\n\
   \"monsters\": [{monster_prompt}],\n\
   \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"...\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}},\n\
-  \"npc\": {{\"actor_id\": \"optional_existing_npc_actor_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"profiles\": [\"optional noncombat profile id\"], \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_gold\": null, \"join_as_ally\": false}}]}},\n\
+  \"npc\": {{\"actor_id\": \"optional_existing_npc_actor_id_or_null\", \"name\": \"...\", \"inspect_text\": \"...\", \"greeting\": \"... (hint at floor tactic + story)\", \"persona_notes\": [\"...\"], \"profiles\": [\"optional noncombat profile id\"], \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}], \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false}}]}},\n\
   \"vault_key_name\": \"...\", \"vault_key_inspect\": \"...\",\n\
   \"vault_treasure_name\": \"...\", \"vault_treasure_inspect\": \"...\", \"vault_treasure_slot\": \"weapon|armor|accessory\",\n\
   \"spring_name\": \"Magic Spring\", \"spring_inspect\": \"describe its floor-specific appearance without giving it another name\",\n\

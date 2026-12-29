@@ -27,6 +27,26 @@ export function findPanelConfig(
       on_select: 'execute_command',
     }
   }
+  if (panelName.startsWith('party-order-deploy:')) {
+    const actorId = panelName.slice('party-order-deploy:'.length)
+    const deployMember = uiSnapshot?.party.find(item => item.id === actorId)
+    const label = deployMember ? deployMember.label : t('hud.companion')
+    return {
+      title: t('hud.deployDestination', { label }),
+      prompt: t('hud.deployPrompt'),
+      data_source: 'actors_in_room',
+      on_select: 'execute_command',
+    }
+  }
+  const member = uiSnapshot?.party.find(item => item.order_panel === panelName)
+  if (member) {
+    return {
+      title: t('hud.orders', { label: member.label }),
+      prompt: t('hud.ordersPrompt'),
+      data_source: 'actors_in_room',
+      on_select: 'execute_command',
+    }
+  }
   const parentOption = Object.values(uiSnapshot?.panel_options ?? {})
     .flat()
     .find(option => option?.panel === panelName)
@@ -51,25 +71,7 @@ export function findPanelConfig(
       on_select: 'execute_command',
     }
   }
-  if (panelName.startsWith('party-order-deploy:')) {
-    const actorId = panelName.slice('party-order-deploy:'.length)
-    const deployMember = uiSnapshot?.party.find(item => item.id === actorId)
-    const label = deployMember ? deployMember.label : t('hud.companion')
-    return {
-      title: t('hud.deployDestination', { label }),
-      prompt: t('hud.deployPrompt'),
-      data_source: 'actors_in_room',
-      on_select: 'execute_command',
-    }
-  }
-  const member = uiSnapshot?.party.find(item => item.order_panel === panelName)
-  if (!member) return undefined
-  return {
-    title: t('hud.orders', { label: member.label }),
-    prompt: t('hud.ordersPrompt'),
-    data_source: 'actors_in_room',
-    on_select: 'execute_command',
-  }
+  return undefined
 }
 
 export function describePanelPick(

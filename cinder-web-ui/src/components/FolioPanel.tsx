@@ -1,30 +1,24 @@
 import type * as api from '../api'
 import Minimap from './Minimap'
 import Section from './Section'
-import { HudPartyList, HudVitals } from './status/CharacterSections'
+import { HudVitals } from './status/CharacterSections'
 import { formatClockLabel, useI18n } from '../i18n'
 
 interface FolioPanelProps {
   uiSnapshot: api.UiSnapshot
-  onOpenPanel: (panel: string) => void
   onOpenSheet: () => void
 }
 
 /**
- * Calm, breathable always-on HUD rail for desktop (`lg+`). Uses the same
+ * Calm, breathable read-only HUD rail for desktop (`lg+`). Uses the same
  * section rhythm and meter geometry as the Folio Sheet, with zero badges.
  */
-export default function FolioPanel({
-  uiSnapshot,
-  onOpenPanel,
-  onOpenSheet,
-}: FolioPanelProps) {
+export default function FolioPanel({ uiSnapshot, onOpenSheet }: FolioPanelProps) {
   const { t, locale } = useI18n()
   const sections = uiSnapshot.sidebar_sections
   const showMap = sections.includes('map') && Boolean(uiSnapshot.minimap)
   const showVitals = sections.includes('vitals')
   const showLevel = sections.includes('level')
-  const showParty = sections.includes('party') && uiSnapshot.party.length > 0
 
   return (
     <div className="flex flex-col flex-1 min-h-0 gap-6">
@@ -71,14 +65,6 @@ export default function FolioPanel({
           showVitals={showVitals}
           showLevel={showLevel}
         />
-
-        {showParty && (
-          <HudPartyList
-            party={uiSnapshot.party}
-            levelsRevealed={showLevel}
-            onOpenPanel={onOpenPanel}
-          />
-        )}
       </div>
 
       <div className="mt-auto pt-4 border-t border-subtle/50">

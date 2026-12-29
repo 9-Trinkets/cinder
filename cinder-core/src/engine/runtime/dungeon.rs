@@ -1,9 +1,10 @@
 use super::CinderRuntime;
+use crate::content::types::ItemKind;
 use crate::engine::dungeon::{
-    ActorProfileBrief, DungeonFloorRequest, PreviousFloorSummary, WorldFactKind, WorldFactUpdate,
-    WorldFactVisibility, build_floor_skeleton, collect_conversation_digests,
-    collect_known_dungeon_npcs, enter_existing_floor, floor_threat_budget,
-    materialize_floor_with_context, register_generated_floor,
+    ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, PreviousFloorSummary,
+    WorldFactKind, WorldFactUpdate, WorldFactVisibility, build_floor_skeleton,
+    collect_conversation_digests, collect_known_dungeon_npcs, enter_existing_floor,
+    floor_threat_budget, materialize_floor_with_context, register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -96,7 +97,22 @@ impl CinderRuntime {
                     tactical_profile,
                     threat_budget,
                 )
-                .with_known_npcs(known_npcs);
+                .with_known_npcs(known_npcs)
+                .with_available_items(
+                    self.content
+                        .items
+                        .iter()
+                        .filter(|item| {
+                            !item.tags.iter().any(|t| t == "generated")
+                                && (item.kind == ItemKind::Potion
+                                    || item.tags.iter().any(|t| t == "trade_good"))
+                        })
+                        .map(|item| AvailableItemBrief {
+                            id: item.id.clone(),
+                            label: item.label.clone(),
+                        })
+                        .collect(),
+                );
                 (
                     floor_number,
                     Some(req),

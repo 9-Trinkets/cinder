@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 pub(super) struct FloorActorItemIds<'a> {
     pub monster_drops: &'a [String],
     pub merchant_stock: &'a [String],
+    pub choice_rewards: &'a [Option<String>],
 }
 
 /// Materializes base floor actors (encounter squads, healers, wandering/recurring
@@ -73,6 +74,7 @@ pub(super) fn build_floor_actors(
             &npc_room.room_id,
             &spec.npc,
             item_ids.merchant_stock,
+            item_ids.choice_rewards,
             content,
         ));
     }

@@ -1,10 +1,10 @@
 {
   "actors": {
     "wanderer": {
-      "engagement_pause_ticks": 3,
+      "engagement_pause_ticks": 6,
       "order": {
         "token": "patrol",
-        "cadence_ticks": 3
+        "cadence_ticks": 6
       }
     },
     "roamer": {

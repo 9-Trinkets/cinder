@@ -148,64 +148,6 @@ export function HudVitals({
   )
 }
 
-/** Calm, consistent companion rows for the desktop HUD rail. */
-export function HudPartyList({
-  party,
-  levelsRevealed,
-  onOpenPanel,
-}: {
-  party: api.PartyMember[]
-  levelsRevealed: boolean
-  onOpenPanel?: (panel: string) => void
-}) {
-  const { t } = useI18n()
-  if (party.length === 0) return null
-
-  return (
-    <Section title={t('hud.party')}>
-      <ul className="divide-y divide-subtle/40">
-        {party.map(member => {
-          const pct =
-            member.hp_max > 0 ? Math.min(100, Math.max(0, (member.hp / member.hp_max) * 100)) : 0
-          return (
-            <li key={member.id} className="py-2.5 first:pt-0 last:pb-0">
-              <button
-                type="button"
-                onClick={() => onOpenPanel?.(member.order_panel)}
-                className="group w-full text-left space-y-1.5 cursor-pointer"
-              >
-                <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <span className="min-w-0 truncate font-medium text-text/90 group-hover:text-foam transition-colors">
-                    {member.label}
-                  </span>
-                  <span className="shrink-0 flex items-center gap-1.5 font-mono text-muted tabular-nums">
-                    <span>
-                      {member.hp} / {member.hp_max}
-                    </span>
-                    <span className="text-muted/60 group-hover:text-text transition-colors">
-                      &rsaquo;
-                    </span>
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-overlay">
-                  <div
-                    className="h-full rounded-full bg-pine transition-[width] duration-300"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <div className="text-[11px] text-muted truncate">
-                  {member.order ? formatOrderLabel(member.order, t) : t('hud.noOrder')}
-                  {levelsRevealed ? ` · ${t('hud.lv', { n: member.level })}` : ''}
-                </div>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </Section>
-  )
-}
-
 export function VitalsSection({
   player,
   showLevel = false,
@@ -324,11 +266,9 @@ export function SkillsSection({ skills }: { skills?: api.PlayerSkillItem[] }) {
 export function PartySection({
   party,
   levelsRevealed,
-  onOpenPanel,
 }: {
   party: api.PartyMember[]
   levelsRevealed: boolean
-  onOpenPanel?: (panel: string) => void
 }) {
   const { t } = useI18n()
   if (party.length === 0) return null
@@ -339,28 +279,19 @@ export function PartySection({
         {party.map(member => (
           <li
             key={member.id}
-            className="rounded-xl border border-subtle/70 bg-canvas/40 p-3 transition duration-200"
+            className="rounded-xl border border-subtle/70 bg-canvas/40 p-3"
           >
-            <button
-              type="button"
-              onClick={() => onOpenPanel?.(member.order_panel)}
-              className="group w-full text-left transition duration-200 hover:text-pine cursor-pointer"
-            >
-              <span className="flex items-start justify-between gap-2">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-text">
-                    {member.label}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-pine">
-                    {member.order ? formatOrderLabel(member.order, t) : t('hud.noOrder')}
-                    {levelsRevealed ? ` · ${t('hud.lv', { n: member.level })}` : ''}
-                  </span>
+            <div>
+              <div className="min-w-0">
+                <span className="block truncate text-sm font-medium text-text">
+                  {member.label}
                 </span>
-                <span className="text-muted transition-transform duration-200 group-hover:translate-x-0.5">
-                  &rsaquo;
+                <span className="mt-0.5 block text-xs text-pine">
+                  {member.order ? formatOrderLabel(member.order, t) : t('hud.noOrder')}
+                  {levelsRevealed ? ` · ${t('hud.lv', { n: member.level })}` : ''}
                 </span>
-              </span>
-              <span className="mt-2 flex items-center gap-2.5">
+              </div>
+              <div className="mt-2 flex items-center gap-2.5">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-overlay">
                   <span
                     className="block h-full rounded-full bg-pine transition-[width] duration-300"
@@ -372,8 +303,8 @@ export function PartySection({
                 <span className="text-xs tabular-nums text-muted font-mono">
                   {member.hp}/{member.hp_max}
                 </span>
-              </span>
-            </button>
+              </div>
+            </div>
 
             {member.skills && member.skills.length > 0 && (
               <ul

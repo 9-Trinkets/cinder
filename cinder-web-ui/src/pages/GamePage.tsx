@@ -367,11 +367,7 @@ export default function GamePage() {
 
         {uiSnapshot && showSidebar && (
           <aside className="hidden lg:flex lg:w-72 xl:w-80 min-h-0 shrink-0 border-l border-subtle px-5 py-5 flex-col text-sm overflow-y-auto">
-            <FolioPanel
-              uiSnapshot={uiSnapshot}
-              onOpenPanel={setQuickPanel}
-              onOpenSheet={() => setShowFolio(true)}
-            />
+            <FolioPanel uiSnapshot={uiSnapshot} onOpenSheet={() => setShowFolio(true)} />
           </aside>
         )}
       </div>
@@ -401,14 +397,7 @@ export default function GamePage() {
           size="wide"
           onClose={() => setShowFolio(false)}
         >
-          <StatusPanel
-            uiSnapshot={uiSnapshot}
-            alwaysShowMap={!showSidebar}
-            onOpenPanel={panel => {
-              setShowFolio(false)
-              setQuickPanel(panel)
-            }}
-          />
+          <StatusPanel uiSnapshot={uiSnapshot} alwaysShowMap={!showSidebar} />
         </Modal>
       )}
 

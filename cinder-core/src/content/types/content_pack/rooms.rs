@@ -203,12 +203,17 @@ impl ContentPack {
                 .any(|anchor| self.teleport_anchor_is_armed(state, anchor))
     }
 
-    /// Whether `room_id` hosts a permanent teleport platform.
+    /// Whether `room_id` hosts a permanent teleport platform or dungeon descent hub.
     pub fn is_permanent_teleport_room(&self, room_id: &str) -> bool {
         self.teleports
             .permanent_anchors
             .iter()
             .any(|anchor| anchor.room_id == room_id)
+            || self
+                .settings
+                .dungeon
+                .as_ref()
+                .is_some_and(|dungeon| dungeon.hub_room_id == room_id)
     }
 
     pub fn room_is_reachable(&self, room_id: &str) -> bool {

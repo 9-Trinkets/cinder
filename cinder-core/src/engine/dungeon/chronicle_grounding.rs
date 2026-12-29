@@ -179,11 +179,12 @@ pub fn collect_known_dungeon_npcs(
     let mut by_id: BTreeMap<String, KnownDungeonNpc> = BTreeMap::new();
 
     for (&floor_number, floor) in &state.generated_world.floors {
-        for actor in floor
-            .actors
-            .iter()
-            .filter(|a| !a.attackable && !content.is_player_actor(&a.id))
-        {
+        for actor in floor.actors.iter().filter(|a| {
+            !a.attackable
+                && !content.is_player_actor(&a.id)
+                && !state.follows_player(&a.id)
+                && state.stance(&a.id) != crate::engine::state::ActorStance::Allied
+        }) {
             let interacted = player_interacted_with_npc(state, &viewer_id, &actor.id);
             let summary = state
                 .generated_world
