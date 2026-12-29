@@ -83,7 +83,8 @@ fn room_observation_annotates_present_actors_by_stance() {
     .lines
     .to_text();
 
-    assert!(text.contains("Alex (ally)"), "got: {text}");
+    assert!(text.contains("Your party: Alex."), "got: {text}");
+    assert!(!text.contains("Alex (ally)"), "got: {text}");
     assert!(text.contains("Blair (enemy)"), "got: {text}");
 }
 

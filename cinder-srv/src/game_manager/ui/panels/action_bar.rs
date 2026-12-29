@@ -50,30 +50,22 @@ fn build_party_action(content: &ContentPack, party: &[PartyMember]) -> Option<Ac
     if !has_directives {
         return None;
     }
-    let (panel, panel_config) = if party.len() == 1 {
-        (party[0].order_panel.clone(), None)
-    } else {
-        (
-            "party".to_string(),
-            Some(PanelConfigData {
-                title: msg(content, "ui.party_orders_title", "Party Orders"),
-                prompt: msg(
-                    content,
-                    "ui.party_orders_prompt",
-                    "Choose a companion to issue orders to",
-                ),
-                data_source: PanelDataSource::ActorsInRoom,
-                on_select: PanelSelectAction::ExecuteCommand,
-                layout: None,
-            }),
-        )
-    };
     Some(ActionBarAction {
         id: "party".to_string(),
         label: msg(content, "ui.party_action", "Party"),
         tone: ActionTone::Social,
-        panel: Some(panel),
-        panel_config,
+        panel: Some("party".to_string()),
+        panel_config: Some(PanelConfigData {
+            title: msg(content, "ui.party_orders_title", "Party"),
+            prompt: msg(
+                content,
+                "ui.party_orders_prompt",
+                "Choose a companion to issue orders to",
+            ),
+            data_source: PanelDataSource::ActorsInRoom,
+            on_select: PanelSelectAction::ExecuteCommand,
+            layout: None,
+        }),
         shortcut: None,
         cooldown_remaining: None,
         direct_command: None,

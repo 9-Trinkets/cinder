@@ -182,7 +182,7 @@ pub(crate) fn build_party_order_panels(
     let deploy_targets = build_deploy_targets_for_player(content, state);
     let mut panels = BTreeMap::new();
 
-    if members.len() > 1 && !directives.is_empty() {
+    if !members.is_empty() && !directives.is_empty() {
         let member_options = members
             .iter()
             .map(|member| {

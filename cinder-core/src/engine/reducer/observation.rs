@@ -181,9 +181,10 @@ fn render_actor_names(
     content: &ContentPack,
     state: &WorldState,
     actors: &[&ActorDefinition],
+    include_ally_suffix: bool,
 ) -> Vec<String> {
     let suffix = |stance: crate::engine::state::ActorStance| match stance {
-        crate::engine::state::ActorStance::Allied => {
+        crate::engine::state::ActorStance::Allied if include_ally_suffix => {
             content.presentation.presentation_text.ally_suffix.clone()
         }
         crate::engine::state::ActorStance::Hostile => content
@@ -191,7 +192,9 @@ fn render_actor_names(
             .presentation_text
             .hostile_suffix
             .clone(),
-        crate::engine::state::ActorStance::Neutral => String::new(),
+        crate::engine::state::ActorStance::Allied | crate::engine::state::ActorStance::Neutral => {
+            String::new()
+        }
     };
     let names = actors
         .iter()
@@ -211,7 +214,7 @@ fn render_occupants(content: &ContentPack, state: &WorldState, room_id: &str) ->
     let people_text = if room_actors.is_empty() {
         String::new()
     } else {
-        let names = render_actor_names(content, state, &room_actors);
+        let names = render_actor_names(content, state, &room_actors, true);
         let refs = names.iter().map(String::as_str).collect::<Vec<_>>();
         content.render_template(
             &content.presentation.presentation_text.people,
@@ -222,7 +225,7 @@ fn render_occupants(content: &ContentPack, state: &WorldState, room_id: &str) ->
     let party_text = if party_actors.is_empty() {
         String::new()
     } else {
-        let names = render_actor_names(content, state, &party_actors);
+        let names = render_actor_names(content, state, &party_actors, false);
         let refs = names.iter().map(String::as_str).collect::<Vec<_>>();
         let party_template = if content
             .presentation

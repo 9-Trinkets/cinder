@@ -257,13 +257,13 @@ fn party_action_appears_on_bar_when_companions_and_directives_exist() {
     let (solo_bar, _, _) = build_action_bar_items(&content, &state, &[]);
     assert!(!solo_bar.iter().any(|a| a.id == "party"));
 
-    // One companion -> Party button opens that companion's order panel directly.
+    // One companion -> Party button still opens the party list first.
     let (one_bar, _, _) = build_action_bar_items(&content, &state, std::slice::from_ref(&zayd));
     let one_party = one_bar
         .iter()
         .find(|a| a.id == "party")
         .expect("party action");
-    assert_eq!(one_party.panel.as_deref(), Some("party-order:zayd"));
+    assert_eq!(one_party.panel.as_deref(), Some("party"));
 
     // Multiple companions -> Party button opens the companion picker panel.
     let (multi_bar, _, _) = build_action_bar_items(&content, &state, &[zayd, bess]);
