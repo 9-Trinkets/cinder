@@ -1,4 +1,5 @@
 use super::super::PanelOptionData;
+use super::{item_group, item_group_order};
 use cinder_core::content::types::{ContentPack, ItemDefinition};
 use cinder_core::engine::shop::{
     available_shop_listings, currency_settings, player_currency, room_merchant,
@@ -23,7 +24,7 @@ pub(super) fn build_shop_panels(
     let listings = available_shop_listings(content, state, merchant);
     let sellable = sellable_inventory_items(content, state);
 
-    let buy_options: Vec<PanelOptionData> = listings
+    let mut buy_options: Vec<PanelOptionData> = listings
         .iter()
         .map(|(_, item, price)| {
             let affordable = balance >= *price;
@@ -47,16 +48,18 @@ pub(super) fn build_shop_panels(
                 command: affordable.then(|| format!("buy {}", item.id)),
                 disabled: !affordable,
                 selected: false,
-                group: None,
+                group: Some(item_group(Some(item)).to_string()),
                 panel: None,
                 prefill: None,
                 count: None,
             }
         })
         .collect();
+    buy_options.sort_by_key(|option| item_group_order(option.group.as_deref()));
 
     let mut sell_options = Vec::new();
     for (item, count, unit_price) in &sellable {
+        let group = Some(item_group(Some(item)).to_string());
         let is_trade_good = item.tags.iter().any(|t| t == "trade_good");
         if *count > 1 && is_trade_good {
             let total = unit_price.saturating_mul(*count);
@@ -70,7 +73,7 @@ pub(super) fn build_shop_panels(
                 command: Some(format!("sell all {}", item.id)),
                 disabled: false,
                 selected: false,
-                group: None,
+                group: group.clone(),
                 panel: None,
                 prefill: None,
                 count: Some(*count),
@@ -83,12 +86,13 @@ pub(super) fn build_shop_panels(
             command: Some(format!("sell {}", item.id)),
             disabled: false,
             selected: false,
-            group: None,
+            group,
             panel: None,
             prefill: None,
             count: (*count > 1).then_some(*count),
         });
     }
+    sell_options.sort_by_key(|option| item_group_order(option.group.as_deref()));
 
     let buy_count = buy_options.len();
     let sell_count: u32 = sellable.iter().map(|(_, count, _)| *count).sum();
@@ -218,6 +222,12 @@ mod tests {
         player
             .initial_inventory
             .insert("magic_stone".to_string(), DropSpec::Always(3));
+        player
+            .initial_inventory
+            .insert("tonic".to_string(), DropSpec::Always(1));
+        player
+            .initial_inventory
+            .insert("expensive_sword".to_string(), DropSpec::Always(1));
         pack.actor_profiles.push(ActorProfileDefinition {
             id: "merchant".to_string(),
             capabilities: vec![ActorCapability::Merchant],
@@ -257,13 +267,27 @@ mod tests {
         let buy = &panels["shop-buy"];
         assert_eq!(buy.len(), 2);
         assert!(buy.iter().all(|option| !option.title.contains('(')));
-        assert!(!buy[0].disabled);
-        assert_eq!(buy[0].command.as_deref(), Some("buy tonic"));
-        assert!(buy[1].disabled);
-        assert_eq!(buy[1].command, None);
+        assert_eq!(buy[0].id, "expensive_sword");
+        assert_eq!(buy[0].group.as_deref(), Some("equipment"));
+        assert!(buy[0].disabled);
+        assert_eq!(buy[0].command, None);
+        assert_eq!(buy[1].id, "tonic");
+        assert_eq!(buy[1].group.as_deref(), Some("consumables"));
+        assert!(!buy[1].disabled);
+        assert_eq!(buy[1].command.as_deref(), Some("buy tonic"));
 
         let sell = &panels["shop-sell"];
         assert!(sell.iter().all(|option| !option.title.contains('(')));
+        let sell_groups: Vec<Option<&str>> = sell.iter().map(|o| o.group.as_deref()).collect();
+        assert_eq!(
+            sell_groups,
+            vec![
+                Some("equipment"),
+                Some("consumables"),
+                Some("other"),
+                Some("other"),
+            ]
+        );
         assert!(
             sell.iter()
                 .any(|o| o.command.as_deref() == Some("sell all magic_stone"))

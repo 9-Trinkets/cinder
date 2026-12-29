@@ -1,0 +1,255 @@
+//! Focused prompts for the four collaborating Design Desk specialists:
+//! Lead Designer, Environment Designer, Encounter Designer, and Character Writer.
+
+use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
+use super::profile_catalog::format_actor_profile_section;
+use super::spec::{
+    DungeonFloorRequest, GeneratedRoomFlavor, SkeletonRoomBrief, format_chronicle_section,
+    format_telemetry_section,
+};
+use super::tactics::tactical_catalog_prompt;
+
+pub(super) const LEAD_DESIGNER_SYSTEM_PROMPT: &str = "\
+You are the Lead Dungeon Designer for an atmospheric fantasy dungeon-crawler RPG.
+Your job is to establish a vivid, original floor identity starkly distinct from earlier floors,
+compose a fresh tactical doctrine from the motif catalog that challenges the player's combat habits,
+and evolve the persistent campaign chronicle (arcs, factions, cast, rumors, and durable lore facts).
+Never use mechanical jargon or numbers (HP, MP, damage, level) in narrative text.
+Respond ONLY with a single valid JSON object matching the exact schema requested.";
+
+pub(super) const ENVIRONMENT_DESIGNER_SYSTEM_PROMPT: &str = "\
+You are the Environment & Level Designer for an atmospheric fantasy dungeon-crawler RPG.
+Given a floor pitch and room layout skeleton, you write concise, evocative sensory room prose
+(2-3 sentences max) and memorable landmarks. Only reference compass directions that actually appear
+in each room's exits. Never use mechanical jargon or numbers (HP, MP, damage, level) in prose.
+Respond ONLY with a single valid JSON object matching the exact schema requested.";
+
+pub(super) const ENCOUNTER_DESIGNER_SYSTEM_PROMPT: &str = "\
+You are the Encounter & Bestiary Designer for an atmospheric fantasy dungeon-crawler RPG.
+Given a floor pitch, tactical doctrine, player combat profile, and authored combat profiles, you
+author thematic monsters, species-appropriate trade drops, and a memorable Floor Guardian with a
+distinctive relic. Select profile_id values strictly from the provided combat profile catalog.
+Never invent numeric stats or item ids, and never use mechanical jargon in inspect_text or taunts.
+Respond ONLY with a single valid JSON object matching the exact schema requested.";
+
+pub(super) const CHARACTER_WRITER_SYSTEM_PROMPT: &str = "\
+You are the Character & Quest Writer for an atmospheric fantasy dungeon-crawler RPG.
+You receive the finished floor map, landmarks, bestiary, and Floor Guardian so you can write a
+memorable Floor NPC who feels genuinely situated in this specific realm. Ground their greeting and
+persona_notes in real landmarks, creatures, weaknesses, and the floor's tactical gimmick, while
+honoring the campaign chronicle and prior player conversations. Put conversational lore in
+persona_notes; reserve choices for tangible exchanges, rewards, or recruitment. Never use
+mechanical jargon (HP, MP, damage, level) in dialogue or prose.
+Respond ONLY with a single valid JSON object matching the exact schema requested.";
+
+/// Stage 1: Lead Designer pitch prompt (floor theme, tactical doctrine, chronicle updates).
+pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest) -> String {
+    let prior = format_previous_floors(request);
+    let chronicle_section = format_chronicle_section(request);
+    let telemetry_section = format_telemetry_section(request);
+    let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
+
+    format!(
+        "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
+Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
+Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}\n\n\
+World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
+Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
+Tactical Motif Catalog:\n{catalog_section}\n\n\
+Return ONLY a valid JSON object with these exact keys:\n\
+{{\n\
+  \"title\": \"Floor Name\",\n\
+  \"biome\": \"short biome phrase\",\n\
+  \"summary\": \"1-2 sentence atmospheric overview of this floor\",\n\
+  \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
+  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}}\n\
+}}",
+        title = request.world_title,
+        floor = request.floor_number,
+        level = request.hero_level,
+        locale = request.locale,
+    )
+}
+
+/// Stage 2a: Environment Designer prompt for one chunk of room slots (plus floor props on chunk 0).
+pub fn build_environment_chunk_prompt(
+    request: &DungeonFloorRequest,
+    pitch: &FloorPitchSpec,
+    assigned_rooms: &[SkeletonRoomBrief],
+    include_props: bool,
+) -> String {
+    let brief = format_pitch_brief(pitch);
+    let assigned_json = serde_json::to_string_pretty(assigned_rooms).unwrap_or_default();
+    let props_schema = if include_props {
+        ",\n  \"vault_key_name\": \"...\", \"vault_key_inspect\": \"...\",\n  \"vault_treasure_name\": \"...\", \"vault_treasure_inspect\": \"...\", \"vault_treasure_slot\": \"weapon|armor|accessory\",\n  \"spring_name\": \"Magic Spring\", \"spring_inspect\": \"describe its floor-specific appearance without giving it another name\""
+    } else {
+        ""
+    };
+    let props_note = if include_props {
+        "\nAlso author the floor's sealed vault key, vault treasure (slot: weapon|armor|accessory), and floor-themed Magic Spring inspect text."
+    } else {
+        ""
+    };
+
+    format!(
+        "World: {title}\nFloor Number: {floor}\nLocale: {locale}\n\n\
+Floor Brief:\n{brief}\n\n\
+Assigned Room Slots (provide one room entry per slot_id below; ONLY mention compass directions listed in that room's exits; subtly foreshadow the floor's tactical gimmick in room imagery):{props_note}\n{assigned_json}\n\n\
+Return ONLY a valid JSON object with these exact keys:\n\
+{{\n\
+  \"rooms\": [{{\"slot_id\": \"...\", \"title\": \"...\", \"summary\": \"...\", \"inspect_text\": \"...\", \"landmark_name\": \"...\", \"landmark_inspect\": \"...\"}}]{props_schema}\n\
+}}",
+        title = request.world_title,
+        floor = request.floor_number,
+        locale = request.locale,
+    )
+}
+
+/// Stage 2b: Encounter Designer prompt (4 themed monsters + Guardian + relic).
+pub fn build_encounter_prompt(request: &DungeonFloorRequest, pitch: &FloorPitchSpec) -> String {
+    let brief = format_pitch_brief(pitch);
+    let telemetry_section = format_telemetry_section(request);
+    let combat_profiles: Vec<_> = request
+        .actor_profiles
+        .iter()
+        .filter(|profile| profile.combat_role.is_some())
+        .cloned()
+        .collect();
+    let profile_section = format_actor_profile_section(&combat_profiles);
+    let monster_schema = r#"4 objects using only provided combat profile ids (include a healer profile if the doctrine uses field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "species-appropriate trade material", "description": "...", "template": "trade_good"}}"#;
+
+    format!(
+        "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
+Floor Brief:\n{brief}\n\n\
+Player Combat Profile:\n{telemetry_section}\n\n\
+Available Combat Actor Profiles (select profile_id strictly from this catalog; profiles own mechanics):\n{profile_section}\n\n\
+Generated Item Rules: Provide only names, descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. Economic monster drops must use template \"trade_good\". Do not invent item ids or numeric mechanics.\n\n\
+Return ONLY a valid JSON object with these exact keys:\n\
+{{\n\
+  \"monsters\": [{monster_schema}],\n\
+  \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"fire|ice|arcane|physical|null\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}}\n\
+}}",
+        title = request.world_title,
+        floor = request.floor_number,
+        level = request.hero_level,
+        locale = request.locale,
+    )
+}
+
+/// Stage 3: Character Writer prompt grounded in the finished Stage 2 map and bestiary.
+pub fn build_character_writer_prompt(
+    request: &DungeonFloorRequest,
+    pitch: &FloorPitchSpec,
+    rooms: &[GeneratedRoomFlavor],
+    encounters: &FloorEncounterSpec,
+) -> String {
+    let brief = format_pitch_brief(pitch);
+    let chronicle_section = format_chronicle_section(request);
+    let noncombat_profiles: Vec<_> = request
+        .actor_profiles
+        .iter()
+        .filter(|profile| profile.combat_role.is_none())
+        .cloned()
+        .collect();
+    let profile_section = format_actor_profile_section(&noncombat_profiles);
+    let map_digest = format_rooms_digest(rooms);
+    let bestiary_digest = format_encounters_digest(encounters);
+
+    format!(
+        "World: {title}\nFloor Number: {floor}\nLocale: {locale}\n\n\
+Floor Brief:\n{brief}\n\n\
+Finished Floor Geography & Landmarks (reference real room titles and landmarks naturally):\n{map_digest}\n\n\
+Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
+Campaign Chronicle & Player History (reuse a recurring_id from Recurring Cast when fitting):\n{chronicle_section}\n\n\
+Available Non-Combat Actor Profiles (select optional profiles from this catalog; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
+NPC Authoring Rules: Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore in persona_notes. Use choices only for tangible exchanges, rewards, or recruitment. Never invent item ids or numeric mechanics.\n\n\
+Return ONLY a valid JSON object with these exact keys:\n\
+{{\n\
+  \"recurring_id\": \"optional_existing_cast_id_or_null\",\n\
+  \"name\": \"...\",\n\
+  \"inspect_text\": \"...\",\n\
+  \"greeting\": \"... (hint at floor tactic + real landmarks/creatures + story)\",\n\
+  \"persona_notes\": [\"...\"],\n\
+  \"profiles\": [\"optional noncombat profile id\"],\n\
+  \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory\"}}],\n\
+  \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"...\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"reward_item\": null, \"reward_gold\": null, \"join_as_ally\": false}}]\n\
+}}",
+        title = request.world_title,
+        floor = request.floor_number,
+        locale = request.locale,
+    )
+}
+
+fn format_previous_floors(request: &DungeonFloorRequest) -> String {
+    if request.previous_floors.is_empty() {
+        "None yet — this is the very first floor beneath the Surface Hub.".to_string()
+    } else {
+        request
+            .previous_floors
+            .iter()
+            .map(|f| {
+                format!(
+                    "- Floor {}: {} ({}) — {}",
+                    f.floor_number, f.title, f.biome, f.summary
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+fn format_pitch_brief(pitch: &FloorPitchSpec) -> String {
+    let mut lines = vec![
+        format!("- Title: {}", pitch.title),
+        format!("- Biome: {}", pitch.biome),
+        format!("- Summary: {}", pitch.summary),
+    ];
+    if let Some(plan) = &pitch.tactical_plan {
+        lines.push(format!(
+            "- Tactical Doctrine: {} [{}] — {} (Counterplay hint: {})",
+            plan.doctrine_name,
+            plan.motifs.join(", "),
+            plan.summary,
+            plan.counterplay_hint
+        ));
+    }
+    lines.join("\n")
+}
+
+fn format_rooms_digest(rooms: &[GeneratedRoomFlavor]) -> String {
+    if rooms.is_empty() {
+        return "- (no rooms authored yet)".to_string();
+    }
+    rooms
+        .iter()
+        .map(|room| {
+            if room.landmark_name.trim().is_empty() {
+                format!("- [{}] {}", room.slot_id, room.title)
+            } else {
+                format!(
+                    "- [{}] {} (landmark: {})",
+                    room.slot_id, room.title, room.landmark_name
+                )
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn format_encounters_digest(encounters: &FloorEncounterSpec) -> String {
+    let mut lines = Vec::new();
+    for mob in &encounters.monsters {
+        let res = mob.resistance.as_deref().unwrap_or("none");
+        lines.push(format!(
+            "- Monster: {} (weak to {}, resists {})",
+            mob.name, mob.weakness, res
+        ));
+    }
+    let g = &encounters.guardian;
+    let g_res = g.resistance.as_deref().unwrap_or("none");
+    lines.push(format!(
+        "- Floor Guardian: {} (weak to {}, resists {}, relic: {})",
+        g.name, g.weakness, g_res, g.relic_name
+    ));
+    lines.join("\n")
+}

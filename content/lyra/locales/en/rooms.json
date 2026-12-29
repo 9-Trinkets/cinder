@@ -65,7 +65,7 @@
         "id": "appraisal_scales",
         "label": "Brass Appraisal Scales",
         "aliases": ["scales", "counter", "ledger", "price board"],
-        "inspect_text": "A Guild placard beside the scales reads: \"Magic Stones & Labyrinth cores appraised at full value. Surplus gear & tonics bought at 50%. Deeper floors unlock finer Guild stock.\"",
+        "inspect_text": "A Guild placard beside the scales reads: \"Magic Stones & Labyrinth cores appraised at full value. Surplus gear & tonics bought at half value. Deeper floors unlock finer Guild stock.\"",
         "interactions": []
       }
     ],
@@ -89,7 +89,7 @@
         "id": "warm_hearth",
         "label": "Warm Hearth",
         "aliases": ["fireplace", "fire", "hearth", "rest"],
-        "inspect_text": "Steady golden embers radiate comforting warmth. Resting here restores all HP and MP.",
+        "inspect_text": "Steady golden embers radiate comforting warmth. Resting here mends your wounds and restores your mana.",
         "interactions": [
           {
             "id": "rest_hearth",

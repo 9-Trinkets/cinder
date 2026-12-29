@@ -121,7 +121,7 @@
         "npc_id": "bram",
         "npc_name": "Bram the Tinker",
         "npc_inspect": "A soot-streaked smith examining cooled dwarven pipes.",
-        "npc_greeting": "Frost cuts clean through the fireborn down here—keep your MP ready.",
+        "npc_greeting": "Frost cuts clean through the fireborn down here—keep your mana ready.",
         "key_name": "Obsidian Furnace Key",
         "treasure_name": "Glacier-Quenched Mail",
         "spring_name": "Quenching Cistern",

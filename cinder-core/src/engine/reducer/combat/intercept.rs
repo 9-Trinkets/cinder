@@ -69,12 +69,20 @@ pub fn apply_leader_intercept(
             } else {
                 decision.message.as_str()
             };
+            let guard_max_hp =
+                state.effective_actor_stat_maximum(content, &guard_id, &combat.health_stat_id);
+            let impact = crate::engine::combat_prose::describe_damage_impact(
+                content,
+                guard_takes,
+                guard_max_hp,
+            );
             if let Some(line) = content.render_message(
                 message,
                 &[
                     ("actor", attacker_name.as_str()),
                     ("guard", guard_name.as_str()),
                     ("damage", guard_takes.to_string().as_str()),
+                    ("impact", impact.as_str()),
                 ],
             ) {
                 lines.narration(line);

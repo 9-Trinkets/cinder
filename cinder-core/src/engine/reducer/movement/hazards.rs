@@ -203,12 +203,19 @@ fn narrate_on_tick_hazard(
             let rem_str = remaining.to_string();
             let item_label = content.item_label(item_id);
             let stat_upper = target_stat.to_ascii_uppercase();
+            let target_max = state.effective_actor_stat_maximum(content, actor_id, target_stat);
+            let impact =
+                crate::engine::combat_prose::describe_damage_impact(content, damage, target_max);
+            let drain =
+                crate::engine::combat_prose::describe_drain_magnitude(content, damage, target_max);
             if let Some(line) = content.render_message(
                 key,
                 &[
                     ("actor", actor_name),
                     ("damage", dmg_str.as_str()),
                     ("remaining", rem_str.as_str()),
+                    ("impact", impact.as_str()),
+                    ("drain", drain.as_str()),
                     ("stat", stat_upper.as_str()),
                     ("item", item_label),
                     ("effect_id", item_id),

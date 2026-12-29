@@ -18,6 +18,7 @@ enum PartyReactionOutcome {
         target: String,
         damage: i32,
         remaining: i32,
+        impact: String,
         kind: String,
         message: String,
         no_effect: bool,
@@ -161,6 +162,7 @@ fn resolve_counterattack(
             target: target_name,
             damage,
             remaining,
+            impact: String::new(),
             kind: attack_kind.to_string(),
             message: decision.message.clone(),
             no_effect: true,
@@ -178,12 +180,16 @@ fn resolve_counterattack(
             .adjust_actor_stat(content, &target_id, &combat.health_stat_id, -damage)
             .unwrap_or_else(|error| eprintln!("[cinder] combat stat error: {error}"));
         let remaining = state.effective_actor_stat(content, &target_id, &combat.health_stat_id);
+        let max_hp =
+            state.effective_actor_stat_maximum(content, &target_id, &combat.health_stat_id);
+        let impact = crate::engine::combat_prose::describe_damage_impact(content, damage, max_hp);
         Some(PartyReactionOutcome::Counterattack {
             actor: actor_name,
             target_id,
             target: target_name,
             damage,
             remaining,
+            impact,
             kind: attack_kind.to_string(),
             message: decision.message.clone(),
             no_effect: false,
@@ -406,6 +412,7 @@ fn render_counterattack(
         target,
         damage,
         remaining,
+        impact,
         kind,
         message,
         no_effect,
@@ -429,6 +436,7 @@ fn render_counterattack(
             ("target", target),
             ("damage", damage.as_str()),
             ("remaining", remaining.as_str()),
+            ("impact", impact.as_str()),
             ("kind", kind),
         ],
     );

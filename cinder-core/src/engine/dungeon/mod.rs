@@ -1,6 +1,11 @@
 pub mod chronicle;
 mod chronicle_facts;
 mod chronicle_grounding;
+pub mod design_desk;
+mod design_desk_prompts;
+#[cfg(test)]
+#[path = "design_desk_tests.rs"]
+mod design_desk_tests;
 pub mod fallback;
 mod item_blueprints;
 pub mod materialize;
@@ -27,6 +32,10 @@ pub use chronicle::{
 };
 pub use chronicle_facts::{WorldFact, WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 pub use chronicle_grounding::collect_conversation_digests;
+pub use design_desk::{
+    DesignDeskRole, FloorEncounterSpec, FloorPitchSpec, FloorPropsSpec, FloorRoomsChunkSpec,
+    ROOM_CHUNK_SIZE, assemble_floor_spec, run_design_desk_pipeline, split_room_chunks,
+};
 pub use fallback::fallback_floor_spec;
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};

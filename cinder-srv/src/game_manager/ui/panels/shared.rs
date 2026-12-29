@@ -1,6 +1,34 @@
 use super::super::PanelConfigData;
-use cinder_core::content::types::{ContentPack, PanelConfig, PanelDataSource};
+use cinder_core::content::types::{
+    ContentPack, ItemDefinition, ItemKind, PanelConfig, PanelDataSource,
+};
 use cinder_core::engine::state::WorldState;
+
+/// Canonical UI section for an item across inventory and merchant panels.
+pub(crate) fn item_group(item: Option<&ItemDefinition>) -> &'static str {
+    match item {
+        Some(item)
+            if item.is_equippable()
+                || matches!(
+                    item.kind,
+                    ItemKind::Weapon | ItemKind::Armor | ItemKind::Trinket
+                ) =>
+        {
+            "equipment"
+        }
+        Some(item) if item.kind == ItemKind::Potion => "consumables",
+        _ => "other",
+    }
+}
+
+/// Display sort rank for [`item_group`] sections: equipment, consumables, other.
+pub(crate) fn item_group_order(group: Option<&str>) -> u8 {
+    match group {
+        Some("equipment") => 0,
+        Some("consumables") => 1,
+        _ => 2,
+    }
+}
 
 pub(crate) fn panel_config_data(pc: &PanelConfig) -> PanelConfigData {
     PanelConfigData {

@@ -70,6 +70,23 @@ pub fn describe_heal_magnitude(content: &ContentPack, restored: i32, target_max_
         .unwrap_or_else(|| fallback.to_string())
 }
 
+/// Translates a drained resource amount relative to `target_max` into a
+/// descriptive magnitude phrase (e.g. `"a heavy tide"`, `"a steady current"`,
+/// `"a faint thread"`).
+pub fn describe_drain_magnitude(content: &ContentPack, drained: i32, target_max: i32) -> String {
+    let ratio = percent_of(drained.max(0), target_max);
+    let (key, fallback) = if ratio >= 30 {
+        ("combat.drain.heavy", "a heavy tide")
+    } else if ratio >= 12 {
+        ("combat.drain.moderate", "a steady current")
+    } else {
+        ("combat.drain.light", "a faint thread")
+    };
+    content
+        .render_message(key, &[])
+        .unwrap_or_else(|| fallback.to_string())
+}
+
 fn percent_of(value: i32, max_value: i32) -> i32 {
     if max_value <= 0 {
         return 100;
@@ -134,5 +151,13 @@ mod tests {
             describe_heal_magnitude(&pack, 22, 40),
             "mending deep wounds"
         );
+    }
+
+    #[test]
+    fn drain_magnitude_tiers_scale_with_target_max() {
+        let pack = minimal_test_pack();
+        assert_eq!(describe_drain_magnitude(&pack, 2, 40), "a faint thread");
+        assert_eq!(describe_drain_magnitude(&pack, 6, 40), "a steady current");
+        assert_eq!(describe_drain_magnitude(&pack, 14, 40), "a heavy tide");
     }
 }

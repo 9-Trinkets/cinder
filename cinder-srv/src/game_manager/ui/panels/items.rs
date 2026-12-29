@@ -1,8 +1,9 @@
 use super::super::PanelOptionData;
 use super::{
-    build_drop_panel_options, build_equipment_panel_options, build_use_panel_options, title_case,
+    build_drop_panel_options, build_equipment_panel_options, build_use_panel_options, item_group,
+    item_group_order, title_case,
 };
-use cinder_core::content::types::{ContentPack, ItemDefinition, ItemKind};
+use cinder_core::content::types::ContentPack;
 use cinder_core::engine::state::{WorldState, display_actor_name};
 use std::collections::BTreeMap;
 
@@ -110,30 +111,6 @@ pub(crate) fn build_items_panels(
         )
     });
     items
-}
-
-fn item_group(item: Option<&ItemDefinition>) -> &'static str {
-    match item {
-        Some(item)
-            if item.is_equippable()
-                || matches!(
-                    item.kind,
-                    ItemKind::Weapon | ItemKind::Armor | ItemKind::Trinket
-                ) =>
-        {
-            "equipment"
-        }
-        Some(item) if item.kind == ItemKind::Potion => "consumables",
-        _ => "other",
-    }
-}
-
-fn item_group_order(group: Option<&str>) -> u8 {
-    match group {
-        Some("equipment") => 0,
-        Some("consumables") => 1,
-        _ => 2,
-    }
 }
 
 fn append_give_actions(

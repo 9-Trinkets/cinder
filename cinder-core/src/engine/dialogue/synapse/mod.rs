@@ -244,18 +244,19 @@ impl DialogueGenerator for SynapseDialogueGenerator {
         &self,
         request: &crate::engine::dungeon::DungeonFloorRequest,
     ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
-        let prompt = crate::engine::dungeon::build_dungeon_floor_prompt(request);
-        let system_prompt = crate::engine::dungeon::DUNGEON_FLOOR_GM_SYSTEM_PROMPT.to_string();
-        let raw = self
-            .run_text_role_with_timeout(
-                DUNGEON_FLOOR_GM_ROLE,
+        crate::engine::dungeon::run_design_desk_pipeline(request, &|role, prompt, system_prompt| {
+            let role_name = if self.workflow.roles.contains_key(role.role_name()) {
+                role.role_name()
+            } else {
+                DUNGEON_FLOOR_GM_ROLE
+            };
+            self.run_text_role_with_timeout(
+                role_name,
                 prompt,
                 system_prompt,
                 DUNGEON_FLOOR_GENERATION_TIMEOUT,
             )
-            .map_err(|error| format!("dungeon_floor_gm failed: {error}"))?;
-        crate::engine::dungeon::parse_floor_spec(&raw)
-            .map_err(|error| format!("dungeon floor JSON parse failed: {error}"))
+        })
     }
 }
 

@@ -87,6 +87,14 @@ handler = "reducer"
 [synapse.workflows.cinder_turn.roles.turn_narrator]
 handler = "narrator"
 
+[synapse.workflows.cinder_turn.roles.dungeon_lead_designer]
+
+[synapse.workflows.cinder_turn.roles.dungeon_environment_designer]
+
+[synapse.workflows.cinder_turn.roles.dungeon_encounter_designer]
+
+[synapse.workflows.cinder_turn.roles.dungeon_character_writer]
+
 [synapse.workflows.cinder_turn.roles.dungeon_floor_gm]
 system_prompt = """You are the Game Master for a DanMachi-inspired vertical dungeon JRPG.
 Each dungeon floor is a brand-new, memorable biome starkly different from earlier floors.

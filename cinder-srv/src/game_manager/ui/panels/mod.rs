@@ -29,7 +29,9 @@ pub(super) use overflow::build_overflow_actions;
 pub(super) use runtime::{
     build_active_menu, build_look_options, build_talk_options, item_group_heading, menu_action,
 };
-pub(super) use shared::{contextual_panel_config_data, msg, msg_fmt, title_case};
+pub(super) use shared::{
+    contextual_panel_config_data, item_group, item_group_order, msg, msg_fmt, title_case,
+};
 
 #[cfg(test)]
 mod action_bar_tests;

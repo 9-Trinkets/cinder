@@ -93,11 +93,15 @@ pub(crate) fn handle_hostile_stat_drain(
         let drained_str = drained.to_string();
         let remaining_str = remaining.to_string();
         let stat_upper = stat.to_ascii_uppercase();
+        let target_max = state.effective_actor_stat_maximum(content, target_id, stat);
+        let drain =
+            crate::engine::combat_prose::describe_drain_magnitude(content, drained, target_max);
         let replacements = [
             ("actor", actor_name.as_str()),
             ("target", target_name.as_str()),
             ("amount", drained_str.as_str()),
             ("remaining", remaining_str.as_str()),
+            ("drain", drain.as_str()),
             ("stat", stat_upper.as_str()),
         ];
         let key = if message.is_empty() {
@@ -108,11 +112,7 @@ pub(crate) fn handle_hostile_stat_drain(
         let line = content
             .render_message(key, &replacements)
             .or_else(|| content.render_message("combat.hostile_drain", &replacements))
-            .unwrap_or_else(|| {
-                format!(
-                    "{actor_name} siphons {drained} {stat_upper} from you! ({remaining} {stat_upper} remaining)"
-                )
-            });
+            .unwrap_or_else(|| format!("{actor_name} siphons {drain} from your focus."));
         lines.narration(line);
     }
 
@@ -228,6 +228,13 @@ pub(crate) fn handle_hostile_telegraph_strike(
             if room_id == state.current_room_id {
                 let dmg_str = damage.to_string();
                 let rem_str = remaining.to_string();
+                let target_max_hp =
+                    state.effective_actor_stat_maximum(content, &target_id, &combat.health_stat_id);
+                let impact = crate::engine::combat_prose::describe_damage_impact(
+                    content,
+                    damage,
+                    target_max_hp,
+                );
                 let strike_key = if message.is_empty() {
                     "combat.hostile_telegraph_strike".to_string()
                 } else {
@@ -238,6 +245,7 @@ pub(crate) fn handle_hostile_telegraph_strike(
                     ("target", target_name.as_str()),
                     ("damage", dmg_str.as_str()),
                     ("remaining", rem_str.as_str()),
+                    ("impact", impact.as_str()),
                 ];
                 let line = content
                     .render_message(&strike_key, &replacements)
@@ -245,9 +253,7 @@ pub(crate) fn handle_hostile_telegraph_strike(
                         content.render_message("combat.hostile_telegraph_strike", &replacements)
                     })
                     .unwrap_or_else(|| {
-                        format!(
-                            "{actor_name} unleashes its devastating blow for {damage} damage! ({remaining} HP remaining)"
-                        )
+                        format!("{actor_name} unleashes its charged blow, landing {impact}!")
                     });
                 lines.narration(line);
             }

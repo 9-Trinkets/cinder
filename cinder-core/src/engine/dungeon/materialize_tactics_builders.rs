@@ -168,7 +168,8 @@ pub(super) fn build_mp_hazard_item(
     ItemDefinition {
         id: item_id,
         label: format!("{} Null Rift", spec.biome),
-        description: "A shimmering mana sink that siphons MP each turn.".to_string(),
+        description: "A shimmering rift that steadily drinks ambient mana from anyone nearby."
+            .to_string(),
         look_description: "A pale null-mana rift hums in the stone, drinking ambient aether."
             .to_string(),
         kind: ItemKind::Misc,

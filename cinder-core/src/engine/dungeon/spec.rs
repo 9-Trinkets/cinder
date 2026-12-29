@@ -344,7 +344,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
     )
 }
 
-fn format_chronicle_section(request: &DungeonFloorRequest) -> String {
+pub(super) fn format_chronicle_section(request: &DungeonFloorRequest) -> String {
     let mut lines = Vec::new();
     let c = &request.chronicle;
     if !c.arcs.is_empty() {
@@ -417,7 +417,7 @@ fn format_chronicle_section(request: &DungeonFloorRequest) -> String {
     }
 }
 
-fn format_telemetry_section(request: &DungeonFloorRequest) -> String {
+pub(super) fn format_telemetry_section(request: &DungeonFloorRequest) -> String {
     let p = &request.tactical_profile;
     let mut lines = Vec::new();
     if !p.dominant_style.is_empty() {
@@ -457,17 +457,25 @@ fn format_telemetry_section(request: &DungeonFloorRequest) -> String {
     lines.join("\n")
 }
 
-/// Parses a `GeneratedFloorSpec` from raw LLM text (stripping optional code fences).
-pub fn parse_floor_spec(raw: &str) -> Result<GeneratedFloorSpec, String> {
+/// Extracts a top-level JSON object slice from raw LLM text (stripping optional code fences).
+pub(super) fn extract_json_object<'a>(raw: &'a str, label: &str) -> Result<&'a str, String> {
     let trimmed = raw.trim();
     let unfenced = strip_code_fences(trimmed);
     let start = unfenced
         .find('{')
-        .ok_or_else(|| "no JSON object found in floor generation output".to_string())?;
+        .ok_or_else(|| format!("no JSON object found in {label} output"))?;
     let end = unfenced
         .rfind('}')
-        .ok_or_else(|| "unterminated JSON object in floor generation output".to_string())?;
-    let slice = &unfenced[start..=end];
+        .ok_or_else(|| format!("unterminated JSON object in {label} output"))?;
+    if end < start {
+        return Err(format!("unterminated JSON object in {label} output"));
+    }
+    Ok(&unfenced[start..=end])
+}
+
+/// Parses a `GeneratedFloorSpec` from raw LLM text (stripping optional code fences).
+pub fn parse_floor_spec(raw: &str) -> Result<GeneratedFloorSpec, String> {
+    let slice = extract_json_object(raw, "floor generation")?;
     let spec: GeneratedFloorSpec =
         serde_json::from_str(slice).map_err(|e| format!("invalid floor spec JSON: {e}"))?;
     if spec.title.trim().is_empty() || spec.biome.trim().is_empty() {
