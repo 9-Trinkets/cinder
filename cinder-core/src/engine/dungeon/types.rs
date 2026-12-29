@@ -26,6 +26,9 @@ pub struct GeneratedWorld {
     /// their carryable `corpse_item_id`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fallen_delvers: BTreeMap<String, FallenDelverRecord>,
+    /// Number of times each canonical delver has been revived at the altar.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub delver_revival_counts: BTreeMap<String, u32>,
 }
 
 /// Persistent record of a fallen `Recoverable` delver whose body can be
@@ -37,6 +40,8 @@ pub struct FallenDelverRecord {
     pub corpse_item_id: String,
     pub floor_number: u32,
     pub death_room_id: String,
+    #[serde(default)]
+    pub was_allied: bool,
 }
 
 impl GeneratedWorld {
@@ -45,6 +50,7 @@ impl GeneratedWorld {
             && self.chronicle.is_empty()
             && self.telemetry.is_empty()
             && self.fallen_delvers.is_empty()
+            && self.delver_revival_counts.is_empty()
     }
 
     /// Returns the next uncharted 1-based floor number (1 when no floors exist).

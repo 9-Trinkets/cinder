@@ -12,8 +12,8 @@ use crate::content::types::{
     ActorCapability, ActorDefinition, Condition, ContentPack, Interaction, ItemDefinition,
     ItemKind, ItemStorageTarget, WorldEffect,
 };
-use crate::engine::narrative::{NarrativeLine, NarrativeLines};
-use crate::engine::state::WorldState;
+use crate::engine::narrative::NarrativeLines;
+use crate::engine::state::{ActorStance, PendingActorReaction, WorldState};
 
 const FALLEN_DELVER_TAG: &str = "fallen_delver";
 const REVIVE_INTERACTION_PREFIX: &str = "revive_";
@@ -77,6 +77,7 @@ pub(crate) fn record_fallen_delver_corpse(
         return;
     }
     let floor_number = infer_floor_number(content, state, death_room);
+    let was_allied = state.stance(actor_id) == ActorStance::Allied;
     state.generated_world.fallen_delvers.insert(
         corpse_item_id.clone(),
         FallenDelverRecord {
@@ -85,6 +86,7 @@ pub(crate) fn record_fallen_delver_corpse(
             corpse_item_id: corpse_item_id.clone(),
             floor_number,
             death_room_id: death_room.to_string(),
+            was_allied,
         },
     );
     state.add_item_to_storage(&corpse_item_id, ItemStorageTarget::CurrentRoom, death_room);
@@ -173,7 +175,10 @@ pub(crate) fn revive_fallen_delver(
     state.combat.next_hostile_strike_at.remove(&record.actor_id);
     state.combat.telegraphed_attacks.remove(&record.actor_id);
 
-    if let Some(actor) = state.actor(content, &record.actor_id) {
+    if record.was_allied {
+        state.set_actor_stance(content, &record.actor_id, ActorStance::Allied, true);
+        let _ = state.assign_party_order(content, &record.actor_id, "follow".to_string());
+    } else if let Some(actor) = state.actor(content, &record.actor_id) {
         let pause_ticks = content
             .movement_rules_for_actor(actor)
             .engagement_pause_ticks
@@ -185,13 +190,46 @@ pub(crate) fn revive_fallen_delver(
     }
 
     let canonical_id = content.actor_memory_id(&record.actor_id).to_string();
-    state.generated_world.chronicle.record_personal_memory(
-        &canonical_id,
+    let count_entry = state
+        .generated_world
+        .delver_revival_counts
+        .entry(canonical_id.clone())
+        .or_insert(0);
+    *count_entry = count_entry.saturating_add(1);
+    let revival_count = *count_entry;
+
+    let memory_note = if revival_count == 1 {
         format!(
             "This adventurer recovered my body from Floor {} and carried me back to the altar to be revived; I owe them my life.",
             record.floor_number
-        ),
-    );
+        )
+    } else {
+        format!(
+            "This adventurer saved me again (rescue #{revival_count}), recovering my body from Floor {} and carrying me back to the altar.",
+            record.floor_number
+        )
+    };
+    state
+        .generated_world
+        .chronicle
+        .record_personal_memory(&canonical_id, memory_note);
+
+    let situation_note = if revival_count == 1 {
+        format!(
+            "You have just woken up alive on the altar stone after being revived from death. The adventurer standing beside you recovered your body from Floor {} and carried you back here. Speak spontaneously in 1 to 2 sentences in your own voice, reacting to waking up alive and realizing they saved you.",
+            record.floor_number
+        )
+    } else {
+        format!(
+            "You have just woken up alive on the altar stone after being revived from death yet again. The adventurer standing beside you recovered your body from Floor {}—this is now rescue #{revival_count} by them! Speak spontaneously in 1 to 2 sentences in your own voice, acknowledging that they have hauled you back from death {revival_count} times now.",
+            record.floor_number
+        )
+    };
+    state.pending_actor_reactions.push(PendingActorReaction {
+        actor_id: record.actor_id.clone(),
+        room_id: revive_room.clone(),
+        situation_note,
+    });
 
     if let Some(lines) = lines {
         let reviver_name = find_reviver_name_in_room(content, state, &revive_room);
@@ -210,14 +248,6 @@ pub(crate) fn revive_fallen_delver(
                 )
             });
         lines.narration(narration);
-        let speech = content
-            .render_message("combat.delver_revived_speech", &vars)
-            .unwrap_or_else(|| {
-                "You dragged me all the way back from down there... Thank you. I won't forget this debt.".to_string()
-            });
-        lines
-            .0
-            .push(NarrativeLine::speech(record.actor_name, None, speech));
     }
 }
 

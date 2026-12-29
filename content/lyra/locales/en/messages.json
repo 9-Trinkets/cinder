@@ -19,7 +19,6 @@
   "combat.party_member_falls": "{actor} crumples to the flagstones, motionless.",
   "combat.delver_corpse_left": "{actor} lies still on the stone—you can carry their body back to the Sanctum of Return to be revived.",
   "combat.delver_revived": "Beside the Ashen Altar, {reviver} strikes a pale silver bell. A faint thread catches and knits; color returns to {actor}'s face, and they draw a sharp, living breath.",
-  "combat.delver_revived_speech": "You dragged me all the way back from Floor {floor}... Thank you. I owe you my life—I won't forget it.",
   "combat.hostile_heal": "{actor} channels dark restoration into {target}, {recovery}.",
   "combat.hostile_heal_self": "{actor} draws dark restoration inward, {recovery}.",
   "combat.hostile_drain": "{actor} siphons {drain} of mana straight from your focus.",

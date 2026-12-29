@@ -57,7 +57,6 @@
   "combat.party_member_falls": "{actor} falls.",
   "combat.delver_corpse_left": "{actor} lies still on the stone—you can carry their body back to the altar to be revived.",
   "combat.delver_revived": "{reviver} calls {actor}'s thread back across the dark. Color returns to their face, and they draw a sharp breath upon the altar stone.",
-  "combat.delver_revived_speech": "You brought me all the way back from Floor {floor}... Thank you. I won't forget this debt.",
   "combat.impact.devastating": "a devastating blow",
   "combat.impact.heavy": "a heavy blow",
   "combat.impact.solid": "a solid blow",

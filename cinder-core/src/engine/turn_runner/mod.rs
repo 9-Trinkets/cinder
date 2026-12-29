@@ -2,6 +2,7 @@ mod commentary;
 mod dialogue_handler;
 mod planner_handler;
 mod planning;
+mod reactions;
 mod types;
 
 pub(crate) use commentary::{run_pending_commentary_upgrades, run_pending_comms_upgrades};
@@ -316,6 +317,12 @@ impl CinderRoleRunner {
                 reduced.phase = seq_reduced.phase;
             }
         }
+        reactions::run_pending_actor_reactions(
+            self.content.as_ref(),
+            self.dialogue.as_ref(),
+            &mut state,
+            &mut reduced.lines,
+        );
         refresh_conversation_summaries(self.content.as_ref(), self.dialogue.as_ref(), &mut state)?;
         run_pending_commentary_upgrades(
             self.content.as_ref(),

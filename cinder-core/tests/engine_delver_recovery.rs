@@ -346,3 +346,136 @@ fn wandering_delver_can_venture_into_guardian_room_and_fall_in_battle() {
         "delver who fell to the Floor Guardian must leave a recoverable corpse"
     );
 }
+
+#[test]
+fn revival_generates_grounded_llm_reaction_that_tracks_repeat_rescues() {
+    let pack = load_lyra();
+    let mut state = WorldState::new(&pack);
+    let skeleton = build_floor_skeleton(1, 42);
+    let spec = scripted_dungeon_floor(&pack, 1);
+    let floor = materialize_floor(&skeleton, &spec, &pack);
+    let delver = floor
+        .actors
+        .iter()
+        .find(|a| a.has_capability(ActorCapability::Recoverable))
+        .expect("recoverable delver")
+        .clone();
+    register_generated_floor(&mut state, &pack, floor);
+    let corpse_id = corpse_item_id_for_actor(&delver.id);
+
+    // 1st revival: simulate carrying the delver's corpse to Seraphine.
+    state.current_room_id = "revival_altar".to_string();
+    state.add_item(&corpse_id);
+    state.generated_world.fallen_delvers.insert(
+        corpse_id.clone(),
+        cinder_core::engine::dungeon::FallenDelverRecord {
+            actor_id: delver.id.clone(),
+            actor_name: delver.name.clone(),
+            corpse_item_id: corpse_id.clone(),
+            floor_number: 2,
+            death_room_id: "floor_2_encounter_1".to_string(),
+            was_allied: true,
+        },
+    );
+
+    let dialogue1 = Arc::new(ScriptedDialogueGenerator::default().with_reply(
+        &delver.id,
+        "Wait—I'm breathing? You hauled me out of Floor 2!",
+    ));
+    let log1 = dialogue1.request_log();
+    let rt1 = CinderRuntime::with_dialogue_generator(pack.clone(), state, dialogue1).expect("rt1");
+    let turn1 = rt1
+        .run_turn(&format!("do seraphine:revive_{}", delver.id))
+        .expect("first revival");
+    let t1_text = turn1
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        t1_text.contains("You hauled me out of Floor 2!"),
+        "expected LLM-generated spontaneous revival speech, got: {t1_text}"
+    );
+    let reqs1 = log1.lock().unwrap();
+    assert_eq!(reqs1.len(), 1);
+    assert!(
+        reqs1[0]
+            .current_beat_notes
+            .iter()
+            .any(|note| note.contains("Floor 2") && !note.contains("rescue #2")),
+        "first revival prompt should describe first rescue on Floor 2: {:?}",
+        reqs1[0].current_beat_notes
+    );
+
+    // 2nd revival of the SAME NPC: prompt explicitly tracks rescue #2 and includes prior conversation!
+    let mut state2 = rt1.export_state().expect("state2");
+    assert_eq!(
+        state2.stance(&delver.id),
+        cinder_core::engine::state::ActorStance::Allied,
+        "revived party companion must remain allied in the player's party"
+    );
+    assert!(
+        state2.follows_player(&delver.id),
+        "revived party companion must resume following the player"
+    );
+    assert_eq!(
+        state2
+            .generated_world
+            .delver_revival_counts
+            .get(&delver.id)
+            .copied(),
+        Some(1)
+    );
+    state2.add_item(&corpse_id);
+    state2.generated_world.fallen_delvers.insert(
+        corpse_id.clone(),
+        cinder_core::engine::dungeon::FallenDelverRecord {
+            actor_id: delver.id.clone(),
+            actor_name: delver.name.clone(),
+            corpse_item_id: corpse_id.clone(),
+            floor_number: 4,
+            death_room_id: "floor_4_guardian".to_string(),
+            was_allied: true,
+        },
+    );
+
+    let dialogue2 = Arc::new(ScriptedDialogueGenerator::default().with_reply(
+        &delver.id,
+        "Twice now?! I really need to stop picking fights with Guardians...",
+    ));
+    let log2 = dialogue2.request_log();
+    let rt2 = CinderRuntime::with_dialogue_generator(rt1.content().clone(), state2, dialogue2)
+        .expect("rt2");
+    let turn2 = rt2
+        .run_turn(&format!("do seraphine:revive_{}", delver.id))
+        .expect("second revival");
+    let t2_text = turn2
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        t2_text.contains("Twice now?!"),
+        "expected unique second-revival reaction, got: {t2_text}"
+    );
+    let reqs2 = log2.lock().unwrap();
+    assert_eq!(reqs2.len(), 1);
+    assert!(
+        reqs2[0]
+            .current_beat_notes
+            .iter()
+            .any(|note| note.contains("Floor 4") && note.contains("rescue #2")),
+        "second revival prompt must tell the NPC this is rescue #2 on Floor 4: {:?}",
+        reqs2[0].current_beat_notes
+    );
+    assert!(
+        reqs2[0]
+            .recent_memory
+            .iter()
+            .any(|line| line.text.contains("You hauled me out of Floor 2!")),
+        "first revival reaction must be saved in conversation memory: {:?}",
+        reqs2[0].recent_memory
+    );
+}

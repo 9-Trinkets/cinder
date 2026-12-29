@@ -72,6 +72,13 @@ fn default_player_actor_id() -> String {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PendingActorReaction {
+    pub actor_id: String,
+    pub room_id: String,
+    pub situation_note: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum GamePhase {
     #[default]
@@ -178,6 +185,10 @@ pub struct WorldState {
     /// Pending uncharted floor number awaiting AI generation behind the transition window.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_floor_generation: Option<u32>,
+    /// Transient spontaneous NPC reactions queued during reducer execution and
+    /// realized via the grounded dialogue generator immediately afterward.
+    #[serde(skip)]
+    pub pending_actor_reactions: Vec<PendingActorReaction>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -352,6 +363,7 @@ impl WorldState {
             wave_controllers: BTreeMap::new(),
             generated_world: crate::engine::dungeon::GeneratedWorld::default(),
             pending_floor_generation: None,
+            pending_actor_reactions: Vec::new(),
         };
         let _ = crate::engine::waves::step_wave_controllers(&mut state, content);
         state
