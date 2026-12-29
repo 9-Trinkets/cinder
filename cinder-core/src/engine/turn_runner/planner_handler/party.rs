@@ -326,6 +326,80 @@ pub(super) fn plan_take_from_party_member(
     true
 }
 
+pub(super) fn plan_transfer_between_party_members(
+    content: &ContentPack,
+    planner_state: &WorldState,
+    current_room_id: &str,
+    item_target: &str,
+    from_actor_reference: &str,
+    to_actor_reference: &str,
+    planned: &mut PlannedTurn,
+) -> bool {
+    let Ok(from_actor) = find_party_member(
+        content,
+        planner_state,
+        current_room_id,
+        from_actor_reference,
+    ) else {
+        planned.events.push(WorldEvent::ActionRejected {
+            message: content
+                .render_message("party.take_member_unavailable", &[])
+                .unwrap_or_else(|| "That party member is not here.".to_string()),
+        });
+        return false;
+    };
+    let Ok(to_actor) =
+        find_party_member(content, planner_state, current_room_id, to_actor_reference)
+    else {
+        planned.events.push(WorldEvent::ActionRejected {
+            message: content
+                .render_message("party.give_member_unavailable", &[])
+                .unwrap_or_else(|| "That party member is not here.".to_string()),
+        });
+        return false;
+    };
+    if from_actor.id == to_actor.id {
+        return false;
+    }
+
+    let item_target = item_target.trim();
+    let candidates = matching_items(content, item_target);
+    let carrying = candidates
+        .iter()
+        .filter(|item| {
+            planner_state.actor_has_item(&from_actor.id, &item.id)
+                || planner_state.actor_item_is_equipped(content, &from_actor.id, item)
+        })
+        .copied()
+        .collect::<Vec<_>>();
+    let Some(chosen) = carrying
+        .iter()
+        .find(|item| {
+            item.id.eq_ignore_ascii_case(item_target)
+                || item.label.eq_ignore_ascii_case(item_target)
+        })
+        .copied()
+        .or_else(|| carrying.first().copied())
+    else {
+        let actor_name = crate::engine::state::display_actor_name(planner_state, from_actor);
+        planned.events.push(WorldEvent::ActionRejected {
+            message: content
+                .render_message("party.take_not_have", &[("actor", &actor_name)])
+                .unwrap_or_default(),
+        });
+        return false;
+    };
+
+    let player_id = content.settings.combat.player_actor_id.clone();
+    planned.events.push(WorldEvent::ItemTransferred {
+        item_id: chosen.id.clone(),
+        from_actor_id: from_actor.id.clone(),
+        to_actor_id: to_actor.id.clone(),
+        initiator_actor_id: Some(player_id),
+    });
+    true
+}
+
 /// Plans a `follow <actor>` or `unfollow` command. When target is empty/None or
 /// "none"/"nobody", clears the followed actor. Otherwise resolves target
 /// against non-player actors. If the followed actor is in another room, moves

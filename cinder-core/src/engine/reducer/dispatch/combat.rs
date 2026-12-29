@@ -1,5 +1,6 @@
 use super::super::context::ReduceCtx;
 use super::super::handlers::{
+    handle_autonomous_skill_cast, handle_autonomous_strike, handle_autonomous_use_item,
     handle_hostile_heal, handle_hostile_stat_drain, handle_hostile_strike, handle_hostile_summon,
     handle_hostile_telegraph_strike, handle_pair_stat_adjusted,
 };
@@ -100,6 +101,25 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             message,
         } => {
             handle_hostile_summon(ctx, actor_id, template_id, *max_active, message);
+            true
+        }
+        WorldEvent::ActorAutonomousStrike {
+            actor_id,
+            target_id,
+        } => {
+            handle_autonomous_strike(ctx, actor_id, target_id);
+            true
+        }
+        WorldEvent::ActorAutonomousSkillCast {
+            actor_id,
+            skill_id,
+            target_id,
+        } => {
+            handle_autonomous_skill_cast(ctx, actor_id, skill_id, target_id.as_deref());
+            true
+        }
+        WorldEvent::ActorAutonomousUseItem { actor_id, item_id } => {
+            handle_autonomous_use_item(ctx, actor_id, item_id);
             true
         }
         WorldEvent::RoomHazardTriggered { actor_id, item_id } => {

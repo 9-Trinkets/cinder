@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 pub(crate) fn build_items_panels(
     content: &ContentPack,
     state: &WorldState,
+    take_options: &[PanelOptionData],
     panels: &mut BTreeMap<String, Vec<PanelOptionData>>,
 ) -> Vec<PanelOptionData> {
     let mut actions_by_item: BTreeMap<String, Vec<PanelOptionData>> = BTreeMap::new();
@@ -110,6 +111,11 @@ pub(crate) fn build_items_panels(
             option.title.to_ascii_lowercase(),
         )
     });
+    for option in take_options {
+        let mut ground_option = option.clone();
+        ground_option.group = Some("ground".to_string());
+        items.push(ground_option);
+    }
     items
 }
 

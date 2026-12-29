@@ -139,6 +139,7 @@ fn trace_panel_keeps_already_traced_marks_disabled_and_consolidates_erase_out_of
         &ctx_of(&runtime, &content, &state),
         &["look", "move", "trace"],
         &PanelOptionGroups::default(),
+        &[],
     )
     .unwrap();
     assert!(!overflow_empty.iter().any(|a| a.id == "erase"));
@@ -158,6 +159,7 @@ fn trace_panel_keeps_already_traced_marks_disabled_and_consolidates_erase_out_of
         &ctx_of(&runtime, &content, &state),
         &["look", "move", "trace"],
         &PanelOptionGroups::default(),
+        &[],
     )
     .unwrap();
     assert!(!overflow_marked.iter().any(|a| a.id == "erase"));

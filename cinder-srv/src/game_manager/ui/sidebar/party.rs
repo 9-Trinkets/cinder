@@ -2,9 +2,10 @@ use cinder_core::content::types::ContentPack;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, WorldState};
 
-use super::super::panels::item_group_heading;
+use super::super::panels::{item_group_heading, title_case};
 use super::super::{InventoryItem, PanelOptionData, PartyMember, PartySkill};
 use super::items::{build_equipped_items_from_map, group_inventory_items_by_label};
+use super::party_items::build_member_items_panels;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn build_party_members(
@@ -182,37 +183,73 @@ pub(crate) fn build_party_order_panels(
     let deploy_targets = build_deploy_targets_for_player(content, state);
     let mut panels = BTreeMap::new();
 
-    if !members.is_empty() && !directives.is_empty() {
-        let member_options = members
+    if !members.is_empty() {
+        let member_options: Vec<PanelOptionData> = members
             .iter()
             .map(|member| {
-                let order_token = member
-                    .order
-                    .split([' ', ':'])
-                    .next()
-                    .filter(|s| !s.is_empty());
-                let subtitle = order_token.map(|token| {
-                    content
-                        .render_message(&format!("party.directive.{token}.title"), &[])
-                        .unwrap_or_else(|| {
-                            let mut chars = token.chars();
-                            match chars.next() {
-                                Some(first) => {
-                                    first.to_uppercase().collect::<String>() + chars.as_str()
-                                }
-                                None => token.to_string(),
-                            }
-                        })
-                });
+                let order_label = format_order_title(content, &member.order);
+                let member_panel = format!("party-member:{}", member.id);
+                let mut member_menu = Vec::new();
+                if !directives.is_empty() {
+                    member_menu.push(PanelOptionData {
+                        id: "order".to_string(),
+                        title: super::super::msg(content, "ui.party_member_order", "Order"),
+                        subtitle: order_label.clone(),
+                        command: None,
+                        disabled: false,
+                        selected: false,
+                        group: None,
+                        panel: Some(member.order_panel.clone()),
+                        prefill: None,
+                        count: None,
+                    });
+                }
+                let item_options = build_member_items_panels(content, member, members, &mut panels);
+                let items_panel_id = format!("party-items:{}", member.id);
+                if member.in_room && !item_options.is_empty() {
+                    panels.insert(items_panel_id.clone(), item_options);
+                    member_menu.push(PanelOptionData {
+                        id: "items".to_string(),
+                        title: super::super::msg(content, "ui.party_member_items", "Items"),
+                        subtitle: None,
+                        command: None,
+                        disabled: false,
+                        selected: false,
+                        group: None,
+                        panel: Some(items_panel_id),
+                        prefill: None,
+                        count: None,
+                    });
+                } else {
+                    let subtitle = if !member.in_room {
+                        super::super::msg(content, "ui.party_member_away", "In another room")
+                    } else {
+                        super::super::msg(content, "ui.party_member_no_items", "Carrying nothing")
+                    };
+                    member_menu.push(PanelOptionData {
+                        id: "items".to_string(),
+                        title: super::super::msg(content, "ui.party_member_items", "Items"),
+                        subtitle: Some(subtitle),
+                        command: None,
+                        disabled: true,
+                        selected: false,
+                        group: None,
+                        panel: None,
+                        prefill: None,
+                        count: None,
+                    });
+                }
+                panels.insert(member_panel.clone(), member_menu);
+
                 PanelOptionData {
                     id: member.id.clone(),
                     title: member.label.clone(),
-                    subtitle,
+                    subtitle: order_label,
                     command: None,
                     disabled: false,
                     selected: false,
                     group: None,
-                    panel: Some(member.order_panel.clone()),
+                    panel: Some(member_panel),
                     prefill: None,
                     count: None,
                 }
@@ -323,6 +360,15 @@ pub(crate) fn build_party_order_panels(
     }
 
     panels
+}
+
+fn format_order_title(content: &ContentPack, order: &str) -> Option<String> {
+    let token = order.split([' ', ':']).next().filter(|s| !s.is_empty())?;
+    Some(
+        content
+            .render_message(&format!("party.directive.{token}.title"), &[])
+            .unwrap_or_else(|| title_case(token)),
+    )
 }
 
 pub(crate) fn living_follower_ids(state: &WorldState, content: &ContentPack) -> Vec<String> {

@@ -36,6 +36,8 @@ function canAutoSelectSingleOption(
     panel === 'do' ||
     actionId === 'party' ||
     panel === 'party' ||
+    actionId === 'items' ||
+    panel === 'items' ||
     dataSource === 'feature_interactions' ||
     dataSource === 'actor_interactions' ||
     dataSource === 'craftable_items' ||

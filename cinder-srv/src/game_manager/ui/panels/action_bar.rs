@@ -1,14 +1,9 @@
 use super::super::{
-    ActionBarAction, PanelConfigData, PanelOptionData, PanelOptionGroups, PartyMember,
-    droppable_inventory_items,
+    ActionBarAction, PanelOptionData, PanelOptionGroups, PartyMember, droppable_inventory_items,
 };
 use super::overflow::item_panel_options;
-use super::{
-    build_equipment_panel_options, contextual_panel_config_data, msg, msg_fmt, title_case,
-};
-use cinder_core::content::types::{
-    ActionSurface, ActionTone, ContentPack, PanelDataSource, PanelSelectAction,
-};
+use super::{build_equipment_panel_options, contextual_panel_config_data, msg_fmt, title_case};
+use cinder_core::content::types::{ActionSurface, ContentPack};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::{ActionStatus, action_status};
 
@@ -25,51 +20,15 @@ pub(crate) fn build_action_bar_items(
 ) {
     let present_party: Vec<&PartyMember> = party.iter().filter(|m| m.in_room).collect();
     let panels = PanelOptionGroups {
-        take: build_take_panel_options(content, state, &present_party),
+        take: build_take_panel_options(content, state),
         use_item: build_use_panel_options(content, state),
         give: build_give_panel_options(content, state, &present_party),
         drop: build_drop_panel_options(content, state),
         equipment: build_equipment_panel_options(content, state),
     };
-    let mut action_bar_actions = build_standard_action_bar_actions(content, state, &panels);
-    if let Some(party_action) = build_party_action(content, party) {
-        action_bar_actions.push(party_action);
-    }
+    let action_bar_actions = build_standard_action_bar_actions(content, state, &panels);
 
     (action_bar_actions, panels.take, panels.give)
-}
-
-fn build_party_action(content: &ContentPack, party: &[PartyMember]) -> Option<ActionBarAction> {
-    if party.is_empty() {
-        return None;
-    }
-    let has_directives = content
-        .settings
-        .player_party()
-        .is_some_and(|player_party| !player_party.directives().is_empty());
-    if !has_directives {
-        return None;
-    }
-    Some(ActionBarAction {
-        id: "party".to_string(),
-        label: msg(content, "ui.party_action", "Party"),
-        tone: ActionTone::Social,
-        panel: Some("party".to_string()),
-        panel_config: Some(PanelConfigData {
-            title: msg(content, "ui.party_orders_title", "Party"),
-            prompt: msg(
-                content,
-                "ui.party_orders_prompt",
-                "Choose a companion to issue orders to",
-            ),
-            data_source: PanelDataSource::ActorsInRoom,
-            on_select: PanelSelectAction::ExecuteCommand,
-            layout: None,
-        }),
-        shortcut: None,
-        cooldown_remaining: None,
-        direct_command: None,
-    })
 }
 
 fn build_standard_action_bar_actions(
@@ -118,27 +77,16 @@ fn build_standard_action_bar_actions(
     actions.into_iter().map(|(_, a)| a).collect()
 }
 
-fn build_take_panel_options(
-    content: &ContentPack,
-    state: &WorldState,
-    present_party: &[&PartyMember],
-) -> Vec<PanelOptionData> {
+fn build_take_panel_options(content: &ContentPack, state: &WorldState) -> Vec<PanelOptionData> {
     if !content.player_can_take_items() {
         return vec![];
     }
 
     let loose = takeable_loose_items(content, state);
-    let has_companion_items = present_party
-        .iter()
-        .any(|m| !m.inventory.is_empty() || !m.equipped_items.is_empty());
-    let ground_subtitle =
-        has_companion_items.then(|| msg(content, "ui.on_the_ground", "On the ground"));
-
     let mut options = Vec::new();
-    append_bulk_take_options(content, &loose, ground_subtitle.as_deref(), &mut options);
-    append_ground_take_options(content, &loose, ground_subtitle.as_deref(), &mut options);
+    append_bulk_take_options(content, &loose, None, &mut options);
+    append_ground_take_options(content, &loose, None, &mut options);
     append_feature_take_options(content, state, &mut options);
-    append_companion_take_options(content, present_party, &mut options);
     options
 }
 
@@ -238,47 +186,6 @@ fn append_feature_take_options(
             Some(format!("take {item_id}")),
             (count > 1).then_some(count),
         ));
-    }
-}
-
-fn append_companion_take_options(
-    content: &ContentPack,
-    present_party: &[&PartyMember],
-    options: &mut Vec<PanelOptionData>,
-) {
-    for member in present_party {
-        for item in &member.inventory {
-            let item_ref = item.id.as_deref().unwrap_or(&item.label);
-            let subtitle = msg_fmt(
-                content,
-                "ui.from_actor",
-                &format!("From {}", member.label),
-                &[("actor", &member.label)],
-            );
-            options.push(simple_panel_option(
-                format!("member_inv:{}:{item_ref}", member.id),
-                title_case(&item.label),
-                Some(subtitle),
-                Some(format!("take {item_ref} from {}", member.id)),
-                (item.count > 1).then_some(item.count),
-            ));
-        }
-        for item in &member.equipped_items {
-            let item_ref = item.id.as_deref().unwrap_or(&item.label);
-            let subtitle = msg_fmt(
-                content,
-                "ui.from_actor_equipped",
-                &format!("From {} · {}", member.label, item.slot),
-                &[("actor", &member.label), ("slot", &item.slot)],
-            );
-            options.push(simple_panel_option(
-                format!("member_equip:{}:{item_ref}", member.id),
-                title_case(&item.label),
-                Some(subtitle),
-                Some(format!("take {item_ref} from {}", member.id)),
-                None,
-            ));
-        }
     }
 }
 

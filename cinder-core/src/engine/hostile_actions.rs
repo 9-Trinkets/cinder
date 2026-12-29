@@ -35,10 +35,12 @@ pub(crate) fn plan_rules_hostile_actions(
         })
         .map(|actor| actor.id.clone())
         .collect::<Vec<_>>();
-    actor_ids
+    let mut events: Vec<WorldEvent> = actor_ids
         .into_iter()
         .filter_map(|actor_id| centralized_skill_event(content, state, &actor_id))
-        .collect()
+        .collect();
+    events.extend(crate::engine::delver_actions::plan_autonomous_delver_actions(content, state));
+    events
 }
 
 fn centralized_skill_event(

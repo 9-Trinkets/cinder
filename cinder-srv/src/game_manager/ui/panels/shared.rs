@@ -21,12 +21,14 @@ pub(crate) fn item_group(item: Option<&ItemDefinition>) -> &'static str {
     }
 }
 
-/// Display sort rank for [`item_group`] sections: equipment, consumables, other.
+/// Display sort rank for [`item_group`] sections: equipment, consumables, other, ground.
 pub(crate) fn item_group_order(group: Option<&str>) -> u8 {
     match group {
         Some("equipment") => 0,
         Some("consumables") => 1,
-        _ => 2,
+        Some("other") => 2,
+        Some("ground") => 3,
+        _ => 4,
     }
 }
 

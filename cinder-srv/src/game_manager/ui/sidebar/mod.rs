@@ -1,5 +1,6 @@
 pub(super) mod items;
 pub(super) mod party;
+mod party_items;
 pub(super) mod player;
 
 #[cfg(test)]

@@ -79,12 +79,19 @@ export function GenericPanelView({
 }) {
   const { t } = useI18n()
   const currentOrderLabel = t('hud.currentOrder')
-  const optionStateLabel = panel === 'items' ? t('hud.equipped') : currentOrderLabel
+  const isItemCollectionPanel =
+    panel === 'items' ||
+    panel.startsWith('party-items:') ||
+    panel === 'shop-buy' ||
+    panel === 'shop-sell'
+  const optionStateLabel =
+    panel === 'items' || panel.startsWith('party-items:') ? t('hud.equipped') : currentOrderLabel
   const groupLabel = (group: string) => {
-    if (panel !== 'items') return group
+    if (!isItemCollectionPanel) return group
     if (group === 'equipment') return t('hud.itemGroupEquipment')
     if (group === 'consumables') return t('hud.itemGroupConsumables')
     if (group === 'other') return t('hud.itemGroupOther')
+    if (group === 'ground') return t('hud.itemGroupGround')
     return group
   }
 
@@ -253,7 +260,7 @@ export function GenericPanelView({
             <div key={groupName} className="space-y-2">
               {groupName && (
                 <p className="text-[11px] font-semibold text-muted uppercase tracking-wider px-1">
-                  {groupName}
+                  {groupLabel(groupName)}
                 </p>
               )}
               <div className="grid gap-2 sm:grid-cols-2">

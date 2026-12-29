@@ -37,11 +37,30 @@ pub(crate) fn select_hostile_target(
         }
     }
 
-    // 3. Player or other living party members in the room.
+    // 3. Player, living party members, or living dungeon delvers in the room.
+    let delver_candidates = living_delvers_in_room(content, state, &room_id);
+    let player_present = party_candidates
+        .iter()
+        .any(|actor_id| *actor_id == content.settings.combat.player_actor_id);
+    if player_present && !delver_candidates.is_empty() {
+        let mut combined = Vec::with_capacity(1 + delver_candidates.len());
+        combined.push(content.settings.combat.player_actor_id.clone());
+        for delver_id in &delver_candidates {
+            if !combined.contains(delver_id) {
+                combined.push(delver_id.clone());
+            }
+        }
+        let hash = attacker_id.bytes().fold(0usize, |acc, b| {
+            acc.wrapping_mul(31).wrapping_add(b as usize)
+        });
+        let index = (state.clock.current_time_minutes as usize + hash) % combined.len();
+        return Some(HostileCombatTarget::Actor(combined[index].clone()));
+    }
     if let Some(target) = party_candidates
         .iter()
         .find(|actor_id| *actor_id == &content.settings.combat.player_actor_id)
         .or_else(|| party_candidates.first())
+        .or_else(|| delver_candidates.first())
     {
         return Some(HostileCombatTarget::Actor(target.clone()));
     }
@@ -125,6 +144,41 @@ fn living_party_actors_in_room(
                 })
                 .map(|actor| actor.id.clone()),
         )
+        .collect()
+}
+
+pub(crate) fn living_hostiles_in_room(
+    content: &ContentPack,
+    state: &WorldState,
+    room_id: &str,
+) -> Vec<String> {
+    let health_stat = &content.settings.combat.health_stat_id;
+    state
+        .onstage_actors(content)
+        .filter(|actor| {
+            !content.is_player_actor(&actor.id)
+                && actor.attackable
+                && state.stance(&actor.id) == ActorStance::Hostile
+                && state.actor_is_in_room(content, &actor.id, room_id)
+                && !state.actor_is_defeated(&actor.id, health_stat)
+        })
+        .map(|actor| actor.id.clone())
+        .collect()
+}
+
+fn living_delvers_in_room(content: &ContentPack, state: &WorldState, room_id: &str) -> Vec<String> {
+    let health_stat = &content.settings.combat.health_stat_id;
+    state
+        .onstage_actors(content)
+        .filter(|actor| {
+            !content.is_player_actor(&actor.id)
+                && state.stance(&actor.id) != ActorStance::Hostile
+                && actor.has_capability(ActorCapability::DungeonDelver)
+                && !state.actor_is_imprisoned(content, &actor.id)
+                && state.actor_is_in_room(content, &actor.id, room_id)
+                && !state.actor_is_defeated(&actor.id, health_stat)
+        })
+        .map(|actor| actor.id.clone())
         .collect()
 }
 

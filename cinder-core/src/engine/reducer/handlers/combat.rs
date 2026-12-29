@@ -134,6 +134,7 @@ fn apply_unintercepted_actor_damage(
             state,
         );
     } else {
+        super::delver_combat::emit_distant_skirmish_cue(content, state, room_id, lines);
         record_offscreen_fallen_ally(state, combat, target_id, target_name, remaining, room_id);
     }
 

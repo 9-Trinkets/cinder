@@ -16,6 +16,7 @@ use self::items::{
 use self::menus::{plan_unknown_command, try_resolve_menu_choice};
 use self::party::{
     plan_follow_command, plan_give_to_party_member, plan_party_order, plan_take_from_party_member,
+    plan_transfer_between_party_members,
 };
 use super::planning::{PlanningContext, plan_authored_command};
 use super::types::{AggregatedTurn, PlannedTurn, RouteEnvelope};
@@ -123,6 +124,19 @@ fn dispatch_player_command(
             current_room_id,
             &item_target,
             &actor_reference,
+            planned,
+        ),
+        PlayerCommand::TransferBetweenPartyMembers {
+            item_target,
+            from_actor_reference,
+            to_actor_reference,
+        } => plan_transfer_between_party_members(
+            content,
+            planner_state,
+            current_room_id,
+            &item_target,
+            &from_actor_reference,
+            &to_actor_reference,
             planned,
         ),
         PlayerCommand::TakeFromPartyMember {

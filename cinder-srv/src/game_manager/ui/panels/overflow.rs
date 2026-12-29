@@ -1,9 +1,11 @@
 use super::super::{
-    OverflowAction, PanelOptionData, PanelOptionGroups, UiContext,
+    OverflowAction, PanelConfigData, PanelOptionData, PanelOptionGroups, PartyMember, UiContext,
     append_stage_menu_overflow_actions,
 };
-use super::contextual_panel_config_data;
-use cinder_core::content::types::{ActionDefinition, ActionSurface, ContentPack};
+use super::{contextual_panel_config_data, msg};
+use cinder_core::content::types::{
+    ActionDefinition, ActionSurface, ContentPack, PanelDataSource, PanelSelectAction,
+};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::action_is_available;
 
@@ -70,6 +72,7 @@ pub(crate) fn build_overflow_actions(
     ctx: &UiContext,
     bar_ids: &[&str],
     panels: &PanelOptionGroups,
+    party: &[PartyMember],
 ) -> Result<Vec<OverflowAction>, String> {
     let (runtime, content, state) = (ctx.runtime, ctx.content, ctx.state);
     let current_room_id = if !state.current_room_id.is_empty() {
@@ -117,6 +120,10 @@ pub(crate) fn build_overflow_actions(
     let mut overflow_actions: Vec<OverflowAction> =
         ordered.into_iter().map(|(_, action)| action).collect();
 
+    if let Some(party_action) = build_party_overflow_action(content, bar_ids, party) {
+        overflow_actions.push(party_action);
+    }
+
     if let Ok(active_stages) = runtime.active_stage_ids() {
         append_stage_menu_overflow_actions(
             &mut overflow_actions,
@@ -128,4 +135,39 @@ pub(crate) fn build_overflow_actions(
     }
 
     Ok(overflow_actions)
+}
+
+fn build_party_overflow_action(
+    content: &ContentPack,
+    bar_ids: &[&str],
+    party: &[PartyMember],
+) -> Option<OverflowAction> {
+    if party.is_empty() || bar_ids.contains(&"party") {
+        return None;
+    }
+    let has_directives = content
+        .settings
+        .player_party()
+        .is_some_and(|player_party| !player_party.directives().is_empty());
+    let has_room_items = party
+        .iter()
+        .any(|m| m.in_room && (!m.inventory.is_empty() || !m.equipped_items.is_empty()));
+    if !has_directives && !has_room_items {
+        return None;
+    }
+    Some(OverflowAction {
+        id: "party".to_string(),
+        label: msg(content, "ui.party_action", "Party"),
+        group: "support".to_string(),
+        group_label: Some(localize_group(content, "support")),
+        usage: String::new(),
+        panel: "party".to_string(),
+        panel_config: Some(PanelConfigData {
+            title: msg(content, "ui.party_orders_title", "Party"),
+            prompt: msg(content, "ui.party_orders_prompt", "Choose a companion"),
+            data_source: PanelDataSource::ActorsInRoom,
+            on_select: PanelSelectAction::ExecuteCommand,
+            layout: None,
+        }),
+    })
 }

@@ -49,6 +49,11 @@ pub(crate) enum PlayerCommand {
         item_target: String,
         actor_reference: String,
     },
+    TransferBetweenPartyMembers {
+        item_target: String,
+        from_actor_reference: String,
+        to_actor_reference: String,
+    },
     TakeFromPartyMember {
         item_target: String,
         actor_reference: String,

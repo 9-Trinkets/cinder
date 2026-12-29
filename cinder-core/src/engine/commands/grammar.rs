@@ -73,12 +73,24 @@ impl VerbGrammar {
         };
 
         let lower = remainder.to_ascii_lowercase();
-        if let Some(idx) = lower.find(" to ") {
-            let item_target = remainder[..idx].trim().to_string();
-            let actor_reference = remainder[idx + " to ".len()..].trim().to_string();
+        if let Some(to_idx) = lower.rfind(" to ") {
+            let before_to = remainder[..to_idx].trim();
+            let before_to_lower = lower[..to_idx].trim();
+            let to_actor = remainder[to_idx + " to ".len()..].trim().to_string();
+            if let Some(from_idx) = before_to_lower.rfind(" from ") {
+                let item_target = before_to[..from_idx].trim().to_string();
+                let from_actor = before_to[from_idx + " from ".len()..].trim().to_string();
+                if !item_target.is_empty() && !from_actor.is_empty() && !to_actor.is_empty() {
+                    return PlayerCommand::TransferBetweenPartyMembers {
+                        item_target,
+                        from_actor_reference: from_actor,
+                        to_actor_reference: to_actor,
+                    };
+                }
+            }
             PlayerCommand::GiveToPartyMember {
-                item_target,
-                actor_reference,
+                item_target: before_to.to_string(),
+                actor_reference: to_actor,
             }
         } else {
             PlayerCommand::GiveToPartyMember {

@@ -27,6 +27,34 @@ export function findPanelConfig(
       on_select: 'execute_command',
     }
   }
+  if (panelName.startsWith('party-member:')) {
+    const actorId = panelName.slice('party-member:'.length)
+    const member = uiSnapshot?.party.find(item => item.id === actorId)
+    return {
+      title: member ? member.label : t('hud.companion'),
+      prompt: t('hud.partyMemberPrompt'),
+      data_source: 'actors_in_room',
+      on_select: 'execute_command',
+    }
+  }
+  if (panelName.startsWith('party-items:')) {
+    const actorId = panelName.slice('party-items:'.length)
+    const member = uiSnapshot?.party.find(item => item.id === actorId)
+    return {
+      title: t('hud.partyItemsTitle', { label: member ? member.label : t('hud.companion') }),
+      prompt: t('hud.partyItemsPrompt'),
+      data_source: 'item_actions',
+      on_select: 'execute_command',
+    }
+  }
+  if (panelName.startsWith('party-item-give:')) {
+    return {
+      title: t('hud.chooseCompanion'),
+      prompt: '',
+      data_source: 'actors_in_room',
+      on_select: 'execute_command',
+    }
+  }
   if (panelName.startsWith('party-order-deploy:')) {
     const actorId = panelName.slice('party-order-deploy:'.length)
     const deployMember = uiSnapshot?.party.find(item => item.id === actorId)
@@ -53,7 +81,7 @@ export function findPanelConfig(
   if (parentOption) {
     return {
       title: parentOption.title,
-      prompt: '',
+      prompt: panelName.startsWith('party-item:') ? t('hud.partyItemPrompt') : '',
       data_source: 'nested_panel',
       on_select: 'execute_command',
     }

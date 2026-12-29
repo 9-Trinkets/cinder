@@ -28,17 +28,30 @@ fn parse_give_command(trimmed: &str, lower: &str) -> Option<PlayerCommand> {
             if actual_rest.is_empty() {
                 continue;
             }
-            return if let Some(idx) = rest.find(" to ") {
-                Some(PlayerCommand::GiveToPartyMember {
-                    item_target: actual_rest[..idx].trim().to_string(),
-                    actor_reference: actual_rest[idx + 4..].trim().to_string(),
-                })
-            } else {
-                Some(PlayerCommand::GiveToPartyMember {
-                    item_target: actual_rest.to_string(),
-                    actor_reference: String::new(),
-                })
-            };
+            if let Some(to_idx) = rest.rfind(" to ") {
+                let before_to = actual_rest[..to_idx].trim();
+                let before_to_lower = rest[..to_idx].trim();
+                let to_actor = actual_rest[to_idx + 4..].trim().to_string();
+                if let Some(from_idx) = before_to_lower.rfind(" from ") {
+                    let item_target = before_to[..from_idx].trim().to_string();
+                    let from_actor = before_to[from_idx + 6..].trim().to_string();
+                    if !item_target.is_empty() && !from_actor.is_empty() && !to_actor.is_empty() {
+                        return Some(PlayerCommand::TransferBetweenPartyMembers {
+                            item_target,
+                            from_actor_reference: from_actor,
+                            to_actor_reference: to_actor,
+                        });
+                    }
+                }
+                return Some(PlayerCommand::GiveToPartyMember {
+                    item_target: before_to.to_string(),
+                    actor_reference: to_actor,
+                });
+            }
+            return Some(PlayerCommand::GiveToPartyMember {
+                item_target: actual_rest.to_string(),
+                actor_reference: String::new(),
+            });
         }
     }
     None

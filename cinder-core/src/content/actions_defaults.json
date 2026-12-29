@@ -145,7 +145,7 @@
         }
       },
       "ui": {
-        "surfaces": ["overflow"],
+        "surfaces": [],
         "order": 100,
         "tone": "item",
         "panel_config": {
@@ -315,7 +315,7 @@
           "advances_time": false
         },
         "ui": {
-          "surfaces": ["bar"],
+          "surfaces": ["overflow"],
           "order": 50,
           "tone": "item",
           "panel": "items",

@@ -245,33 +245,51 @@ fn give_options_exclude_distant_companions_and_avoid_recipient_duplication() {
 }
 
 #[test]
-fn party_action_appears_on_bar_when_companions_and_directives_exist() {
+fn party_action_lives_in_overflow_and_keeps_companion_items_out_of_take() {
+    use super::super::{PanelOptionGroups, UiContext};
+    use super::overflow::build_overflow_actions;
+    use cinder_core::engine::runtime::CinderRuntime;
+
     let mut content = minimal_test_pack();
     content.settings.ensure_player_party().directives =
         vec!["follow".to_string(), "guard".to_string()];
     let state = WorldState::new(&content);
-    let zayd = test_party_member("zayd", "Zayd");
-    let bess = test_party_member("bess", "Bess");
+    let runtime = CinderRuntime::new(content.clone(), false).expect("runtime");
+    let ctx = UiContext {
+        runtime: &runtime,
+        content: &content,
+        state: &state,
+    };
 
-    // Solo -> no Party button.
+    let mut zayd = test_party_member("zayd", "Zayd");
+    zayd.inventory
+        .push(test_inventory_item("potion", "potion", 1));
+
     let (solo_bar, _, _) = build_action_bar_items(&content, &state, &[]);
     assert!(!solo_bar.iter().any(|a| a.id == "party"));
+    let solo_overflow =
+        build_overflow_actions(&ctx, &[], &PanelOptionGroups::default(), &[]).unwrap();
+    assert!(!solo_overflow.iter().any(|a| a.id == "party"));
 
-    // One companion -> Party button still opens the party list first.
-    let (one_bar, _, _) = build_action_bar_items(&content, &state, std::slice::from_ref(&zayd));
-    let one_party = one_bar
+    let (one_bar, one_take, _) =
+        build_action_bar_items(&content, &state, std::slice::from_ref(&zayd));
+    assert!(!one_bar.iter().any(|a| a.id == "party"));
+    assert!(
+        one_take.is_empty(),
+        "companion items must not leak into ground take options"
+    );
+    let one_overflow = build_overflow_actions(
+        &ctx,
+        &[],
+        &PanelOptionGroups::default(),
+        std::slice::from_ref(&zayd),
+    )
+    .unwrap();
+    let party_action = one_overflow
         .iter()
         .find(|a| a.id == "party")
-        .expect("party action");
-    assert_eq!(one_party.panel.as_deref(), Some("party"));
-
-    // Multiple companions -> Party button opens the companion picker panel.
-    let (multi_bar, _, _) = build_action_bar_items(&content, &state, &[zayd, bess]);
-    let multi_party = multi_bar
-        .iter()
-        .find(|a| a.id == "party")
-        .expect("party action");
-    assert_eq!(multi_party.panel.as_deref(), Some("party"));
+        .expect("party action in overflow");
+    assert_eq!(party_action.panel, "party");
 }
 
 #[test]

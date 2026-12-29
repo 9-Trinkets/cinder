@@ -167,7 +167,7 @@ pub(super) fn build_ui_snapshot(
         content,
         state: &state,
     };
-    let overflow_actions = build_overflow_actions(&ctx, &bar_ids, &panels)?;
+    let overflow_actions = build_overflow_actions(&ctx, &bar_ids, &panels, &party)?;
     let mut panel_options = build_panel_options(&ctx, panels)?;
     panel_options.extend(sidebar::build_party_order_panels(content, &state, &party));
     if let Some((_, options)) = menu_panel {

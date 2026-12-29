@@ -392,3 +392,47 @@ fn build_current_room_items_groups_variant_items() {
     assert_eq!(stalker_item.count, 1);
     assert_eq!(stalker_item.items.len(), 0);
 }
+
+#[test]
+fn party_panels_nest_member_order_and_items_with_give_only_for_three_plus_party() {
+    use crate::game_manager::ui::test_pack::{test_inventory_item, test_party_member};
+
+    let mut content = minimal_test_pack();
+    content.settings.ensure_player_party().directives =
+        vec!["follow".to_string(), "guard".to_string()];
+    let state = WorldState::new(&content);
+
+    let mut zayd = test_party_member("zayd", "Zayd");
+    zayd.inventory
+        .push(test_inventory_item("potion", "potion", 1));
+    let bess = test_party_member("bess", "Bess");
+
+    let one_panels = build_party_order_panels(&content, &state, std::slice::from_ref(&zayd));
+    assert_eq!(
+        one_panels["party"][0].panel.as_deref(),
+        Some("party-member:zayd")
+    );
+    let member_menu: Vec<&str> = one_panels["party-member:zayd"]
+        .iter()
+        .map(|o| o.title.as_str())
+        .collect();
+    assert_eq!(member_menu, vec!["Order", "Items"]);
+    let one_actions: Vec<&str> = one_panels["party-item:zayd:potion"]
+        .iter()
+        .map(|o| o.title.as_str())
+        .collect();
+    assert_eq!(one_actions, vec!["Take"]);
+
+    let two_panels = build_party_order_panels(&content, &state, &[zayd, bess]);
+    let two_actions: Vec<(&str, Option<&str>)> = two_panels["party-item:zayd:potion"]
+        .iter()
+        .map(|o| (o.title.as_str(), o.command.as_deref()))
+        .collect();
+    assert_eq!(
+        two_actions,
+        vec![
+            ("Take", Some("take potion from zayd")),
+            ("Give", Some("give potion from zayd to bess")),
+        ]
+    );
+}

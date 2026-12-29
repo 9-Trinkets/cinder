@@ -410,14 +410,7 @@ fn item_transfers_accepted_when_declared_in_pack() {
 
 #[test]
 fn give_to_party_member_plans_event_when_valid() {
-    let mut content = minimal_test_pack();
-    content.items.push(ItemDefinition {
-        id: "iron-chisel".to_string(),
-        label: "iron chisel".to_string(),
-        ..ItemDefinition::default()
-    });
-    rebuild_test_pack_indexes(&mut content);
-
+    let content = iron_chisel_pack();
     let mut state = WorldState::new(&content);
     state.set_stance("blair", ActorStance::Allied);
     state.add_item("iron-chisel");
@@ -440,8 +433,7 @@ fn give_to_party_member_plans_event_when_valid() {
     )));
 }
 
-#[test]
-fn take_from_party_member_plans_event_when_held() {
+fn iron_chisel_pack() -> ContentPack {
     let mut content = minimal_test_pack();
     content.items.push(ItemDefinition {
         id: "iron-chisel".to_string(),
@@ -449,7 +441,12 @@ fn take_from_party_member_plans_event_when_held() {
         ..ItemDefinition::default()
     });
     rebuild_test_pack_indexes(&mut content);
+    content
+}
 
+#[test]
+fn take_from_party_member_plans_event_when_held() {
+    let content = iron_chisel_pack();
     let mut state = WorldState::new(&content);
     state.set_stance("blair", ActorStance::Allied);
     state.actor_add_item("blair", "iron-chisel");
@@ -469,5 +466,31 @@ fn take_from_party_member_plans_event_when_held() {
         event,
         WorldEvent::ItemTransferred { from_actor_id, item_id, .. }
             if from_actor_id == "blair" && item_id == "iron-chisel"
+    )));
+}
+
+#[test]
+fn transfer_between_party_members_plans_event_when_both_present() {
+    let content = iron_chisel_pack();
+    let mut state = WorldState::new(&content);
+    state.set_stance("blair", ActorStance::Allied);
+    state.set_stance("casey", ActorStance::Allied);
+    state.set_actor_room("casey", "lounge");
+    state.actor_add_item("blair", "iron-chisel");
+    let (planned, advances_time) = plan_command(
+        &content,
+        &state,
+        "give iron chisel from blair to casey",
+        PlayerCommand::TransferBetweenPartyMembers {
+            item_target: "iron chisel".to_string(),
+            from_actor_reference: "blair".to_string(),
+            to_actor_reference: "casey".to_string(),
+        },
+    );
+    assert!(advances_time);
+    assert!(planned.events.iter().any(|e| matches!(
+        e,
+        WorldEvent::ItemTransferred { from_actor_id, to_actor_id, item_id, .. }
+            if from_actor_id == "blair" && to_actor_id == "casey" && item_id == "iron-chisel"
     )));
 }

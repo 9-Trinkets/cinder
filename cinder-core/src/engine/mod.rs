@@ -7,6 +7,7 @@ mod combat_targets;
 pub mod commands;
 pub mod conditions;
 pub mod conversation_memory;
+pub mod delver_actions;
 pub mod dialogue;
 pub mod dialogue_grounding;
 pub mod dungeon;

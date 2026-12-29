@@ -65,35 +65,59 @@ fn skills_consolidate_pack_authored_player_abilities() {
 }
 
 #[test]
-fn items_are_item_first_on_the_bar_and_pack_configurable() {
+fn items_live_in_overflow_include_ground_items_and_stay_pack_configurable() {
     let pack = load_named_pack("lyra", None).expect("Lyra pack");
     assert_eq!(
         pack.action("items").expect("items action").ui.surfaces,
-        vec![ActionSurface::Bar]
+        vec![ActionSurface::Overflow]
     );
-    let runtime = CinderRuntime::new(pack.clone(), false).expect("runtime");
-    let bar = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
+    let mut state = WorldState::new(&pack);
+    let room_id = state.current_room_id.clone();
+    state.add_item_to_storage(
+        "magic_stone",
+        cinder_core::content::types::ItemStorageTarget::CurrentRoom,
+        &room_id,
+    );
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let snap = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
     assert!(
-        bar.action_bar_actions
-            .iter()
-            .any(|action| action.id == "items"),
-        "bar actions: {:?}",
-        bar.action_bar_actions
+        snap.action_bar_actions.len() <= 4,
+        "bar should show at most top 4 actions: {:?}",
+        snap.action_bar_actions
             .iter()
             .map(|action| action.id.as_str())
             .collect::<Vec<_>>()
     );
     assert!(
-        !bar.overflow_actions
+        !snap
+            .action_bar_actions
             .iter()
             .any(|action| action.id == "items")
     );
-    let draught = bar.panel_options["items"]
+    assert!(
+        snap.overflow_actions
+            .iter()
+            .any(|action| action.id == "items")
+    );
+    assert!(
+        !snap
+            .overflow_actions
+            .iter()
+            .any(|action| action.id == "take"),
+        "take should be integrated into Items instead of a separate overflow button"
+    );
+    let ground_stone = snap.panel_options["items"]
+        .iter()
+        .find(|option| option.id == "ground:magic_stone")
+        .expect("ground item under Items");
+    assert_eq!(ground_stone.group.as_deref(), Some("ground"));
+    assert_eq!(ground_stone.command.as_deref(), Some("take magic_stone"));
+    let draught = snap.panel_options["items"]
         .iter()
         .find(|option| option.id == "herb_draught")
         .expect("draught");
     let draught_panel = draught.panel.as_deref().expect("item panel");
-    let draught_options = &bar.panel_options[draught_panel];
+    let draught_options = &snap.panel_options[draught_panel];
     let draught_actions: Vec<_> = draught_options
         .iter()
         .map(|option| option.title.as_str())
@@ -102,25 +126,22 @@ fn items_are_item_first_on_the_bar_and_pack_configurable() {
     assert_eq!(draught_actions, ["Use", "Drop"]);
     assert!(draught_options.iter().all(|option| option.count.is_none()));
 
-    let mut overflow_pack = pack;
-    let items = overflow_pack
+    let mut bar_pack = pack;
+    let items = bar_pack
         .actions
         .iter_mut()
         .find(|action| action.id == "items")
         .expect("items action");
-    items.ui.surfaces = vec![ActionSurface::Overflow];
-    items.ui.shortcut = None;
-    let runtime = CinderRuntime::new(overflow_pack, false).expect("runtime");
-    let overflow = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
+    items.ui.surfaces = vec![ActionSurface::Bar];
+    let runtime = CinderRuntime::new(bar_pack, false).expect("runtime");
+    let bar = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
     assert!(
-        overflow
-            .overflow_actions
+        bar.action_bar_actions
             .iter()
             .any(|action| action.id == "items")
     );
     assert!(
-        !overflow
-            .action_bar_actions
+        !bar.overflow_actions
             .iter()
             .any(|action| action.id == "items")
     );

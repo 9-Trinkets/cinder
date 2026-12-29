@@ -21,6 +21,19 @@ pub(in crate::engine::reducer) fn defeat_actor(
     room_id: &str,
     lines: &mut NarrativeLines,
 ) {
+    defeat_actor_with_xp(state, content, actor_id, room_id, true, lines);
+}
+
+/// Runs the shared defeat sequence, optionally gating player/party XP awards
+/// (e.g. off-screen kills by non-party NPCs do not grant free XP).
+pub(in crate::engine::reducer) fn defeat_actor_with_xp(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    room_id: &str,
+    award_xp: bool,
+    lines: &mut NarrativeLines,
+) {
     let actor_room = state.actor_current_room_id(content, actor_id).to_string();
     let death_room = if !actor_room.is_empty() {
         actor_room.as_str()
@@ -30,6 +43,9 @@ pub(in crate::engine::reducer) fn defeat_actor(
     let actor_name = actor_display_name(state, content, actor_id);
     let is_civilian = state.actor(content, actor_id).is_some_and(|actor| {
         actor.has_capability(crate::content::types::ActorCapability::ProtectedCivilian)
+    });
+    let is_delver = state.actor(content, actor_id).is_some_and(|actor| {
+        actor.has_capability(crate::content::types::ActorCapability::DungeonDelver)
     });
     let is_allied = state.stance(actor_id) == crate::engine::state::ActorStance::Allied;
     super::record_dungeon_defeat(
@@ -43,6 +59,7 @@ pub(in crate::engine::reducer) fn defeat_actor(
     if (death_room == state.current_room_id || room_id == state.current_room_id)
         && !is_civilian
         && !is_allied
+        && !is_delver
         && let Some(line) =
             content.render_message("combat.actor_defeated", &[("actor", actor_name.as_str())])
     {
@@ -66,7 +83,9 @@ pub(in crate::engine::reducer) fn defeat_actor(
         lines,
     )
     .unwrap_or_else(|error| eprintln!("[cinder] hook warning (actor.defeated): {error}"));
-    award_defeat_xp(state, content, actor_id, lines);
+    if award_xp {
+        award_defeat_xp(state, content, actor_id, lines);
+    }
     crate::engine::reducer::protection::handle_protected_actor_defeat(
         state,
         content,
@@ -74,39 +93,44 @@ pub(in crate::engine::reducer) fn defeat_actor(
         &actor_name,
         lines,
     );
+    promote_living_followers(state, content, actor_id);
+    state.combat.telegraphed_attacks.remove(actor_id);
+    state.set_followed_actor(actor_id, None);
+    state.set_relationship(actor_id, ActorRelationship::default());
+}
+
+fn promote_living_followers(state: &mut WorldState, content: &ContentPack, actor_id: &str) {
     let followers = state.followers_of(content, actor_id);
     let health_stat_id = if content.settings.combat.health_stat_id.is_empty() {
         "hp"
     } else {
         &content.settings.combat.health_stat_id
     };
-    let living_followers: Vec<String> = followers
+    let living: Vec<String> = followers
         .into_iter()
         .filter(|id| {
             !state.actor_is_defeated(id, health_stat_id) && !state.actor_is_offstage(content, id)
         })
         .collect();
-    if let Some((new_leader, rest)) = living_followers.split_first() {
-        if let Some(order) = state.party_order(content, actor_id) {
-            state
-                .relations
-                .party_orders
-                .insert(new_leader.clone(), order);
-        }
-        if let Some(party) = state.party_of_actor(actor_id) {
-            let party_id = party.id.clone();
-            if let Some(p) = state.parties.get_mut(&party_id) {
-                p.leader = Some(new_leader.clone());
-            }
-        }
-        state.set_followed_actor(new_leader, None);
-        for follower_id in rest {
-            state.set_followed_actor(follower_id, Some(new_leader));
+    let Some((new_leader, rest)) = living.split_first() else {
+        return;
+    };
+    if let Some(order) = state.party_order(content, actor_id) {
+        state
+            .relations
+            .party_orders
+            .insert(new_leader.clone(), order);
+    }
+    if let Some(party) = state.party_of_actor(actor_id) {
+        let party_id = party.id.clone();
+        if let Some(p) = state.parties.get_mut(&party_id) {
+            p.leader = Some(new_leader.clone());
         }
     }
-    state.combat.telegraphed_attacks.remove(actor_id);
-    state.set_followed_actor(actor_id, None);
-    state.set_relationship(actor_id, ActorRelationship::default());
+    state.set_followed_actor(new_leader, None);
+    for follower_id in rest {
+        state.set_followed_actor(follower_id, Some(new_leader));
+    }
 }
 
 /// Awards the defeated actor's full XP independently to each party member and

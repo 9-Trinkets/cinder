@@ -253,6 +253,25 @@ pub enum WorldEvent {
         max_active: usize,
         message: String,
     },
+    /// A non-hostile autonomous combatant (solo delver or party companion)
+    /// strikes a hostile actor in its current room with its equipped weapon.
+    ActorAutonomousStrike {
+        actor_id: String,
+        target_id: String,
+    },
+    /// A non-hostile autonomous combatant casts a skill (self-heal or
+    /// offensive) in its current room.
+    ActorAutonomousSkillCast {
+        actor_id: String,
+        skill_id: String,
+        target_id: Option<String>,
+    },
+    /// A non-hostile autonomous combatant consumes a restorative item from its
+    /// own inventory during combat.
+    ActorAutonomousUseItem {
+        actor_id: String,
+        item_id: String,
+    },
     /// A room hazard item (`trigger: on_tick`) applies to an actor sharing its
     /// room. The reducer looks up the item's hazard spec, revalidates its
     /// target and room presence, and resolves damage, cues, and charge depletion.

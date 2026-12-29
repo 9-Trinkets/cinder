@@ -56,9 +56,12 @@ pub(crate) fn build_panel_options(
             PanelDataSource::Skills => {
                 super::skills::build_skills_panel(content, state, &panel_options)
             }
-            PanelDataSource::ItemActions => {
-                super::items::build_items_panels(content, state, &mut panel_options)
-            }
+            PanelDataSource::ItemActions => super::items::build_items_panels(
+                content,
+                state,
+                &take_panel_options,
+                &mut panel_options,
+            ),
             _ => unreachable!(),
         };
         panel_options.insert(panel_name, options);
