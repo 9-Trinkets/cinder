@@ -40,9 +40,11 @@ pub(crate) fn build_party_members(
             } else {
                 base_label
             };
-            let hp = state.actor_stat(&actor_id, health_stat).max(0) as u32;
+            let hp = state
+                .effective_actor_stat(content, &actor_id, health_stat)
+                .max(0) as u32;
             let hp_max = state
-                .actor_stat_maximum(content, &actor_id, health_stat)
+                .effective_actor_stat_maximum(content, &actor_id, health_stat)
                 .max(1) as u32;
             let order = state.party_order(content, &actor_id).unwrap_or_default();
             let equipped_items =

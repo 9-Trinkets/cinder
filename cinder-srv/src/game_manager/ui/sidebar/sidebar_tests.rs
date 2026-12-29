@@ -436,3 +436,29 @@ fn party_panels_nest_member_order_and_items_with_give_only_for_three_plus_party(
         ]
     );
 }
+
+#[test]
+fn party_member_hp_max_includes_equipped_hp_bonus_and_never_exceeds_max() {
+    let pack = cinder_core::content::loader::load_named_pack("lyra", None).expect("lyra pack");
+    let mut state = WorldState::new(&pack);
+    let ally_id = "elda";
+    state.set_follows_player(ally_id, true);
+    state
+        .inventory
+        .actor_equipment
+        .entry(ally_id.to_string())
+        .or_default()
+        .insert("armor".to_string(), "guild_tunic".to_string());
+    state
+        .adjust_actor_stat(&pack, ally_id, "hp", 100)
+        .expect("heal ally");
+
+    let runtime = CinderRuntime::from_state(pack.clone(), state.clone(), false).unwrap();
+    let member = build_party_members(&runtime, &state, &pack)
+        .into_iter()
+        .find(|m| m.id == ally_id)
+        .expect("ally member");
+    let base_max = state.actor_stat_maximum(&pack, ally_id, "hp") as u32;
+    assert_eq!(member.hp_max, base_max + 5);
+    assert_eq!(member.hp, member.hp_max);
+}

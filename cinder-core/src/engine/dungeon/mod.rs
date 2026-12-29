@@ -336,6 +336,19 @@ fn seed_generated_actor(
             .inventory
             .actor_equipment
             .insert(actor.id.clone(), actor.initial_equipment.clone());
+        // Top up resource pools (HP/MP) to include starting equipment bonuses.
+        for stat_key in [&content.settings.combat.health_stat_id, "mp"] {
+            if content.stats.actor.contains_key(stat_key) {
+                let effective_max =
+                    state.effective_actor_stat_maximum(content, &actor.id, stat_key);
+                state
+                    .combat
+                    .actor_stats
+                    .entry(actor.id.clone())
+                    .or_default()
+                    .insert(stat_key.to_string(), effective_max);
+            }
+        }
     }
     let specs = if !actor.initial_inventory.is_empty() {
         &actor.initial_inventory
