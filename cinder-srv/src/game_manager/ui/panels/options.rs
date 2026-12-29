@@ -43,8 +43,13 @@ pub(crate) fn build_panel_options(
                 aggregate_panels.push((panel_name.to_string(), panel_config.data_source.clone()));
                 continue;
             }
-            let options =
-                build_authored_panel_options(ctx, action, panel_config, &mut panel_options)?;
+            let options = build_authored_panel_options(
+                ctx,
+                action,
+                panel_config,
+                &take_panel_options,
+                &mut panel_options,
+            )?;
             panel_options.insert(panel_name.to_string(), options);
         }
     }
@@ -56,12 +61,9 @@ pub(crate) fn build_panel_options(
             PanelDataSource::Skills => {
                 super::skills::build_skills_panel(content, state, &panel_options)
             }
-            PanelDataSource::ItemActions => super::items::build_items_panels(
-                content,
-                state,
-                &take_panel_options,
-                &mut panel_options,
-            ),
+            PanelDataSource::ItemActions => {
+                super::items::build_items_panels(content, state, &mut panel_options)
+            }
             _ => unreachable!(),
         };
         panel_options.insert(panel_name, options);
@@ -78,6 +80,7 @@ fn build_authored_panel_options(
     ctx: &UiContext,
     action: &ActionDefinition,
     panel_config: &cinder_core::content::types::PanelConfig,
+    take_options: &[PanelOptionData],
     panel_options: &mut BTreeMap<String, Vec<PanelOptionData>>,
 ) -> Result<Vec<PanelOptionData>, String> {
     let (runtime, content, state) = (ctx.runtime, ctx.content, ctx.state);
@@ -108,9 +111,13 @@ fn build_authored_panel_options(
         PanelDataSource::CastableSkills => {
             build_castable_skill_panels(content, state, panel_options)
         }
-        PanelDataSource::InteractionTargets => {
-            super::interaction::build_interaction_panels(runtime, content, state, panel_options)?
-        }
+        PanelDataSource::InteractionTargets => super::interaction::build_interaction_panels(
+            runtime,
+            content,
+            state,
+            take_options,
+            panel_options,
+        )?,
         PanelDataSource::Shop => super::shop::build_shop_panels(content, state, panel_options),
         data_source => runtime
             .panel_options(data_source)

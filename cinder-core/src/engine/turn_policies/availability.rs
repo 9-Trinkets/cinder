@@ -349,10 +349,6 @@ fn has_available_collection_panel(
                 .values()
                 .any(|count| *count > 0)
                 || !state.inventory.equipment.is_empty()
-                || (content.player_can_take_items()
-                    && (state.loose_room_items(room_id).iter().any(|(item_id, _)| {
-                        content.item(item_id).is_none_or(|item| item.is_takeable())
-                    }) || !state.takeable_feature_items(content, room_id).is_empty()))
         }
         _ => false,
     }
@@ -368,6 +364,12 @@ fn has_available_interaction_target(
         || crate::engine::interactions::room_interactions(content, state)
             .iter()
             .any(|offered| !offered.is_actor() && !offered.interaction.moves_player())
+        || (content.player_can_take_items()
+            && (state
+                .loose_room_items(room_id)
+                .iter()
+                .any(|(item_id, _)| content.item(item_id).is_none_or(|item| item.is_takeable()))
+                || !state.takeable_feature_items(content, room_id).is_empty()))
 }
 
 fn has_available_skill_action(

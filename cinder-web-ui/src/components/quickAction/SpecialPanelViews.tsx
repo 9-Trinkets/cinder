@@ -168,29 +168,33 @@ export function OverflowPanelView({
     )
   }
 
+  const groups = groupOverflowActions(uiSnapshot.overflow_actions ?? [], uiSnapshot.ui_text)
+  const showGroupHeadings = groups.length > 1
+
   return (
     <>
-      {groupOverflowActions(uiSnapshot.overflow_actions ?? [], uiSnapshot.ui_text).map(
-        ([group, items]) => (
-          <div key={group} className="space-y-2">
+      {groups.map(([group, items]) => (
+        <div key={group} className="space-y-2">
+          {showGroupHeadings && (
             <p className="text-[11px] font-semibold text-muted uppercase tracking-wider px-1">
               {group}
             </p>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
             {items.map(action => (
               <button
                 key={action.id}
                 onClick={() => onOverflow(action)}
                 disabled={busy}
-                className="block w-full text-left px-3 py-2 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer"
+                className="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-overlay border border-subtle disabled:opacity-50 cursor-pointer"
                 title={action.usage}
               >
                 <span className="font-medium">{titleize(action.label)}</span>
-                {action.usage && <span className="text-muted text-xs ml-2">— {action.usage}</span>}
               </button>
             ))}
           </div>
-        ),
-      )}
+        </div>
+      ))}
     </>
   )
 }

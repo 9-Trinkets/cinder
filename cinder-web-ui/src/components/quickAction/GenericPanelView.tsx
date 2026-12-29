@@ -87,6 +87,11 @@ export function GenericPanelView({
   const optionStateLabel =
     panel === 'items' || panel.startsWith('party-items:') ? t('hud.equipped') : currentOrderLabel
   const groupLabel = (group: string) => {
+    if (panel === 'interact' || panel === 'do') {
+      if (group === 'in_room') return t('hud.inThisRoom')
+      if (group === 'ground') return t('hud.itemGroupGround')
+      return group
+    }
     if (!isItemCollectionPanel) return group
     if (group === 'equipment') return t('hud.itemGroupEquipment')
     if (group === 'consumables') return t('hud.itemGroupConsumables')

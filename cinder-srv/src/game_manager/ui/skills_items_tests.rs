@@ -104,12 +104,24 @@ fn items_live_in_overflow_include_ground_items_and_stay_pack_configurable() {
             .overflow_actions
             .iter()
             .any(|action| action.id == "take"),
-        "take should be integrated into Items instead of a separate overflow button"
+        "take should be integrated into Interact instead of a separate overflow button"
     );
-    let ground_stone = snap.panel_options["items"]
+    let items_overflow = snap
+        .overflow_actions
+        .iter()
+        .find(|action| action.id == "items")
+        .expect("items in overflow");
+    assert_eq!(items_overflow.group, "support");
+    assert!(
+        !snap.panel_options["items"]
+            .iter()
+            .any(|option| option.id == "ground:magic_stone"),
+        "ground items should live in Interact, not Items"
+    );
+    let ground_stone = snap.panel_options["interact"]
         .iter()
         .find(|option| option.id == "ground:magic_stone")
-        .expect("ground item under Items");
+        .expect("ground item under Interact");
     assert_eq!(ground_stone.group.as_deref(), Some("ground"));
     assert_eq!(ground_stone.command.as_deref(), Some("take magic_stone"));
     let draught = snap.panel_options["items"]

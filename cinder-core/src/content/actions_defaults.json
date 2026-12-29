@@ -306,7 +306,7 @@
         "id": "items",
         "command": "ITEMS",
         "label": "Items",
-        "group": "items",
+        "group": "support",
         "phrases": [],
         "player_enabled": true,
         "outcome_mode": "event",

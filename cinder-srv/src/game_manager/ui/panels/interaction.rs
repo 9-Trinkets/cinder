@@ -10,6 +10,7 @@ pub(crate) fn build_interaction_panels(
     runtime: &CinderRuntime,
     content: &ContentPack,
     state: &WorldState,
+    take_options: &[PanelOptionData],
     panels: &mut BTreeMap<String, Vec<PanelOptionData>>,
 ) -> Result<Vec<PanelOptionData>, String> {
     let actor_interactions = runtime
@@ -34,7 +35,8 @@ pub(crate) fn build_interaction_panels(
         })
         .collect();
 
-    let targets = runtime
+    let has_ground = !take_options.is_empty();
+    let mut targets: Vec<PanelOptionData> = runtime
         .panel_options(&PanelDataSource::InteractionTargets)
         .map_err(|error| error.to_string())?
         .into_iter()
@@ -127,12 +129,17 @@ pub(crate) fn build_interaction_panels(
                 command: None,
                 disabled: false,
                 selected: false,
-                group: None,
+                group: has_ground.then(|| "in_room".to_string()),
                 panel: Some(panel_key),
                 prefill: None,
                 count: None,
             }
         })
         .collect();
+    for option in take_options {
+        let mut ground_option = option.clone();
+        ground_option.group = Some("ground".to_string());
+        targets.push(ground_option);
+    }
     Ok(targets)
 }
