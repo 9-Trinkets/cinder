@@ -271,3 +271,78 @@ fn fallen_delver_can_be_carried_to_seraphine_and_revived_with_personal_memory() 
         "private rescue memory must not leak to Maren"
     );
 }
+
+#[test]
+fn wandering_delver_can_venture_into_guardian_room_and_fall_in_battle() {
+    let pack = load_lyra();
+    let mut state = WorldState::new(&pack);
+    let skeleton = build_floor_skeleton(1, 42);
+    let spec = scripted_dungeon_floor(&pack, 1);
+    let mut floor = materialize_floor(&skeleton, &spec, &pack);
+
+    let delver_id = floor
+        .actors
+        .iter()
+        .find(|a| a.has_capability(ActorCapability::DungeonDelver))
+        .expect("floor 1 delver")
+        .id
+        .clone();
+    let guardian_room = floor.guardian_room_id.clone();
+    let entrance_room = floor.entrance_room_id.clone();
+
+    // Pick a room adjacent to the guardian room and keep only its exit into the
+    // guardian room so the delver deterministically attempts to enter it.
+    let adjacent_room = floor
+        .rooms
+        .iter()
+        .find(|r| r.id == guardian_room)
+        .and_then(|r| r.exits.first())
+        .map(|e| e.room_id.clone())
+        .expect("adjacent room");
+    if let Some(adj) = floor.rooms.iter_mut().find(|r| r.id == adjacent_room) {
+        adj.exits.retain(|e| e.room_id == guardian_room);
+    }
+    // Remove regular mobs from adjacent_room so the delver isn't paused before walking in.
+    floor
+        .actors
+        .retain(|a| a.room_id != adjacent_room || !a.attackable);
+
+    register_generated_floor(&mut state, &pack, floor);
+    state.current_room_id = entrance_room;
+    state.set_actor_room(&delver_id, &adjacent_room);
+    state.clock.turn_number = 1;
+
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let mut entered_guardian_room = false;
+    let mut fell_in_battle = false;
+
+    for _ in 0..30 {
+        runtime.run_tick().expect("tick");
+        let st = runtime.export_state().expect("state");
+        if st.actor_current_room_id(runtime.content(), &delver_id) == guardian_room {
+            entered_guardian_room = true;
+        }
+        if st.actor_is_defeated(&delver_id, "hp") {
+            fell_in_battle = true;
+            break;
+        }
+    }
+
+    assert!(
+        entered_guardian_room,
+        "armed DungeonDelver should be allowed to venture into the Floor Guardian's room"
+    );
+    assert!(
+        fell_in_battle,
+        "solo Floor 1 delver confronting the Floor Guardian should be able to fall in battle"
+    );
+    let final_state = runtime.export_state().expect("final state");
+    let corpse_id = corpse_item_id_for_actor(&delver_id);
+    assert!(
+        final_state
+            .generated_world
+            .fallen_delvers
+            .contains_key(&corpse_id),
+        "delver who fell to the Floor Guardian must leave a recoverable corpse"
+    );
+}

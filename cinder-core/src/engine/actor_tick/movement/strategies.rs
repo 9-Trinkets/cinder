@@ -59,7 +59,7 @@ impl MovementStrategy for RandomAdjacentStrategy {
                     && content.exit_is_open(state, current_room_id, exit)
                     && (!is_hostile || !content.room(&exit.room_id).is_some_and(|dest| dest.safe))
                     && (!is_non_hostile_wanderer
-                        || wanderer_can_enter_room(content, state, room, &exit.room_id))
+                        || wanderer_can_enter_room(content, state, actor, room, &exit.room_id))
             })
             .map(|exit| exit.room_id.clone())
             .collect();
@@ -74,6 +74,7 @@ impl MovementStrategy for RandomAdjacentStrategy {
 fn wanderer_can_enter_room(
     content: &ContentPack,
     state: &WorldState,
+    actor: &ActorDefinition,
     current_room: &crate::content::types::RoomDefinition,
     dest_room_id: &str,
 ) -> bool {
@@ -82,6 +83,9 @@ fn wanderer_can_enter_room(
     };
     if dest_room.floor != current_room.floor {
         return false;
+    }
+    if actor.has_capability(ActorCapability::DungeonDelver) {
+        return true;
     }
     let health_stat = &content.settings.combat.health_stat_id;
     !state.onstage_actors(content).any(|other| {

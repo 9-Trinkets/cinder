@@ -66,9 +66,15 @@ fn hostile_and_solo_delver_fight_with_spells_and_pause_wandering() {
 
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
     let mut transcript = Vec::new();
+    let mut min_delver_hp = delver_hp_before;
     for _ in 0..4 {
         let tick = runtime.run_tick().expect("tick");
         transcript.extend(tick.lines.into_iter().map(|l| l.text));
+        let cur_hp = runtime
+            .export_state()
+            .expect("tick state")
+            .actor_stat(&delver_id, "hp");
+        min_delver_hp = min_delver_hp.min(cur_hp);
     }
 
     let after = runtime.export_state().expect("export state");
@@ -78,7 +84,7 @@ fn hostile_and_solo_delver_fight_with_spells_and_pause_wandering() {
         "delver must pause wandering while engaged with a living hostile"
     );
     assert!(
-        after.actor_stat(&delver_id, "hp") < delver_hp_before,
+        min_delver_hp < delver_hp_before,
         "hostile mob must attack solo wandering delver"
     );
     assert!(

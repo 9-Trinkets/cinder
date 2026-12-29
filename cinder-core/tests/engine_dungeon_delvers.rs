@@ -153,19 +153,12 @@ fn generated_floor_merchant_stays_put_without_delver_profile() {
 }
 
 #[test]
-fn wandering_delver_roams_floor_but_avoids_boss_room_and_other_floors() {
+fn noncombat_wanderer_avoids_boss_room_and_other_floors() {
     let pack = load_lyra();
     let mut state = WorldState::new(&pack);
     let skeleton = build_floor_skeleton(1, 42);
     let spec = scripted_dungeon_floor(&pack, 1);
     let floor = materialize_floor(&skeleton, &spec, &pack);
-    let npc_id = floor
-        .actors
-        .iter()
-        .find(|a| !a.attackable)
-        .expect("floor 1 npc")
-        .id
-        .clone();
     let entrance_room = floor.entrance_room_id.clone();
     let guardian_room = floor.guardian_room_id.clone();
     register_generated_floor(&mut state, &pack, floor);
@@ -180,7 +173,7 @@ fn wandering_delver_roams_floor_but_avoids_boss_room_and_other_floors() {
         .expect("room adjacent to guardian");
 
     let mut placed_state = runtime.export_state().expect("export state");
-    placed_state.set_actor_room(&npc_id, &adjacent_to_guardian);
+    placed_state.set_actor_room("tansy", &adjacent_to_guardian);
     placed_state.clock.turn_number = 1;
     let runtime = CinderRuntime::from_state(pack, placed_state, false).expect("placed runtime");
 
@@ -190,27 +183,27 @@ fn wandering_delver_roams_floor_but_avoids_boss_room_and_other_floors() {
     for _ in 0..24 {
         runtime.run_tick().expect("npc tick");
         let current_state = runtime.export_state().expect("export state");
-        let npc_room = current_state
-            .actor_current_room_id(runtime.content(), &npc_id)
+        let room = current_state
+            .actor_current_room_id(runtime.content(), "tansy")
             .to_string();
         assert_ne!(
-            npc_room, guardian_room,
-            "wandering delver must not enter a room containing a living Floor Guardian"
+            room, guardian_room,
+            "non-combatant wanderer must not enter a room containing a living Floor Guardian"
         );
         assert_eq!(
             runtime
                 .content()
-                .room(&npc_room)
+                .room(&room)
                 .and_then(|r| r.floor.as_deref()),
             Some("F1"),
-            "wandering delver must stay on Floor 1"
+            "wanderer must stay on Floor 1"
         );
-        visited_rooms.insert(npc_room);
+        visited_rooms.insert(room);
     }
 
     assert!(
         visited_rooms.len() > 1,
-        "expected wandering delver to roam between floor rooms, only saw: {visited_rooms:?}"
+        "expected non-combatant wanderer to roam safe corridors, only saw: {visited_rooms:?}"
     );
 }
 
