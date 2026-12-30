@@ -93,3 +93,47 @@ fn lyra_quest_board_lists_each_commission_with_read_and_accept_submenu() {
         Some("do quest_board:accept_quest_starter_luminous_moss")
     );
 }
+
+#[test]
+fn interact_panel_organizes_people_companions_foes_features_and_ground_items_into_sections() {
+    use cinder_core::content::types::{ActorDefinition, ItemStorageTarget};
+
+    let mut pack = load_named_pack("lyra", Some("en")).expect("Lyra pack");
+    pack.actors.push(ActorDefinition {
+        id: "test_foe".to_string(),
+        name: "Cave Rat".to_string(),
+        room_id: "guild_hall".to_string(),
+        attackable: true,
+        ..ActorDefinition::default()
+    });
+    pack.actor_index
+        .insert("test_foe".to_string(), pack.actors.len() - 1);
+
+    let mut state = WorldState::new(&pack);
+    state.set_follows_player("seraphine", true);
+    state.set_actor_room("seraphine", "guild_hall");
+    state.add_item_to_storage("magic_stone", ItemStorageTarget::CurrentRoom, "guild_hall");
+
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let snapshot = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
+    let interact = &snapshot.panel_options["interact"];
+
+    let group_of = |id: &str| {
+        interact
+            .iter()
+            .find(|o| o.id == id)
+            .and_then(|o| o.group.as_deref())
+    };
+    assert_eq!(group_of("actor:elda"), Some("people"));
+    assert_eq!(group_of("actor:seraphine"), Some("party"));
+    assert_eq!(group_of("actor:test_foe"), Some("foes"));
+    assert_eq!(group_of("feature:quest_board"), Some("features"));
+    assert_eq!(group_of("ground:magic_stone"), Some("ground"));
+
+    let mut group_order: Vec<&str> = interact.iter().filter_map(|o| o.group.as_deref()).collect();
+    group_order.dedup();
+    assert_eq!(
+        group_order,
+        vec!["people", "party", "foes", "features", "ground"]
+    );
+}

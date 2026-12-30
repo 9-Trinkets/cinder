@@ -3,7 +3,7 @@ use cinder_core::content::types::{
     ActionDefinition, ActionTone, ActorCapability, ContentPack, PanelDataSource, PanelSelectAction,
 };
 use cinder_core::engine::runtime::CinderRuntime;
-use cinder_core::engine::state::WorldState;
+use cinder_core::engine::state::{ActorStance, WorldState};
 use std::collections::BTreeMap;
 
 pub(crate) fn build_interaction_panels(
@@ -35,7 +35,6 @@ pub(crate) fn build_interaction_panels(
         })
         .collect();
 
-    let has_ground = !take_options.is_empty();
     let mut targets: Vec<PanelOptionData> = runtime
         .panel_options(&PanelDataSource::InteractionTargets)
         .map_err(|error| error.to_string())?
@@ -131,6 +130,7 @@ pub(crate) fn build_interaction_panels(
                 }
             }
             panels.insert(panel_key.clone(), options);
+            let group = interact_target_group(content, state, kind, target_id);
             PanelOptionData {
                 id: target.id,
                 title: target.title,
@@ -138,7 +138,7 @@ pub(crate) fn build_interaction_panels(
                 command: None,
                 disabled: false,
                 selected: false,
-                group: has_ground.then(|| "in_room".to_string()),
+                group: Some(group.to_string()),
                 panel: Some(panel_key),
                 prefill: None,
                 count: None,
@@ -150,7 +150,41 @@ pub(crate) fn build_interaction_panels(
         ground_option.group = Some("ground".to_string());
         targets.push(ground_option);
     }
+    targets.sort_by_key(|option| interact_group_rank(option.group.as_deref()));
     Ok(targets)
+}
+
+fn interact_target_group(
+    content: &ContentPack,
+    state: &WorldState,
+    kind: &str,
+    target_id: &str,
+) -> &'static str {
+    if kind == "feature" {
+        return "features";
+    }
+    if state.is_party_member(content, target_id) {
+        return "party";
+    }
+    if state.stance(target_id) == ActorStance::Hostile
+        || state
+            .actor(content, target_id)
+            .is_some_and(|actor| actor.attackable)
+    {
+        return "foes";
+    }
+    "people"
+}
+
+fn interact_group_rank(group: Option<&str>) -> u8 {
+    match group {
+        Some("people") => 0,
+        Some("party") => 1,
+        Some("foes") => 2,
+        Some("features") => 3,
+        Some("ground") => 4,
+        _ => 5,
+    }
 }
 
 fn build_quest_board_menu(

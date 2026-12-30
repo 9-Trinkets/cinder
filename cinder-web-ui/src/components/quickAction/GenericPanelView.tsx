@@ -88,7 +88,11 @@ export function GenericPanelView({
     panel === 'items' || panel.startsWith('party-items:') ? t('hud.equipped') : currentOrderLabel
   const groupLabel = (group: string) => {
     if (panel === 'interact' || panel === 'do') {
-      if (group === 'in_room') return t('hud.inThisRoom')
+      if (group === 'people') return t('hud.interactGroupPeople')
+      if (group === 'party') return uiSnapshot.ui_text.look_group_party || t('hud.partyMembers')
+      if (group === 'foes') return t('hud.interactGroupFoes')
+      if (group === 'features')
+        return uiSnapshot.ui_text.look_group_things || t('hud.interactGroupFeatures')
       if (group === 'ground') return t('hud.itemGroupGround')
       return group
     }
