@@ -384,17 +384,7 @@ export default function GamePage() {
 
         {uiSnapshot && showSidebar && (
           <aside className="hidden lg:flex lg:w-72 xl:w-80 min-h-0 shrink-0 border-l border-subtle px-5 py-5 flex-col text-sm overflow-y-auto">
-            <FolioPanel
-              uiSnapshot={uiSnapshot}
-              onOpenSheet={() => {
-                setShowQuests(false)
-                setShowFolio(true)
-              }}
-              onOpenQuests={() => {
-                setShowFolio(false)
-                setShowQuests(true)
-              }}
-            />
+            <FolioPanel uiSnapshot={uiSnapshot} />
           </aside>
         )}
       </div>
