@@ -12,6 +12,7 @@ use crate::engine::events::WorldEvent;
 use crate::engine::state::{ActorStance, GamePhase, WorldState};
 use serde_json::Value;
 
+const ALLY_HEAL_TRIGGER_PERCENT: i64 = 65;
 const HEAL_TRIGGER_PERCENT: i64 = 45;
 const RESOURCE_POTION_MIN_HP_PERCENT: i64 = 50;
 const LOW_RESOURCE_RESTORE_PERCENT: i64 = 40;
@@ -74,6 +75,12 @@ fn plan_single_delver_action(
         .effective_actor_stat_maximum(content, actor_id, health_stat)
         .max(1);
 
+    if state.stance(actor_id) == ActorStance::Allied
+        && let Some(event) = plan_ally_heal(content, state, actor_id, room_id, health_stat)
+    {
+        return Some(event);
+    }
+
     if i64::from(hp) * 100 <= i64::from(max_hp) * HEAL_TRIGGER_PERCENT
         && let Some(event) = plan_self_heal(content, state, actor_id, health_stat)
     {
@@ -99,6 +106,72 @@ fn plan_single_delver_action(
     })
 }
 
+fn plan_ally_heal(
+    content: &ContentPack,
+    state: &WorldState,
+    actor_id: &str,
+    room_id: &str,
+    health_stat: &str,
+) -> Option<WorldEvent> {
+    let best_skill = content
+        .skills
+        .skills
+        .iter()
+        .filter(|skill| {
+            state.actor_has_skill(actor_id, &skill.id)
+                && skill.kind == Some(SkillKind::Heal)
+                && skill.cast_is_ally_heal()
+                && can_afford_skill(content, state, actor_id, skill)
+        })
+        .max_by_key(|skill| {
+            let level = state.actor_skill_level(actor_id, &skill.id);
+            let param = skill.cast.as_ref().and_then(|c| c.heal_param.as_deref());
+            skill.cast_power(level, param)
+        })?;
+
+    let mut wounded: Vec<(i64, String)> = living_party_allies_in_room(content, state, room_id)
+        .into_iter()
+        .filter_map(|ally_id| {
+            let hp = state.effective_actor_stat(content, &ally_id, health_stat);
+            let max_hp = state
+                .effective_actor_stat_maximum(content, &ally_id, health_stat)
+                .max(1);
+            let ratio = i64::from(hp) * 100 / i64::from(max_hp);
+            (hp < max_hp && ratio <= ALLY_HEAL_TRIGGER_PERCENT).then_some((ratio, ally_id))
+        })
+        .collect();
+    wounded.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| left.1.cmp(&right.1)));
+    let target_id = wounded.into_iter().next()?.1;
+    Some(WorldEvent::ActorAutonomousSkillCast {
+        actor_id: actor_id.to_string(),
+        skill_id: best_skill.id.clone(),
+        target_id: Some(target_id),
+    })
+}
+
+fn living_party_allies_in_room(
+    content: &ContentPack,
+    state: &WorldState,
+    room_id: &str,
+) -> Vec<String> {
+    let health_stat = &content.settings.combat.health_stat_id;
+    let player_id = &content.settings.combat.player_actor_id;
+    let mut allies = Vec::new();
+    if state.current_room_id == room_id && !state.actor_is_defeated(player_id, health_stat) {
+        allies.push(player_id.clone());
+    }
+    for actor in state.onstage_actors(content) {
+        if !content.is_player_actor(&actor.id)
+            && state.stance(&actor.id) == ActorStance::Allied
+            && state.actor_is_in_room(content, &actor.id, room_id)
+            && !state.actor_is_defeated(&actor.id, health_stat)
+        {
+            allies.push(actor.id.clone());
+        }
+    }
+    allies
+}
+
 fn plan_self_heal(
     content: &ContentPack,
     state: &WorldState,
@@ -114,13 +187,14 @@ fn plan_self_heal(
     let skill = content.skills.skills.iter().find(|skill| {
         state.actor_has_skill(actor_id, &skill.id)
             && skill.kind == Some(SkillKind::Heal)
-            && skill.cast_is_self_target()
+            && (skill.cast_is_self_target() || skill.cast_is_ally_heal())
             && can_afford_skill(content, state, actor_id, skill)
     })?;
+    let target_id = skill.cast_is_ally_heal().then(|| actor_id.to_string());
     Some(WorldEvent::ActorAutonomousSkillCast {
         actor_id: actor_id.to_string(),
         skill_id: skill.id.clone(),
-        target_id: None,
+        target_id,
     })
 }
 
@@ -174,6 +248,7 @@ fn plan_offensive_skill(
         .filter(|skill| {
             state.actor_has_skill(actor_id, &skill.id)
                 && !skill.cast_is_self_target()
+                && !skill.cast_is_ally_heal()
                 && matches!(skill.kind, Some(SkillKind::Attack | SkillKind::Spell))
                 && can_afford_skill(content, state, actor_id, skill)
         })

@@ -18,6 +18,7 @@ mod combat;
 mod combat_abilities;
 mod combat_reactions;
 mod delver_combat;
+mod delver_combat_prose;
 mod directives;
 mod feedback;
 mod item_usage;

@@ -390,11 +390,25 @@ impl SkillDefinition {
         self.cast.is_some()
     }
 
+    /// Whether casting this skill heals an ally (or the lowest-HP ally in the room).
+    pub fn cast_is_ally_heal(&self) -> bool {
+        self.cast
+            .as_ref()
+            .is_some_and(|cast| cast.heal_param.is_some())
+            && matches!(
+                self.target,
+                Some(SkillTargetMode::LowestHealthAlly | SkillTargetMode::SingleAlly)
+            )
+    }
+
     /// Whether casting this skill targets the caster rather than a room enemy.
     pub fn cast_is_self_target(&self) -> bool {
         let Some(cast) = self.cast.as_ref() else {
             return false;
         };
+        if self.cast_is_ally_heal() {
+            return false;
+        }
         matches!(self.target, Some(SkillTargetMode::SelfActor))
             || (cast.heal_param.is_some() && cast.damage_param.is_none())
     }
@@ -448,52 +462,5 @@ fn is_false(value: &bool) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn cast_helpers_evaluate_scaling_cost_power_and_target_mode() {
-        let skill = SkillDefinition {
-            id: "flame_edge".to_string(),
-            label: "Flame Edge".to_string(),
-            target: Some(SkillTargetMode::SingleEnemy),
-            scaling: Some(SkillScalingDefinition {
-                parameters: BTreeMap::from([
-                    (
-                        "power".to_string(),
-                        SkillParameterScaling {
-                            base: 5,
-                            growth_per_level: 3,
-                            ..Default::default()
-                        },
-                    ),
-                    (
-                        "mp_cost".to_string(),
-                        SkillParameterScaling {
-                            base: 4,
-                            growth_per_level: 1,
-                            ..Default::default()
-                        },
-                    ),
-                ]),
-                ..Default::default()
-            }),
-            cast: Some(SkillCastDefinition {
-                cost_stat: "mp".to_string(),
-                cost: 3,
-                cost_param: Some("mp_cost".to_string()),
-                base_power: 2,
-                damage_param: Some("power".to_string()),
-                ..Default::default()
-            }),
-            ..Default::default()
-        };
-
-        assert!(skill.is_castable());
-        assert!(!skill.cast_is_self_target());
-        assert_eq!(skill.cast_cost(1), 4);
-        assert_eq!(skill.cast_cost(3), 6);
-        assert_eq!(skill.cast_power(1, Some("power")), 7);
-        assert_eq!(skill.cast_power(3, Some("power")), 13);
-    }
-}
+#[path = "skills_tests.rs"]
+mod tests;

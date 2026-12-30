@@ -39,6 +39,13 @@ impl ContentValidator for ActorProfilesValidator {
                 ));
             }
         }
+        for profile_id in pack.levels.profiles.keys() {
+            if pack.actor_profile(profile_id).is_none() {
+                diagnostics.push(format!(
+                    "levels.profiles references unknown actor profile '{profile_id}'"
+                ));
+            }
+        }
         if pack.settings.dungeon.is_some() {
             for role in [
                 ActorCombatRole::Skirmisher,

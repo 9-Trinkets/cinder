@@ -22,15 +22,18 @@ pub struct LevelDefinition {
 /// governs the transition from level `n+1` to `n+2`.
 pub type LevelTable = Vec<LevelDefinition>;
 
-/// Leveling rules declared by the content pack. The `default` table applies
-/// to every actor unless that actor has a per-actor override in `actors`,
-/// enabling differentiated classes/jobs to advance on their own curves.
+/// Leveling rules declared by the content pack. Resolution order for an actor
+/// is: per-actor override in `actors`, then the first matching profile id in
+/// `profiles`, then `default`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct LevelingDefinition {
     #[serde(default)]
     pub default: LevelTable,
+    /// Per-profile override tables, keyed by actor profile id (e.g. class/job).
+    #[serde(default)]
+    pub profiles: BTreeMap<String, LevelTable>,
     /// Per-actor override tables, keyed by actor id. An actor without an
-    /// entry falls back to `default`.
+    /// entry falls back to `profiles` and then `default`.
     #[serde(default)]
     pub actors: BTreeMap<String, LevelTable>,
 }

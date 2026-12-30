@@ -45,5 +45,101 @@
       "stat_changes": { "hp": 16, "mp": 10, "strength": 3, "defense": 3, "intelligence": 4 },
       "unlocks": []
     }
-  ]
+  ],
+  "profiles": {
+    "delver_vanguard": [
+      {
+        "exp_required": 40,
+        "stat_changes": { "hp": 11, "mp": 2, "strength": 2, "defense": 2, "intelligence": 1 },
+        "unlocks": ["iron_vow"]
+      },
+      {
+        "exp_required": 85,
+        "stat_changes": { "hp": 12, "mp": 2, "strength": 3, "defense": 2, "intelligence": 1 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 145,
+        "stat_changes": { "hp": 13, "mp": 3, "strength": 3, "defense": 3, "intelligence": 1 },
+        "unlocks": ["bulwark_cleave"]
+      },
+      {
+        "exp_required": 225,
+        "stat_changes": { "hp": 14, "mp": 3, "strength": 3, "defense": 3, "intelligence": 1 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 330,
+        "stat_changes": { "hp": 16, "mp": 3, "strength": 4, "defense": 3, "intelligence": 1 },
+        "unlocks": ["juggernaut_slam"]
+      },
+      {
+        "exp_required": 470,
+        "stat_changes": { "hp": 16, "mp": 3, "strength": 4, "defense": 3, "intelligence": 1 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 640,
+        "stat_changes": { "hp": 18, "mp": 4, "strength": 4, "defense": 4, "intelligence": 1 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 850,
+        "stat_changes": { "hp": 18, "mp": 4, "strength": 4, "defense": 4, "intelligence": 2 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 1100,
+        "stat_changes": { "hp": 20, "mp": 4, "strength": 5, "defense": 4, "intelligence": 2 },
+        "unlocks": []
+      }
+    ],
+    "delver_cleric": [
+      {
+        "exp_required": 40,
+        "stat_changes": { "hp": 7, "mp": 6, "strength": 1, "defense": 1, "intelligence": 3 },
+        "unlocks": ["renewal_prayer"]
+      },
+      {
+        "exp_required": 85,
+        "stat_changes": { "hp": 7, "mp": 7, "strength": 1, "defense": 1, "intelligence": 3 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 145,
+        "stat_changes": { "hp": 8, "mp": 7, "strength": 1, "defense": 2, "intelligence": 3 },
+        "unlocks": ["solar_flare"]
+      },
+      {
+        "exp_required": 225,
+        "stat_changes": { "hp": 9, "mp": 8, "strength": 1, "defense": 2, "intelligence": 4 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 330,
+        "stat_changes": { "hp": 10, "mp": 9, "strength": 2, "defense": 2, "intelligence": 4 },
+        "unlocks": ["divine_restoration"]
+      },
+      {
+        "exp_required": 470,
+        "stat_changes": { "hp": 10, "mp": 9, "strength": 2, "defense": 2, "intelligence": 4 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 640,
+        "stat_changes": { "hp": 12, "mp": 10, "strength": 2, "defense": 2, "intelligence": 5 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 850,
+        "stat_changes": { "hp": 12, "mp": 10, "strength": 2, "defense": 3, "intelligence": 5 },
+        "unlocks": []
+      },
+      {
+        "exp_required": 1100,
+        "stat_changes": { "hp": 14, "mp": 12, "strength": 2, "defense": 3, "intelligence": 5 },
+        "unlocks": []
+      }
+    ]
+  }
 }

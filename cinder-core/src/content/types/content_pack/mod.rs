@@ -113,14 +113,21 @@ impl ContentPack {
         self.menus.iter().find(|menu| menu.id == menu_id)
     }
 
-    /// Advance table for an actor: their per-actor override if declared,
-    /// otherwise the pack's shared `default` table. Empty means no leveling.
+    /// Advance table for an actor: their per-actor override if declared, then
+    /// the first matching profile table in `levels.profiles`, otherwise the
+    /// pack's shared `default` table. Empty means no leveling.
     pub fn level_table(&self, actor_id: &str) -> &[LevelDefinition] {
-        self.levels
-            .actors
-            .get(actor_id)
-            .map(Vec::as_slice)
-            .unwrap_or(&self.levels.default)
+        if let Some(table) = self.levels.actors.get(actor_id) {
+            return table.as_slice();
+        }
+        if let Some(actor) = self.actor(actor_id) {
+            for profile_id in &actor.profiles {
+                if let Some(table) = self.levels.profiles.get(profile_id) {
+                    return table.as_slice();
+                }
+            }
+        }
+        &self.levels.default
     }
 
     /// The growth entry governing an actor's transition from the given level

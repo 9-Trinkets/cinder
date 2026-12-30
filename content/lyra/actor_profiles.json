@@ -79,21 +79,21 @@
     ]
   },
   {
-    "id": "delver_scout",
-    "description": "A hardy Labyrinth vanguard who roams dungeon corridors relying on blade work, siphon strikes, and field tonics.",
-    "tags": ["npc", "delver"],
+    "id": "delver_vanguard",
+    "description": "A heavy frontline Tank who roams dungeon corridors with steel and shields, stepping in front of blows aimed at allies.",
+    "tags": ["npc", "delver", "vanguard"],
     "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
     "skills": [
       { "skill_capability": "primary_attack" },
-      { "skill_id": "siphon_slash" },
-      { "skill_id": "flame_edge" }
+      { "skill_id": "intercept" },
+      { "skill_id": "shield_bash" }
     ],
     "stats": {
-      "hp": { "base": 22, "per_level": 5 },
-      "mp": { "base": 10, "per_level": 2 },
+      "hp": { "base": 25, "per_level": 6 },
+      "mp": { "base": 8, "per_level": 2 },
       "strength": { "base": 6, "per_level": 2 },
-      "defense": { "base": 2, "per_level": 1, "divisor": 2 },
-      "intelligence": { "base": 3, "per_level": 1 }
+      "defense": { "base": 3, "per_level": 1 },
+      "intelligence": { "base": 2, "per_level": 1, "divisor": 2 }
     },
     "loadout_tiers": [
       {
@@ -124,6 +124,62 @@
         },
         "inventory": {
           "greater_draught": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "delver_cleric",
+    "description": "A battlefield Healer who roams dungeon corridors weaving restorative light for wounded allies and radiant arcane smites.",
+    "tags": ["npc", "delver", "cleric"],
+    "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
+    "skills": [
+      { "skill_capability": "primary_attack" },
+      { "skill_id": "sanctuary_mend" },
+      { "skill_id": "radiant_bolt" }
+    ],
+    "stats": {
+      "hp": { "base": 18, "per_level": 4 },
+      "mp": { "base": 20, "per_level": 5 },
+      "strength": { "base": 3, "per_level": 1 },
+      "defense": { "base": 2, "per_level": 1, "divisor": 2 },
+      "intelligence": { "base": 7, "per_level": 2 }
+    },
+    "loadout_tiers": [
+      {
+        "min_level": 1,
+        "equipment": {
+          "weapon": "apprentice_spellblade",
+          "armor": "guild_tunic",
+          "accessory": "hearth_pendant"
+        },
+        "inventory": {
+          "herb_draught": 1,
+          "mana_crystal": 1
+        }
+      },
+      {
+        "min_level": 3,
+        "equipment": {
+          "weapon": "iron_spellblade",
+          "armor": "reinforced_coat",
+          "accessory": "aether_band"
+        },
+        "inventory": {
+          "greater_draught": 1,
+          "mana_crystal": 1
+        }
+      },
+      {
+        "min_level": 5,
+        "equipment": {
+          "weapon": "runed_gladius",
+          "armor": "warden_brigandine",
+          "accessory": "starlight_sigil"
+        },
+        "inventory": {
+          "greater_draught": 1,
+          "aether_vial": 1
         }
       }
     ]

@@ -11,6 +11,9 @@ use serde_json::json;
 
 use super::super::context::ReduceCtx;
 use super::combat_abilities::actor_attack_kind;
+use super::delver_combat_prose::{
+    emit_distant_skirmish_cue, narrate_npc_heal, narrate_npc_hit, narrate_npc_no_effect,
+};
 
 pub(crate) fn handle_autonomous_strike(ctx: &mut ReduceCtx<'_>, actor_id: &str, target_id: &str) {
     let state = &mut *ctx.state;
@@ -104,11 +107,13 @@ pub(crate) fn handle_autonomous_skill_cast(
         let _ = state.adjust_actor_stat(content, actor_id, &cast.cost_stat, -cost);
     }
 
-    if skill.cast_is_self_target() {
-        apply_npc_self_heal(
+    if skill.cast_is_self_target() || skill.cast_is_ally_heal() {
+        let heal_target = target_id.unwrap_or(actor_id);
+        apply_npc_heal(
             state,
             content,
             actor_id,
+            heal_target,
             &room_id,
             &skill,
             &cast,
@@ -222,10 +227,11 @@ pub(crate) fn handle_autonomous_use_item(ctx: &mut ReduceCtx<'_>, actor_id: &str
 }
 
 #[allow(clippy::too_many_arguments)]
-fn apply_npc_self_heal(
+fn apply_npc_heal(
     state: &mut WorldState,
     content: &ContentPack,
     actor_id: &str,
+    target_id: &str,
     room_id: &str,
     skill: &SkillDefinition,
     cast: &SkillCastDefinition,
@@ -240,26 +246,30 @@ fn apply_npc_self_heal(
     let heal_amount =
         (skill.cast_power(skill_level, cast.heal_param.as_deref()) + stat_bonus).max(1);
     let health_stat = &content.settings.combat.health_stat_id;
-    let before = state.actor_stat(actor_id, health_stat);
-    let _ = state.adjust_actor_stat(content, actor_id, health_stat, heal_amount);
-    let after = state.actor_stat(actor_id, health_stat);
+    let before = state.effective_actor_stat(content, target_id, health_stat);
+    let _ = state.adjust_actor_stat(content, target_id, health_stat, heal_amount);
+    let after = state.effective_actor_stat(content, target_id, health_stat);
     let restored = (after - before).max(0);
+    if cast.sp_reward > 0 {
+        crate::engine::reducer::award_actor_skill_sp(
+            state,
+            content,
+            actor_id,
+            &skill.id,
+            cast.sp_reward,
+            lines,
+        );
+    }
     if room_id == state.current_room_id {
-        let actor_name = actor_display_name(state, content, actor_id);
-        let max_hp = state.effective_actor_stat_maximum(content, actor_id, health_stat);
-        let recovery =
-            crate::engine::combat_prose::describe_heal_magnitude(content, restored, max_hp);
-        let line = content
-            .render_message(
-                "combat.npc_skill_heal",
-                &[
-                    ("actor", actor_name.as_str()),
-                    ("skill", skill.label.as_str()),
-                    ("recovery", recovery.as_str()),
-                ],
-            )
-            .unwrap_or_else(|| format!("{actor_name} casts {}, {recovery}.", skill.label));
-        lines.narration(line);
+        narrate_npc_heal(
+            content,
+            state,
+            lines,
+            actor_id,
+            target_id,
+            &skill.label,
+            restored,
+        );
     } else {
         emit_distant_skirmish_cue(content, state, room_id, lines);
     }
@@ -330,105 +340,6 @@ fn apply_npc_offensive_skill_hit(
         defeat_actor_with_xp(state, content, target_id, room_id, award_xp, lines);
     }
     true
-}
-
-#[allow(clippy::too_many_arguments)]
-fn narrate_npc_hit(
-    content: &ContentPack,
-    state: &WorldState,
-    lines: &mut NarrativeLines,
-    actor_name: &str,
-    target_id: &str,
-    target_name: &str,
-    damage: i32,
-    skill_label: Option<&str>,
-) {
-    let health_stat = &content.settings.combat.health_stat_id;
-    let target_max_hp = state.effective_actor_stat_maximum(content, target_id, health_stat);
-    let impact =
-        crate::engine::combat_prose::describe_damage_impact(content, damage, target_max_hp);
-    let line = match skill_label {
-        Some(skill) => content
-            .render_message(
-                "combat.npc_skill_hit",
-                &[
-                    ("actor", actor_name),
-                    ("target", target_name),
-                    ("skill", skill),
-                    ("impact", impact.as_str()),
-                ],
-            )
-            .unwrap_or_else(|| {
-                format!("{actor_name} unleashes {skill} on {target_name}, landing {impact}!")
-            }),
-        None => content
-            .render_message(
-                "combat.npc_attack_hit",
-                &[
-                    ("actor", actor_name),
-                    ("target", target_name),
-                    ("impact", impact.as_str()),
-                ],
-            )
-            .unwrap_or_else(|| format!("{actor_name} strikes {target_name}, landing {impact}!")),
-    };
-    lines.narration(line);
-}
-
-fn narrate_npc_no_effect(
-    content: &ContentPack,
-    lines: &mut NarrativeLines,
-    actor_name: &str,
-    target_name: &str,
-    kind: &str,
-) {
-    let line = content
-        .render_message(
-            "combat.npc_no_effect",
-            &[
-                ("actor", actor_name),
-                ("target", target_name),
-                ("kind", kind),
-            ],
-        )
-        .unwrap_or_else(|| {
-            format!("{actor_name}'s {kind} strike glances harmlessly off {target_name}!")
-        });
-    lines.narration(line);
-}
-
-pub(super) fn emit_distant_skirmish_cue(
-    content: &ContentPack,
-    state: &WorldState,
-    skirmish_room_id: &str,
-    lines: &mut NarrativeLines,
-) {
-    if skirmish_room_id == state.current_room_id {
-        return;
-    }
-    let Some(player_room) = content.room(&state.current_room_id) else {
-        return;
-    };
-    let Some(exit) = player_room.exits.iter().find(|exit| {
-        exit.room_id == skirmish_room_id
-            && content.exit_is_open(state, &state.current_room_id, exit)
-    }) else {
-        return;
-    };
-    let direction = exit.label.trim().to_ascii_lowercase();
-    let room_title = content
-        .room(skirmish_room_id)
-        .map(|room| room.title.as_str())
-        .unwrap_or(skirmish_room_id);
-    let line = content
-        .render_message(
-            "combat.distant_skirmish",
-            &[("direction", direction.as_str()), ("room", room_title)],
-        )
-        .unwrap_or_else(|| format!("The clash of steel echoes from the {direction}."));
-    if !lines.0.iter().any(|existing| existing.text == line) {
-        lines.narration(line);
-    }
 }
 
 fn delver_can_act(state: &WorldState, content: &ContentPack, actor_id: &str) -> bool {

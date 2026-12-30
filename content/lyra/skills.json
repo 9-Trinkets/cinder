@@ -263,11 +263,236 @@
       "kind": "defend",
       "target": "single_ally",
       "description": "Steps in front of physical attacks aimed at a sworn leader, absorbing the blow.",
+      "reaction_priority": 10,
       "scaling": {
         "parameters": {
           "damage_soaked": { "table": [1, 1, 2, 2, 3, 3, 4, 4, 5, 6] }
         },
         "summary_template": "Damage soaked: -{damage_soaked}"
+      },
+      "reactions": [
+        {
+          "id": "guard-order",
+          "tier": "order",
+          "window": "before_hostile_damage",
+          "action": "intercept",
+          "conditions": [
+            { "condition": "order_is", "orders": ["guard"] },
+            { "condition": "actor_health_at_least_percent", "percent": 25 }
+          ],
+          "target": "player",
+          "candidate_priority": [
+            { "priority": "highest_health_percent" },
+            { "priority": "highest_defense" },
+            { "priority": "content_order" }
+          ],
+          "cooldown": { "mode": "fixed_minutes", "minutes": 0 },
+          "message": "combat.vanguard_intercepts"
+        },
+        {
+          "id": "follow-protect-player",
+          "tier": "order",
+          "window": "before_hostile_damage",
+          "action": "intercept",
+          "conditions": [
+            { "condition": "order_is", "orders": ["follow"] },
+            { "condition": "player_health_at_most_percent", "percent": 80 },
+            { "condition": "actor_health_at_least_percent", "percent": 30 }
+          ],
+          "target": "player",
+          "candidate_priority": [
+            { "priority": "highest_health_percent" },
+            { "priority": "highest_defense" },
+            { "priority": "content_order" }
+          ],
+          "cooldown": { "mode": "actor_combat_interval" },
+          "message": "combat.vanguard_intercepts"
+        }
+      ]
+    },
+    {
+      "id": "shield_bash",
+      "label": "Shield Bash",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Drive forward with a braced guard to stagger a foe with blunt force.",
+      "scaling": {
+        "parameters": {
+          "power": { "base": 3, "growth_per_level": 2 }
+        },
+        "summary_template": "Physical +{power} · STR"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 2,
+        "damage_kind": "physical",
+        "stat_id": "strength",
+        "damage_param": "power",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "iron_vow",
+      "label": "Iron Vow",
+      "kind": "heal",
+      "target": "self_actor",
+      "description": "Steady your stance and draw on sheer grit to shrug off battlefield wounds.",
+      "scaling": {
+        "parameters": {
+          "heal": { "base": 6, "growth_per_level": 2 }
+        },
+        "summary_template": "Heals +{heal} · STR"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 3,
+        "stat_id": "strength",
+        "heal_param": "heal",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "bulwark_cleave",
+      "label": "Bulwark Cleave",
+      "kind": "attack",
+      "target": "all_enemies",
+      "description": "Swing a wide, punishing arc of heavy steel across every enemy in reach.",
+      "scaling": {
+        "parameters": {
+          "power": { "base": 4, "growth_per_level": 2 }
+        },
+        "summary_template": "Physical +{power} · STR · All Foes"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 5,
+        "damage_kind": "physical",
+        "stat_id": "strength",
+        "damage_param": "power",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "juggernaut_slam",
+      "label": "Juggernaut Slam",
+      "kind": "attack",
+      "target": "single_enemy",
+      "description": "Put full armored momentum behind a crushing overhead blow.",
+      "scaling": {
+        "parameters": {
+          "power": { "base": 9, "growth_per_level": 3 }
+        },
+        "summary_template": "Physical +{power} · STR"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 6,
+        "damage_kind": "physical",
+        "stat_id": "strength",
+        "damage_param": "power",
+        "sp_reward": 3
+      }
+    },
+    {
+      "id": "sanctuary_mend",
+      "label": "Sanctuary Mend",
+      "kind": "heal",
+      "target": "lowest_health_ally",
+      "description": "Channel warm shrine light to close the wounds of the most injured ally.",
+      "scaling": {
+        "parameters": {
+          "heal": { "base": 8, "growth_per_level": 3 }
+        },
+        "summary_template": "Heals ally +{heal} · INT"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 4,
+        "stat_id": "intelligence",
+        "heal_param": "heal",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "radiant_bolt",
+      "label": "Radiant Bolt",
+      "kind": "spell",
+      "target": "single_enemy",
+      "description": "Loose a crisp lance of consecrated light that sears dungeon foes.",
+      "scaling": {
+        "parameters": {
+          "power": { "base": 5, "growth_per_level": 2 }
+        },
+        "summary_template": "Arcane +{power} · INT"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 4,
+        "damage_kind": "arcane",
+        "stat_id": "intelligence",
+        "damage_param": "power",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "renewal_prayer",
+      "label": "Renewal Prayer",
+      "kind": "heal",
+      "target": "lowest_health_ally",
+      "description": "Speak a resonant benediction that swiftly knits deep wounds on a fallen comrade.",
+      "scaling": {
+        "parameters": {
+          "heal": { "base": 15, "growth_per_level": 4 }
+        },
+        "summary_template": "Heals ally +{heal} · INT"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 7,
+        "stat_id": "intelligence",
+        "heal_param": "heal",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "solar_flare",
+      "label": "Solar Flare",
+      "kind": "spell",
+      "target": "all_enemies",
+      "description": "Call down a blinding burst of arcane radiance across every foe in the chamber.",
+      "scaling": {
+        "parameters": {
+          "power": { "base": 6, "growth_per_level": 2 }
+        },
+        "summary_template": "Arcane +{power} · INT · All Foes"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 8,
+        "damage_kind": "arcane",
+        "stat_id": "intelligence",
+        "damage_param": "power",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "divine_restoration",
+      "label": "Divine Restoration",
+      "kind": "heal",
+      "target": "lowest_health_ally",
+      "description": "Invoke a radiant sanctuary vow that restores grievous wounds on an ally.",
+      "scaling": {
+        "parameters": {
+          "heal": { "base": 24, "growth_per_level": 5 }
+        },
+        "summary_template": "Heals ally +{heal} · INT"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 10,
+        "stat_id": "intelligence",
+        "heal_param": "heal",
+        "sp_reward": 3
       }
     },
     {
