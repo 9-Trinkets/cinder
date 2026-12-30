@@ -128,7 +128,7 @@ pub fn build_encounter_prompt(request: &DungeonFloorRequest, pitch: &FloorPitchS
 Floor Brief:\n{brief}{quest_section}\n\n\
 Player Combat Profile:\n{telemetry_section}\n\n\
 Available Combat Actor Profiles (select profile_id strictly from this catalog; profiles own mechanics):\n{profile_section}\n\n\
-Generated Item Rules: Provide only names, descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. For monster economic_drop, use \"trade_good\" for raw sellable monster spoils/trophies (fangs, shells, crystals, pelts—never named like potions or wearable gear), OR use \"healing_tonic\" / \"mana_tonic\" for usable restorative consumables dropped by herbal, alchemical, or healer creatures. Do not invent item ids or numeric mechanics.\n\n\
+Generated Item Rules: Provide only human-readable Title Case names (never snake_case ids), descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. For monster economic_drop, use \"trade_good\" for raw sellable monster spoils/trophies (fangs, shells, crystals, pelts—never named like potions or wearable gear), OR use \"healing_tonic\" / \"mana_tonic\" for usable restorative consumables dropped by herbal, alchemical, or healer creatures. Do not invent item ids or numeric mechanics.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"monsters\": [{monster_schema}],\n\

@@ -178,3 +178,72 @@ pub(super) fn non_empty(value: &str, fallback: &str) -> String {
         trimmed.to_string()
     }
 }
+
+/// Normalizes LLM-generated display labels so accidental `snake_case` ids like
+/// `"glacial_mammoth_tooth"` render as `"Glacial Mammoth Tooth"`, while leaving
+/// already human-readable labels (including non-Latin text) untouched.
+pub(super) fn humanize_label(value: &str, fallback: &str) -> String {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return fallback.to_string();
+    }
+    if !trimmed.contains('_') {
+        return trimmed.to_string();
+    }
+    let words: Vec<String> = trimmed
+        .split(['_', ' '])
+        .filter(|part| !part.is_empty())
+        .enumerate()
+        .map(|(idx, part)| title_case_word(part, idx == 0))
+        .collect();
+    if words.is_empty() {
+        fallback.to_string()
+    } else {
+        words.join(" ")
+    }
+}
+
+fn title_case_word(word: &str, is_first: bool) -> String {
+    const MINOR: &[&str] = &["of", "the", "and", "for", "in", "on", "to", "a", "an"];
+    let lower = word.to_ascii_lowercase();
+    if !is_first && MINOR.contains(&lower.as_str()) {
+        return lower;
+    }
+    word.split('-')
+        .map(|segment| {
+            let mut chars = segment.chars();
+            match chars.next() {
+                Some(first) => {
+                    let mut out = String::new();
+                    out.extend(first.to_uppercase());
+                    out.push_str(&chars.as_str().to_ascii_lowercase());
+                    out
+                }
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::humanize_label;
+
+    #[test]
+    fn humanize_label_formats_snake_case_and_preserves_normal_text() {
+        assert_eq!(
+            humanize_label("glacial_mammoth_tooth", "Fallback"),
+            "Glacial Mammoth Tooth"
+        );
+        assert_eq!(
+            humanize_label("horn_of_the_frost-wyrm", "Fallback"),
+            "Horn of the Frost-Wyrm"
+        );
+        assert_eq!(
+            humanize_label("Glacial Mammoth Tooth", "Fallback"),
+            "Glacial Mammoth Tooth"
+        );
+        assert_eq!(humanize_label("  ", "Fallback"), "Fallback");
+    }
+}

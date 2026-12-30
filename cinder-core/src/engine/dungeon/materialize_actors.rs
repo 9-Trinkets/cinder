@@ -1,4 +1,4 @@
-use super::materialize::{FloorIds, non_empty, normalize_element};
+use super::materialize::{FloorIds, humanize_label, non_empty, normalize_element};
 use super::materialize_drops::{guardian_drops, regular_monster_drops};
 use super::materialize_npcs::build_wandering_npc;
 use super::skeleton::{FloorRoomRole, FloorSkeleton};
@@ -202,7 +202,7 @@ fn build_regular_monster(
         .filter(|profile| profile.combat.is_some())
         .or_else(|| content.default_combat_actor_profile());
     let name = flavor
-        .map(|m| non_empty(&m.name, "Dungeon Stalker"))
+        .map(|m| humanize_label(&m.name, "Dungeon Stalker"))
         .unwrap_or_else(|| "Dungeon Stalker".to_string());
     let inspect_text = flavor
         .map(|m| {

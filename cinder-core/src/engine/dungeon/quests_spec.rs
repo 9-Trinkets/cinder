@@ -1,6 +1,7 @@
 //! Quest Designer JSON specifications, multi-floor obligations, and offline
 //! fallback commission generation.
 
+use super::materialize::humanize_label;
 use super::quests::{
     GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestStatus,
     quest_kind_str,
@@ -226,7 +227,7 @@ fn build_objective_from_spec(
     spec: &GeneratedCommissionSpec,
     target_floor: u32,
 ) -> Option<QuestObjective> {
-    let item_label = non_empty(&spec.target_label, "Labyrinth Relic");
+    let item_label = humanize_label(&spec.target_label, "Labyrinth Relic");
     let item_desc = non_empty(
         &spec.target_description,
         &format!("Evidence sought on Floor {target_floor}."),
@@ -237,7 +238,7 @@ fn build_objective_from_spec(
             item_id: format!("item_{quest_id}"),
             item_label: item_label.clone(),
             item_description: item_desc,
-            cache_label: non_empty(&spec.location_label, "Fallen Delver's Pack"),
+            cache_label: humanize_label(&spec.location_label, "Fallen Delver's Pack"),
             cache_inspect: non_empty(
                 &spec.location_inspect,
                 "A weathered leather pack wedged beside the cold stone, half-buried in dust.",
@@ -245,7 +246,7 @@ fn build_objective_from_spec(
             discovery_note: spec.discovery_note.trim().to_string(),
         }),
         "avenge_foe" | "vendetta" => {
-            let quarry_name = non_empty(&spec.quarry_name, "Labyrinth Predator");
+            let quarry_name = humanize_label(&spec.quarry_name, "Labyrinth Predator");
             let quarry_inspect = non_empty(
                 &spec.quarry_inspect,
                 &format!("A scarred, ferocious {quarry_name} stalking Floor {target_floor}."),
@@ -272,7 +273,7 @@ fn build_objective_from_spec(
             item_description: item_desc.clone(),
             required_count: spec.required_count.clamp(2, 3),
             source: GatherSource::Flora {
-                feature_label: non_empty(&spec.location_label, &item_label),
+                feature_label: humanize_label(&spec.location_label, &item_label),
                 feature_inspect: non_empty(&spec.location_inspect, &item_desc),
             },
         }),

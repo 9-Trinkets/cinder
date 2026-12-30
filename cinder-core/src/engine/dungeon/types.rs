@@ -222,7 +222,12 @@ fn apply_floor_actors(floor: &GeneratedFloor, content: &mut ContentPack) {
 fn apply_floor_extras(floor: &GeneratedFloor, content: &mut ContentPack) {
     for item in &floor.items {
         if !content.items.iter().any(|existing| existing.id == item.id) {
-            content.items.push(item.clone());
+            let mut hydrated = item.clone();
+            if hydrated.label.contains('_') {
+                hydrated.label =
+                    super::materialize::humanize_label(&hydrated.label, &hydrated.label);
+            }
+            content.items.push(hydrated);
         }
     }
     for party in &floor.parties {

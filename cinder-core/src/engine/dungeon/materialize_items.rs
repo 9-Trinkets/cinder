@@ -1,5 +1,5 @@
 use super::item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
-use super::materialize::{FloorIds, non_empty};
+use super::materialize::{FloorIds, humanize_label, non_empty};
 use super::spec::{GeneratedFloorSpec, GeneratedMonsterFlavor};
 use crate::content::types::{ActorCapability, ContentPack, ItemDefinition, ItemKind};
 use serde_json::{Value, json};
@@ -20,7 +20,7 @@ pub(super) fn build_floor_items(
 ) -> MaterializedFloorItems {
     let key_item = ItemDefinition {
         id: ids.key_item_id.clone(),
-        label: non_empty(
+        label: humanize_label(
             &spec.vault_key_name,
             &format!("Floor {} Seal Key", ids.floor_number),
         ),
@@ -219,7 +219,7 @@ fn materialize_trade_good(
 ) -> ItemDefinition {
     ItemDefinition {
         id: id.to_string(),
-        label: non_empty(&blueprint.name, "Dungeon Remnant"),
+        label: humanize_label(&blueprint.name, "Dungeon Remnant"),
         description: non_empty(
             &blueprint.description,
             "A curious remnant valued by dungeon merchants.",
@@ -288,7 +288,7 @@ fn materialize_consumable(
     );
     ItemDefinition {
         id: id.to_string(),
-        label: non_empty(&blueprint.name, default_name),
+        label: humanize_label(&blueprint.name, default_name),
         description: non_empty(&blueprint.description, default_desc),
         kind: ItemKind::Potion,
         use_hook: hook_id,
@@ -358,7 +358,7 @@ fn materialize_blueprint(
     let base_value = if premium { 60 * floor } else { 35 * floor };
     ItemDefinition {
         id: id.to_string(),
-        label: non_empty(&blueprint.name, "Dungeon Relic"),
+        label: humanize_label(&blueprint.name, "Dungeon Relic"),
         description: non_empty(&blueprint.description, "A finely wrought dungeon relic."),
         kind,
         equip_slots: slot.into_iter().collect(),
