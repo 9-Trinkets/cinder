@@ -1,83 +1,14 @@
-//! Commission board reading, acceptance, site investigation, and completion.
+//! Quest acceptance, site investigation, and completion.
 
 use super::chronicle::{ChronicleDelta, StoryArcUpdate};
 use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 use super::quests::{
     GeneratedQuest, QuestObjective, QuestStatus, is_delivery_recipient, is_quest_ready_to_turn_in,
-    posted_quests_deepest_first, quest_objective_summary, quest_reward_summary,
+    quest_reward_summary,
 };
 use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::{PendingActorReaction, WorldState};
-
-/// Resolves [`WorldEffect::ReadQuestBoard`], rendering either a single posted
-/// commission slip (when `quest_id` is given) or an empty-board notice.
-pub(crate) fn read_quest_board(
-    state: &WorldState,
-    content: &ContentPack,
-    quest_id: Option<&str>,
-    lines: Option<&mut NarrativeLines>,
-) {
-    let Some(lines) = lines else {
-        return;
-    };
-    if let Some(target_id) = quest_id
-        && let Some(quest) = state
-            .generated_world
-            .quests
-            .iter()
-            .find(|q| q.id == target_id && q.status == QuestStatus::Posted)
-    {
-        let reward_text = quest_reward_summary(content, &quest.reward);
-        let objective = quest_objective_summary(quest);
-        let arc_banner = quest
-            .arc_title
-            .as_deref()
-            .map(|arc| match quest.chain_step {
-                Some(step) => format!("Story Arc: {arc} (Part {step})\n"),
-                None => format!("Story Arc: {arc}\n"),
-            })
-            .unwrap_or_default();
-        let body = format!(
-            "{arc_banner}Floor {} · Patron: {}\n\n{}\n\nTask: {}\nReward: {}",
-            quest.target_floor, quest.patron_name, quest.story, objective, reward_text
-        );
-        lines
-            .0
-            .push(NarrativeLine::note(Some(quest.title.clone()), body));
-        return;
-    }
-    let posted = posted_quests_deepest_first(state);
-    if posted.is_empty() {
-        let fallback = content
-            .render_message("quest.board_empty", &[])
-            .unwrap_or_else(|| {
-                "The Commission Board holds no unclaimed slips right now. Check back after delving deeper into the Labyrinth."
-                    .to_string()
-            });
-        lines.0.push(NarrativeLine::note(
-            Some("Guild Commission Board".to_string()),
-            fallback,
-        ));
-        return;
-    }
-    let listing = posted
-        .iter()
-        .map(|q| {
-            format!(
-                "• {} (Floor {} · {})",
-                q.title, q.target_floor, q.patron_name
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    lines.0.push(NarrativeLine::note(
-        Some("Guild Commission Board".to_string()),
-        format!(
-            "{listing}\n\nSelect a commission on the board to read its full notice or accept it."
-        ),
-    ));
-}
 
 /// Resolves [`WorldEffect::AcceptQuest`]: activates a posted commission
 /// immediately (and hands over the sealed parcel for `DeliverParcel`).
@@ -147,10 +78,10 @@ pub(crate) fn accept_quest(
 }
 
 /// Resolves [`WorldEffect::StudyQuestSite`]: records an examined lore site and
-/// displays its clue and progress.
+/// displays its clue in literary prose.
 pub(crate) fn study_quest_site(
     state: &mut WorldState,
-    _content: &ContentPack,
+    content: &ContentPack,
     quest_id: &str,
     site_id: &str,
     lines: Option<&mut NarrativeLines>,
@@ -182,15 +113,29 @@ pub(crate) fn study_quest_site(
         lines
             .0
             .push(NarrativeLine::note(Some(site.label), site.clue));
-        if done >= total {
-            lines.narration(format!(
-                "You finish recording the last site ({done} / {total})—your findings are ready to report back at the Guild Hall."
-            ));
+        let narration = if done >= total {
+            content
+                .render_message("quest.sites_complete", &[])
+                .unwrap_or_else(|| {
+                    "You sketch the final details into your field notes. The full picture is clear now—ready to bring back to the Guild Hall."
+                        .to_string()
+                })
+        } else if total.saturating_sub(done) == 1 {
+            content
+                .render_message("quest.site_studied_one_left", &[])
+                .unwrap_or_else(|| {
+                    "You sketch the markings into your field notes; one more site on this floor still awaits your eye."
+                        .to_string()
+                })
         } else {
-            lines.narration(format!(
-                "You note the markings carefully ({done} / {total} sites examined)."
-            ));
-        }
+            content
+                .render_message("quest.site_studied", &[])
+                .unwrap_or_else(|| {
+                    "You sketch the markings into your field notes, sensing more traces waiting deeper in these chambers."
+                        .to_string()
+                })
+        };
+        lines.narration(narration);
     }
 }
 

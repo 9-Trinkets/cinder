@@ -11,12 +11,11 @@ use crate::content::types::{ContentPack, DungeonStarterQuestDefinition, ItemDefi
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
-pub(crate) use super::quests_flow::{
-    accept_quest, complete_quest, read_quest_board, study_quest_site,
-};
+pub(crate) use super::quests_flow::{accept_quest, complete_quest, study_quest_site};
 pub(crate) use super::quests_interactions::{
     dynamic_quest_board_interactions, dynamic_quest_delivery_interactions,
     dynamic_quest_registrar_interactions, is_delivery_recipient, quest_grounding_notes_for_actor,
+    read_quest_board,
 };
 pub use super::quests_materialize::materialize_floor_quests;
 pub use super::quests_spec::{
