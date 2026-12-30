@@ -15,6 +15,8 @@ use super::design_desk_prompts::{
     ENVIRONMENT_DESIGNER_SYSTEM_PROMPT, LEAD_DESIGNER_SYSTEM_PROMPT, build_character_writer_prompt,
     build_encounter_prompt, build_environment_chunk_prompt, build_lead_pitch_prompt,
 };
+use super::design_desk_quest_prompts::{QUEST_DESIGNER_SYSTEM_PROMPT, build_quest_designer_prompt};
+use super::quests::{GeneratedCommissionSpec, GeneratedQuarryFlavor};
 use super::spec::{
     DungeonFloorRequest, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor,
     GeneratedNpcFlavor, GeneratedRoomFlavor, SkeletonRoomBrief, extract_json_object,
@@ -35,6 +37,7 @@ pub enum DesignDeskRole {
     EnvironmentDesigner,
     EncounterDesigner,
     CharacterWriter,
+    QuestDesigner,
 }
 
 impl DesignDeskRole {
@@ -44,6 +47,7 @@ impl DesignDeskRole {
             Self::EnvironmentDesigner => "dungeon_environment_designer",
             Self::EncounterDesigner => "dungeon_encounter_designer",
             Self::CharacterWriter => "dungeon_character_writer",
+            Self::QuestDesigner => "dungeon_quest_designer",
         }
     }
 
@@ -53,6 +57,7 @@ impl DesignDeskRole {
             Self::EnvironmentDesigner => "environment designer",
             Self::EncounterDesigner => "encounter designer",
             Self::CharacterWriter => "character writer",
+            Self::QuestDesigner => "quest designer",
         }
     }
 }
@@ -129,6 +134,8 @@ pub struct FloorEncounterSpec {
     #[serde(default)]
     pub monsters: Vec<GeneratedMonsterFlavor>,
     pub guardian: GeneratedGuardianFlavor,
+    #[serde(default)]
+    pub quest_quarries: Vec<GeneratedQuarryFlavor>,
 }
 
 /// Splits skeleton rooms into balanced chunks of at most `max_chunk_size` rooms.
@@ -188,7 +195,49 @@ where
         run_role,
     )?;
 
-    Ok(assemble_floor_spec(pitch, rooms, props, encounters, npc))
+    // Stage 4: Quest Designer receives the finished floor + NPC to author an optional
+    // Guild Commission targeting Floor F + 1 (non-blocking if omitted or invalid).
+    let next_floor_commission =
+        run_quest_designer_stage(request, &pitch, &rooms, &encounters, &npc, run_role);
+
+    let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
+    spec.next_floor_commission = next_floor_commission;
+    Ok(spec)
+}
+
+fn run_quest_designer_stage<F>(
+    request: &DungeonFloorRequest,
+    pitch: &FloorPitchSpec,
+    rooms: &[GeneratedRoomFlavor],
+    encounters: &FloorEncounterSpec,
+    npc: &GeneratedNpcFlavor,
+    run_role: &F,
+) -> Option<GeneratedCommissionSpec>
+where
+    F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
+{
+    let next_floor = request.floor_number.saturating_add(1);
+    if request
+        .existing_quests
+        .iter()
+        .any(|q| q.target_floor == next_floor)
+    {
+        return None;
+    }
+    let prompt = build_quest_designer_prompt(request, pitch, rooms, encounters, npc);
+    match run_validated_specialist(
+        DesignDeskRole::QuestDesigner,
+        prompt,
+        QUEST_DESIGNER_SYSTEM_PROMPT,
+        parse_quest_commission_spec,
+        run_role,
+    ) {
+        Ok(commission) => commission,
+        Err(error) => {
+            eprintln!("[cinder] quest designer skipped for Floor {next_floor}: {error}");
+            None
+        }
+    }
 }
 
 fn run_stage_2_parallel<F>(
@@ -379,6 +428,8 @@ pub fn assemble_floor_spec(
         spring_inspect: props.spring_inspect,
         tactical_plan: pitch.tactical_plan,
         chronicle_delta: pitch.chronicle_delta,
+        quest_quarries: encounters.quest_quarries,
+        next_floor_commission: None,
     }
 }
 
@@ -425,6 +476,18 @@ pub fn parse_npc_flavor(raw: &str) -> Result<GeneratedNpcFlavor, String> {
         return Err("character writer must include a non-empty NPC name".to_string());
     }
     Ok(npc)
+}
+
+pub fn parse_quest_commission_spec(raw: &str) -> Result<Option<GeneratedCommissionSpec>, String> {
+    let slice = extract_json_object(raw, "quest designer")?;
+    #[derive(Deserialize)]
+    struct WrappedCommission {
+        #[serde(default)]
+        commission: Option<GeneratedCommissionSpec>,
+    }
+    let wrapped: WrappedCommission =
+        serde_json::from_str(slice).map_err(|e| format!("invalid quest commission JSON: {e}"))?;
+    Ok(wrapped.commission)
 }
 
 fn default_weapon_slot() -> String {

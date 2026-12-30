@@ -3,6 +3,7 @@ mod chronicle_facts;
 mod chronicle_grounding;
 pub mod design_desk;
 mod design_desk_prompts;
+mod design_desk_quest_prompts;
 #[cfg(test)]
 #[path = "design_desk_tests.rs"]
 mod design_desk_tests;
@@ -20,6 +21,8 @@ mod materialize_tactics_builders;
 mod profile_catalog;
 pub mod quests;
 mod quests_flow;
+mod quests_materialize;
+mod quests_spec;
 pub mod recovery;
 pub mod skeleton;
 pub mod spec;
@@ -45,8 +48,10 @@ pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
 pub use profile_catalog::ActorProfileBrief;
 pub use quests::{
-    GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestStatus,
-    materialize_floor_quests,
+    GatherSource, GeneratedCommissionSpec, GeneratedQuarryFlavor, GeneratedQuest,
+    QuestHistoryBrief, QuestLorePayoff, QuestObjective, QuestObligation, QuestReward, QuestStatus,
+    build_quest_history_digest, build_quest_obligations, commission_from_spec,
+    fallback_commission_for_next_floor, materialize_floor_quests,
 };
 pub use skeleton::{
     FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,

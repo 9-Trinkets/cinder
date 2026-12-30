@@ -3,6 +3,10 @@
 
 use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
+use super::design_desk_quest_prompts::{
+    format_character_quest_obligations, format_encounter_quest_obligations,
+    format_environment_quest_obligations,
+};
 use super::profile_catalog::format_actor_profile_section;
 use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, SkeletonRoomBrief};
 use super::tactics::tactical_catalog_prompt;
@@ -88,10 +92,11 @@ pub fn build_environment_chunk_prompt(
     } else {
         ""
     };
+    let quest_section = format_environment_quest_obligations(&request.quest_obligations);
 
     format!(
         "World: {title}\nFloor Number: {floor}\nLocale: {locale}\n\n\
-Floor Brief:\n{brief}\n\n\
+Floor Brief:\n{brief}{quest_section}\n\n\
 Assigned Room Slots (provide one room entry per slot_id below; ONLY mention compass directions listed in that room's exits; subtly foreshadow the floor's tactical gimmick in room imagery):{props_note}\n{assigned_json}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
@@ -115,17 +120,19 @@ pub fn build_encounter_prompt(request: &DungeonFloorRequest, pitch: &FloorPitchS
         .collect();
     let profile_section = format_actor_profile_section(&combat_profiles);
     let monster_schema = r#"4 objects using only provided combat profile ids (include a healer profile if the doctrine uses field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "...", "description": "...", "template": "trade_good|healing_tonic|mana_tonic"}}"#;
+    let (quest_section, quarry_schema) =
+        format_encounter_quest_obligations(&request.quest_obligations);
 
     format!(
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
-Floor Brief:\n{brief}\n\n\
+Floor Brief:\n{brief}{quest_section}\n\n\
 Player Combat Profile:\n{telemetry_section}\n\n\
 Available Combat Actor Profiles (select profile_id strictly from this catalog; profiles own mechanics):\n{profile_section}\n\n\
 Generated Item Rules: Provide only names, descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. For monster economic_drop, use \"trade_good\" for raw sellable monster spoils/trophies (fangs, shells, crystals, pelts—never named like potions or wearable gear), OR use \"healing_tonic\" / \"mana_tonic\" for usable restorative consumables dropped by herbal, alchemical, or healer creatures. Do not invent item ids or numeric mechanics.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"monsters\": [{monster_schema}],\n\
-  \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"fire|ice|arcane|physical|null\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}}\n\
+  \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"fire|ice|arcane|physical|null\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}}{quarry_schema}\n\
 }}",
         title = request.world_title,
         floor = request.floor_number,
@@ -163,10 +170,11 @@ pub fn build_character_writer_prompt(
     let bestiary_digest = format_encounters_digest(encounters);
     let known_npcs_section = format_known_npcs_section(request);
     let available_items_section = format_available_items_section(request);
+    let quest_section = format_character_quest_obligations(&request.quest_obligations);
 
     format!(
         "World: {title}\nFloor Number: {floor}\nLocale: {locale}\n\n\
-Floor Brief:\n{brief}\n\n\
+Floor Brief:\n{brief}{quest_section}\n\n\
 Finished Floor Geography & Landmarks (reference real room titles and landmarks naturally):\n{map_digest}\n\n\
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
 Known Labyrinth Characters (every dungeon NPC is a persistent actor in the world — set actor_id to relocate one of these existing characters onto this floor while preserving their profiles, gear, and memories, OR set actor_id to null to introduce someone new):\n{known_npcs_section}\n\n\

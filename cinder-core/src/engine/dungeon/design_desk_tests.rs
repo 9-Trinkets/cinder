@@ -104,6 +104,7 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
     let fallback = fallback_floor_spec(&request).expect("fallback spec");
     let captured_npc_prompt = Mutex::new(String::new());
     let captured_encounter_prompt = Mutex::new(String::new());
+    let captured_quest_prompt = Mutex::new(String::new());
     let stage_order = Mutex::new(Vec::<DesignDeskRole>::new());
 
     let result = run_design_desk_pipeline(&request, &|role, prompt, _system| {
@@ -199,14 +200,58 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
                 })
                 .to_string())
             }
+            DesignDeskRole::QuestDesigner => {
+                *captured_quest_prompt.lock().unwrap() = prompt;
+                Ok(json!({
+                    "commission": {
+                        "archetype": "retrieve_memento",
+                        "title": "Orin's Lost Tuning Fork",
+                        "patron_name": "Bellwright Orin",
+                        "story": "Orin dropped his master tuning fork while scouting the stairwell down to Floor 4.",
+                        "target_label": "Silver Belfry Fork",
+                        "target_description": "A slender fork etched with harmonic runes.",
+                        "location_label": "Sunken Instrument Case",
+                        "location_inspect": "A salt-crusted wooden case wedged beside the wall.",
+                        "discovery_note": "The silver fork still hums softly as you lift it from the damp velvet.",
+                        "lore_fact_id": "belfry_tuning_forks",
+                        "lore_topics": ["Bellwright Orin", "tuning fork"],
+                        "lore_statement": "Guild bellwrights once used silver tuning forks to locate hollow vaults beneath the Labyrinth."
+                    }
+                })
+                .to_string())
+            }
         }
     })
     .expect("design desk pipeline succeeds");
 
-    // Stage 1 ran first; Stage 3 ran last after all Stage 2 workers finished.
+    // Stage 1 ran first; Stage 3 ran before Stage 4, and Stage 4 ran last.
     let order = stage_order.lock().unwrap();
     assert_eq!(order.first(), Some(&DesignDeskRole::LeadDesigner));
-    assert_eq!(order.last(), Some(&DesignDeskRole::CharacterWriter));
+    assert_eq!(order.last(), Some(&DesignDeskRole::QuestDesigner));
+    let char_idx = order
+        .iter()
+        .position(|r| *r == DesignDeskRole::CharacterWriter)
+        .expect("character writer ran");
+    let quest_idx = order
+        .iter()
+        .position(|r| *r == DesignDeskRole::QuestDesigner)
+        .expect("quest designer ran");
+    assert!(
+        char_idx < quest_idx,
+        "QuestDesigner must run after CharacterWriter"
+    );
+
+    // Stage 4 QuestDesigner receives the finished Stage 3 Floor NPC.
+    let quest_prompt = captured_quest_prompt.lock().unwrap();
+    assert!(quest_prompt.contains("Bellwright Orin"));
+    assert!(quest_prompt.contains("Floor 4"));
+    assert_eq!(
+        result
+            .next_floor_commission
+            .as_ref()
+            .map(|c| c.title.as_str()),
+        Some("Orin's Lost Tuning Fork")
+    );
 
     // Encounter prompt only exposes combat profiles (not non-combat merchant).
     let enc_prompt = captured_encounter_prompt.lock().unwrap();
@@ -293,9 +338,14 @@ fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floo
             }
         }
         DesignDeskRole::CharacterWriter => Ok(serde_json::to_string(&fallback.npc).unwrap()),
+        DesignDeskRole::QuestDesigner => Ok("invalid quest json".to_string()),
     });
 
-    assert!(result.is_ok(), "targeted retry should recover: {result:?}");
+    assert!(
+        result.is_ok(),
+        "targeted retry should recover and QuestDesigner failure is non-blocking: {result:?}"
+    );
+    assert!(result.as_ref().unwrap().next_floor_commission.is_none());
     assert_eq!(
         lead_calls.load(Ordering::SeqCst),
         1,

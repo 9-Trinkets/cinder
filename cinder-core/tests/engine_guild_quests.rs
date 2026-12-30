@@ -285,7 +285,7 @@ fn monster_drop_gathering_quests_attach_drops_to_regular_floor_monsters() {
         lore: None,
     };
 
-    materialize_floor_quests(&mut floor, &[quest]);
+    materialize_floor_quests(&mut floor, &[quest], &pack, &[], &[]);
 
     let total_drop_count: u32 = floor
         .actors

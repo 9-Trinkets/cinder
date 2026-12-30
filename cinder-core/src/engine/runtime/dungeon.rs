@@ -3,9 +3,9 @@ use crate::content::types::ItemKind;
 use crate::engine::dungeon::{
     ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, PreviousFloorSummary,
     WorldFactKind, WorldFactUpdate, WorldFactVisibility, build_floor_skeleton,
-    collect_conversation_digests, collect_known_dungeon_npcs, enter_existing_floor,
-    floor_threat_budget, materialize_floor_quests, materialize_floor_with_context,
-    register_generated_floor,
+    build_quest_history_digest, build_quest_obligations, collect_conversation_digests,
+    collect_known_dungeon_npcs, commission_from_spec, enter_existing_floor, floor_threat_budget,
+    materialize_floor_quests, materialize_floor_with_context, register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -60,6 +60,9 @@ impl CinderRuntime {
                     .build_profile(self.content.as_ref(), &state);
                 let threat_budget =
                     floor_threat_budget(floor_number, Some(&state.generated_world.telemetry));
+                let quest_obligations =
+                    build_quest_obligations(&state.generated_world.quests, floor_number);
+                let existing_quests = build_quest_history_digest(&state.generated_world.quests);
                 let req = DungeonFloorRequest::from_skeleton(
                     &skeleton,
                     hero_level,
@@ -99,6 +102,7 @@ impl CinderRuntime {
                     threat_budget,
                 )
                 .with_known_npcs(known_npcs)
+                .with_quest_context(quest_obligations, existing_quests)
                 .with_available_items(
                     self.content
                         .items
@@ -167,7 +171,25 @@ impl CinderRuntime {
                 .state
                 .lock()
                 .map_err(|_| "failed to lock runtime state to commit generated floor")?;
-            materialize_floor_quests(&mut floor, &state.generated_world.quests);
+            materialize_floor_quests(
+                &mut floor,
+                &state.generated_world.quests,
+                self.content.as_ref(),
+                &spec.quest_quarries,
+                &req.tactical_profile.unlocked_damage_kinds,
+            );
+            let next_floor = target_floor.saturating_add(1);
+            if let Some(commission_spec) = spec.next_floor_commission.as_ref()
+                && !state
+                    .generated_world
+                    .quests
+                    .iter()
+                    .any(|q| q.target_floor == next_floor)
+                && let Some(new_quest) =
+                    commission_from_spec(commission_spec, next_floor, self.content.as_ref())
+            {
+                state.generated_world.quests.push(new_quest);
+            }
             let mut chronicle = state.generated_world.chronicle.clone();
             chronicle.distill_from_state(self.content.as_ref(), &state);
             chronicle.record_fact(

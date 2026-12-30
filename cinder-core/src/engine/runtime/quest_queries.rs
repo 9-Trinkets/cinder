@@ -1,8 +1,8 @@
 use super::{CinderRuntime, ObjectiveSummary, QuestSummary};
 use crate::engine::dialogue_grounding::render_story_text;
 use crate::engine::dungeon::quests::{
-    QuestStatus, is_quest_ready_to_turn_in, quest_objective_summary, quest_progress_text,
-    quest_reward_summary,
+    QuestStatus, is_quest_ready_to_turn_in, quest_kind_str, quest_objective_summary,
+    quest_progress_text, quest_reward_summary,
 };
 use std::error::Error;
 
@@ -151,7 +151,7 @@ impl CinderRuntime {
             summaries.push(QuestSummary {
                 quest_id: quest.id.clone(),
                 title: quest.title.clone(),
-                kind: "commission".to_string(),
+                kind: quest_kind_str(quest).to_string(),
                 status: quest.status.as_str().to_string(),
                 summary: quest_objective_summary(quest),
                 message: quest.story.clone(),

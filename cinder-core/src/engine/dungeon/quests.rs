@@ -16,8 +16,13 @@ use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
-pub use super::quests_flow::materialize_floor_quests;
 pub(crate) use super::quests_flow::{accept_quest, complete_quest};
+pub use super::quests_materialize::materialize_floor_quests;
+pub use super::quests_spec::{
+    GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
+    build_quest_history_digest, build_quest_obligations, commission_from_spec,
+    fallback_commission_for_next_floor,
+};
 
 const QUEST_ITEM_TAG: &str = "quest_item";
 const READ_BOARD_INTERACTION_ID: &str = "read_commission_board";
@@ -63,6 +68,23 @@ pub enum QuestObjective {
         item_description: String,
         required_count: u32,
         source: GatherSource,
+    },
+    RetrieveMemento {
+        item_id: String,
+        item_label: String,
+        item_description: String,
+        cache_label: String,
+        cache_inspect: String,
+        #[serde(default)]
+        discovery_note: String,
+    },
+    AvengeFoe {
+        quarry_actor_id: String,
+        quarry_name: String,
+        quarry_inspect: String,
+        trophy_item_id: String,
+        trophy_label: String,
+        trophy_description: String,
     },
 }
 
@@ -177,31 +199,50 @@ pub(super) fn quest_item_definitions(quests: &[GeneratedQuest]) -> Vec<ItemDefin
 }
 
 pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> ItemDefinition {
-    match &quest.objective {
+    let (item_id, item_label, item_description) = match &quest.objective {
         QuestObjective::GatherItems {
             item_id,
             item_label,
             item_description,
             ..
-        } => {
-            let lower = item_label.to_ascii_lowercase();
-            let mut aliases = vec![lower.clone()];
-            if let Some(first) = lower.split_whitespace().next()
-                && first != lower
-            {
-                aliases.push(first.to_string());
-            }
-            ItemDefinition {
-                id: item_id.clone(),
-                label: item_label.clone(),
-                aliases,
-                description: item_description.clone(),
-                kind: ItemKind::Misc,
-                tags: vec![QUEST_ITEM_TAG.to_string()],
-                value: None,
-                ..Default::default()
-            }
-        }
+        } => (item_id, item_label, item_description),
+        QuestObjective::RetrieveMemento {
+            item_id,
+            item_label,
+            item_description,
+            ..
+        } => (item_id, item_label, item_description),
+        QuestObjective::AvengeFoe {
+            trophy_item_id,
+            trophy_label,
+            trophy_description,
+            ..
+        } => (trophy_item_id, trophy_label, trophy_description),
+    };
+    let lower = item_label.to_ascii_lowercase();
+    let mut aliases = vec![lower.clone()];
+    if let Some(first) = lower.split_whitespace().next()
+        && first != lower
+    {
+        aliases.push(first.to_string());
+    }
+    ItemDefinition {
+        id: item_id.clone(),
+        label: item_label.clone(),
+        aliases,
+        description: item_description.clone(),
+        kind: ItemKind::Misc,
+        tags: vec![QUEST_ITEM_TAG.to_string()],
+        value: None,
+        ..Default::default()
+    }
+}
+
+pub fn quest_kind_str(quest: &GeneratedQuest) -> &'static str {
+    match &quest.objective {
+        QuestObjective::GatherItems { .. } => "gathering",
+        QuestObjective::RetrieveMemento { .. } => "memento",
+        QuestObjective::AvengeFoe { .. } => "vendetta",
     }
 }
 
@@ -215,6 +256,8 @@ pub fn is_quest_ready_to_turn_in(state: &WorldState, quest: &GeneratedQuest) -> 
             required_count,
             ..
         } => state.item_count(item_id) >= *required_count,
+        QuestObjective::RetrieveMemento { item_id, .. } => state.has_item(item_id),
+        QuestObjective::AvengeFoe { trophy_item_id, .. } => state.has_item(trophy_item_id),
     }
 }
 
@@ -235,6 +278,18 @@ pub fn quest_objective_summary(quest: &GeneratedQuest) -> String {
                 quest.target_floor
             )
         }
+        QuestObjective::RetrieveMemento { item_label, .. } => format!(
+            "Recover {item_label} on Floor {} and bring it back to the Guild Hall.",
+            quest.target_floor
+        ),
+        QuestObjective::AvengeFoe {
+            quarry_name,
+            trophy_label,
+            ..
+        } => format!(
+            "Slay {quarry_name} on Floor {} and bring {trophy_label} back to the Guild Hall as proof.",
+            quest.target_floor
+        ),
     }
 }
 
@@ -252,6 +307,29 @@ pub fn quest_progress_text(state: &WorldState, quest: &GeneratedQuest) -> String
                 state.item_count(item_id).min(*required_count)
             };
             format!("{count} / {required_count} {item_label}")
+        }
+        QuestObjective::RetrieveMemento {
+            item_id,
+            item_label,
+            ..
+        } => {
+            if quest.status == QuestStatus::Completed || state.has_item(item_id) {
+                format!("{item_label} recovered")
+            } else {
+                format!("{item_label} not yet found")
+            }
+        }
+        QuestObjective::AvengeFoe {
+            quarry_name,
+            trophy_item_id,
+            trophy_label,
+            ..
+        } => {
+            if quest.status == QuestStatus::Completed || state.has_item(trophy_item_id) {
+                format!("{trophy_label} claimed")
+            } else {
+                format!("{quarry_name} stalks Floor {}", quest.target_floor)
+            }
         }
     }
 }
@@ -277,6 +355,17 @@ pub fn quest_reward_summary(content: &ContentPack, reward: &QuestReward) -> Stri
     parts.join(" · ")
 }
 
+fn posted_quests_deepest_first(state: &WorldState) -> Vec<&GeneratedQuest> {
+    let mut posted: Vec<&GeneratedQuest> = state
+        .generated_world
+        .quests
+        .iter()
+        .filter(|q| q.status == QuestStatus::Posted)
+        .collect();
+    posted.sort_by(|a, b| b.target_floor.cmp(&a.target_floor));
+    posted
+}
+
 /// Dynamic interactions exposed by any feature marked `quest_board: true`.
 pub(crate) fn dynamic_quest_board_interactions(
     state: &WorldState,
@@ -299,10 +388,7 @@ pub(crate) fn dynamic_quest_board_interactions(
         effects: vec![WorldEffect::ReadQuestBoard],
         repeatable: true,
     }];
-    for quest in &state.generated_world.quests {
-        if quest.status != QuestStatus::Posted {
-            continue;
-        }
+    for quest in posted_quests_deepest_first(state) {
         let lower = quest.title.to_ascii_lowercase();
         interactions.push(Interaction {
             id: format!("{ACCEPT_QUEST_PREFIX}{}", quest.id),
@@ -355,7 +441,7 @@ pub(crate) fn dynamic_quest_registrar_interactions(
 }
 
 /// Resolves [`WorldEffect::ReadQuestBoard`], rendering a readable commission
-/// board notice in the transcript.
+/// board notice in the transcript (newest/deepest floor first).
 pub(crate) fn read_quest_board(
     state: &WorldState,
     content: &ContentPack,
@@ -364,12 +450,7 @@ pub(crate) fn read_quest_board(
     let Some(lines) = lines else {
         return;
     };
-    let posted: Vec<&GeneratedQuest> = state
-        .generated_world
-        .quests
-        .iter()
-        .filter(|q| q.status == QuestStatus::Posted)
-        .collect();
+    let posted = posted_quests_deepest_first(state);
     if posted.is_empty() {
         let fallback = content
             .render_message("quest.board_empty", &[])

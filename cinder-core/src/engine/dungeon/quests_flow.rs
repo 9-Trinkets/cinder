@@ -1,15 +1,11 @@
-//! Commission acceptance, completion, and floor target materialization.
+//! Commission acceptance and completion handlers (`AcceptQuest`, `CompleteQuest`).
 
 use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 use super::quests::{
-    GatherSource, GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in,
-    quest_item_definition, quest_objective_summary, quest_reward_summary,
+    GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in,
+    quest_objective_summary, quest_reward_summary,
 };
-use super::types::GeneratedFloor;
-use crate::content::types::{
-    ActorCapability, Condition, ContentPack, DropSpec, FeatureDescription, Interaction,
-    RoomFeatureDefinition, WorldEffect,
-};
+use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{PendingActorReaction, WorldState};
 
@@ -73,7 +69,7 @@ pub(crate) fn accept_quest(
 }
 
 /// Resolves [`WorldEffect::CompleteQuest`]: consumes required items, grants
-/// rewards, records lore and rumors, and cues the registrar's thank-you line.
+/// rewards, records lore, deeds, and rumors, and cues the registrar's thank-you.
 pub(crate) fn complete_quest(
     state: &mut WorldState,
     content: &ContentPack,
@@ -175,6 +171,12 @@ fn consume_quest_items(state: &mut WorldState, quest: &GeneratedQuest) {
                 state.remove_item(item_id);
             }
         }
+        QuestObjective::RetrieveMemento { item_id, .. } => {
+            state.remove_item(item_id);
+        }
+        QuestObjective::AvengeFoe { trophy_item_id, .. } => {
+            state.remove_item(trophy_item_id);
+        }
     }
 }
 
@@ -206,195 +208,14 @@ fn record_quest_chronicle_effects(state: &mut WorldState, quest: &GeneratedQuest
             },
         );
     }
+    state.generated_world.chronicle.record_deed(format!(
+        "Completed Guild commission '{}' for {} on Floor {}.",
+        quest.title, quest.patron_name, quest.target_floor
+    ));
     state.generated_world.chronicle.record_rumor(format!(
         "Word around the Guild is an adventurer completed '{}' for {} on Floor {}.",
         quest.title, quest.patron_name, quest.target_floor
     ));
-}
-
-/// Injects harvestable flora or guaranteed monster drops into `floor` for every
-/// `Posted` or `Active` commission targeting `floor.floor_number`.
-pub fn materialize_floor_quests(floor: &mut GeneratedFloor, quests: &[GeneratedQuest]) {
-    for quest in quests {
-        if quest.target_floor != floor.floor_number
-            || !matches!(quest.status, QuestStatus::Posted | QuestStatus::Active)
-        {
-            continue;
-        }
-        let item_def = quest_item_definition(quest);
-        if !floor
-            .items
-            .iter()
-            .any(|existing| existing.id == item_def.id)
-        {
-            floor.items.push(item_def);
-        }
-        match &quest.objective {
-            QuestObjective::GatherItems {
-                item_id,
-                item_label,
-                required_count,
-                source:
-                    GatherSource::Flora {
-                        feature_label,
-                        feature_inspect,
-                    },
-                ..
-            } => place_flora_nodes(
-                floor,
-                &quest.id,
-                item_id,
-                item_label,
-                *required_count,
-                feature_label,
-                feature_inspect,
-            ),
-            QuestObjective::GatherItems {
-                item_id,
-                required_count,
-                source: GatherSource::MonsterDrop,
-                ..
-            } => attach_monster_quest_drops(floor, item_id, *required_count),
-        }
-    }
-}
-
-fn place_flora_nodes(
-    floor: &mut GeneratedFloor,
-    quest_id: &str,
-    item_id: &str,
-    item_label: &str,
-    required_count: u32,
-    feature_label: &str,
-    feature_inspect: &str,
-) {
-    let mut candidate_indices: Vec<usize> = floor
-        .rooms
-        .iter()
-        .enumerate()
-        .filter(|(_, room)| room.id != floor.entrance_room_id && room.id != floor.guardian_room_id)
-        .map(|(idx, _)| idx)
-        .collect();
-    if candidate_indices.is_empty() {
-        candidate_indices = floor
-            .rooms
-            .iter()
-            .enumerate()
-            .filter(|(_, room)| room.id != floor.entrance_room_id)
-            .map(|(idx, _)| idx)
-            .collect();
-    }
-    if candidate_indices.is_empty() {
-        return;
-    }
-
-    for n in 0..required_count {
-        let room_idx = candidate_indices[(n as usize) % candidate_indices.len()];
-        let feature_id = format!("quest_flora_{quest_id}_{}", n + 1);
-        if floor.rooms[room_idx]
-            .features
-            .iter()
-            .any(|f| f.id == feature_id)
-        {
-            continue;
-        }
-        floor.rooms[room_idx].features.push(build_flora_feature(
-            &feature_id,
-            item_id,
-            item_label,
-            feature_label,
-            feature_inspect,
-        ));
-    }
-}
-
-fn build_flora_feature(
-    feature_id: &str,
-    item_id: &str,
-    item_label: &str,
-    feature_label: &str,
-    feature_inspect: &str,
-) -> RoomFeatureDefinition {
-    let lower_feature = feature_label.to_ascii_lowercase();
-    let lower_item = item_label.to_ascii_lowercase();
-    let mut aliases = vec![
-        lower_feature.clone(),
-        lower_item.clone(),
-        "harvest".to_string(),
-    ];
-    if let Some(first_word) = lower_feature.split_whitespace().next()
-        && first_word != lower_feature
-    {
-        aliases.push(first_word.to_string());
-    }
-    RoomFeatureDefinition {
-        id: feature_id.to_string(),
-        label: feature_label.to_string(),
-        aliases,
-        inspect_text: feature_inspect.to_string(),
-        states: vec!["growing".to_string(), "harvested".to_string()],
-        state: "growing".to_string(),
-        descriptions: vec![FeatureDescription {
-            when: vec![Condition::FeatureIs {
-                feature: feature_id.to_string(),
-                state: "harvested".to_string(),
-            }],
-            label: Some(format!("Harvested {feature_label}")),
-            inspect_text: "Only pale roots remain where the specimen was carefully harvested."
-                .to_string(),
-        }],
-        interactions: vec![Interaction {
-            id: format!("harvest_{feature_id}"),
-            label: format!("Harvest {item_label}"),
-            aliases: vec![
-                "harvest".to_string(),
-                "gather".to_string(),
-                format!("harvest {lower_item}"),
-            ],
-            when: vec![Condition::FeatureIs {
-                feature: feature_id.to_string(),
-                state: "growing".to_string(),
-            }],
-            lines: Vec::new(),
-            effects: vec![
-                WorldEffect::SetFeatureState {
-                    feature: String::new(),
-                    state: "harvested".to_string(),
-                },
-                WorldEffect::AcquireItem {
-                    item_id: item_id.to_string(),
-                    from_actor_id: None,
-                },
-            ],
-            repeatable: false,
-        }],
-        ..Default::default()
-    }
-}
-
-fn attach_monster_quest_drops(floor: &mut GeneratedFloor, item_id: &str, required_count: u32) {
-    let monster_indices: Vec<usize> = floor
-        .actors
-        .iter()
-        .enumerate()
-        .filter(|(_, actor)| {
-            actor.attackable && floor.guardian_actor_id.as_deref() != Some(actor.id.as_str())
-        })
-        .map(|(idx, _)| idx)
-        .collect();
-    if monster_indices.is_empty() {
-        return;
-    }
-    for n in 0..required_count {
-        let actor_idx = monster_indices[(n as usize) % monster_indices.len()];
-        let entry = floor.actors[actor_idx]
-            .drops
-            .entry(item_id.to_string())
-            .or_insert(DropSpec::Always(0));
-        if let DropSpec::Always(count) = entry {
-            *count = count.saturating_add(1);
-        }
-    }
 }
 
 fn find_quest_registrar_in_room(

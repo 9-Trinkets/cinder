@@ -1,4 +1,5 @@
 use super::chronicle::{CastUpdate, ChronicleDelta, FactionUpdate, StoryArcUpdate};
+use super::quests::{GeneratedQuarryFlavor, fallback_commission_for_next_floor};
 use super::skeleton::FloorRoomRole;
 use super::spec::{
     DungeonFloorRequest, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor,
@@ -207,7 +208,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
         },
         npc: GeneratedNpcFlavor {
             actor_id,
-            name: npc_name,
+            name: npc_name.clone(),
             inspect_text: npc_inspect,
             greeting: npc_greeting,
             persona_notes: vec![
@@ -243,6 +244,27 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             counterplay_hint: resolved_tactics.counterplay_hint,
         }),
         chronicle_delta: Some(chronicle_delta),
+        quest_quarries: request
+            .quest_obligations
+            .iter()
+            .filter(|ob| ob.archetype == "avenge_foe")
+            .map(|ob| GeneratedQuarryFlavor {
+                quest_id: ob.quest_id.clone(),
+                inspect_text: format!(
+                    "{} lurks amid the {}, bearing jagged scars from past encounters.",
+                    ob.target_name, theme.biome
+                ),
+                profile_id: profile_for_role(request, ActorCombatRole::Brute),
+                weakness: theme.primary_weakness.to_string(),
+                resistance: Some(theme.primary_resistance.to_string()),
+            })
+            .collect(),
+        next_floor_commission: fallback_commission_for_next_floor(
+            floor,
+            &theme.title,
+            &npc_name,
+            &request.existing_quests,
+        ),
     })
 }
 

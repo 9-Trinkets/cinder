@@ -7,11 +7,22 @@ interface QuestJournalContentProps {
 
 function questKindLabel(
   kind: string,
-  t: (key: 'hud.mainQuest' | 'hud.sideQuest' | 'hud.commission') => string,
+  t: (
+    key:
+      | 'hud.mainQuest'
+      | 'hud.sideQuest'
+      | 'hud.commission'
+      | 'hud.questGathering'
+      | 'hud.questMemento'
+      | 'hud.questVendetta',
+  ) => string,
 ): string {
   const lower = kind.toLowerCase()
   if (lower === 'main') return t('hud.mainQuest')
   if (lower === 'side') return t('hud.sideQuest')
+  if (lower === 'gathering') return t('hud.questGathering')
+  if (lower === 'memento') return t('hud.questMemento')
+  if (lower === 'vendetta') return t('hud.questVendetta')
   if (lower === 'commission') return t('hud.commission')
   return kind
 }
@@ -19,6 +30,9 @@ function questKindLabel(
 function questKindBadgeClass(kind: string): string {
   const lower = kind.toLowerCase()
   if (lower === 'main') return 'bg-gold/15 text-gold border-gold/30'
+  if (lower === 'gathering') return 'bg-pine/15 text-pine border-pine/30'
+  if (lower === 'memento') return 'bg-iris/15 text-iris border-iris/30'
+  if (lower === 'vendetta') return 'bg-rose/15 text-rose border-rose/30'
   if (lower === 'commission') return 'bg-foam/15 text-foam border-foam/30'
   if (lower === 'side') return 'bg-iris/15 text-iris border-iris/30'
   return 'bg-pine/15 text-pine border-pine/30'

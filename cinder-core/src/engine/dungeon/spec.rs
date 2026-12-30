@@ -2,6 +2,9 @@ use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
 use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
 use super::item_blueprints::GeneratedItemBlueprint;
 use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
+use super::quests::{
+    GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
+};
 use super::skeleton::FloorSkeleton;
 use super::tactics::{FloorTacticalPlan, tactical_catalog_prompt};
 use super::telemetry::PlayerTacticalProfile;
@@ -85,6 +88,12 @@ pub struct DungeonFloorRequest {
     pub fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
     #[serde(default)]
     pub actor_profiles: Vec<ActorProfileBrief>,
+    /// Posted/active commissions targeting `floor_number` for Stages 2 and 3 to weave in.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quest_obligations: Vec<QuestObligation>,
+    /// Digest of existing commissions so Stage 4 `QuestDesigner` varies patrons & archetypes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub existing_quests: Vec<QuestHistoryBrief>,
 }
 
 impl DungeonFloorRequest {
@@ -125,6 +134,8 @@ impl DungeonFloorRequest {
             fallback_themes: Vec::new(),
             fallback_aid_choice: None,
             actor_profiles: Vec::new(),
+            quest_obligations: Vec::new(),
+            existing_quests: Vec::new(),
         }
     }
 
@@ -173,6 +184,16 @@ impl DungeonFloorRequest {
         self.available_items = available_items;
         self
     }
+
+    pub fn with_quest_context(
+        mut self,
+        quest_obligations: Vec<QuestObligation>,
+        existing_quests: Vec<QuestHistoryBrief>,
+    ) -> Self {
+        self.quest_obligations = quest_obligations;
+        self.existing_quests = existing_quests;
+        self
+    }
 }
 
 /// Structured JSON specification returned by the AI GM (or deterministic fallback).
@@ -201,6 +222,12 @@ pub struct GeneratedFloorSpec {
     /// Structured progression updates to the campaign's `WorldChronicle`.
     #[serde(default)]
     pub chronicle_delta: Option<ChronicleDelta>,
+    /// Optional biome-matched flavor for `AvengeFoe` vendetta quarries on this floor.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quest_quarries: Vec<GeneratedQuarryFlavor>,
+    /// Optional story commission authored by Stage 4 (`QuestDesigner`) targeting Floor `F + 1`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_floor_commission: Option<GeneratedCommissionSpec>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
