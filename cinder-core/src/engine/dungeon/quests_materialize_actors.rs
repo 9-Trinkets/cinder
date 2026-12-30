@@ -2,6 +2,7 @@
 //! delivery recipients, and monster-drop attachments.
 
 use super::materialize::normalize_element;
+use super::materialize_npcs::{merge_npc_aliases, split_name_and_title};
 use super::quests::GeneratedQuarryFlavor;
 use super::quests_materialize::candidate_room_indices;
 use super::tactics::ensure_solvable_resistance;
@@ -16,10 +17,17 @@ pub(super) fn bind_or_spawn_delivery_recipient(
     recipient_role_hint: &str,
     content: &ContentPack,
 ) -> String {
+    let (parsed_name, parsed_title) = split_name_and_title(recipient_name, None);
+    let raw_target = recipient_name.trim();
     if let Some(existing) = floor.actors.iter().find(|actor| {
         !actor.attackable
             && !content.is_player_actor(&actor.id)
-            && actor.name.eq_ignore_ascii_case(recipient_name.trim())
+            && (actor.name.eq_ignore_ascii_case(raw_target)
+                || actor.name.eq_ignore_ascii_case(&parsed_name)
+                || actor
+                    .aliases
+                    .iter()
+                    .any(|alias| alias.eq_ignore_ascii_case(raw_target)))
     }) {
         return existing.id.clone();
     }
@@ -43,11 +51,14 @@ pub(super) fn bind_or_spawn_delivery_recipient(
         .map(|r| r.id.clone())
         .unwrap_or_else(|| floor.entrance_room_id.clone());
     let actor_id = format!("npc_delivery_{quest_id}");
+    let aliases = merge_npc_aliases(None, &parsed_name, parsed_title.as_deref());
     let mut actor = ActorDefinition {
         id: actor_id.clone(),
-        name: recipient_name.to_string(),
+        name: parsed_name,
+        title: parsed_title,
         room_id,
         level: floor.floor_number.max(1),
+        aliases,
         tags: vec!["npc".to_string(), format!("floor_{}", floor.floor_number)],
         inspect_text: format!(
             "{recipient_name}, {recipient_role_hint}, resting briefly beside a shaded lantern."

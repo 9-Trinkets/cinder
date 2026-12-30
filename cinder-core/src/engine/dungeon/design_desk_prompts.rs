@@ -200,11 +200,12 @@ Known Labyrinth Characters (every dungeon NPC is a persistent actor in the world
 Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
 Available Non-Combat Actor Profiles (for a NEW character, select optional profiles from this catalog; if relocating an existing actor_id, their established profile is preserved automatically; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory|healing_tonic|mana_tonic; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
 Available Supply Item IDs (ONLY use these exact ids for choice cost_item or reward_item; to gift a custom item instead, leave reward_item null and provide reward_blueprint):\n{available_items_section}\n\n\
-NPC Authoring Rules: Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, join_as_ally: true, or reveal_floor_map: true (which uncovers the full floor minimap). If a choice charges currency, set cost_gold to a positive integer (and never write a label or response about trading or paying currency unless cost_gold is set). Never create a cost_item or cost_gold trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom item or tonic, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good|healing_tonic|mana_tonic\"}}.\n\n\
+NPC Authoring Rules: Put only the character's short given name in `name` (never include commas or epithets in `name`); put any epithet or role (e.g. \"the Whispered Scout\") in `title` (or `null` if none). Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, join_as_ally: true, or reveal_floor_map: true (which uncovers the full floor minimap). If a choice charges currency, set cost_gold to a positive integer (and never write a label or response about trading or paying currency unless cost_gold is set). Never create a cost_item or cost_gold trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom item or tonic, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good|healing_tonic|mana_tonic\"}}.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"actor_id\": \"optional_existing_known_npc_actor_id_or_null\",\n\
-  \"name\": \"...\",\n\
+  \"name\": \"short given name only (e.g. Sylvaen)\",\n\
+  \"title\": \"optional epithet or role (e.g. the Whispered Scout), or null\",\n\
   \"inspect_text\": \"...\",\n\
   \"greeting\": \"... (hint at floor tactic + real landmarks/creatures + story)\",\n\
   \"persona_notes\": [\"...\"],\n\
@@ -250,9 +251,18 @@ fn format_known_npcs_section(request: &DungeonFloorRequest) -> String {
             } else {
                 ""
             };
+            let display = match npc
+                .title
+                .as_deref()
+                .map(str::trim)
+                .filter(|title| !title.is_empty())
+            {
+                Some(title) => format!("{}, {}", npc.name, title),
+                None => npc.name.clone(),
+            };
             format!(
                 "- [{}] {} (profiles: {}, last Floor {}{}): {}",
-                npc.actor_id, npc.name, profiles, npc.last_floor, met, npc.summary
+                npc.actor_id, display, profiles, npc.last_floor, met, npc.summary
             )
         })
         .collect::<Vec<_>>()

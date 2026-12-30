@@ -116,6 +116,8 @@ pub struct PlayerSkillItem {
 pub struct PartyMember {
     pub id: String,
     pub label: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     pub level: u32,
     pub hp: u32,
     pub hp_max: u32,
@@ -260,13 +262,23 @@ pub struct PanelOptionData {
     pub count: Option<u32>,
 }
 
+fn split_trailing_stack_count(title: &str) -> Option<(&str, u32)> {
+    let (base, count_str) = title.rsplit_once(" ×")?;
+    let count: u32 = count_str.parse().ok()?;
+    (count > 1 && !base.is_empty()).then_some((base, count))
+}
+
 impl From<PanelOption> for PanelOptionData {
     fn from(option: PanelOption) -> Self {
         let subtitle = (!option.menu_text.is_empty() && option.menu_text != option.title)
             .then_some(option.menu_text);
+        let (title, count) = match split_trailing_stack_count(&option.title) {
+            Some((base, count)) => (base.to_string(), Some(count)),
+            None => (option.title, None),
+        };
         PanelOptionData {
             id: option.id,
-            title: option.title,
+            title,
             subtitle,
             command: Some(option.command),
             disabled: false,
@@ -274,7 +286,7 @@ impl From<PanelOption> for PanelOptionData {
             group: option.group,
             panel: None,
             prefill: None,
-            count: None,
+            count,
         }
     }
 }
@@ -416,7 +428,31 @@ pub struct UiSnapshot {
 
 #[cfg(test)]
 mod tests {
-    use super::{ActiveMenuData, MenuOptionData};
+    use super::{ActiveMenuData, MenuOptionData, PanelOptionData};
+    use cinder_core::engine::runtime::PanelOption;
+
+    #[test]
+    fn panel_option_from_extracts_trailing_stack_count() {
+        let stacked = PanelOptionData::from(PanelOption {
+            id: "elda:claim_recovery_bounty".to_string(),
+            title: "Claim Recovery Bounty ×3".to_string(),
+            command: "do elda:claim_recovery_bounty".to_string(),
+            menu_text: String::new(),
+            group: None,
+        });
+        assert_eq!(stacked.title, "Claim Recovery Bounty");
+        assert_eq!(stacked.count, Some(3));
+
+        let single = PanelOptionData::from(PanelOption {
+            id: "elda:claim_recovery_bounty".to_string(),
+            title: "Claim Recovery Bounty · Kaelen".to_string(),
+            command: "do elda:claim_recovery_bounty".to_string(),
+            menu_text: String::new(),
+            group: None,
+        });
+        assert_eq!(single.title, "Claim Recovery Bounty · Kaelen");
+        assert_eq!(single.count, None);
+    }
 
     #[test]
     fn zero_selection_counts_are_omitted_from_menu_payload() {

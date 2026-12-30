@@ -14,6 +14,7 @@ fn npc_with_choices(choices: Vec<GeneratedStoryChoice>) -> GeneratedNpcFlavor {
     GeneratedNpcFlavor {
         actor_id: None,
         name: "Bram the Tinker".to_string(),
+        title: None,
         inspect_text: "A soot-streaked tinker.".to_string(),
         greeting: "The seals shift when the guardians wake.".to_string(),
         persona_notes: vec!["Knows the lower tunnels.".to_string()],
@@ -94,9 +95,7 @@ fn generated_exchange_hands_over_item_renders_speech_and_rejects_cost_only_trade
     assert_eq!(exchange.id, "share_tonic");
     assert!(exchange.lines.iter().any(|line| {
         line.kind() == NarrativeLineKind::Narration
-            && line
-                .text()
-                .contains("You hand Herb Draught to Bram the Tinker.")
+            && line.text().contains("You hand Herb Draught to Bram.")
     }));
     assert!(exchange.lines.iter().any(|line| {
         line.kind() == NarrativeLineKind::Speech
@@ -298,7 +297,7 @@ fn gold_cost_choice_checks_balance_deducts_gold_and_rejects_unbacked_gold_trade(
         trade
             .lines
             .iter()
-            .any(|l| l.text().contains("You hand 15 Gold to Bram the Tinker."))
+            .any(|l| l.text().contains("You hand 15 Gold to Bram."))
     );
 
     let mut state = WorldState::new(&content);
@@ -327,4 +326,86 @@ fn gold_cost_choice_checks_balance_deducts_gold_and_rejects_unbacked_gold_trade(
     .expect("gold trade effects");
     assert_eq!(state.actor_stat("player", "gold"), 15);
     assert_eq!(state.item_count("herb_draught"), draughts_before + 1);
+}
+
+#[test]
+fn generated_npc_separates_name_and_title_and_surfaces_title_on_inspect() {
+    use crate::engine::runtime::CinderRuntime;
+
+    let mut content = minimal_test_pack();
+
+    // 1. Defensive split on "Name, Title"
+    let comma_npc = GeneratedNpcFlavor {
+        name: "Sylvaen, the Whispered Scout".to_string(),
+        inspect_text: "A lithe scout with wind-chapped cheeks.".to_string(),
+        greeting: "Watch the echoes.".to_string(),
+        ..Default::default()
+    };
+    let sylvaen = build_wandering_npc(1, "lounge", &comma_npc, &[], &[], &content);
+    assert_eq!(sylvaen.name, "Sylvaen");
+    assert_eq!(sylvaen.title.as_deref(), Some("the Whispered Scout"));
+    assert_eq!(sylvaen.full_name(), "Sylvaen, the Whispered Scout");
+    assert!(
+        sylvaen
+            .aliases
+            .iter()
+            .any(|a| a == "Sylvaen, the Whispered Scout")
+    );
+
+    // 2. Explicit title strips accidental duplicate suffix in name
+    let explicit_npc = GeneratedNpcFlavor {
+        name: "Isera, the Crystal Watcher".to_string(),
+        title: Some("the Crystal Watcher".to_string()),
+        inspect_text: "She studies refracted light through a quartz prism.".to_string(),
+        ..Default::default()
+    };
+    let isera = build_wandering_npc(2, "lounge", &explicit_npc, &[], &[], &content);
+    assert_eq!(isera.name, "Isera");
+    assert_eq!(isera.title.as_deref(), Some("the Crystal Watcher"));
+
+    // 3. Defensive split on "Name the Title" (e.g. fallback themes)
+    let fallback_npc = GeneratedNpcFlavor {
+        name: "Kaelen the Cartographer".to_string(),
+        inspect_text: "Carries charcoal-stained parchment.".to_string(),
+        ..Default::default()
+    };
+    let kaelen = build_wandering_npc(1, "lounge", &fallback_npc, &[], &[], &content);
+    assert_eq!(kaelen.name, "Kaelen");
+    assert_eq!(kaelen.title.as_deref(), Some("the Cartographer"));
+    assert!(
+        kaelen
+            .aliases
+            .iter()
+            .any(|a| a == "Kaelen the Cartographer")
+    );
+
+    // 4. Relocating an existing NPC preserves their established title
+    content.actors.push(sylvaen.clone());
+    crate::engine::test_fixtures::rebuild_test_pack_indexes(&mut content);
+    let relocated_spec = GeneratedNpcFlavor {
+        actor_id: Some(sylvaen.id.clone()),
+        name: "Sylvaen".to_string(),
+        title: None,
+        inspect_text: "Still watching the shadows deeper down.".to_string(),
+        ..Default::default()
+    };
+    let relocated = build_wandering_npc(3, "lounge", &relocated_spec, &[], &[], &content);
+    assert_eq!(relocated.id, sylvaen.id);
+    assert_eq!(relocated.name, "Sylvaen");
+    assert_eq!(relocated.title.as_deref(), Some("the Whispered Scout"));
+
+    // 5. Inspecting ("look at Sylvaen") surfaces "Sylvaen, the Whispered Scout."
+    let runtime = CinderRuntime::new(content, false).expect("runtime");
+    let turn = runtime.run_turn("look at Sylvaen").expect("look at");
+    let output = turn
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        output.contains("Sylvaen, the Whispered Scout."),
+        "expected title on inspect, got: {output}"
+    );
+    assert!(output.contains("A lithe scout with wind-chapped cheeks."));
 }

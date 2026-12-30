@@ -220,6 +220,7 @@ export interface PlayerSkillItem {
 export interface PartyMember {
   id: string
   label: string
+  title?: string
   level: number
   hp: number
   hp_max: number

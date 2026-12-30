@@ -236,6 +236,7 @@ pub fn test_actor(id: &str, name: &str, room_id: &str) -> ActorDefinition {
         interactions: Vec::new(),
         id: id.to_string(),
         name: name.to_string(),
+        title: None,
         room_id: room_id.to_string(),
         level: 1,
         initial_stats: BTreeMap::new(),

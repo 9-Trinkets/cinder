@@ -16,7 +16,8 @@ fn sample_request(floor_number: u32) -> (super::skeleton::FloorSkeleton, Dungeon
         .with_fallback_content(vec![minimal_dungeon_fallback_theme()], None)
         .with_known_npcs(vec![KnownDungeonNpc {
             actor_id: "npc_kaelen".to_string(),
-            name: "Kaelen the Cartographer".to_string(),
+            name: "Kaelen".to_string(),
+            title: Some("the Cartographer".to_string()),
             last_floor: 1,
             profiles: vec!["delver_arcanist".to_string()],
             summary: "Charts the sunken stairways.".to_string(),

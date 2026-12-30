@@ -72,6 +72,12 @@ pub struct ActorDefinition {
     pub id: String,
     #[serde(default)]
     pub name: String,
+    /// Optional epithet, role, or honorific (e.g. `"the Whispered Scout"`).
+    /// Kept separate from `name` so compact surfaces (room presence, party list,
+    /// combat logs, action menus) display only the concise `name`, while
+    /// inspection (`look at`) and character sheets surface both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// The actor's home room. Omitted or empty means the actor is offstage:
     /// it has no spatial location and is excluded from movement, room
     /// observation, combat, targeting, party, and proximity while keeping its
@@ -195,6 +201,7 @@ impl Default for ActorDefinition {
         Self {
             id: String::new(),
             name: String::new(),
+            title: None,
             room_id: String::new(),
             level: 1,
             initial_stats: BTreeMap::new(),
@@ -229,6 +236,19 @@ impl Default for ActorDefinition {
 }
 
 impl ActorDefinition {
+    /// Returns `"Name, title"` when a non-empty `title` is present, otherwise `name`.
+    pub fn full_name(&self) -> String {
+        match self
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|title| !title.is_empty())
+        {
+            Some(title) => format!("{}, {}", self.name, title),
+            None => self.name.clone(),
+        }
+    }
+
     pub fn has_capability(&self, capability: ActorCapability) -> bool {
         self.capabilities.contains(&capability)
     }

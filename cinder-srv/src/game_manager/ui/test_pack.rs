@@ -20,6 +20,7 @@ pub(crate) fn test_party_member(id: &str, label: &str) -> PartyMember {
     PartyMember {
         id: id.to_string(),
         label: label.to_string(),
+        title: None,
         order: String::new(),
         level: 1,
         hp: 10,

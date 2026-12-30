@@ -201,6 +201,7 @@ pub fn collect_known_dungeon_npcs(
                 KnownDungeonNpc {
                     actor_id: actor.id.clone(),
                     name: actor.name.clone(),
+                    title: actor.title.clone(),
                     last_floor: floor_number,
                     profiles: actor.profiles.clone(),
                     summary,

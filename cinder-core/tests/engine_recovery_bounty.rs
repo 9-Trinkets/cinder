@@ -244,7 +244,7 @@ fn multiple_pending_bounties_batch_cleanly_on_elda() {
         .iter()
         .find(|o| o.id == "elda:claim_recovery_bounty")
         .expect("batched claim option");
-    assert_eq!(claim_opt.title, "Claim Recovery Bounties (2)");
+    assert_eq!(claim_opt.title, "Claim Recovery Bounty ×2");
 
     runtime
         .run_turn("do elda:claim_recovery_bounty")

@@ -76,6 +76,7 @@ fn party_order_panels_mark_the_current_order_and_use_actor_ids() {
     let members = vec![PartyMember {
         id: "dark-golem-2".to_string(),
         label: "dark golem 2".to_string(),
+        title: None,
         level: 1,
         hp: 8,
         hp_max: 8,
@@ -117,6 +118,7 @@ fn only_conjured_allies_are_offered_the_dismiss_order() {
     let member = |id: &str| PartyMember {
         id: id.to_string(),
         label: id.to_string(),
+        title: None,
         level: 1,
         hp: 8,
         hp_max: 8,
@@ -163,6 +165,7 @@ fn party_order_deploy_creates_subpanel_with_recent_rooms() {
     let members = vec![PartyMember {
         id: "sprite".to_string(),
         label: "Sprite".to_string(),
+        title: None,
         level: 1,
         hp: 10,
         hp_max: 10,
@@ -439,9 +442,12 @@ fn party_panels_nest_member_order_and_items_with_give_only_for_three_plus_party(
 
 #[test]
 fn party_member_hp_max_includes_equipped_hp_bonus_and_never_exceeds_max() {
-    let pack = cinder_core::content::loader::load_named_pack("lyra", None).expect("lyra pack");
-    let mut state = WorldState::new(&pack);
+    let mut pack = cinder_core::content::loader::load_named_pack("lyra", None).expect("lyra pack");
     let ally_id = "elda";
+    if let Some(elda) = pack.actors.iter_mut().find(|a| a.id == ally_id) {
+        elda.title = Some("Guild Advisor".to_string());
+    }
+    let mut state = WorldState::new(&pack);
     state.set_follows_player(ally_id, true);
     state
         .inventory
@@ -461,4 +467,5 @@ fn party_member_hp_max_includes_equipped_hp_bonus_and_never_exceeds_max() {
     let base_max = state.actor_stat_maximum(&pack, ally_id, "hp") as u32;
     assert_eq!(member.hp_max, base_max + 5);
     assert_eq!(member.hp, member.hp_max);
+    assert_eq!(member.title.as_deref(), Some("Guild Advisor"));
 }

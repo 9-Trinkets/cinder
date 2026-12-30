@@ -209,6 +209,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
         npc: GeneratedNpcFlavor {
             actor_id,
             name: npc_name.clone(),
+            title: None,
             inspect_text: npc_inspect,
             greeting: npc_greeting,
             persona_notes: vec![

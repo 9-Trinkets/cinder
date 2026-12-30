@@ -90,9 +90,16 @@ pub(crate) fn build_party_members(
                     })
                 })
                 .collect();
+            let title = state
+                .actor(content, &actor_id)
+                .and_then(|actor| actor.title.as_deref())
+                .map(str::trim)
+                .filter(|title| !title.is_empty())
+                .map(ToOwned::to_owned);
             PartyMember {
                 id: actor_id.clone(),
                 label,
+                title,
                 level: state.actor_level(&actor_id),
                 hp,
                 hp_max,

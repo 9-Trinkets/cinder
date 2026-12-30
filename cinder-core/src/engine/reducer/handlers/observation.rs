@@ -87,6 +87,21 @@ pub(crate) fn handle_actor_observed(ctx: &mut ReduceCtx<'_>, actor_id: &str) {
             actor.inspect_text.as_str()
         };
         let mut text = render_story_text(inspect, state);
+        if let Some(title) = actor
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|title| !title.is_empty())
+        {
+            let title_lower = title.to_ascii_lowercase();
+            if !text.to_ascii_lowercase().contains(&title_lower) {
+                let actor_name = crate::engine::reducer::command_effects::actor_display_name(
+                    state, content, actor_id,
+                );
+                let intro = format!("{actor_name}, {title}.");
+                text = append_sentence(intro, text);
+            }
+        }
         if let Some(gear_line) = format_actor_equipment_line(content, state, actor_id) {
             text = append_sentence(text, gear_line);
         }

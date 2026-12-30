@@ -15,11 +15,17 @@ pub(super) fn build_wandering_npc(
     content: &ContentPack,
 ) -> ActorDefinition {
     let raw_name = non_empty(&npc.name, "Wandering Delver");
-    let (actor_id, existing) = resolve_persistent_npc_identity(npc, &raw_name, content);
+    let (parsed_name, parsed_title) = split_name_and_title(&raw_name, npc.title.as_deref());
+    let (actor_id, existing) = resolve_persistent_npc_identity(npc, &parsed_name, content);
     let name = existing
         .map(|actor| actor.name.clone())
         .filter(|existing_name| !existing_name.trim().is_empty())
-        .unwrap_or(raw_name);
+        .unwrap_or(parsed_name);
+    let title = existing
+        .and_then(|actor| actor.title.clone())
+        .filter(|existing_title| !existing_title.trim().is_empty())
+        .or(parsed_title);
+    let aliases = merge_npc_aliases(existing, &name, title.as_deref());
     let greeting = non_empty(
         &npc.greeting,
         "Stay sharp down here, adventurer. Watch for elemental weaknesses.",
@@ -53,7 +59,7 @@ pub(super) fn build_wandering_npc(
             .map(|actor| actor.inspect_text.as_str())
             .unwrap_or("A weathered dungeon explorer resting by lantern light."),
     );
-    let mut character_notes = merge_character_notes(existing, npc, &greeting);
+    let mut character_notes = merge_character_notes(existing, npc, title.as_deref(), &greeting);
     character_notes.extend(
         npc.choices
             .iter()
@@ -68,8 +74,10 @@ pub(super) fn build_wandering_npc(
     let mut actor = ActorDefinition {
         id: actor_id,
         name,
+        title,
         room_id: room_id.to_string(),
         level,
+        aliases,
         profiles,
         initial_stats: BTreeMap::new(),
         tags,
@@ -183,9 +191,87 @@ fn normalize_npc_slug(raw: &str) -> String {
     slug.trim_matches('_').to_string()
 }
 
+/// Separates a concise given name from an optional epithet/title.
+///
+/// Honors an explicit `title` when provided (stripping any accidental duplicate
+/// suffix from `raw_name`), and defensively splits `"Name, Title"` or
+/// `"Name the Title"` when `explicit_title` is absent.
+pub(super) fn split_name_and_title(
+    raw_name: &str,
+    explicit_title: Option<&str>,
+) -> (String, Option<String>) {
+    let trimmed_name = raw_name.trim();
+    if let Some(title) = explicit_title.map(str::trim).filter(|t| !t.is_empty()) {
+        let cleaned = strip_repeated_title_suffix(trimmed_name, title);
+        let short_name = cleaned
+            .split_once(", ")
+            .map(|(left, _)| left.trim())
+            .filter(|left| !left.is_empty())
+            .unwrap_or(cleaned);
+        return (short_name.to_string(), Some(title.to_string()));
+    }
+    if let Some((left, right)) = trimmed_name.split_once(", ") {
+        let left = left.trim();
+        let right = right.trim();
+        if !left.is_empty() && !right.is_empty() {
+            return (left.to_string(), Some(right.to_string()));
+        }
+    }
+    if let Some((left, right)) = trimmed_name.split_once(" the ") {
+        let left = left.trim();
+        let right = right.trim();
+        if !left.is_empty() && !right.is_empty() {
+            return (left.to_string(), Some(format!("the {right}")));
+        }
+    }
+    (trimmed_name.to_string(), None)
+}
+
+fn strip_repeated_title_suffix<'a>(name: &'a str, title: &str) -> &'a str {
+    let lower_name = name.to_ascii_lowercase();
+    let lower_title = title.to_ascii_lowercase();
+    for sep in [", ", " "] {
+        let suffix = format!("{sep}{lower_title}");
+        if lower_name.ends_with(&suffix) && name.len() > suffix.len() {
+            let trimmed = name[..name.len() - suffix.len()].trim();
+            if !trimmed.is_empty() {
+                return trimmed;
+            }
+        }
+    }
+    name
+}
+
+pub(super) fn merge_npc_aliases(
+    existing: Option<&ActorDefinition>,
+    name: &str,
+    title: Option<&str>,
+) -> Vec<String> {
+    let mut aliases = existing
+        .map(|actor| actor.aliases.clone())
+        .unwrap_or_default();
+    let Some(title) = title.map(str::trim).filter(|t| !t.is_empty()) else {
+        return aliases;
+    };
+    let mut candidates = vec![format!("{name}, {title}"), title.to_string()];
+    if title.to_ascii_lowercase().starts_with("the ") {
+        candidates.push(format!("{name} {title}"));
+    }
+    for candidate in candidates {
+        if !aliases
+            .iter()
+            .any(|existing_alias| existing_alias.eq_ignore_ascii_case(&candidate))
+        {
+            aliases.push(candidate);
+        }
+    }
+    aliases
+}
+
 fn merge_character_notes(
     existing: Option<&ActorDefinition>,
     npc: &GeneratedNpcFlavor,
+    title: Option<&str>,
     greeting: &str,
 ) -> Vec<String> {
     let mut notes = Vec::new();
@@ -196,6 +282,15 @@ fn merge_character_notes(
             {
                 notes.push(note.clone());
             }
+        }
+    }
+    if let Some(title) = title.map(str::trim).filter(|t| !t.is_empty()) {
+        let title_lower = title.to_ascii_lowercase();
+        if !notes
+            .iter()
+            .any(|note| note.to_ascii_lowercase().contains(&title_lower))
+        {
+            notes.push(format!("You are known by the title \"{title}\"."));
         }
     }
     for note in &npc.persona_notes {

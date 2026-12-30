@@ -286,6 +286,11 @@ export function PartySection({
                 <span className="block truncate text-sm font-medium text-text">
                   {member.label}
                 </span>
+                {member.title && (
+                  <span className="block truncate text-xs italic text-muted">
+                    {member.title}
+                  </span>
+                )}
                 <span className="mt-0.5 block text-xs text-pine">
                   {member.order ? formatOrderLabel(member.order, t) : t('hud.noOrder')}
                   {levelsRevealed ? ` · ${t('hud.lv', { n: member.level })}` : ''}

@@ -277,7 +277,7 @@ fn bounty_registrar_interactions_for_actor(
     let label = if bounties.len() == 1 {
         format!("Claim Recovery Bounty · {}", bounties[0].actor_name)
     } else {
-        format!("Claim Recovery Bounties ({})", bounties.len())
+        format!("Claim Recovery Bounty ×{}", bounties.len())
     };
     vec![Interaction {
         id: CLAIM_BOUNTY_INTERACTION_ID.to_string(),
