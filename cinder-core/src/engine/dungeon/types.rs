@@ -1,4 +1,5 @@
 use super::chronicle::WorldChronicle;
+use super::quests::{GeneratedQuest, quest_item_definitions};
 use super::telemetry::CombatTelemetry;
 use crate::content::types::{
     ActorDefinition, ActorMovementRulesDefinition, ContentPack, ItemDefinition, MapDefinition,
@@ -33,6 +34,9 @@ pub struct GeneratedWorld {
     /// to a `Reviver` altar.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pending_recovery_bounties: Vec<RecoveryBountyRecord>,
+    /// Posted, active, and completed dynamic Guild commissions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quests: Vec<GeneratedQuest>,
 }
 
 /// Pending Guild bounty record queued when a fallen delver is revived.
@@ -66,6 +70,7 @@ impl GeneratedWorld {
             && self.fallen_delvers.is_empty()
             && self.delver_revival_counts.is_empty()
             && self.pending_recovery_bounties.is_empty()
+            && self.quests.is_empty()
     }
 
     /// Returns the next uncharted 1-based floor number (1 when no floors exist).
@@ -77,11 +82,16 @@ impl GeneratedWorld {
     /// native engine and UI subsystem (minimap, combat, dialogue, inventory,
     /// gate fast-travel) sees them as ordinary content definitions.
     pub fn apply_to(&self, content: &mut ContentPack) {
-        if self.floors.is_empty() && self.fallen_delvers.is_empty() {
+        if self.floors.is_empty() && self.fallen_delvers.is_empty() && self.quests.is_empty() {
             return;
         }
         for floor in self.floors.values() {
             apply_floor_to_pack(floor, content);
+        }
+        for item in quest_item_definitions(&self.quests) {
+            if !content.items.iter().any(|existing| existing.id == item.id) {
+                content.items.push(item);
+            }
         }
         for record in self.fallen_delvers.values() {
             if !content

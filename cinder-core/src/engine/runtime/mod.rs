@@ -24,6 +24,10 @@ pub struct ObjectiveSummary {
     pub quest_kind: Option<String>,
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuestSummary {
     pub quest_id: String,
@@ -32,6 +36,18 @@ pub struct QuestSummary {
     pub status: String,
     pub summary: String,
     pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patron: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_floor: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reward_summary: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ready_to_turn_in: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lore: Option<String>,
 }
 
 pub struct CinderRuntime {

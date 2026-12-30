@@ -36,27 +36,31 @@ pub enum ActorCapability {
     Recoverable,
     Reviver,
     BountyRegistrar,
+    QuestRegistrar,
 }
 
 impl ActorCapability {
+    const NAMES: &'static [&'static str] = &[
+        "targets_civilians",
+        "protected_civilian",
+        "major_enemy",
+        "dungeon_combatant",
+        "combat_healer",
+        "relentless_hunter",
+        "public_rumor_listener",
+        "merchant",
+        "healer",
+        "wanderer",
+        "nonverbal",
+        "dungeon_delver",
+        "recoverable",
+        "reviver",
+        "bounty_registrar",
+        "quest_registrar",
+    ];
+
     pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::TargetsCivilians => "targets_civilians",
-            Self::ProtectedCivilian => "protected_civilian",
-            Self::MajorEnemy => "major_enemy",
-            Self::DungeonCombatant => "dungeon_combatant",
-            Self::CombatHealer => "combat_healer",
-            Self::RelentlessHunter => "relentless_hunter",
-            Self::PublicRumorListener => "public_rumor_listener",
-            Self::Merchant => "merchant",
-            Self::Healer => "healer",
-            Self::Wanderer => "wanderer",
-            Self::Nonverbal => "nonverbal",
-            Self::DungeonDelver => "dungeon_delver",
-            Self::Recoverable => "recoverable",
-            Self::Reviver => "reviver",
-            Self::BountyRegistrar => "bounty_registrar",
-        }
+        Self::NAMES[self as usize]
     }
 }
 

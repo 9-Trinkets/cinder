@@ -32,6 +32,18 @@ pub struct QuestItem {
     pub status: String,
     pub summary: String,
     pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patron: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_floor: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reward_summary: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ready_to_turn_in: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lore: Option<String>,
 }
 
 fn is_false(b: &bool) -> bool {

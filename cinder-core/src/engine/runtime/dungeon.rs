@@ -4,7 +4,8 @@ use crate::engine::dungeon::{
     ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, PreviousFloorSummary,
     WorldFactKind, WorldFactUpdate, WorldFactVisibility, build_floor_skeleton,
     collect_conversation_digests, collect_known_dungeon_npcs, enter_existing_floor,
-    floor_threat_budget, materialize_floor_with_context, register_generated_floor,
+    floor_threat_budget, materialize_floor_quests, materialize_floor_with_context,
+    register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -152,7 +153,7 @@ impl CinderRuntime {
             .dialogue
             .generate_dungeon_floor(&req)
             .map_err(|e| format!("failed to generate dungeon floor {target_floor}: {e}"))?;
-        let floor = materialize_floor_with_context(
+        let mut floor = materialize_floor_with_context(
             &skel,
             &spec,
             self.content.as_ref(),
@@ -166,6 +167,7 @@ impl CinderRuntime {
                 .state
                 .lock()
                 .map_err(|_| "failed to lock runtime state to commit generated floor")?;
+            materialize_floor_quests(&mut floor, &state.generated_world.quests);
             let mut chronicle = state.generated_world.chronicle.clone();
             chronicle.distill_from_state(self.content.as_ref(), &state);
             chronicle.record_fact(

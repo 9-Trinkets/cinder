@@ -1,4 +1,5 @@
 import Modal from '../Modal'
+import { QuestJournalContent } from '../QuestJournalModal'
 import type { UiSnapshot } from '../../api'
 import { useI18n } from '../../i18n'
 
@@ -164,80 +165,11 @@ export function QuestsMenuView({
 }) {
   const { t: i18n } = useI18n()
   const t = ui.ui_text
-  const groups = [
-    { status: 'active', label: t.quests_active_label || i18n('common.active') },
-    { status: 'completed', label: t.quests_completed_label || i18n('hud.completed') },
-    { status: 'failed', label: t.quests_failed_label || i18n('hud.failed') },
-  ] as const
 
   return (
-    <Modal title={t.quests_menu_title || i18n('hud.questLog')} onClose={onClose}>
+    <Modal title={t.quests_menu_title || i18n('hud.questJournal')} size="wide" onClose={onClose}>
       <MenuBackButton onClick={onBack} />
-      {ui.quests.length > 0 ? (
-        <div className="space-y-5">
-          {groups.map(group => {
-            const quests = ui.quests.filter(quest => quest.status === group.status)
-            if (quests.length === 0) return null
-            return (
-              <section key={group.status} aria-labelledby={`quests-${group.status}`}>
-                <div className="mb-2 flex items-center gap-2">
-                  <h3
-                    id={`quests-${group.status}`}
-                    className={`text-[10px] font-mono font-semibold uppercase tracking-[0.2em] ${
-                      group.status === 'active'
-                        ? 'text-foam'
-                        : group.status === 'completed'
-                          ? 'text-pine'
-                          : 'text-love'
-                    }`}
-                  >
-                    {group.label}
-                  </h3>
-                  <span className="h-px flex-1 bg-subtle/60" />
-                  <span className="text-[10px] tabular-nums text-muted">{quests.length}</span>
-                </div>
-                <div className="space-y-2">
-                  {quests.map(quest => (
-                    <article
-                      key={quest.quest_id}
-                      className={`rounded-lg border p-3 ${
-                        quest.status === 'active'
-                          ? 'border-foam/25 bg-foam/5'
-                          : quest.status === 'completed'
-                            ? 'border-pine/20 bg-pine/5'
-                            : 'border-love/25 bg-love/5'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <h4 className="text-sm font-semibold leading-tight text-text">
-                          {quest.title}
-                        </h4>
-                        <span className="shrink-0 text-[9px] font-mono uppercase tracking-[0.14em] text-muted">
-                          {quest.kind}
-                        </span>
-                      </div>
-                      {quest.summary && (
-                        <p className="mt-1.5 text-xs leading-relaxed text-text/90">
-                          {quest.summary}
-                        </p>
-                      )}
-                      {quest.message && quest.message !== quest.summary && (
-                        <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                          {quest.message}
-                        </p>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </section>
-            )
-          })}
-        </div>
-      ) : (
-        <p className="border-y border-subtle/40 py-5 text-center text-sm text-muted">
-          {t.quests_empty || i18n('hud.noQuestsRecorded')}
-        </p>
-      )}
+      <QuestJournalContent uiSnapshot={ui} />
     </Modal>
   )
 }

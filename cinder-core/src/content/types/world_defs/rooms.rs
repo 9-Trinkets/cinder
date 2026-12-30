@@ -159,6 +159,10 @@ pub struct RoomFeatureDefinition {
     /// Optional recycler configuration if this feature accepts items for recycling/incineration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recycler: Option<FeatureRecyclerDefinition>,
+    /// Whether this feature acts as a dynamic Guild Commission Board exposing
+    /// posted dungeon quests for browsing and one-click acceptance.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub quest_board: bool,
 }
 
 /// Declarative specification for features that recycle, scrap, or incinerate items.

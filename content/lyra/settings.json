@@ -19,6 +19,7 @@
       { "id": "map" },
       { "id": "vitals" },
       { "id": "level" },
+      { "id": "quests" },
       { "id": "skills" },
       { "id": "party" },
       { "id": "equipped" },
@@ -94,6 +95,26 @@
       "gold_per_floor": 15,
       "xp_base": 20,
       "xp_per_floor": 12
+    },
+    "starter_quest": {
+      "id": "starter_luminous_moss",
+      "title": "Luminous Moss for the Apothecary",
+      "patron_name": "Apothecary Vesper",
+      "story": "Apothecary Vesper of the Lower Ward is brewing a night-sight draught to help Guild scouts map the dimmer upper corridors, and needs fresh caps of pale bioluminescent moss that only grow in the damp stonework of Floor 1.",
+      "target_floor": 1,
+      "item_id": "quest_luminous_moss_cap",
+      "item_label": "Luminous Moss Cap",
+      "item_description": "A velvety cap of subterranean moss pulsing with cool sea-green light. Prized by surface apothecaries for night-sight draughts.",
+      "required_count": 2,
+      "source_kind": "flora",
+      "feature_label": "Luminous Moss Cluster",
+      "feature_inspect": "Pale emerald moss clings to the damp flagstones, its tiny velvet caps pulsing with cool lantern-bright luminescence.",
+      "reward_gold": 45,
+      "reward_xp": 35,
+      "reward_item_id": "herb_draught",
+      "lore_fact_id": "vesper_luminous_draughts",
+      "lore_fact_topics": ["Apothecary Vesper", "luminous moss", "night-sight draught"],
+      "lore_fact_statement": "Apothecary Vesper brews night-sight draughts for the Guild from bioluminescent moss caps harvested on the Labyrinth's upper floors."
     },
     "fallback_themes": [
       {

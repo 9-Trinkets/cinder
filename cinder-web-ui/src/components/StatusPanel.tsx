@@ -11,7 +11,6 @@ import {
   VitalsSection,
 } from './status/CharacterSections'
 import { EquippedSection, InventorySection } from './status/InventorySections'
-import { QuestsSection } from './status/QuestsSection'
 
 /**
  * Spacious editorial Folio Sheet shown inside a modal (desktop) or bottom sheet
@@ -80,18 +79,6 @@ export default function StatusPanel({
           inventory={uiSnapshot.inventory}
           currency={player.currency}
           defaultHeading={uiSnapshot.ui_text.look_group_items}
-        />
-      ),
-    })
-  }
-  if (has('quests')) {
-    packBlocks.push({
-      id: 'quests',
-      node: (
-        <QuestsSection
-          objectives={uiSnapshot.objectives}
-          objectiveMessage={uiSnapshot.objective_message}
-          heading={uiSnapshot.ui_text.quests_sidebar_label}
         />
       ),
     })

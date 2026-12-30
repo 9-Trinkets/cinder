@@ -81,6 +81,12 @@ pub(super) fn build_ui_snapshot(
             status: quest.status,
             summary: quest.summary,
             message: quest.message,
+            patron: quest.patron,
+            target_floor: quest.target_floor,
+            progress: quest.progress,
+            reward_summary: quest.reward_summary,
+            ready_to_turn_in: quest.ready_to_turn_in,
+            lore: quest.lore,
         })
         .collect();
     let (secrets_found, secrets_total) = runtime

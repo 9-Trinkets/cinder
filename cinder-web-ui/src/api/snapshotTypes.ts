@@ -87,6 +87,12 @@ export interface QuestItem {
   status: 'active' | 'completed' | 'failed'
   summary: string
   message: string
+  patron?: string
+  target_floor?: number
+  progress?: string
+  reward_summary?: string
+  ready_to_turn_in?: boolean
+  lore?: string
 }
 
 export interface MenuOptionItem {

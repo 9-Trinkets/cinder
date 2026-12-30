@@ -102,6 +102,12 @@ pub(crate) fn room_interactions<'a>(
         }
         for interaction in
             crate::engine::dungeon::recovery::dynamic_recovery_interactions_for_actor(state, actor)
+                .into_iter()
+                .chain(
+                    crate::engine::dungeon::quests::dynamic_quest_registrar_interactions(
+                        state, actor,
+                    ),
+                )
         {
             let owner_key = format!("actor:{}", actor.id);
             if is_available(content, state, room_id, &owner_key, &interaction) {
@@ -121,6 +127,17 @@ pub(crate) fn room_interactions<'a>(
                 };
                 if is_available(content, state, room_id, &candidate.owner_key(), interaction) {
                     offered.push(candidate);
+                }
+            }
+            for interaction in
+                crate::engine::dungeon::quests::dynamic_quest_board_interactions(state, feature)
+            {
+                let owner_key = format!("feature:{}/{}", room.id, feature.id);
+                if is_available(content, state, room_id, &owner_key, &interaction) {
+                    offered.push(RoomInteraction {
+                        owner: InteractionOwner::Feature { room, feature },
+                        interaction: Cow::Owned(interaction),
+                    });
                 }
             }
         }
@@ -255,6 +272,11 @@ pub(crate) fn find_interaction<'a>(
         let dynamic =
             crate::engine::dungeon::recovery::dynamic_recovery_interactions_for_actor(state, actor)
                 .into_iter()
+                .chain(
+                    crate::engine::dungeon::quests::dynamic_quest_registrar_interactions(
+                        state, actor,
+                    ),
+                )
                 .find(|i| i.id == interaction_id)?;
         return Some(RoomInteraction {
             owner: InteractionOwner::Actor(actor),
@@ -264,12 +286,17 @@ pub(crate) fn find_interaction<'a>(
     let (room_id, feature_id) = owner_key.strip_prefix("feature:")?.split_once('/')?;
     let room = content.room(room_id)?;
     let feature = room.features.iter().find(|f| f.id == feature_id)?;
-    let interaction = feature
-        .interactions
-        .iter()
+    if let Some(interaction) = feature.interactions.iter().find(|i| i.id == interaction_id) {
+        return Some(RoomInteraction {
+            owner: InteractionOwner::Feature { room, feature },
+            interaction: Cow::Borrowed(interaction),
+        });
+    }
+    let dynamic = crate::engine::dungeon::quests::dynamic_quest_board_interactions(state, feature)
+        .into_iter()
         .find(|i| i.id == interaction_id)?;
     Some(RoomInteraction {
         owner: InteractionOwner::Feature { room, feature },
-        interaction: Cow::Borrowed(interaction),
+        interaction: Cow::Owned(dynamic),
     })
 }

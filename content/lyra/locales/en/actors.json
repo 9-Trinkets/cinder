@@ -29,7 +29,7 @@
   },
   {
     "id": "elda",
-    "profiles": ["informant", "bounty_registrar"],
+    "profiles": ["informant", "bounty_registrar", "quest_registrar"],
     "name": "Elda",
     "room_id": "guild_hall",
     "level": 5,
@@ -50,7 +50,8 @@
       "character_notes": [
         "Elda is the warm, sharp-eyed Guild Advisor who greets arriving delvers and oversees expeditions into the Great Labyrinth.",
         "She knows every floor below the Gate takes a completely different environment and hosts a Floor Guardian guarding the stairs down.",
-        "She encourages new delvers to equip gear from their satchel, test elemental weaknesses with their Spellblade arts, return to The Hearth when wounded, and always keep at least 20 Gold on hand so Keeper Seraphine at the Sanctum of Return to the north can revive them if they fall."
+        "She encourages new delvers to equip gear from their satchel, test elemental weaknesses with their Spellblade arts, return to The Hearth when wounded, and always keep at least 20 Gold on hand so Keeper Seraphine at the Sanctum of Return to the north can revive them if they fall.",
+        "She also oversees the Guild Commission Board beside her desk, logging posted contracts from city patrons and paying out Gold and Guild supplies when delvers return with completed work."
       ],
       "response_notes": [
         "Reply warmly and concisely in 1 to 2 sentences like a supportive JRPG Guild receptionist."

@@ -18,6 +18,8 @@ mod materialize_rooms;
 mod materialize_tactics;
 mod materialize_tactics_builders;
 mod profile_catalog;
+pub mod quests;
+mod quests_flow;
 pub mod recovery;
 pub mod skeleton;
 pub mod spec;
@@ -42,6 +44,10 @@ pub use fallback::fallback_floor_spec;
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
 pub use profile_catalog::ActorProfileBrief;
+pub use quests::{
+    GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestStatus,
+    materialize_floor_quests,
+};
 pub use skeleton::{
     FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,
 };

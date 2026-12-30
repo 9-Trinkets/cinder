@@ -7,9 +7,16 @@
     "floor": "Surface",
     "features": [
       {
+        "id": "quest_board",
+        "label": "Commission Board",
+        "aliases": ["board", "commission board", "quests", "notices", "commissions"],
+        "quest_board": true,
+        "inspect_text": "A cedar corkboard mounted beside Elda's desk, pinned with wax-sealed parchment slips from city apothecaries, scholars, and Guild patrons seeking materials or aid beneath the Descent Gate."
+      },
+      {
         "id": "adventurer_ledger",
         "label": "Adventurer Ledger",
-        "aliases": ["ledger", "board", "notices"],
+        "aliases": ["ledger", "register"],
         "inspect_text": "A thick leather-bound register records your Spellblade discipline, with Floor {deepest_floor} marked as your deepest descent.",
         "interactions": [
           {

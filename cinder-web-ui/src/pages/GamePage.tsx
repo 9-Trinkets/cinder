@@ -8,6 +8,7 @@ import TranscriptPane from '../components/TranscriptPane'
 import GameHeader from '../components/GameHeader'
 import FolioPanel from '../components/FolioPanel'
 import StatusPanel from '../components/StatusPanel'
+import { QuestJournalContent } from '../components/QuestJournalModal'
 import MovieModal from '../components/MovieModal'
 import TransitionOverlay from '../components/TransitionOverlay'
 import QuickActionPanel from '../components/QuickActionPanel'
@@ -110,6 +111,7 @@ export default function GamePage() {
     doDeleteBookmark,
   } = play
   const [showFolio, setShowFolio] = useState(false)
+  const [showQuests, setShowQuests] = useState(false)
   const [showSidebar, setShowSidebar] = useState(true)
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(0)
 
@@ -189,6 +191,7 @@ export default function GamePage() {
     isPacing,
     showMenu,
     showFolio,
+    showQuests,
     showExitConfirm,
     movie,
     quickPanel,
@@ -201,6 +204,7 @@ export default function GamePage() {
     clearAtSuggestions,
     setQuickPanel,
     setShowFolio,
+    setShowQuests,
     setShowExitConfirm,
     closeMovie,
     setShowMenu,
@@ -219,6 +223,7 @@ export default function GamePage() {
       !showMenu &&
       !showExitConfirm &&
       !showFolio &&
+      !showQuests &&
       !movie
     ) {
       focusInput()
@@ -231,6 +236,7 @@ export default function GamePage() {
     showMenu,
     showExitConfirm,
     showFolio,
+    showQuests,
     movie,
     uiSnapshot?.current_room_name,
     focusInput,
@@ -247,7 +253,14 @@ export default function GamePage() {
         showSidebar={showSidebar}
         onBack={() => navigate(`/games/pack/${uiSnapshot?.pack_id}`)}
         onOpenMenu={openMenu}
-        onOpenFolio={() => setShowFolio(true)}
+        onOpenFolio={() => {
+          setShowQuests(false)
+          setShowFolio(true)
+        }}
+        onOpenQuests={() => {
+          setShowFolio(false)
+          setShowQuests(true)
+        }}
         onToggleSidebar={() => setShowSidebar(s => !s)}
         onLogout={logout}
       />
@@ -371,7 +384,17 @@ export default function GamePage() {
 
         {uiSnapshot && showSidebar && (
           <aside className="hidden lg:flex lg:w-72 xl:w-80 min-h-0 shrink-0 border-l border-subtle px-5 py-5 flex-col text-sm overflow-y-auto">
-            <FolioPanel uiSnapshot={uiSnapshot} onOpenSheet={() => setShowFolio(true)} />
+            <FolioPanel
+              uiSnapshot={uiSnapshot}
+              onOpenSheet={() => {
+                setShowQuests(false)
+                setShowFolio(true)
+              }}
+              onOpenQuests={() => {
+                setShowFolio(false)
+                setShowQuests(true)
+              }}
+            />
           </aside>
         )}
       </div>
@@ -402,6 +425,16 @@ export default function GamePage() {
           onClose={() => setShowFolio(false)}
         >
           <StatusPanel uiSnapshot={uiSnapshot} alwaysShowMap={!showSidebar} />
+        </Modal>
+      )}
+
+      {showQuests && uiSnapshot && (
+        <Modal
+          title={uiSnapshot.ui_text.quests_menu_title || t('hud.questJournal')}
+          size="wide"
+          onClose={() => setShowQuests(false)}
+        >
+          <QuestJournalContent uiSnapshot={uiSnapshot} />
         </Modal>
       )}
 

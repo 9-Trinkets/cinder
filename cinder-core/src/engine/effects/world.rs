@@ -22,6 +22,9 @@ pub(super) fn try_apply_world_effect(
     if try_apply_item_effect(state, content, effect, lines.as_deref_mut()) {
         return Ok(true);
     }
+    if try_apply_dungeon_effect(state, content, effect, lines.as_deref_mut()) {
+        return Ok(true);
+    }
     if let Some(res) = try_apply_feature_effect(state, content, effect) {
         return res.map(|()| true);
     }
@@ -67,6 +70,18 @@ pub(super) fn try_apply_world_effect(
                 lines,
             );
         }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+fn try_apply_dungeon_effect(
+    state: &mut WorldState,
+    content: &ContentPack,
+    effect: &WorldEffect,
+    lines: Option<&mut NarrativeLines>,
+) -> bool {
+    match effect {
         WorldEffect::DescendToFloor { floor_number } => {
             crate::engine::dungeon::descend_to_floor(state, content, *floor_number, lines);
         }
@@ -84,9 +99,18 @@ pub(super) fn try_apply_world_effect(
         WorldEffect::ClaimRecoveryBounties => {
             crate::engine::dungeon::recovery::claim_recovery_bounties(state, content, lines);
         }
-        _ => return Ok(false),
+        WorldEffect::ReadQuestBoard => {
+            crate::engine::dungeon::quests::read_quest_board(state, content, lines);
+        }
+        WorldEffect::AcceptQuest { quest_id } => {
+            crate::engine::dungeon::quests::accept_quest(state, content, quest_id, lines);
+        }
+        WorldEffect::CompleteQuest { quest_id } => {
+            crate::engine::dungeon::quests::complete_quest(state, content, quest_id, lines);
+        }
+        _ => return false,
     }
-    Ok(true)
+    true
 }
 
 fn try_apply_item_effect(

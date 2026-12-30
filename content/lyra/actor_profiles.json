@@ -12,6 +12,12 @@
     "capabilities": ["bounty_registrar"]
   },
   {
+    "id": "quest_registrar",
+    "description": "A Guild registrar who logs accepted commissions and pays out rewards when completed work is turned in.",
+    "tags": ["npc", "guild"],
+    "capabilities": ["quest_registrar"]
+  },
+  {
     "id": "reviver",
     "description": "A shrine keeper who can call a fallen delver's soul back to their recovered body at the altar.",
     "tags": ["npc", "reviver"],

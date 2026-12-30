@@ -11,6 +11,7 @@ interface UseGameKeyboardOptions {
   isPacing: boolean
   showMenu: boolean
   showFolio: boolean
+  showQuests: boolean
   showExitConfirm: boolean
   movie: api.MovieData | null
   quickPanel: QuickPanel
@@ -23,6 +24,7 @@ interface UseGameKeyboardOptions {
   clearAtSuggestions: () => void
   setQuickPanel: React.Dispatch<React.SetStateAction<QuickPanel>>
   setShowFolio: React.Dispatch<React.SetStateAction<boolean>>
+  setShowQuests: React.Dispatch<React.SetStateAction<boolean>>
   setShowExitConfirm: (show: boolean) => void
   closeMovie: () => void
   setShowMenu: (show: boolean) => void
@@ -38,6 +40,7 @@ export function useGameKeyboard({
   isPacing,
   showMenu,
   showFolio,
+  showQuests,
   showExitConfirm,
   movie,
   quickPanel,
@@ -50,6 +53,7 @@ export function useGameKeyboard({
   clearAtSuggestions,
   setQuickPanel,
   setShowFolio,
+  setShowQuests,
   setShowExitConfirm,
   closeMovie,
   setShowMenu,
@@ -69,7 +73,7 @@ export function useGameKeyboard({
       // During a safe paced story reveal or pre-movie gate, Enter/Space advances
       // (unless a specific button already has focus and will handle activation natively)
       // and action shortcuts are paused so accidental keypresses cannot fire commands.
-      if (isPacing && !showMenu && !showFolio && !showExitConfirm && !movie) {
+      if (isPacing && !showMenu && !showFolio && !showQuests && !showExitConfirm && !movie) {
         if (
           (e.key === 'Enter' || e.key === ' ') &&
           !isInputActive &&
@@ -88,7 +92,15 @@ export function useGameKeyboard({
       }
 
       // Focus input on '/' when not already typing
-      if (e.key === '/' && !isInputActive && !showFolio && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (
+        e.key === '/' &&
+        !isInputActive &&
+        !showFolio &&
+        !showQuests &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      ) {
         e.preventDefault()
         inputRef.current?.focus()
         return
@@ -107,7 +119,27 @@ export function useGameKeyboard({
       ) {
         e.preventDefault()
         setQuickPanel(null)
+        setShowQuests(false)
         setShowFolio(open => !open)
+        return
+      }
+
+      // Toggle Quest Journal modal on 'q' when quests are enabled
+      if (
+        (e.key === 'q' || e.key === 'Q') &&
+        uiSnapshot?.sidebar_sections.includes('quests') &&
+        !isInputActive &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !showMenu &&
+        !showExitConfirm &&
+        !movie
+      ) {
+        e.preventDefault()
+        setQuickPanel(null)
+        setShowFolio(false)
+        setShowQuests(open => !open)
         return
       }
 
@@ -121,6 +153,11 @@ export function useGameKeyboard({
         if (quickPanel) {
           e.preventDefault()
           setQuickPanel(null)
+          return
+        }
+        if (showQuests) {
+          e.preventDefault()
+          setShowQuests(false)
           return
         }
         if (showFolio) {
@@ -148,7 +185,7 @@ export function useGameKeyboard({
         return
       }
 
-      if (showFolio || showMenu || showExitConfirm || movie) return
+      if (showFolio || showQuests || showMenu || showExitConfirm || movie) return
 
       // Check for 1-9 shortcuts
       if (/^[1-9]$/.test(e.key)) {
@@ -217,6 +254,7 @@ export function useGameKeyboard({
     findPanelConfig,
     handleSelectPanelOption,
     showFolio,
+    showQuests,
     showExitConfirm,
     movie,
     isPacing,
@@ -228,6 +266,7 @@ export function useGameKeyboard({
     clearAtSuggestions,
     setQuickPanel,
     setShowFolio,
+    setShowQuests,
     setShowExitConfirm,
     closeMovie,
     setShowMenu,

@@ -1,5 +1,9 @@
 use super::{CinderRuntime, ObjectiveSummary, QuestSummary};
 use crate::engine::dialogue_grounding::render_story_text;
+use crate::engine::dungeon::quests::{
+    QuestStatus, is_quest_ready_to_turn_in, quest_objective_summary, quest_progress_text,
+    quest_reward_summary,
+};
 use std::error::Error;
 
 impl CinderRuntime {
@@ -59,7 +63,7 @@ impl CinderRuntime {
             }
         }
 
-        Ok(quest_ids
+        let mut summaries: Vec<QuestSummary> = quest_ids
             .into_iter()
             .filter_map(|quest_id| {
                 let quest_stages = self
@@ -128,9 +132,41 @@ impl CinderRuntime {
                     status: status.to_string(),
                     summary: render_story_text(&display_stage.summary, &state),
                     message: render_story_text(&display_stage.update_message, &state),
+                    patron: None,
+                    target_floor: None,
+                    progress: None,
+                    reward_summary: None,
+                    ready_to_turn_in: false,
+                    lore: None,
                 })
             })
-            .collect())
+            .collect();
+
+        for quest in &state.generated_world.quests {
+            if quest.status == QuestStatus::Posted {
+                continue;
+            }
+            let reward_text = quest_reward_summary(self.content.as_ref(), &quest.reward);
+            let ready = is_quest_ready_to_turn_in(&state, quest);
+            summaries.push(QuestSummary {
+                quest_id: quest.id.clone(),
+                title: quest.title.clone(),
+                kind: "commission".to_string(),
+                status: quest.status.as_str().to_string(),
+                summary: quest_objective_summary(quest),
+                message: quest.story.clone(),
+                patron: Some(quest.patron_name.clone()),
+                target_floor: Some(quest.target_floor),
+                progress: Some(quest_progress_text(&state, quest)),
+                reward_summary: (!reward_text.is_empty()).then_some(reward_text),
+                ready_to_turn_in: ready,
+                lore: (quest.status == QuestStatus::Completed)
+                    .then(|| quest.lore.as_ref().map(|l| l.statement.clone()))
+                    .flatten(),
+            });
+        }
+
+        Ok(summaries)
     }
 
     pub fn completed_stage_ids(&self) -> Result<Vec<String>, Box<dyn Error>> {

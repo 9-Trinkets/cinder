@@ -8,6 +8,7 @@ interface GameHeaderProps {
   onBack: () => void
   onOpenMenu: () => void
   onOpenFolio: () => void
+  onOpenQuests: () => void
   onToggleSidebar: () => void
   onLogout: () => void
 }
@@ -19,10 +20,15 @@ export default function GameHeader({
   onBack,
   onOpenMenu,
   onOpenFolio,
+  onOpenQuests,
   onToggleSidebar,
   onLogout,
 }: GameHeaderProps) {
   const { t, locale } = useI18n()
+  const showQuests = Boolean(uiSnapshot?.sidebar_sections.includes('quests'))
+  const hasReadyQuest = Boolean(
+    uiSnapshot?.quests.some(q => q.status === 'active' && q.ready_to_turn_in),
+  )
 
   return (
     <>
@@ -46,6 +52,20 @@ export default function GameHeader({
         <div className="flex items-center gap-2.5">
           {uiSnapshot && (
             <>
+              {showQuests && (
+                <button
+                  type="button"
+                  onClick={onOpenQuests}
+                  className={`hidden lg:inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider px-2.5 py-1 rounded border transition-colors cursor-pointer ${
+                    hasReadyQuest
+                      ? 'border-gold/50 text-gold bg-gold/10 hover:border-gold'
+                      : 'border-subtle text-muted hover:text-text hover:border-muted'
+                  }`}
+                  title={t('hud.questsShortcut')}
+                >
+                  {t('hud.quests')}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onOpenFolio}
@@ -90,41 +110,57 @@ export default function GameHeader({
       </header>
 
       {uiSnapshot && (
-        <button
-          type="button"
-          onClick={onOpenFolio}
-          className="lg:hidden w-full text-left px-4 py-2.5 border-b border-subtle/60 bg-canvas/60 hover:bg-overlay/40 transition-colors cursor-pointer flex items-center justify-between"
-          aria-label={t('hud.openStatusFolio')}
-        >
-          <div className="flex items-center gap-2 text-xs text-muted truncate">
-            <span className="font-semibold text-text truncate">
-              {uiSnapshot.current_room_name}
-              {uiSnapshot.current_room_floor ? ` (${uiSnapshot.current_room_floor})` : ''}
+        <div className="lg:hidden w-full border-b border-subtle/60 bg-canvas/60 flex items-stretch">
+          <button
+            type="button"
+            onClick={onOpenFolio}
+            className="flex-1 min-w-0 text-left px-4 py-2.5 hover:bg-overlay/40 transition-colors cursor-pointer flex items-center justify-between"
+            aria-label={t('hud.openStatusFolio')}
+          >
+            <div className="flex items-center gap-2 text-xs text-muted truncate">
+              <span className="font-semibold text-text truncate">
+                {uiSnapshot.current_room_name}
+                {uiSnapshot.current_room_floor ? ` (${uiSnapshot.current_room_floor})` : ''}
+              </span>
+              {uiSnapshot.show_clock !== false && (
+                <>
+                  <span className="text-muted/40 font-mono">&bull;</span>
+                  <span className="font-mono text-muted shrink-0">
+                    {t('hud.day', { day: uiSnapshot.day_number })}
+                    {uiSnapshot.time_label
+                      ? ` — ${formatClockLabel(uiSnapshot.time_label, locale)}`
+                      : ''}
+                  </span>
+                </>
+              )}
+              {uiSnapshot.followed_actor_name && (
+                <>
+                  <span className="text-muted/40 font-mono">&bull;</span>
+                  <span className="text-foam truncate">
+                    {t('hud.withActor', { name: uiSnapshot.followed_actor_name })}
+                  </span>
+                </>
+              )}
+            </div>
+            <span className="text-xs font-mono uppercase tracking-widest text-muted/70 pl-2 shrink-0">
+              {t('hud.folio')} &rsaquo;
             </span>
-            {uiSnapshot.show_clock !== false && (
-              <>
-                <span className="text-muted/40 font-mono">&bull;</span>
-                <span className="font-mono text-muted shrink-0">
-                  {t('hud.day', { day: uiSnapshot.day_number })}
-                  {uiSnapshot.time_label
-                    ? ` — ${formatClockLabel(uiSnapshot.time_label, locale)}`
-                    : ''}
-                </span>
-              </>
-            )}
-            {uiSnapshot.followed_actor_name && (
-              <>
-                <span className="text-muted/40 font-mono">&bull;</span>
-                <span className="text-foam truncate">
-                  {t('hud.withActor', { name: uiSnapshot.followed_actor_name })}
-                </span>
-              </>
-            )}
-          </div>
-          <span className="text-xs font-mono uppercase tracking-widest text-muted/70 pl-2 shrink-0">
-            {t('hud.folio')} &rsaquo;
-          </span>
-        </button>
+          </button>
+          {showQuests && (
+            <button
+              type="button"
+              onClick={onOpenQuests}
+              className={`shrink-0 px-3.5 py-2.5 border-l border-subtle/60 text-xs font-mono uppercase tracking-widest transition-colors cursor-pointer ${
+                hasReadyQuest
+                  ? 'text-gold bg-gold/10 hover:bg-gold/15'
+                  : 'text-muted/80 hover:text-text hover:bg-overlay/40'
+              }`}
+              aria-label={t('hud.questJournal')}
+            >
+              {t('hud.quests')}
+            </button>
+          )}
+        </div>
       )}
     </>
   )
