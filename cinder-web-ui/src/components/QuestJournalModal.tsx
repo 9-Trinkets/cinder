@@ -149,6 +149,13 @@ function ActiveQuestCard({ quest }: { quest: api.QuestItem }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-2.5">
         <div className="min-w-0">
+          {quest.arc_title && (
+            <div className="mb-1 text-[10px] font-mono uppercase tracking-[0.14em] text-iris">
+              {typeof quest.chain_step === 'number'
+                ? t('hud.storyArcPart', { title: quest.arc_title, step: quest.chain_step })
+                : t('hud.storyArc', { title: quest.arc_title })}
+            </div>
+          )}
           <h4 className="text-base font-semibold font-prose text-text leading-snug tracking-tight">
             {quest.title}
           </h4>
@@ -234,6 +241,13 @@ function ArchivedQuestCard({ quest }: { quest: api.QuestItem }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
+          {quest.arc_title && (
+            <div className="mb-0.5 text-[10px] font-mono uppercase tracking-[0.14em] text-iris/90">
+              {typeof quest.chain_step === 'number'
+                ? t('hud.storyArcPart', { title: quest.arc_title, step: quest.chain_step })
+                : t('hud.storyArc', { title: quest.arc_title })}
+            </div>
+          )}
           <h4 className="text-sm font-semibold font-prose text-text leading-snug">
             {quest.title}
           </h4>

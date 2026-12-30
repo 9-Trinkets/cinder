@@ -3,48 +3,9 @@
 
 use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
-use super::quests::{GeneratedCommissionSpec, QuestObligation};
-use super::spec::{
-    DungeonFloorRequest, GeneratedNpcFlavor, GeneratedRoomFlavor, extract_json_object,
-};
-use serde::{Deserialize, Serialize};
-
-fn default_true() -> bool {
-    true
-}
-
-/// Creative direction from Stage 1 (`LeadDesigner`) deciding whether this floor
-/// features a dungeon NPC and what role/story hook fits the current narrative.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CharacterDirectionBrief {
-    #[serde(default = "default_true")]
-    pub include_npc: bool,
-    #[serde(default)]
-    pub guidance: String,
-}
-
-impl Default for CharacterDirectionBrief {
-    fn default() -> Self {
-        Self {
-            include_npc: true,
-            guidance: String::new(),
-        }
-    }
-}
-
-/// Creative direction from Stage 1 (`LeadDesigner`) deciding whether to post a
-/// fresh Guild Commission for Floor `F + 1`, plus patron and archetype guidance.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct QuestDirectionBrief {
-    #[serde(default)]
-    pub post_commission: bool,
-    #[serde(default)]
-    pub archetype: String,
-    #[serde(default)]
-    pub patron_guidance: String,
-    #[serde(default)]
-    pub hook_guidance: String,
-}
+use super::design_desk_direction::{CharacterDirectionBrief, QuestDirectionBrief};
+use super::quests::{QuestHistoryBrief, QuestObligation};
+use super::spec::{DungeonFloorRequest, GeneratedNpcFlavor, GeneratedRoomFlavor};
 
 pub(super) const QUEST_DESIGNER_SYSTEM_PROMPT: &str = "\
 You are the Quest & Lore Designer for an atmospheric fantasy dungeon-crawler RPG.
@@ -226,7 +187,8 @@ pub fn build_quest_designer_prompt(
     let next_floor = request.floor_number.saturating_add(1);
     let chronicle_section = format_chronicle_section(request);
     let history_section = format_quest_history(request);
-    let direction_section = format_quest_direction(pitch.quest_direction.as_ref());
+    let direction_section =
+        format_quest_direction(pitch.quest_direction.as_ref(), &request.existing_quests);
     let landmarks: Vec<String> = rooms
         .iter()
         .filter(|r| !r.landmark_name.trim().is_empty())
@@ -303,7 +265,7 @@ fn archetype_prompt_and_schema(
     archetype: Option<&'static str>,
     next_floor: u32,
 ) -> (String, String) {
-    let common = r#""title": "Short evocative commission title", "patron_name": "Surface artisan, archivist, faction representative, surface Guild figure, or recurring character", "story": "2 sentences explaining why this matters in the living world""#;
+    let common = r#""title": "Short evocative commission title", "patron_name": "Surface artisan, archivist, faction representative, surface Guild figure, or recurring character", "story": "2 sentences explaining why this matters in the living world", "arc_title": "Optional storyline arc title if starting or continuing a multi-floor chain (empty string for standalone)", "follows_quest_id": "Optional prior quest_id this directly continues (empty string if standalone)""#;
     let lore = r#""lore_fact_id": "stable_snake_case_id", "lore_topics": ["topic 1", "topic 2"], "lore_statement": "One durable world-lore fact established when completed.""#;
     match archetype {
         Some("investigate_site") => (
@@ -365,7 +327,10 @@ fn archetype_prompt_and_schema(
     }
 }
 
-fn format_quest_direction(direction: Option<&QuestDirectionBrief>) -> String {
+fn format_quest_direction(
+    direction: Option<&QuestDirectionBrief>,
+    existing_quests: &[QuestHistoryBrief],
+) -> String {
     let Some(dir) = direction else {
         return "- Choose a fresh archetype and a surface/city/faction patron that fits the chronicle."
             .to_string();
@@ -383,6 +348,29 @@ fn format_quest_direction(direction: Option<&QuestDirectionBrief>) -> String {
     if !dir.hook_guidance.trim().is_empty() {
         lines.push(format!("- Story Hook: {}", dir.hook_guidance.trim()));
     }
+    let continues_id = dir.continues_quest_id.trim();
+    if !continues_id.is_empty() {
+        if let Some(prev) = existing_quests.iter().find(|q| q.quest_id == continues_id) {
+            let lore = prev
+                .lore_statement
+                .as_deref()
+                .map(|l| format!(" Uncovered lore: {l}"))
+                .unwrap_or_default();
+            let arc = if dir.arc_title.trim().is_empty() {
+                prev.arc_title.as_deref().unwrap_or(&prev.title)
+            } else {
+                dir.arc_title.trim()
+            };
+            lines.push(format!(
+                "- Direct Sequel To: id=\"{}\" — \"{}\" (Patron: {}, Floor {}).{lore} Set follows_quest_id to \"{}\" and arc_title to \"{arc}\".",
+                prev.quest_id, prev.title, prev.patron_name, prev.target_floor, prev.quest_id,
+            ));
+        } else {
+            lines.push(format!("- Continues Quest ID: {continues_id}"));
+        }
+    } else if !dir.arc_title.trim().is_empty() {
+        lines.push(format!("- Story Arc: {}", dir.arc_title.trim()));
+    }
     if lines.is_empty() {
         "- Choose a fresh archetype and a surface/city/faction patron that fits the chronicle."
             .to_string()
@@ -399,75 +387,29 @@ fn format_quest_history(request: &DungeonFloorRequest) -> String {
         .existing_quests
         .iter()
         .map(|q| {
+            let id_part = if q.quest_id.is_empty() {
+                String::new()
+            } else {
+                format!("id={} · ", q.quest_id)
+            };
+            let arc_part = q
+                .arc_title
+                .as_deref()
+                .map(|arc| match q.chain_step {
+                    Some(step) => format!(" [Arc: {arc}, Part {step}]"),
+                    None => format!(" [Arc: {arc}]"),
+                })
+                .unwrap_or_default();
+            let lore_part = q
+                .lore_statement
+                .as_deref()
+                .map(|lore| format!(" — Discovered: {lore}"))
+                .unwrap_or_default();
             format!(
-                "- Floor {} [{} · {}]: \"{}\" (Patron: {})",
+                "- Floor {} [{id_part}{} · {}]{arc_part}: \"{}\" (Patron: {}){lore_part}",
                 q.target_floor, q.archetype, q.status, q.title, q.patron_name
             )
         })
         .collect::<Vec<_>>()
         .join("\n")
-}
-
-pub(super) fn should_run_character_writer(
-    request: &DungeonFloorRequest,
-    pitch: &FloorPitchSpec,
-) -> bool {
-    if request
-        .quest_obligations
-        .iter()
-        .any(|ob| ob.archetype == "deliver_parcel")
-    {
-        return true;
-    }
-    pitch
-        .character_direction
-        .as_ref()
-        .is_none_or(|dir| dir.include_npc)
-}
-
-pub(super) fn should_run_quest_designer(
-    request: &DungeonFloorRequest,
-    pitch: &FloorPitchSpec,
-) -> bool {
-    let next_floor = request.floor_number.saturating_add(1);
-    if request
-        .existing_quests
-        .iter()
-        .any(|q| q.target_floor == next_floor)
-    {
-        return false;
-    }
-    !pitch
-        .quest_direction
-        .as_ref()
-        .is_some_and(|dir| !dir.post_commission)
-}
-
-pub(super) fn log_design_desk_outcome(
-    floor_number: u32,
-    pitch: &FloorPitchSpec,
-    npc: &GeneratedNpcFlavor,
-    commission: Option<&GeneratedCommissionSpec>,
-) {
-    eprintln!(
-        "[cinder] floor {floor_number} design desk: include_npc={}, quest_direction={:?} -> commission={:?}",
-        !npc.name.trim().is_empty(),
-        pitch
-            .quest_direction
-            .as_ref()
-            .map(|d| (d.post_commission, d.archetype.as_str())),
-        commission.map(|c| (c.archetype.as_str(), c.title.as_str())),
-    );
-}
-
-pub fn parse_quest_commission_spec(raw: &str) -> Result<Option<GeneratedCommissionSpec>, String> {
-    let slice = extract_json_object(raw, "quest designer")?;
-    #[derive(Deserialize)]
-    struct WrappedCommission {
-        #[serde(default)]
-        commission: Option<GeneratedCommissionSpec>,
-    }
-    let wrapped: WrappedCommission =
-        serde_json::from_str(slice).map_err(|e| format!("invalid quest commission JSON: {e}"))?;
-    Ok(wrapped.commission)
 }

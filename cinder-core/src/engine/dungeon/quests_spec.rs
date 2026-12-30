@@ -4,7 +4,7 @@
 use super::materialize::humanize_label;
 use super::quests::{
     GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestSiteSpec,
-    QuestStatus, quest_kind_str,
+    QuestStatus,
 };
 use crate::content::types::{ContentPack, ItemKind};
 use serde::{Deserialize, Serialize};
@@ -29,11 +29,21 @@ pub struct QuestObligation {
 /// Stage 4 `QuestDesigner` vary patrons, archetypes, and hooks across floors.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuestHistoryBrief {
+    #[serde(default)]
+    pub quest_id: String,
     pub title: String,
     pub patron_name: String,
     pub archetype: String,
     pub target_floor: u32,
     pub status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arc_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arc_title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chain_step: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lore_statement: Option<String>,
 }
 
 /// Optional biome-matched flavor returned by Stage 2b (`EncounterDesigner`) for
@@ -99,145 +109,35 @@ pub struct GeneratedCommissionSpec {
     pub lore_topics: Vec<String>,
     #[serde(default)]
     pub lore_statement: String,
+    #[serde(default)]
+    pub arc_id: String,
+    #[serde(default)]
+    pub arc_title: String,
+    #[serde(default)]
+    pub follows_quest_id: String,
 }
 
-pub fn build_quest_obligations(
-    quests: &[GeneratedQuest],
-    floor_number: u32,
-) -> Vec<QuestObligation> {
-    quests
-        .iter()
-        .filter(|q| {
-            q.target_floor == floor_number
-                && matches!(q.status, QuestStatus::Posted | QuestStatus::Active)
-        })
-        .map(obligation_from_quest)
-        .collect()
-}
-
-fn obligation_from_quest(quest: &GeneratedQuest) -> QuestObligation {
-    match &quest.objective {
-        QuestObjective::GatherItems {
-            item_label,
-            required_count,
-            source,
-            ..
-        } => {
-            let (archetype, target_name, target_detail) = match source {
-                GatherSource::Flora {
-                    feature_label,
-                    feature_inspect,
-                } => (
-                    "gather_flora".to_string(),
-                    feature_label.clone(),
-                    feature_inspect.clone(),
-                ),
-                GatherSource::MonsterDrop => (
-                    "gather_monster_drop".to_string(),
-                    item_label.clone(),
-                    format!("Dropped by monsters on Floor {}.", quest.target_floor),
-                ),
-            };
-            QuestObligation {
-                quest_id: quest.id.clone(),
-                title: quest.title.clone(),
-                patron_name: quest.patron_name.clone(),
-                archetype,
-                story: quest.story.clone(),
-                target_name,
-                target_detail,
-                count: *required_count,
-            }
-        }
-        QuestObjective::RetrieveMemento {
-            item_label,
-            cache_label,
-            cache_inspect,
-            ..
-        } => QuestObligation {
-            quest_id: quest.id.clone(),
-            title: quest.title.clone(),
-            patron_name: quest.patron_name.clone(),
-            archetype: "retrieve_memento".to_string(),
-            story: quest.story.clone(),
-            target_name: format!("{item_label} ({cache_label})"),
-            target_detail: cache_inspect.clone(),
-            count: 1,
-        },
-        QuestObjective::AvengeFoe {
-            quarry_name,
-            quarry_inspect,
-            ..
-        } => QuestObligation {
-            quest_id: quest.id.clone(),
-            title: quest.title.clone(),
-            patron_name: quest.patron_name.clone(),
-            archetype: "avenge_foe".to_string(),
-            story: quest.story.clone(),
-            target_name: quarry_name.clone(),
-            target_detail: quarry_inspect.clone(),
-            count: 1,
-        },
-        QuestObjective::InvestigateSite { sites, .. } => {
-            let names = sites
-                .iter()
-                .map(|s| s.label.as_str())
-                .collect::<Vec<_>>()
-                .join(", ");
-            QuestObligation {
-                quest_id: quest.id.clone(),
-                title: quest.title.clone(),
-                patron_name: quest.patron_name.clone(),
-                archetype: "investigate_site".to_string(),
-                story: quest.story.clone(),
-                target_name: names,
-                target_detail: format!(
-                    "Study {} lore sites on Floor {}.",
-                    sites.len().max(1),
-                    quest.target_floor
-                ),
-                count: sites.len().max(1) as u32,
-            }
-        }
-        QuestObjective::DeliverParcel {
-            parcel_label,
-            recipient_name,
-            recipient_role_hint,
-            ..
-        } => QuestObligation {
-            quest_id: quest.id.clone(),
-            title: quest.title.clone(),
-            patron_name: quest.patron_name.clone(),
-            archetype: "deliver_parcel".to_string(),
-            story: quest.story.clone(),
-            target_name: recipient_name.clone(),
-            target_detail: format!(
-                "Recipient for {parcel_label}: {recipient_name} ({recipient_role_hint})."
-            ),
-            count: 1,
-        },
-    }
-}
-
-pub fn build_quest_history_digest(quests: &[GeneratedQuest]) -> Vec<QuestHistoryBrief> {
-    quests
-        .iter()
-        .map(|q| QuestHistoryBrief {
-            title: q.title.clone(),
-            patron_name: q.patron_name.clone(),
-            archetype: quest_kind_str(q).to_string(),
-            target_floor: q.target_floor,
-            status: q.status.as_str().to_string(),
-        })
-        .collect()
-}
+pub use super::quests_fallback::{
+    build_quest_history_digest, build_quest_obligations, fallback_commission_for_next_floor,
+};
 
 /// Converts a Stage 4 `GeneratedCommissionSpec` into a concrete `GeneratedQuest`
-/// with engine-computed IDs and floor-scaled rewards.
+/// with engine-computed IDs, chain metadata, and floor-scaled rewards.
 pub fn commission_from_spec(
     spec: &GeneratedCommissionSpec,
     target_floor: u32,
     content: &ContentPack,
+) -> Option<GeneratedQuest> {
+    commission_from_spec_with_history(spec, target_floor, content, &[])
+}
+
+/// Converts a Stage 4 `GeneratedCommissionSpec` into a concrete `GeneratedQuest`,
+/// resolving optional `follows_quest_id` / `arc_id` continuity against existing quests.
+pub fn commission_from_spec_with_history(
+    spec: &GeneratedCommissionSpec,
+    target_floor: u32,
+    content: &ContentPack,
+    existing_quests: &[GeneratedQuest],
 ) -> Option<GeneratedQuest> {
     let title = spec.title.trim();
     let patron_name = spec.patron_name.trim();
@@ -265,6 +165,8 @@ pub fn commission_from_spec(
         },
         statement: spec.lore_statement.trim().to_string(),
     });
+    let (arc_id, arc_title, follows_quest_id, chain_step) =
+        resolve_chain_metadata(spec, existing_quests);
 
     Some(GeneratedQuest {
         id: quest_id,
@@ -276,7 +178,58 @@ pub fn commission_from_spec(
         objective,
         reward,
         lore,
+        arc_id,
+        arc_title,
+        follows_quest_id,
+        chain_step,
     })
+}
+
+fn resolve_chain_metadata(
+    spec: &GeneratedCommissionSpec,
+    existing_quests: &[GeneratedQuest],
+) -> (Option<String>, Option<String>, Option<String>, Option<u32>) {
+    let raw_follows = spec.follows_quest_id.trim();
+    let followed = (!raw_follows.is_empty())
+        .then(|| existing_quests.iter().find(|q| q.id == raw_follows))
+        .flatten();
+    let raw_arc_title = spec.arc_title.trim();
+    let raw_arc_id = spec.arc_id.trim();
+
+    let arc_title = if !raw_arc_title.is_empty() {
+        Some(raw_arc_title.to_string())
+    } else {
+        followed
+            .and_then(|q| q.arc_title.clone())
+            .or_else(|| followed.map(|q| q.title.clone()))
+    };
+    let arc_id = if !raw_arc_id.is_empty() {
+        Some(slugify(raw_arc_id))
+    } else if let Some(prev) = followed {
+        prev.arc_id
+            .clone()
+            .or_else(|| arc_title.as_deref().map(slugify))
+    } else {
+        arc_title.as_deref().map(slugify)
+    }
+    .filter(|id| !id.is_empty());
+
+    let follows_quest_id = followed.map(|q| q.id.clone());
+    let chain_step = if let Some(prev) = followed {
+        Some(prev.chain_step.unwrap_or(1).saturating_add(1))
+    } else if let Some(aid) = arc_id.as_deref() {
+        let prior_in_arc = existing_quests
+            .iter()
+            .filter(|q| q.arc_id.as_deref() == Some(aid))
+            .map(|q| q.chain_step.unwrap_or(1))
+            .max()
+            .unwrap_or(0);
+        Some(prior_in_arc.saturating_add(1))
+    } else {
+        None
+    };
+
+    (arc_id, arc_title, follows_quest_id, chain_step)
 }
 
 fn build_objective_from_spec(
@@ -447,8 +400,6 @@ fn pick_supply_reward_item(content: &ContentPack, target_floor: u32) -> Option<S
     }
     Some(potions[(target_floor as usize) % potions.len()].to_string())
 }
-
-pub use super::quests_fallback::fallback_commission_for_next_floor;
 
 fn non_empty(value: &str, fallback: &str) -> String {
     let trimmed = value.trim();

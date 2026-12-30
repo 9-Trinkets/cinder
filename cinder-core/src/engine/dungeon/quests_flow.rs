@@ -1,5 +1,6 @@
 //! Commission board reading, acceptance, site investigation, and completion.
 
+use super::chronicle::{ChronicleDelta, StoryArcUpdate};
 use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 use super::quests::{
     GeneratedQuest, QuestObjective, QuestStatus, is_delivery_recipient, is_quest_ready_to_turn_in,
@@ -29,8 +30,16 @@ pub(crate) fn read_quest_board(
     {
         let reward_text = quest_reward_summary(content, &quest.reward);
         let objective = quest_objective_summary(quest);
+        let arc_banner = quest
+            .arc_title
+            .as_deref()
+            .map(|arc| match quest.chain_step {
+                Some(step) => format!("Story Arc: {arc} (Part {step})\n"),
+                None => format!("Story Arc: {arc}\n"),
+            })
+            .unwrap_or_default();
         let body = format!(
-            "Floor {} · Patron: {}\n\n{}\n\nTask: {}\nReward: {}",
+            "{arc_banner}Floor {} · Patron: {}\n\n{}\n\nTask: {}\nReward: {}",
             quest.target_floor, quest.patron_name, quest.story, objective, reward_text
         );
         lines
@@ -401,6 +410,40 @@ fn record_quest_chronicle_effects(state: &mut WorldState, quest: &GeneratedQuest
                 statement: lore.statement.clone(),
                 kind: WorldFactKind::Culture,
                 visibility: WorldFactVisibility::Public,
+            },
+        );
+    }
+    if let Some(arc_id) = quest.arc_id.as_deref() {
+        let arc_title = quest
+            .arc_title
+            .clone()
+            .unwrap_or_else(|| quest.title.clone());
+        let clue = quest
+            .lore
+            .as_ref()
+            .map(|l| l.statement.clone())
+            .unwrap_or_else(|| {
+                format!(
+                    "Completed '{}' on Floor {}.",
+                    quest.title, quest.target_floor
+                )
+            });
+        let stage = match quest.chain_step.unwrap_or(1) {
+            1 => "investigated",
+            2 => "escalated",
+            _ => "climax",
+        };
+        state.generated_world.chronicle.apply_delta(
+            quest.target_floor,
+            &ChronicleDelta {
+                arc_updates: vec![StoryArcUpdate {
+                    id: arc_id.to_string(),
+                    title: arc_title,
+                    premise: quest.story.clone(),
+                    stage: Some(stage.to_string()),
+                    new_clue: Some(clue),
+                }],
+                ..ChronicleDelta::default()
             },
         );
     }

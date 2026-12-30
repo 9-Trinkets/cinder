@@ -138,6 +138,8 @@ impl CinderRuntime {
                     reward_summary: None,
                     ready_to_turn_in: false,
                     lore: None,
+                    arc_title: None,
+                    chain_step: None,
                 })
             })
             .collect();
@@ -227,6 +229,8 @@ fn generated_quest_summary(
         lore: (quest.status == QuestStatus::Completed)
             .then(|| quest.lore.as_ref().map(|l| l.statement.clone()))
             .flatten(),
+        arc_title: quest.arc_title.clone(),
+        chain_step: quest.chain_step,
     }
 }
 

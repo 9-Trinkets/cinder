@@ -194,6 +194,8 @@ export const en = {
   'hud.rewardLabel': 'Reward',
   'hud.progressLabel': 'Progress',
   'hud.chronicleNote': 'Chronicle Note',
+  'hud.storyArc': 'Arc · {title}',
+  'hud.storyArcPart': 'Arc · {title} · Part {step}',
   'hud.commission': 'Commission',
   'hud.questGathering': 'Gathering',
   'hud.questMemento': 'Memento',

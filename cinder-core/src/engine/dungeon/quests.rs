@@ -16,13 +16,13 @@ pub(crate) use super::quests_flow::{
 };
 pub(crate) use super::quests_interactions::{
     dynamic_quest_board_interactions, dynamic_quest_delivery_interactions,
-    dynamic_quest_registrar_interactions, is_delivery_recipient,
+    dynamic_quest_registrar_interactions, is_delivery_recipient, quest_grounding_notes_for_actor,
 };
 pub use super::quests_materialize::materialize_floor_quests;
 pub use super::quests_spec::{
     GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
     QuestSiteDraft, build_quest_history_digest, build_quest_obligations, commission_from_spec,
-    fallback_commission_for_next_floor,
+    commission_from_spec_with_history, fallback_commission_for_next_floor,
 };
 
 const QUEST_ITEM_TAG: &str = "quest_item";
@@ -142,6 +142,14 @@ pub struct GeneratedQuest {
     pub reward: QuestReward,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lore: Option<QuestLorePayoff>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arc_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arc_title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follows_quest_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chain_step: Option<u32>,
 }
 
 /// Seeds the pack's authored starter commission (if any) onto the Guild
@@ -212,6 +220,10 @@ fn quest_from_starter_def(def: &DungeonStarterQuestDefinition) -> GeneratedQuest
             reward_item_id: def.reward_item_id.clone(),
         },
         lore,
+        arc_id: None,
+        arc_title: None,
+        follows_quest_id: None,
+        chain_step: None,
     }
 }
 

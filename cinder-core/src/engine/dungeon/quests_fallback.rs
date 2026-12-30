@@ -1,7 +1,148 @@
 //! Deterministic offline fallback commission generator rotating across
 //! diverse surface patrons and all 5 quest archetypes.
 
-use super::quests_spec::{GeneratedCommissionSpec, QuestHistoryBrief, QuestSiteDraft};
+use super::quests::{GatherSource, GeneratedQuest, QuestObjective, QuestStatus, quest_kind_str};
+use super::quests_spec::{
+    GeneratedCommissionSpec, QuestHistoryBrief, QuestObligation, QuestSiteDraft,
+};
+
+pub fn build_quest_obligations(
+    quests: &[GeneratedQuest],
+    floor_number: u32,
+) -> Vec<QuestObligation> {
+    quests
+        .iter()
+        .filter(|q| {
+            q.target_floor == floor_number
+                && matches!(q.status, QuestStatus::Posted | QuestStatus::Active)
+        })
+        .map(obligation_from_quest)
+        .collect()
+}
+
+fn obligation_from_quest(quest: &GeneratedQuest) -> QuestObligation {
+    match &quest.objective {
+        QuestObjective::GatherItems {
+            item_label,
+            required_count,
+            source,
+            ..
+        } => {
+            let (archetype, target_name, target_detail) = match source {
+                GatherSource::Flora {
+                    feature_label,
+                    feature_inspect,
+                } => (
+                    "gather_flora".to_string(),
+                    feature_label.clone(),
+                    feature_inspect.clone(),
+                ),
+                GatherSource::MonsterDrop => (
+                    "gather_monster_drop".to_string(),
+                    item_label.clone(),
+                    format!("Dropped by monsters on Floor {}.", quest.target_floor),
+                ),
+            };
+            QuestObligation {
+                quest_id: quest.id.clone(),
+                title: quest.title.clone(),
+                patron_name: quest.patron_name.clone(),
+                archetype,
+                story: quest.story.clone(),
+                target_name,
+                target_detail,
+                count: *required_count,
+            }
+        }
+        QuestObjective::RetrieveMemento {
+            item_label,
+            cache_label,
+            cache_inspect,
+            ..
+        } => QuestObligation {
+            quest_id: quest.id.clone(),
+            title: quest.title.clone(),
+            patron_name: quest.patron_name.clone(),
+            archetype: "retrieve_memento".to_string(),
+            story: quest.story.clone(),
+            target_name: format!("{item_label} ({cache_label})"),
+            target_detail: cache_inspect.clone(),
+            count: 1,
+        },
+        QuestObjective::AvengeFoe {
+            quarry_name,
+            quarry_inspect,
+            ..
+        } => QuestObligation {
+            quest_id: quest.id.clone(),
+            title: quest.title.clone(),
+            patron_name: quest.patron_name.clone(),
+            archetype: "avenge_foe".to_string(),
+            story: quest.story.clone(),
+            target_name: quarry_name.clone(),
+            target_detail: quarry_inspect.clone(),
+            count: 1,
+        },
+        QuestObjective::InvestigateSite { sites, .. } => {
+            let names = sites
+                .iter()
+                .map(|s| s.label.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            QuestObligation {
+                quest_id: quest.id.clone(),
+                title: quest.title.clone(),
+                patron_name: quest.patron_name.clone(),
+                archetype: "investigate_site".to_string(),
+                story: quest.story.clone(),
+                target_name: names,
+                target_detail: format!(
+                    "Study {} lore sites on Floor {}.",
+                    sites.len().max(1),
+                    quest.target_floor
+                ),
+                count: sites.len().max(1) as u32,
+            }
+        }
+        QuestObjective::DeliverParcel {
+            parcel_label,
+            recipient_name,
+            recipient_role_hint,
+            ..
+        } => QuestObligation {
+            quest_id: quest.id.clone(),
+            title: quest.title.clone(),
+            patron_name: quest.patron_name.clone(),
+            archetype: "deliver_parcel".to_string(),
+            story: quest.story.clone(),
+            target_name: recipient_name.clone(),
+            target_detail: format!(
+                "Recipient for {parcel_label}: {recipient_name} ({recipient_role_hint})."
+            ),
+            count: 1,
+        },
+    }
+}
+
+pub fn build_quest_history_digest(quests: &[GeneratedQuest]) -> Vec<QuestHistoryBrief> {
+    quests
+        .iter()
+        .map(|q| QuestHistoryBrief {
+            quest_id: q.id.clone(),
+            title: q.title.clone(),
+            patron_name: q.patron_name.clone(),
+            archetype: quest_kind_str(q).to_string(),
+            target_floor: q.target_floor,
+            status: q.status.as_str().to_string(),
+            arc_id: q.arc_id.clone(),
+            arc_title: q.arc_title.clone(),
+            chain_step: q.chain_step,
+            lore_statement: (q.status == QuestStatus::Completed)
+                .then(|| q.lore.as_ref().map(|l| l.statement.clone()))
+                .flatten(),
+        })
+        .collect()
+}
 
 /// Deterministic offline fallback commission targeting `floor_number + 1`,
 /// rotating across diverse surface patrons and all 5 archetypes.
@@ -70,30 +211,43 @@ pub fn fallback_commission_for_next_floor(
             lore_statement: format!(
                 "Ancient survey tablets on Floor {target_floor} prove the Labyrinth's strata were intentionally sealed centuries before the Guild was founded."
             ),
+            arc_id: "shifting_seal_archive".to_string(),
+            arc_title: "The Shifting Seal".to_string(),
             ..Default::default()
         },
-        4 => GeneratedCommissionSpec {
-            archetype: "deliver_parcel".to_string(),
-            title: format!("Sealed Dispatch for Floor {target_floor}"),
-            patron_name: "Quartermaster Corin of the Lower Ward".to_string(),
-            story: format!(
-                "Quartermaster Corin urgently needs a wax-sealed replacement cipher lens carried past {floor_title} to Scout Talia, who is mapping Floor {target_floor}."
-            ),
-            target_label: "Wax-Sealed Cipher Lens".to_string(),
-            target_description: "A cushioned brass case stamped with the Quartermaster's seal."
-                .to_string(),
-            recipient_name: "Scout Talia".to_string(),
-            recipient_role_hint: format!("a Guild scout mapping Floor {target_floor}"),
-            delivery_note:
-                "Scout Talia breaks the wax seal with quiet relief, checking the glass lens against her lantern."
+        4 => {
+            let prior_seal = existing_quests
+                .iter()
+                .rev()
+                .find(|q| q.arc_id.as_deref() == Some("shifting_seal_archive"))
+                .map(|q| q.quest_id.clone())
+                .unwrap_or_default();
+            GeneratedCommissionSpec {
+                archetype: "deliver_parcel".to_string(),
+                title: format!("Sealed Dispatch for Floor {target_floor}"),
+                patron_name: "Quartermaster Corin of the Lower Ward".to_string(),
+                story: format!(
+                    "Building on findings from {floor_title}, Quartermaster Corin urgently needs a wax-sealed replacement cipher lens carried to Scout Talia on Floor {target_floor}."
+                ),
+                target_label: "Wax-Sealed Cipher Lens".to_string(),
+                target_description: "A cushioned brass case stamped with the Quartermaster's seal."
                     .to_string(),
-            lore_fact_id: format!("cipher_lens_floor_{target_floor}"),
-            lore_topics: vec!["Scout Talia".to_string(), "cipher lens".to_string()],
-            lore_statement: format!(
-                "Guild scouts use brass cipher lenses on Floor {target_floor} to read hidden mineral veins and shifting passageways."
-            ),
-            ..Default::default()
-        },
+                recipient_name: "Scout Talia".to_string(),
+                recipient_role_hint: format!("a Guild scout mapping Floor {target_floor}"),
+                delivery_note:
+                    "Scout Talia breaks the wax seal with quiet relief, checking the glass lens against her lantern."
+                        .to_string(),
+                lore_fact_id: format!("cipher_lens_floor_{target_floor}"),
+                lore_topics: vec!["Scout Talia".to_string(), "cipher lens".to_string()],
+                lore_statement: format!(
+                    "Guild scouts use brass cipher lenses on Floor {target_floor} to read hidden mineral veins and shifting passageways."
+                ),
+                arc_id: "shifting_seal_archive".to_string(),
+                arc_title: "The Shifting Seal".to_string(),
+                follows_quest_id: prior_seal,
+                ..Default::default()
+            }
+        }
         0 => GeneratedCommissionSpec {
             archetype: "avenge_foe".to_string(),
             title: format!("Hunt the Stalker of Floor {target_floor}"),

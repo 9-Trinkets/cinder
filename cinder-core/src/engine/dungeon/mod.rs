@@ -2,6 +2,7 @@ pub mod chronicle;
 mod chronicle_facts;
 mod chronicle_grounding;
 pub mod design_desk;
+mod design_desk_direction;
 mod design_desk_prompts;
 mod design_desk_quest_prompts;
 #[cfg(test)]
@@ -46,7 +47,7 @@ pub use design_desk::{
     DesignDeskRole, FloorEncounterSpec, FloorPitchSpec, FloorPropsSpec, FloorRoomsChunkSpec,
     ROOM_CHUNK_SIZE, assemble_floor_spec, run_design_desk_pipeline, split_room_chunks,
 };
-pub use design_desk_quest_prompts::{CharacterDirectionBrief, QuestDirectionBrief};
+pub use design_desk_direction::{CharacterDirectionBrief, QuestDirectionBrief};
 pub use fallback::fallback_floor_spec;
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
@@ -55,8 +56,8 @@ pub use quests::{
     GatherSource, GeneratedCommissionSpec, GeneratedQuarryFlavor, GeneratedQuest,
     QuestHistoryBrief, QuestLorePayoff, QuestObjective, QuestObligation, QuestReward,
     QuestSiteDraft, QuestSiteSpec, QuestStatus, build_quest_history_digest,
-    build_quest_obligations, commission_from_spec, fallback_commission_for_next_floor,
-    materialize_floor_quests,
+    build_quest_obligations, commission_from_spec, commission_from_spec_with_history,
+    fallback_commission_for_next_floor, materialize_floor_quests,
 };
 pub use skeleton::{
     FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,

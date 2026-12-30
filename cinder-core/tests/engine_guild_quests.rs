@@ -274,6 +274,10 @@ fn monster_drop_gathering_quests_attach_drops_to_regular_floor_monsters() {
             reward_item_id: None,
         },
         lore: None,
+        arc_id: None,
+        arc_title: None,
+        follows_quest_id: None,
+        chain_step: None,
     };
 
     let mut quests = vec![quest];

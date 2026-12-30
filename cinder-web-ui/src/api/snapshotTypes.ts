@@ -93,6 +93,8 @@ export interface QuestItem {
   reward_summary?: string
   ready_to_turn_in?: boolean
   lore?: string
+  arc_title?: string
+  chain_step?: number
 }
 
 export interface MenuOptionItem {

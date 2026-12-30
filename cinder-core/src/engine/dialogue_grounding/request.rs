@@ -104,6 +104,8 @@ pub(crate) fn build_grounded_dialogue_request(
             .chronicle
             .grounding_notes_for_actor(memory_actor_id, &actor.capabilities),
     );
+    subtext_notes
+        .extend(crate::engine::dungeon::quests::quest_grounding_notes_for_actor(state, actor));
     Ok(DialogueRequest {
         actor_id: actor.id.clone(),
         actor_name,

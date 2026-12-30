@@ -4,8 +4,9 @@ use crate::engine::dungeon::{
     ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, PreviousFloorSummary,
     WorldFactKind, WorldFactUpdate, WorldFactVisibility, build_floor_skeleton,
     build_quest_history_digest, build_quest_obligations, collect_conversation_digests,
-    collect_known_dungeon_npcs, commission_from_spec, enter_existing_floor, floor_threat_budget,
-    materialize_floor_quests, materialize_floor_with_context, register_generated_floor,
+    collect_known_dungeon_npcs, commission_from_spec_with_history, enter_existing_floor,
+    floor_threat_budget, materialize_floor_quests, materialize_floor_with_context,
+    register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -185,8 +186,12 @@ impl CinderRuntime {
                     .quests
                     .iter()
                     .any(|q| q.target_floor == next_floor)
-                && let Some(new_quest) =
-                    commission_from_spec(commission_spec, next_floor, self.content.as_ref())
+                && let Some(new_quest) = commission_from_spec_with_history(
+                    commission_spec,
+                    next_floor,
+                    self.content.as_ref(),
+                    &state.generated_world.quests,
+                )
             {
                 state.generated_world.quests.push(new_quest);
             }

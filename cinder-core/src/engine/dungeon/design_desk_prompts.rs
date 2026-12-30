@@ -69,7 +69,7 @@ Creative Direction Rules:\n\
   * retrieve_memento — search a fallen delver's pack or hidden cache for a lost personal keepsake.\n\
   * avenge_foe — hunt a named elite creature and bring back a physical trophy as proof.\n\
   * gather_flora / gather_monster_drop — harvest rare dungeon flora or monster reagents.\n\
-  Specify a patron from across the world (city artisan, archivist, faction, surface Guild figure, grieving family, or recurring delver) plus a 1-sentence story hook.\n\n\
+  Specify a patron from across the world (city artisan, archivist, faction, surface Guild figure, grieving family, or recurring delver) plus a 1-sentence story hook. If a completed commission in Existing Commissions So Far naturally invites a direct sequel on Floor {next_floor}, set continues_quest_id to its id and arc_title to the overarching storyline name (choosing a fresh archetype for the next chapter); otherwise leave continues_quest_id empty.\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -80,7 +80,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
   \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
   \"character_direction\": {{\"include_npc\": true, \"guidance\": \"1 sentence describing who fits this floor and why\"}},\n\
-  \"quest_direction\": {{\"post_commission\": true, \"archetype\": \"investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\", \"patron_guidance\": \"who posts it and from where\", \"hook_guidance\": \"1 sentence narrative hook targeting Floor {next_floor}\"}}\n\
+  \"quest_direction\": {{\"post_commission\": true, \"archetype\": \"investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\", \"patron_guidance\": \"who posts it and from where\", \"hook_guidance\": \"1 sentence narrative hook targeting Floor {next_floor}\", \"continues_quest_id\": \"\", \"arc_title\": \"\"}}\n\
 }}",
         title = request.world_title,
         floor = request.floor_number,

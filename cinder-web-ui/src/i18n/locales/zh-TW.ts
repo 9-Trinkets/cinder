@@ -189,6 +189,8 @@ export const zhTW: Record<MessageKey, string> = {
   'hud.rewardLabel': '報酬',
   'hud.progressLabel': '進度',
   'hud.chronicleNote': '編年紀錄',
+  'hud.storyArc': '篇章 · {title}',
+  'hud.storyArcPart': '篇章 · {title} · 第 {step} 章',
   'hud.commission': '委託',
   'hud.questGathering': '採集委託',
   'hud.questMemento': '尋物委託',

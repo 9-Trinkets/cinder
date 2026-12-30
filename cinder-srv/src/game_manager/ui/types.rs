@@ -44,6 +44,10 @@ pub struct QuestItem {
     pub ready_to_turn_in: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lore: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arc_title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chain_step: Option<u32>,
 }
 
 fn is_false(b: &bool) -> bool {

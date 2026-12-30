@@ -87,6 +87,8 @@ pub(super) fn build_ui_snapshot(
             reward_summary: quest.reward_summary,
             ready_to_turn_in: quest.ready_to_turn_in,
             lore: quest.lore,
+            arc_title: quest.arc_title,
+            chain_step: quest.chain_step,
         })
         .collect();
     let (secrets_found, secrets_total) = runtime

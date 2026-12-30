@@ -2,7 +2,7 @@
 
 use super::quests::{
     GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in,
-    posted_quests_deepest_first,
+    posted_quests_deepest_first, quest_progress_text,
 };
 use crate::content::types::{
     ActorCapability, ActorDefinition, Interaction, RoomFeatureDefinition, WorldEffect,
@@ -151,4 +151,108 @@ pub(crate) fn is_delivery_recipient(quest: &GeneratedQuest, actor: &ActorDefinit
         return actor.id == expected_id;
     }
     !recipient_name.trim().is_empty() && actor.name.eq_ignore_ascii_case(recipient_name.trim())
+}
+
+/// Builds grounded dialogue notes about Guild commissions for surface NPCs:
+/// - `QuestRegistrar` NPCs know posted board slips, this adventurer's active
+///   logged contracts (with live progress), and recently completed commissions.
+/// - `PublicRumorListener` NPCs know publicly posted board slips and anonymous
+///   recently completed Guild commissions (preserving epistemic privacy).
+pub(crate) fn quest_grounding_notes_for_actor(
+    state: &WorldState,
+    actor: &ActorDefinition,
+) -> Vec<String> {
+    if state.generated_world.quests.is_empty() {
+        return Vec::new();
+    }
+    let is_registrar = actor.has_capability(ActorCapability::QuestRegistrar);
+    let is_listener = actor.has_capability(ActorCapability::PublicRumorListener);
+    if !is_registrar && !is_listener {
+        return Vec::new();
+    }
+
+    let mut notes = Vec::new();
+    let posted_limit = if is_registrar { 4 } else { 3 };
+    let posted: Vec<String> = posted_quests_deepest_first(state)
+        .into_iter()
+        .take(posted_limit)
+        .map(|q| {
+            let arc = q
+                .arc_title
+                .as_deref()
+                .map(|a| format!(", arc: {a}"))
+                .unwrap_or_default();
+            format!(
+                "\"{}\" (Floor {}, Patron: {}{arc})",
+                q.title, q.target_floor, q.patron_name
+            )
+        })
+        .collect();
+    if !posted.is_empty() {
+        notes.push(format!(
+            "Currently posted on the Guild Commission Board: {}.",
+            posted.join("; ")
+        ));
+    }
+
+    if is_registrar {
+        let active: Vec<String> = state
+            .generated_world
+            .quests
+            .iter()
+            .filter(|q| q.status == QuestStatus::Active)
+            .take(4)
+            .map(|q| {
+                let progress = quest_progress_text(state, q);
+                let ready = if !matches!(q.objective, QuestObjective::DeliverParcel { .. })
+                    && is_quest_ready_to_turn_in(state, q)
+                {
+                    " — ready to turn in"
+                } else {
+                    ""
+                };
+                format!(
+                    "\"{}\" (Floor {}, Patron: {}, {progress}{ready})",
+                    q.title, q.target_floor, q.patron_name
+                )
+            })
+            .collect();
+        if !active.is_empty() {
+            notes.push(format!(
+                "Guild commissions currently logged to the adventurer before you: {}.",
+                active.join("; ")
+            ));
+        }
+    }
+
+    let completed_limit = if is_registrar { 3 } else { 2 };
+    let completed: Vec<String> = state
+        .generated_world
+        .quests
+        .iter()
+        .rev()
+        .filter(|q| q.status == QuestStatus::Completed)
+        .take(completed_limit)
+        .map(|q| {
+            let lore = q
+                .lore
+                .as_ref()
+                .map(|l| format!(" — {}", l.statement))
+                .unwrap_or_default();
+            format!(
+                "\"{}\" for {} (Floor {}){lore}",
+                q.title, q.patron_name, q.target_floor
+            )
+        })
+        .collect();
+    if !completed.is_empty() {
+        let prefix = if is_registrar {
+            "Recently completed Guild commissions on your ledger"
+        } else {
+            "Recent public Guild commission news (you do not automatically know which adventurer completed them unless told)"
+        };
+        notes.push(format!("{prefix}: {}.", completed.join("; ")));
+    }
+
+    notes
 }
