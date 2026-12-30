@@ -112,28 +112,19 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
             && line.text.contains("Apothecary Vesper")
     }));
 
-    // Accepting on the board activates the quest AND triggers Elda's spontaneous reaction.
+    // Accepting on the board activates the quest silently (no spontaneous Elda speech).
     let accept_outcome = runtime
         .run_turn("do quest_board:accept_quest_starter_luminous_moss")
         .expect("accept quest");
     assert!(
-        accept_outcome.lines.iter().any(|line| {
-            line.kind == NarrativeLineKind::Speech && line.speaker.as_deref() == Some("Elda")
-        }),
-        "accepting a commission on the board should trigger Elda's spontaneous reaction: {:?}",
+        !accept_outcome
+            .lines
+            .iter()
+            .any(|line| line.kind == NarrativeLineKind::Speech),
+        "accepting a commission on the board should not trigger spontaneous NPC speech: {:?}",
         accept_outcome.lines
     );
-    {
-        let recorded = prompts.lock().expect("lock prompts");
-        assert_eq!(recorded.len(), 1);
-        assert_eq!(recorded[0].0, "elda");
-        assert!(
-            recorded[0]
-                .1
-                .iter()
-                .any(|note| note.contains("Luminous Moss for the Apothecary"))
-        );
-    }
+    assert!(prompts.lock().expect("lock prompts").is_empty());
 
     let active_quests = runtime.quest_summaries().expect("active quests");
     assert_eq!(active_quests.len(), 1);

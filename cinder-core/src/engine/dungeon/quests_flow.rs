@@ -70,8 +70,8 @@ pub(crate) fn read_quest_board(
     ));
 }
 
-/// Resolves [`WorldEffect::AcceptQuest`]: activates a posted commission and
-/// cues any `QuestRegistrar` NPC in the room to speak spontaneously about it.
+/// Resolves [`WorldEffect::AcceptQuest`]: activates a posted commission
+/// immediately without triggering an LLM reaction.
 pub(crate) fn accept_quest(
     state: &mut WorldState,
     content: &ContentPack,
@@ -88,7 +88,6 @@ pub(crate) fn accept_quest(
     };
     state.generated_world.quests[quest_idx].status = QuestStatus::Active;
     let quest = state.generated_world.quests[quest_idx].clone();
-    let objective = quest_objective_summary(&quest);
 
     if let Some(lines) = lines {
         let floor_str = quest.target_floor.to_string();
@@ -118,14 +117,6 @@ pub(crate) fn accept_quest(
                 quest.title, quest.patron_name, quest.target_floor
             ),
         );
-        state.pending_actor_reactions.push(PendingActorReaction {
-            actor_id: registrar_id,
-            room_id,
-            situation_note: format!(
-                "The adventurer standing in front of you just pulled the commission \"{}\" (posted by {}, targeting Floor {}) off the Guild Commission Board. Context: {} Task: {} Speak spontaneously in 1 to 2 warm, practical sentences in your own voice, acknowledging that you have logged the commission for them and sharing a brief detail about the patron or what to look for.",
-                quest.title, quest.patron_name, quest.target_floor, quest.story, objective
-            ),
-        });
     }
 }
 
