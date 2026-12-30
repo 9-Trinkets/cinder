@@ -6,6 +6,12 @@
     "capabilities": ["public_rumor_listener"]
   },
   {
+    "id": "bounty_registrar",
+    "description": "A Guild registrar who logs safe recoveries and pays out floor-scaled recovery bounties.",
+    "tags": ["npc", "guild"],
+    "capabilities": ["bounty_registrar"]
+  },
+  {
     "id": "reviver",
     "description": "A shrine keeper who can call a fallen delver's soul back to their recovered body at the altar.",
     "tags": ["npc", "reviver"],

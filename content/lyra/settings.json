@@ -89,6 +89,12 @@
       "item_label": "a Herb Draught",
       "reward_gold": 20
     },
+    "recovery_bounty": {
+      "gold_base": 25,
+      "gold_per_floor": 15,
+      "xp_base": 20,
+      "xp_per_floor": 12
+    },
     "fallback_themes": [
       {
         "title": "Whispering Moss Catacombs",

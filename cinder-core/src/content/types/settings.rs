@@ -149,6 +149,63 @@ pub struct DungeonSettingsDefinition {
     /// floor generator.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
+    /// Optional floor-scaled Guild bounty settings for recovering fallen
+    /// dungeon delvers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery_bounty: Option<DungeonRecoveryBountyDefinition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DungeonRecoveryBountyDefinition {
+    #[serde(default = "default_bounty_gold_base")]
+    pub gold_base: i32,
+    #[serde(default = "default_bounty_gold_per_floor")]
+    pub gold_per_floor: i32,
+    #[serde(default = "default_bounty_xp_base")]
+    pub xp_base: u32,
+    #[serde(default = "default_bounty_xp_per_floor")]
+    pub xp_per_floor: u32,
+}
+
+impl Default for DungeonRecoveryBountyDefinition {
+    fn default() -> Self {
+        Self {
+            gold_base: default_bounty_gold_base(),
+            gold_per_floor: default_bounty_gold_per_floor(),
+            xp_base: default_bounty_xp_base(),
+            xp_per_floor: default_bounty_xp_per_floor(),
+        }
+    }
+}
+
+impl DungeonRecoveryBountyDefinition {
+    pub fn gold_for_floor(&self, floor_number: u32) -> i32 {
+        self.gold_base
+            .saturating_add(self.gold_per_floor.saturating_mul(floor_number as i32))
+            .max(0)
+    }
+
+    pub fn xp_for_floor(&self, floor_number: u32) -> u32 {
+        self.xp_base
+            .saturating_add(self.xp_per_floor.saturating_mul(floor_number))
+    }
+}
+
+const fn default_bounty_gold_base() -> i32 {
+    25
+}
+
+const fn default_bounty_gold_per_floor() -> i32 {
+    15
+}
+
+const fn default_bounty_xp_base() -> u32 {
+    20
+}
+
+const fn default_bounty_xp_per_floor() -> u32 {
+    12
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

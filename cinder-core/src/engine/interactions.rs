@@ -101,7 +101,7 @@ pub(crate) fn room_interactions<'a>(
             }
         }
         for interaction in
-            crate::engine::dungeon::recovery::reviver_interactions_for_actor(state, actor)
+            crate::engine::dungeon::recovery::dynamic_recovery_interactions_for_actor(state, actor)
         {
             let owner_key = format!("actor:{}", actor.id);
             if is_available(content, state, room_id, &owner_key, &interaction) {
@@ -253,7 +253,7 @@ pub(crate) fn find_interaction<'a>(
             });
         }
         let dynamic =
-            crate::engine::dungeon::recovery::reviver_interactions_for_actor(state, actor)
+            crate::engine::dungeon::recovery::dynamic_recovery_interactions_for_actor(state, actor)
                 .into_iter()
                 .find(|i| i.id == interaction_id)?;
         return Some(RoomInteraction {

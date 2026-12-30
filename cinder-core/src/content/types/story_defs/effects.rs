@@ -239,6 +239,9 @@ pub enum WorldEffect {
     /// player, restoring them to life in the current room and recording their
     /// gratitude in personal memory.
     ReviveFallenDelver { corpse_item_id: String },
+    /// Claims all pending Guild recovery bounties from a `BountyRegistrar`,
+    /// paying out floor-scaled currency and XP rewards.
+    ClaimRecoveryBounties,
 }
 
 /// Payload for [`WorldEffect::SetStanceByTag`].

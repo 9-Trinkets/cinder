@@ -7,16 +7,17 @@
 //! interaction that restores the delver to life with full vitals and a
 //! permanent personal memory of their rescuer.
 
-use super::types::FallenDelverRecord;
+use super::types::{FallenDelverRecord, RecoveryBountyRecord};
 use crate::content::types::{
-    ActorCapability, ActorDefinition, Condition, ContentPack, Interaction, ItemDefinition,
-    ItemKind, ItemStorageTarget, WorldEffect,
+    ActorCapability, ActorDefinition, Condition, ContentPack, DungeonRecoveryBountyDefinition,
+    Interaction, ItemDefinition, ItemKind, ItemStorageTarget, WorldEffect,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{ActorStance, PendingActorReaction, WorldState};
 
 const FALLEN_DELVER_TAG: &str = "fallen_delver";
 const REVIVE_INTERACTION_PREFIX: &str = "revive_";
+const CLAIM_BOUNTY_INTERACTION_ID: &str = "claim_recovery_bounty";
 
 pub fn corpse_item_id_for_actor(actor_id: &str) -> String {
     format!("corpse_{actor_id}")
@@ -214,6 +215,8 @@ pub(crate) fn revive_fallen_delver(
         .chronicle
         .record_personal_memory(&canonical_id, memory_note);
 
+    enqueue_recovery_bounty_and_rumor(state, content, &record);
+
     let situation_note = if revival_count == 1 {
         format!(
             "You have just woken up alive on the altar stone after being revived from death. The adventurer standing beside you recovered your body from Floor {} and carried you back here. Speak spontaneously in 1 to 2 sentences in your own voice, reacting to waking up alive and realizing they saved you.",
@@ -249,6 +252,173 @@ pub(crate) fn revive_fallen_delver(
             });
         lines.narration(narration);
     }
+}
+
+/// Builds dynamic interactions offered by `Reviver` and `BountyRegistrar` NPCs.
+pub(crate) fn dynamic_recovery_interactions_for_actor(
+    state: &WorldState,
+    actor: &ActorDefinition,
+) -> Vec<Interaction> {
+    let mut interactions = reviver_interactions_for_actor(state, actor);
+    interactions.extend(bounty_registrar_interactions_for_actor(state, actor));
+    interactions
+}
+
+fn bounty_registrar_interactions_for_actor(
+    state: &WorldState,
+    actor: &ActorDefinition,
+) -> Vec<Interaction> {
+    if !actor.has_capability(ActorCapability::BountyRegistrar)
+        || state.generated_world.pending_recovery_bounties.is_empty()
+    {
+        return Vec::new();
+    }
+    let bounties = &state.generated_world.pending_recovery_bounties;
+    let label = if bounties.len() == 1 {
+        format!("Claim Recovery Bounty · {}", bounties[0].actor_name)
+    } else {
+        format!("Claim Recovery Bounties ({})", bounties.len())
+    };
+    vec![Interaction {
+        id: CLAIM_BOUNTY_INTERACTION_ID.to_string(),
+        label,
+        aliases: vec![
+            "claim bounty".to_string(),
+            "claim recovery bounty".to_string(),
+            "recovery bounty".to_string(),
+        ],
+        when: Vec::new(),
+        lines: Vec::new(),
+        effects: vec![WorldEffect::ClaimRecoveryBounties],
+        repeatable: true,
+    }]
+}
+
+/// Resolves [`WorldEffect::ClaimRecoveryBounties`]: pays out floor-scaled
+/// currency and XP for all pending rescues, records a personal memory on the
+/// registrar NPC, and queues a grounded in-character thank-you reaction.
+pub(crate) fn claim_recovery_bounties(
+    state: &mut WorldState,
+    content: &ContentPack,
+    mut lines: Option<&mut NarrativeLines>,
+) {
+    let bounties = std::mem::take(&mut state.generated_world.pending_recovery_bounties);
+    if bounties.is_empty() {
+        return;
+    }
+    let total_gold: i32 = bounties
+        .iter()
+        .map(|b| b.gold_reward)
+        .fold(0, i32::saturating_add);
+    let total_xp: u32 = bounties
+        .iter()
+        .map(|b| b.xp_reward)
+        .fold(0, u32::saturating_add);
+    let deepest_floor = bounties.iter().map(|b| b.floor_number).max().unwrap_or(1);
+    let names: Vec<String> = bounties.iter().map(|b| b.actor_name.clone()).collect();
+    let names_joined = content.join_list(&names);
+
+    let player_id = content.settings.combat.player_actor_id.clone();
+    let (currency_stat, currency_label) = content
+        .settings
+        .currency
+        .as_ref()
+        .map(|c| (c.stat_id.as_str(), c.label.as_str()))
+        .unwrap_or(("gold", "Gold"));
+    if total_gold > 0 && content.stats.actor.contains_key(currency_stat) {
+        let _ = state.adjust_actor_stat(content, &player_id, currency_stat, total_gold);
+    }
+
+    let claim_room = state.current_room_id.clone();
+    let registrar = find_registrar_in_room(content, state, &claim_room);
+    let registrar_name = registrar
+        .as_ref()
+        .map(|(_, name)| name.clone())
+        .unwrap_or_else(|| "The Guild".to_string());
+
+    if let Some((registrar_id, _)) = registrar {
+        let canonical_id = content.actor_memory_id(&registrar_id).to_string();
+        state.generated_world.chronicle.record_personal_memory(
+            &canonical_id,
+            format!(
+                "This adventurer recovered {names_joined} from the Labyrinth (deepest Floor {deepest_floor}) and claimed a Guild recovery bounty."
+            ),
+        );
+        state.pending_actor_reactions.push(PendingActorReaction {
+            actor_id: registrar_id,
+            room_id: claim_room,
+            situation_note: format!(
+                "You just paid out a Guild recovery bounty ({total_gold} {currency_label}) to the adventurer standing before you for bringing {names_joined} back alive from the Labyrinth (Floor {deepest_floor}). Speak warmly in 1 to 2 sentences in your own voice, thanking them for bringing fellow delvers home."
+            ),
+        });
+    }
+
+    if let Some(lines) = lines.as_deref_mut() {
+        let gold_str = total_gold.to_string();
+        let vars = [
+            ("registrar", registrar_name.as_str()),
+            ("gold", gold_str.as_str()),
+            ("currency", currency_label),
+            ("names", names_joined.as_str()),
+        ];
+        let line = content
+            .render_message("combat.recovery_bounty_claimed", &vars)
+            .unwrap_or_else(|| {
+                format!(
+                    "{registrar_name} logs the safe return of {names_joined} in the Guild ledger and counts out {total_gold} {currency_label} as your recovery bounty."
+                )
+            });
+        lines.narration(line);
+    }
+
+    if total_xp > 0 {
+        let mut fallback = NarrativeLines::default();
+        let out = lines.unwrap_or(&mut fallback);
+        crate::engine::reducer::combat::apply_actor_xp_award(
+            state, content, &player_id, total_xp, &player_id, out,
+        );
+    }
+}
+
+fn enqueue_recovery_bounty_and_rumor(
+    state: &mut WorldState,
+    content: &ContentPack,
+    record: &FallenDelverRecord,
+) {
+    let formula = content
+        .settings
+        .dungeon
+        .as_ref()
+        .and_then(|d| d.recovery_bounty.clone())
+        .unwrap_or_else(DungeonRecoveryBountyDefinition::default);
+    state
+        .generated_world
+        .pending_recovery_bounties
+        .push(RecoveryBountyRecord {
+            actor_id: record.actor_id.clone(),
+            actor_name: record.actor_name.clone(),
+            floor_number: record.floor_number,
+            gold_reward: formula.gold_for_floor(record.floor_number),
+            xp_reward: formula.xp_for_floor(record.floor_number),
+        });
+    state.generated_world.chronicle.record_rumor(format!(
+        "Word around the Guild is an adventurer hauled a fallen delver back from Floor {} to the Sanctum of Return.",
+        record.floor_number
+    ));
+}
+
+fn find_registrar_in_room(
+    content: &ContentPack,
+    state: &WorldState,
+    room_id: &str,
+) -> Option<(String, String)> {
+    state
+        .onstage_actors(content)
+        .find(|actor| {
+            actor.has_capability(ActorCapability::BountyRegistrar)
+                && state.actor_is_in_room(content, &actor.id, room_id)
+        })
+        .map(|actor| (actor.id.clone(), actor.name.clone()))
 }
 
 pub(crate) fn is_actor_currently_fallen(state: &WorldState, actor_id: &str) -> bool {

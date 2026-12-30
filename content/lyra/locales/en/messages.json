@@ -19,6 +19,7 @@
   "combat.party_member_falls": "{actor} crumples to the flagstones, motionless.",
   "combat.delver_corpse_left": "{actor} lies still on the stone—you can carry their body back to the Sanctum of Return to be revived.",
   "combat.delver_revived": "Beside the Ashen Altar, {reviver} strikes a pale silver bell. A faint thread catches and knits; color returns to {actor}'s face, and they draw a sharp, living breath.",
+  "combat.recovery_bounty_claimed": "{registrar} logs the safe return of {names} in the Guild ledger and counts out {gold} {currency} as your recovery bounty.",
   "combat.hostile_heal": "{actor} channels dark restoration into {target}, {recovery}.",
   "combat.hostile_heal_self": "{actor} draws dark restoration inward, {recovery}.",
   "combat.hostile_drain": "{actor} siphons {drain} of mana straight from your focus.",

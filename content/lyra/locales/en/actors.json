@@ -29,7 +29,7 @@
   },
   {
     "id": "elda",
-    "profiles": ["informant"],
+    "profiles": ["informant", "bounty_registrar"],
     "name": "Elda",
     "room_id": "guild_hall",
     "level": 5,

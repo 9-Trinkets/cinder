@@ -57,6 +57,7 @@
   "combat.party_member_falls": "{actor}倒下了。",
   "combat.delver_corpse_left": "{actor}靜靜地倒在石地上——你可以將其遺體帶回祭壇復活。",
   "combat.delver_revived": "{reviver}自幽暗之中喚回{actor}的魂絲。血色重返臉龐，他們在祭壇石上猛然吸了一口氣。",
+  "combat.recovery_bounty_claimed": "{registrar}在公會名冊上記下{names}平安歸來，並交付{gold} {currency}作為救援賞金。",
   "combat.impact.devastating": "毀滅性的一擊",
   "combat.impact.heavy": "沉重的一擊",
   "combat.impact.solid": "紮實的一擊",

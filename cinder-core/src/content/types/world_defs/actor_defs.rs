@@ -35,6 +35,7 @@ pub enum ActorCapability {
     DungeonDelver,
     Recoverable,
     Reviver,
+    BountyRegistrar,
 }
 
 impl ActorCapability {
@@ -54,6 +55,7 @@ impl ActorCapability {
             Self::DungeonDelver => "dungeon_delver",
             Self::Recoverable => "recoverable",
             Self::Reviver => "reviver",
+            Self::BountyRegistrar => "bounty_registrar",
         }
     }
 }

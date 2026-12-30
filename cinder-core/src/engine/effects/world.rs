@@ -81,6 +81,9 @@ pub(super) fn try_apply_world_effect(
                 lines,
             );
         }
+        WorldEffect::ClaimRecoveryBounties => {
+            crate::engine::dungeon::recovery::claim_recovery_bounties(state, content, lines);
+        }
         _ => return Ok(false),
     }
     Ok(true)

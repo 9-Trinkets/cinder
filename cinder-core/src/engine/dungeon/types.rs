@@ -29,6 +29,20 @@ pub struct GeneratedWorld {
     /// Number of times each canonical delver has been revived at the altar.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub delver_revival_counts: BTreeMap<String, u32>,
+    /// Unclaimed Guild recovery bounties earned by bringing fallen delvers back
+    /// to a `Reviver` altar.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pending_recovery_bounties: Vec<RecoveryBountyRecord>,
+}
+
+/// Pending Guild bounty record queued when a fallen delver is revived.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecoveryBountyRecord {
+    pub actor_id: String,
+    pub actor_name: String,
+    pub floor_number: u32,
+    pub gold_reward: i32,
+    pub xp_reward: u32,
 }
 
 /// Persistent record of a fallen `Recoverable` delver whose body can be
@@ -51,6 +65,7 @@ impl GeneratedWorld {
             && self.telemetry.is_empty()
             && self.fallen_delvers.is_empty()
             && self.delver_revival_counts.is_empty()
+            && self.pending_recovery_bounties.is_empty()
     }
 
     /// Returns the next uncharted 1-based floor number (1 when no floors exist).

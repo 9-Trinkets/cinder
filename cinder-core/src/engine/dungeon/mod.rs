@@ -56,7 +56,9 @@ pub use tactics::{
     floor_threat_budget, resolve_tactical_plan, tactical_catalog_prompt,
 };
 pub use telemetry::{CombatTelemetry, FloorDoctrineHistory, PlayerTacticalProfile};
-pub use types::{FallenDelverRecord, GeneratedFloor, GeneratedWorld, PendingTransitionInfo};
+pub use types::{
+    FallenDelverRecord, GeneratedFloor, GeneratedWorld, PendingTransitionInfo, RecoveryBountyRecord,
+};
 
 use crate::content::types::{ContentPack, ItemStorageTarget};
 use crate::engine::narrative::NarrativeLines;
