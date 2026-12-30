@@ -55,8 +55,6 @@
   "combat.rescue_unaffordable": "Guild scouts bear your body back to the Sanctum of Return with all your gear intact, yet when {reviver} opens your pouch, only {balance} {currency} glint against the dark—short of the {fee} {currency} required to anchor the Rite of Return. No bell tolls across the ash-river. The pale flame gutters low, and your thread drifts forever beyond the reach of the living.",
   "dungeon.descending": "You step down the spiral stairs toward uncharted Floor {floor}...",
   "dungeon.enter_floor": "Floor {floor} — {title}",
-  "follow.actor_follows": "{actor} stays close at your side.",
-  "follow.party_follows": "{actors} stay close at your side.",
   "party.directive.follow.title": "Follow",
   "party.directive.follow.subtitle": "Stay close to you, travel across floors, and strike alongside you in battle.",
   "party.directive.guard.title": "Guard",
