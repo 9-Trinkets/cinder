@@ -94,7 +94,7 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
     assert!(
         board_options
             .iter()
-            .any(|opt| opt.id == "quest_board:read_commission_board")
+            .any(|opt| opt.id == "quest_board:read_quest_starter_luminous_moss")
     );
     assert!(
         board_options
@@ -102,13 +102,13 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
             .any(|opt| opt.id == "quest_board:accept_quest_starter_luminous_moss")
     );
 
-    // Reading the board emits a note describing the posted commission.
+    // Reading an individual commission emits a focused single-quest Note card.
     let read_outcome = runtime
-        .run_turn("do quest_board:read_commission_board")
-        .expect("read board");
+        .run_turn("do quest_board:read_quest_starter_luminous_moss")
+        .expect("read quest slip");
     assert!(read_outcome.lines.iter().any(|line| {
         line.kind == NarrativeLineKind::Note
-            && line.text.contains("Luminous Moss for the Apothecary")
+            && line.speaker.as_deref() == Some("Luminous Moss for the Apothecary")
             && line.text.contains("Apothecary Vesper")
     }));
 

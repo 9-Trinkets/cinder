@@ -3,11 +3,72 @@
 use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 use super::quests::{
     GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in,
-    quest_objective_summary, quest_reward_summary,
+    posted_quests_deepest_first, quest_objective_summary, quest_reward_summary,
 };
 use crate::content::types::{ActorCapability, ContentPack};
-use crate::engine::narrative::NarrativeLines;
+use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::{PendingActorReaction, WorldState};
+
+/// Resolves [`WorldEffect::ReadQuestBoard`], rendering either a single posted
+/// commission slip (when `quest_id` is given) or an empty-board notice.
+pub(crate) fn read_quest_board(
+    state: &WorldState,
+    content: &ContentPack,
+    quest_id: Option<&str>,
+    lines: Option<&mut NarrativeLines>,
+) {
+    let Some(lines) = lines else {
+        return;
+    };
+    if let Some(target_id) = quest_id
+        && let Some(quest) = state
+            .generated_world
+            .quests
+            .iter()
+            .find(|q| q.id == target_id && q.status == QuestStatus::Posted)
+    {
+        let reward_text = quest_reward_summary(content, &quest.reward);
+        let objective = quest_objective_summary(quest);
+        let body = format!(
+            "Floor {} · Patron: {}\n\n{}\n\nTask: {}\nReward: {}",
+            quest.target_floor, quest.patron_name, quest.story, objective, reward_text
+        );
+        lines
+            .0
+            .push(NarrativeLine::note(Some(quest.title.clone()), body));
+        return;
+    }
+    let posted = posted_quests_deepest_first(state);
+    if posted.is_empty() {
+        let fallback = content
+            .render_message("quest.board_empty", &[])
+            .unwrap_or_else(|| {
+                "The Commission Board holds no unclaimed slips right now. Check back after delving deeper into the Labyrinth."
+                    .to_string()
+            });
+        lines.0.push(NarrativeLine::note(
+            Some("Guild Commission Board".to_string()),
+            fallback,
+        ));
+        return;
+    }
+    let listing = posted
+        .iter()
+        .map(|q| {
+            format!(
+                "• {} (Floor {} · {})",
+                q.title, q.target_floor, q.patron_name
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    lines.0.push(NarrativeLine::note(
+        Some("Guild Commission Board".to_string()),
+        format!(
+            "{listing}\n\nSelect a commission on the board to read its full notice or accept it."
+        ),
+    ));
+}
 
 /// Resolves [`WorldEffect::AcceptQuest`]: activates a posted commission and
 /// cues any `QuestRegistrar` NPC in the room to speak spontaneously about it.

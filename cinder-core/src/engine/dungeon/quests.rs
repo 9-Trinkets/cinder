@@ -12,11 +12,10 @@ use crate::content::types::{
     ActorCapability, ActorDefinition, ContentPack, DungeonStarterQuestDefinition, Interaction,
     ItemDefinition, ItemKind, RoomFeatureDefinition, WorldEffect,
 };
-use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
-pub(crate) use super::quests_flow::{accept_quest, complete_quest};
+pub(crate) use super::quests_flow::{accept_quest, complete_quest, read_quest_board};
 pub use super::quests_materialize::materialize_floor_quests;
 pub use super::quests_spec::{
     GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
@@ -26,6 +25,7 @@ pub use super::quests_spec::{
 
 const QUEST_ITEM_TAG: &str = "quest_item";
 const READ_BOARD_INTERACTION_ID: &str = "read_commission_board";
+const READ_QUEST_PREFIX: &str = "read_quest_";
 const ACCEPT_QUEST_PREFIX: &str = "accept_quest_";
 const COMPLETE_QUEST_PREFIX: &str = "complete_quest_";
 
@@ -355,7 +355,7 @@ pub fn quest_reward_summary(content: &ContentPack, reward: &QuestReward) -> Stri
     parts.join(" · ")
 }
 
-fn posted_quests_deepest_first(state: &WorldState) -> Vec<&GeneratedQuest> {
+pub(super) fn posted_quests_deepest_first(state: &WorldState) -> Vec<&GeneratedQuest> {
     let mut posted: Vec<&GeneratedQuest> = state
         .generated_world
         .quests
@@ -367,6 +367,9 @@ fn posted_quests_deepest_first(state: &WorldState) -> Vec<&GeneratedQuest> {
 }
 
 /// Dynamic interactions exposed by any feature marked `quest_board: true`.
+/// Each posted commission gets its own read and accept interactions (deepest
+/// target floor first); when no commissions are posted, a single check action
+/// reports that the board is clear.
 pub(crate) fn dynamic_quest_board_interactions(
     state: &WorldState,
     feature: &RoomFeatureDefinition,
@@ -374,22 +377,36 @@ pub(crate) fn dynamic_quest_board_interactions(
     if !feature.quest_board {
         return Vec::new();
     }
-    let mut interactions = vec![Interaction {
-        id: READ_BOARD_INTERACTION_ID.to_string(),
-        label: "Read Commission Board".to_string(),
-        aliases: vec![
-            "read board".to_string(),
-            "browse board".to_string(),
-            "commissions".to_string(),
-            "read commissions".to_string(),
-        ],
-        when: Vec::new(),
-        lines: Vec::new(),
-        effects: vec![WorldEffect::ReadQuestBoard],
-        repeatable: true,
-    }];
-    for quest in posted_quests_deepest_first(state) {
+    let posted = posted_quests_deepest_first(state);
+    if posted.is_empty() {
+        return vec![Interaction {
+            id: READ_BOARD_INTERACTION_ID.to_string(),
+            label: "Check Commission Board".to_string(),
+            aliases: vec![
+                "read board".to_string(),
+                "check board".to_string(),
+                "commissions".to_string(),
+            ],
+            when: Vec::new(),
+            lines: Vec::new(),
+            effects: vec![WorldEffect::ReadQuestBoard { quest_id: None }],
+            repeatable: true,
+        }];
+    }
+    let mut interactions = Vec::with_capacity(posted.len() * 2);
+    for quest in posted {
         let lower = quest.title.to_ascii_lowercase();
+        interactions.push(Interaction {
+            id: format!("{READ_QUEST_PREFIX}{}", quest.id),
+            label: format!("Read · {}", quest.title),
+            aliases: vec![format!("read {lower}")],
+            when: Vec::new(),
+            lines: Vec::new(),
+            effects: vec![WorldEffect::ReadQuestBoard {
+                quest_id: Some(quest.id.clone()),
+            }],
+            repeatable: true,
+        });
         interactions.push(Interaction {
             id: format!("{ACCEPT_QUEST_PREFIX}{}", quest.id),
             label: format!("Accept · {}", quest.title),
@@ -438,47 +455,4 @@ pub(crate) fn dynamic_quest_registrar_interactions(
             }
         })
         .collect()
-}
-
-/// Resolves [`WorldEffect::ReadQuestBoard`], rendering a readable commission
-/// board notice in the transcript (newest/deepest floor first).
-pub(crate) fn read_quest_board(
-    state: &WorldState,
-    content: &ContentPack,
-    lines: Option<&mut NarrativeLines>,
-) {
-    let Some(lines) = lines else {
-        return;
-    };
-    let posted = posted_quests_deepest_first(state);
-    if posted.is_empty() {
-        let fallback = content
-            .render_message("quest.board_empty", &[])
-            .unwrap_or_else(|| {
-                "The Commission Board holds no unclaimed slips right now. Check back after delving deeper into the Labyrinth."
-                    .to_string()
-            });
-        lines.0.push(NarrativeLine::note(
-            Some("Guild Commission Board".to_string()),
-            fallback,
-        ));
-        return;
-    }
-    let mut blocks = Vec::new();
-    for quest in posted {
-        let reward_text = quest_reward_summary(content, &quest.reward);
-        let objective = quest_objective_summary(quest);
-        blocks.push(format!(
-            "{} (Floor {} · Patron: {})\n{}\nTask: {}\nReward: {}",
-            quest.title, quest.target_floor, quest.patron_name, quest.story, objective, reward_text
-        ));
-    }
-    blocks.push(
-        "Select a commission on the board to accept it directly, then turn it in to the Guild registrar once complete."
-            .to_string(),
-    );
-    lines.0.push(NarrativeLine::note(
-        Some("Guild Commission Board".to_string()),
-        blocks.join("\n\n"),
-    ));
 }

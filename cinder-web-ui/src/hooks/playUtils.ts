@@ -81,7 +81,11 @@ export function findPanelConfig(
   if (parentOption) {
     return {
       title: parentOption.title,
-      prompt: panelName.startsWith('party-item:') ? t('hud.partyItemPrompt') : '',
+      prompt: panelName.startsWith('party-item:')
+        ? t('hud.partyItemPrompt')
+        : panelName.startsWith('quest-board:')
+          ? (parentOption.subtitle ?? '')
+          : '',
       data_source: 'nested_panel',
       on_select: 'execute_command',
     }
@@ -115,6 +119,12 @@ export function describePanelPick(
   }
   if (panelName === 'shop-sell') {
     return title.startsWith('Sell All') ? title : t('hud.sellItem', { item: title })
+  }
+  if (panelName.startsWith('quest-board:')) {
+    const parentOption = Object.values(uiSnapshot?.panel_options ?? {})
+      .flat()
+      .find(opt => opt?.panel === panelName)
+    return parentOption ? `${title} · ${parentOption.title}` : title
   }
   if (panelName.startsWith('cast-target:')) {
     const skillId = panelName.slice('cast-target:'.length)

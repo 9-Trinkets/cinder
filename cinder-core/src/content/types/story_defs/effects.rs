@@ -242,8 +242,12 @@ pub enum WorldEffect {
     /// Claims all pending Guild recovery bounties from a `BountyRegistrar`,
     /// paying out floor-scaled currency and XP rewards.
     ClaimRecoveryBounties,
-    /// Displays all currently posted Guild commissions on a `quest_board` feature.
-    ReadQuestBoard,
+    /// Displays one posted Guild commission (when `quest_id` is set) or checks
+    /// the Commission Board when empty.
+    ReadQuestBoard {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        quest_id: Option<String>,
+    },
     /// Accepts a posted Guild commission directly from the board and prompts any
     /// `QuestRegistrar` present in the room to remark on it.
     AcceptQuest { quest_id: String },

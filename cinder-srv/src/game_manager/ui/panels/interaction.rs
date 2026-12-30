@@ -108,18 +108,27 @@ pub(crate) fn build_interaction_panels(
                     });
                 }
             } else if kind == "feature" {
-                options.extend(
-                    feature_interactions
-                        .iter()
-                        .filter(|option| {
-                            option
-                                .id
-                                .split_once(':')
-                                .is_some_and(|(owner_id, _)| owner_id == target_id)
-                        })
-                        .cloned()
-                        .map(PanelOptionData::from),
-                );
+                let feature_opts: Vec<_> = feature_interactions
+                    .iter()
+                    .filter(|option| {
+                        option
+                            .id
+                            .split_once(':')
+                            .is_some_and(|(owner_id, _)| owner_id == target_id)
+                    })
+                    .collect();
+                let is_quest_board = content
+                    .room(&state.current_room_id)
+                    .and_then(|room| room.features.iter().find(|f| f.id == target_id))
+                    .is_some_and(|feature| feature.quest_board);
+                if is_quest_board
+                    && let Some(board_options) =
+                        build_quest_board_menu(state, target_id, &feature_opts, panels)
+                {
+                    options.extend(board_options);
+                } else {
+                    options.extend(feature_opts.into_iter().cloned().map(PanelOptionData::from));
+                }
             }
             panels.insert(panel_key.clone(), options);
             PanelOptionData {
@@ -142,4 +151,89 @@ pub(crate) fn build_interaction_panels(
         targets.push(ground_option);
     }
     Ok(targets)
+}
+
+fn build_quest_board_menu(
+    state: &WorldState,
+    feature_id: &str,
+    feature_opts: &[&cinder_core::engine::runtime::PanelOption],
+    panels: &mut BTreeMap<String, Vec<PanelOptionData>>,
+) -> Option<Vec<PanelOptionData>> {
+    let mut posted: Vec<_> = state
+        .generated_world
+        .quests
+        .iter()
+        .filter(|q| q.status == cinder_core::engine::dungeon::QuestStatus::Posted)
+        .collect();
+    if posted.is_empty() {
+        return None;
+    }
+    posted.sort_by(|a, b| b.target_floor.cmp(&a.target_floor));
+
+    let mut menu = Vec::with_capacity(posted.len());
+    for quest in posted {
+        let read_id = format!("{feature_id}:read_quest_{}", quest.id);
+        let accept_id = format!("{feature_id}:accept_quest_{}", quest.id);
+        let read_cmd = feature_opts
+            .iter()
+            .find(|o| o.id == read_id)
+            .map(|o| o.command.clone());
+        let accept_cmd = feature_opts
+            .iter()
+            .find(|o| o.id == accept_id)
+            .map(|o| o.command.clone());
+        if read_cmd.is_none() && accept_cmd.is_none() {
+            continue;
+        }
+        let child_panel = format!("quest-board:{feature_id}:{}", quest.id);
+        let mut child_options = Vec::new();
+        if let Some(command) = read_cmd {
+            child_options.push(PanelOptionData {
+                id: read_id,
+                title: "Read Notice".to_string(),
+                subtitle: None,
+                command: Some(command),
+                disabled: false,
+                selected: false,
+                group: None,
+                panel: None,
+                prefill: None,
+                count: None,
+            });
+        }
+        if let Some(command) = accept_cmd {
+            child_options.push(PanelOptionData {
+                id: accept_id,
+                title: "Accept Commission".to_string(),
+                subtitle: None,
+                command: Some(command),
+                disabled: false,
+                selected: false,
+                group: None,
+                panel: None,
+                prefill: None,
+                count: None,
+            });
+        }
+        panels.insert(child_panel.clone(), child_options);
+        let kind_label = match cinder_core::engine::dungeon::quests::quest_kind_str(quest) {
+            "gathering" => "Gathering",
+            "memento" => "Memento",
+            "vendetta" => "Vendetta",
+            _ => "Commission",
+        };
+        menu.push(PanelOptionData {
+            id: format!("quest:{feature_id}:{}", quest.id),
+            title: quest.title.clone(),
+            subtitle: Some(format!("Floor {} · {kind_label}", quest.target_floor)),
+            command: None,
+            disabled: false,
+            selected: false,
+            group: None,
+            panel: Some(child_panel),
+            prefill: None,
+            count: None,
+        });
+    }
+    (!menu.is_empty()).then_some(menu)
 }

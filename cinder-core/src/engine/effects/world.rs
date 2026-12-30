@@ -99,8 +99,13 @@ fn try_apply_dungeon_effect(
         WorldEffect::ClaimRecoveryBounties => {
             crate::engine::dungeon::recovery::claim_recovery_bounties(state, content, lines);
         }
-        WorldEffect::ReadQuestBoard => {
-            crate::engine::dungeon::quests::read_quest_board(state, content, lines);
+        WorldEffect::ReadQuestBoard { quest_id } => {
+            crate::engine::dungeon::quests::read_quest_board(
+                state,
+                content,
+                quest_id.as_deref(),
+                lines,
+            );
         }
         WorldEffect::AcceptQuest { quest_id } => {
             crate::engine::dungeon::quests::accept_quest(state, content, quest_id, lines);
