@@ -99,8 +99,9 @@
       {
         "min_level": 1,
         "equipment": {
-          "weapon": "apprentice_spellblade",
-          "armor": "guild_tunic"
+          "weapon": "vanguard_broadsword",
+          "armor": "kite_hauberk",
+          "accessory": "ward_buckler"
         },
         "inventory": {
           "herb_draught": 1
@@ -109,8 +110,9 @@
       {
         "min_level": 3,
         "equipment": {
-          "weapon": "iron_spellblade",
-          "armor": "reinforced_coat"
+          "weapon": "steel_greatsword",
+          "armor": "bastion_plate",
+          "accessory": "bulwark_crest"
         },
         "inventory": {
           "greater_draught": 1
@@ -119,8 +121,9 @@
       {
         "min_level": 5,
         "equipment": {
-          "weapon": "runed_gladius",
-          "armor": "warden_brigandine"
+          "weapon": "paladin_claymore",
+          "armor": "aegis_cuirass",
+          "accessory": "titan_aegis"
         },
         "inventory": {
           "greater_draught": 1
@@ -149,9 +152,9 @@
       {
         "min_level": 1,
         "equipment": {
-          "weapon": "apprentice_spellblade",
-          "armor": "guild_tunic",
-          "accessory": "hearth_pendant"
+          "weapon": "ashwood_crozier",
+          "armor": "acolyte_vestments",
+          "accessory": "silver_censer"
         },
         "inventory": {
           "herb_draught": 1,
@@ -161,9 +164,9 @@
       {
         "min_level": 3,
         "equipment": {
-          "weapon": "iron_spellblade",
-          "armor": "reinforced_coat",
-          "accessory": "aether_band"
+          "weapon": "sanctified_staff",
+          "armor": "chaplain_mantle",
+          "accessory": "radiant_reliquary"
         },
         "inventory": {
           "greater_draught": 1,
@@ -173,9 +176,9 @@
       {
         "min_level": 5,
         "equipment": {
-          "weapon": "runed_gladius",
-          "armor": "warden_brigandine",
-          "accessory": "starlight_sigil"
+          "weapon": "seraphic_rod",
+          "armor": "high_priest_raiment",
+          "accessory": "dawn_chalice"
         },
         "inventory": {
           "greater_draught": 1,
@@ -186,27 +189,27 @@
   },
   {
     "id": "delver_arcanist",
-    "description": "A scholar-delver who roams dungeon corridors weaving frost magic and restorative light.",
-    "tags": ["npc", "delver"],
+    "description": "A glass-cannon elemental Caster who roams dungeon corridors hurling fire, frost, and arcane spells at enemy weaknesses.",
+    "tags": ["npc", "delver", "arcanist"],
     "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
     "skills": [
       { "skill_capability": "primary_attack" },
-      { "skill_id": "frost_crescent" },
-      { "skill_id": "mend" }
+      { "skill_id": "pyre_bolt" },
+      { "skill_id": "frost_crescent" }
     ],
     "stats": {
-      "hp": { "base": 15, "per_level": 4 },
-      "mp": { "base": 18, "per_level": 4 },
-      "strength": { "base": 3, "per_level": 1 },
+      "hp": { "base": 14, "per_level": 3 },
+      "mp": { "base": 22, "per_level": 5 },
+      "strength": { "base": 2, "per_level": 1, "divisor": 2 },
       "defense": { "base": 1, "per_level": 1, "divisor": 2 },
-      "intelligence": { "base": 7, "per_level": 2 }
+      "intelligence": { "base": 8, "per_level": 3 }
     },
     "loadout_tiers": [
       {
         "min_level": 1,
         "equipment": {
-          "weapon": "apprentice_spellblade",
-          "armor": "guild_tunic",
+          "weapon": "quartz_staff",
+          "armor": "scholar_robe",
           "accessory": "hearth_pendant"
         },
         "inventory": {
@@ -217,8 +220,8 @@
       {
         "min_level": 3,
         "equipment": {
-          "weapon": "iron_spellblade",
-          "armor": "reinforced_coat",
+          "weapon": "runed_staff",
+          "armor": "starweave_robe",
           "accessory": "aether_band"
         },
         "inventory": {
@@ -229,8 +232,8 @@
       {
         "min_level": 5,
         "equipment": {
-          "weapon": "runed_gladius",
-          "armor": "warden_brigandine",
+          "weapon": "astral_scepter",
+          "armor": "archmage_mantle",
           "accessory": "starlight_sigil"
         },
         "inventory": {

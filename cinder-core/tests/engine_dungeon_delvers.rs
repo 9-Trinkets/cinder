@@ -69,36 +69,25 @@ fn generated_floor_delver_spawns_armed_with_tiered_loadout_and_inspect_text() {
     );
 
     let f1_gear = state.actor_equipment(f1_id);
-    assert_eq!(
-        f1_gear.get("weapon").map(String::as_str),
-        Some("apprentice_spellblade")
-    );
-    assert_eq!(
-        f1_gear.get("armor").map(String::as_str),
-        Some("guild_tunic")
-    );
-
-    let f3_gear = state.actor_equipment(f3_id);
-    assert_eq!(
-        f3_gear.get("weapon").map(String::as_str),
-        Some("iron_spellblade")
-    );
-    assert_eq!(
-        f3_gear.get("armor").map(String::as_str),
-        Some("reinforced_coat")
-    );
-
-    let f5_gear = state.actor_equipment(f5_id);
-    assert_eq!(
-        f5_gear.get("weapon").map(String::as_str),
-        Some("runed_gladius")
-    );
-    assert_eq!(
-        f5_gear.get("armor").map(String::as_str),
-        Some("warden_brigandine")
+    let f1_weapon = f1_gear.get("weapon").expect("floor 1 weapon");
+    let f1_armor = f1_gear.get("armor").expect("floor 1 armor");
+    let f3_weapon = state
+        .actor_equipment(f3_id)
+        .get("weapon")
+        .expect("f3 weapon");
+    let f5_weapon = state
+        .actor_equipment(f5_id)
+        .get("weapon")
+        .expect("f5 weapon");
+    let val = |id: &str| hydrated.item(id).and_then(|i| i.value).unwrap_or(0);
+    assert!(
+        val(f1_weapon) < val(f3_weapon) && val(f3_weapon) < val(f5_weapon),
+        "delver gear tier value must scale across Floors 1/3/5: {f1_weapon}, {f3_weapon}, {f5_weapon}"
     );
 
     // Inspecting the delver narrates their equipped gear and health condition.
+    let f1_weapon_label = hydrated.item_label(f1_weapon).to_string();
+    let f1_armor_label = hydrated.item_label(f1_armor).to_string();
     let mut inspect_state = state;
     let f1_room = inspect_state
         .actor_current_room_id(hydrated, f1_id)
@@ -116,8 +105,8 @@ fn generated_floor_delver_spawns_armed_with_tiered_loadout_and_inspect_text() {
         .collect::<Vec<_>>()
         .join(" ");
     assert!(
-        combined.contains("Apprentice Spellblade") && combined.contains("Guild Spellweaver Coat"),
-        "expected equipped gear in inspect text, got: {combined}"
+        combined.contains(&f1_weapon_label) && combined.contains(&f1_armor_label),
+        "expected equipped gear ({f1_weapon_label}, {f1_armor_label}) in inspect text, got: {combined}"
     );
     assert!(
         combined.contains("looks")
@@ -233,7 +222,7 @@ fn relocating_persistent_npc_preserves_profile_upgrades_gear_and_moves_actor() {
             .actor_equipment(&f1_npc.id)
             .get("weapon")
             .map(String::as_str),
-        Some("apprentice_spellblade")
+        Some("quartz_staff")
     );
 
     // Floor 3: relocate the same NPC deeper, even if the writer tries to swap their profile/name.
@@ -267,7 +256,7 @@ fn relocating_persistent_npc_preserves_profile_upgrades_gear_and_moves_actor() {
             .actor_equipment(&f1_npc.id)
             .get("weapon")
             .map(String::as_str),
-        Some("iron_spellblade"),
+        Some("runed_staff"),
         "relocated delver should upgrade to Floor 3 gear"
     );
 }

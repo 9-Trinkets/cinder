@@ -229,9 +229,15 @@ fn resolve_npc_profiles(
         .profiles
         .iter()
         .filter(|profile_id| {
-            content
-                .actor_profile(profile_id)
-                .is_some_and(|profile| profile.combat.is_none())
+            content.actor_profile(profile_id).is_some_and(|profile| {
+                profile.combat.is_none()
+                    && profile.capabilities.iter().any(|capability| {
+                        matches!(
+                            capability,
+                            ActorCapability::DungeonDelver | ActorCapability::Merchant
+                        )
+                    })
+            })
         })
         .cloned()
         .collect();

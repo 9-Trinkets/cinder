@@ -35,6 +35,34 @@ fn sample_request(floor_number: u32) -> (super::skeleton::FloorSkeleton, Dungeon
                 combat_role: None,
                 capabilities: vec![ActorCapability::Merchant],
             },
+            ActorProfileBrief {
+                id: "delver_cleric".to_string(),
+                description: "Battlefield healer delver.".to_string(),
+                combat_role: None,
+                capabilities: vec![
+                    ActorCapability::Wanderer,
+                    ActorCapability::DungeonDelver,
+                    ActorCapability::Recoverable,
+                ],
+            },
+            ActorProfileBrief {
+                id: "healer".to_string(),
+                description: "Surface clinic healer.".to_string(),
+                combat_role: None,
+                capabilities: vec![ActorCapability::Healer],
+            },
+            ActorProfileBrief {
+                id: "reviver".to_string(),
+                description: "Sanctum altar keeper.".to_string(),
+                combat_role: None,
+                capabilities: vec![ActorCapability::Reviver],
+            },
+            ActorProfileBrief {
+                id: "bounty_registrar".to_string(),
+                description: "Guild bounty clerk.".to_string(),
+                combat_role: None,
+                capabilities: vec![ActorCapability::BountyRegistrar],
+            },
         ]);
     (skeleton, request)
 }
@@ -193,9 +221,13 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
     assert!(npc_prompt.contains("Glass-Backed Stalker"));
     assert!(npc_prompt.contains("Cantor of the Drowned Nave"));
     assert!(npc_prompt.contains("- merchant ("));
+    assert!(npc_prompt.contains("- delver_cleric ("));
     assert!(npc_prompt.contains("npc_kaelen"));
     assert!(npc_prompt.contains("delver_arcanist"));
     assert!(!npc_prompt.contains("combat_skirmisher"));
+    assert!(!npc_prompt.contains("- healer ("));
+    assert!(!npc_prompt.contains("- reviver ("));
+    assert!(!npc_prompt.contains("- bounty_registrar ("));
 
     // Assembled spec preserves skeleton room order and materializes cleanly.
     assert_eq!(result.title, "Sunken Glass Belfry");

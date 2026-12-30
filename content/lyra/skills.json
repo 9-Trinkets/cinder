@@ -496,6 +496,69 @@
       }
     },
     {
+      "id": "pyre_bolt",
+      "label": "Pyre Bolt",
+      "kind": "spell",
+      "target": "single_enemy",
+      "description": "Hurl a concentrated lance of crimson fire woven from pure intellect.",
+      "scaling": {
+        "parameters": {
+          "power": { "base": 5, "growth_per_level": 2 }
+        },
+        "summary_template": "Fire +{power} · INT"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 4,
+        "damage_kind": "fire",
+        "stat_id": "intelligence",
+        "damage_param": "power",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "arcane_lance",
+      "label": "Arcane Lance",
+      "kind": "spell",
+      "target": "single_enemy",
+      "description": "Condense raw starlight into a piercing needle of pure arcane force.",
+      "scaling": {
+        "parameters": {
+          "power": { "base": 7, "growth_per_level": 3 }
+        },
+        "summary_template": "Arcane +{power} · INT"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 5,
+        "damage_kind": "arcane",
+        "stat_id": "intelligence",
+        "damage_param": "power",
+        "sp_reward": 2
+      }
+    },
+    {
+      "id": "glacial_nova",
+      "label": "Glacial Nova",
+      "kind": "spell",
+      "target": "all_enemies",
+      "description": "Detonate a crystalline vortex of frost that shatters every foe in the chamber.",
+      "scaling": {
+        "parameters": {
+          "power": { "base": 8, "growth_per_level": 3 }
+        },
+        "summary_template": "Ice +{power} · INT · All Foes"
+      },
+      "cast": {
+        "cost_stat": "mp",
+        "cost": 9,
+        "damage_kind": "ice",
+        "stat_id": "intelligence",
+        "damage_param": "power",
+        "sp_reward": 3
+      }
+    },
+    {
       "id": "mana_siphon",
       "label": "Aether Siphon",
       "capabilities": ["resource_drain"],

@@ -146,7 +146,16 @@ pub fn build_character_writer_prompt(
     let noncombat_profiles: Vec<_> = request
         .actor_profiles
         .iter()
-        .filter(|profile| profile.combat_role.is_none())
+        .filter(|profile| {
+            profile.combat_role.is_none()
+                && profile.capabilities.iter().any(|capability| {
+                    matches!(
+                        capability,
+                        crate::content::types::ActorCapability::DungeonDelver
+                            | crate::content::types::ActorCapability::Merchant
+                    )
+                })
+        })
         .cloned()
         .collect();
     let profile_section = format_actor_profile_section(&noncombat_profiles);

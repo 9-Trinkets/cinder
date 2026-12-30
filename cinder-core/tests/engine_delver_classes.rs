@@ -245,3 +245,114 @@ fn cleric_companion_heals_wounded_lyra_and_smites_when_party_is_healthy() {
         "expected Cleric to cast Radiant Bolt when party is healthy, got: {smite_text}"
     );
 }
+
+#[test]
+fn arcanist_uses_pure_elemental_kit_and_all_four_classes_wear_distinct_gear() {
+    let pack = load_lyra();
+    let expected = [
+        (
+            "delver_vanguard",
+            ("vanguard_broadsword", "kite_hauberk"),
+            ("steel_greatsword", "bastion_plate"),
+            ("paladin_claymore", "aegis_cuirass"),
+        ),
+        (
+            "delver_cleric",
+            ("ashwood_crozier", "acolyte_vestments"),
+            ("sanctified_staff", "chaplain_mantle"),
+            ("seraphic_rod", "high_priest_raiment"),
+        ),
+        (
+            "delver_arcanist",
+            ("quartz_staff", "scholar_robe"),
+            ("runed_staff", "starweave_robe"),
+            ("astral_scepter", "archmage_mantle"),
+        ),
+        (
+            "delver_spellblade",
+            ("apprentice_spellblade", "guild_tunic"),
+            ("iron_spellblade", "reinforced_coat"),
+            ("runed_gladius", "warden_brigandine"),
+        ),
+    ];
+
+    for (profile_id, t1, t2, t3) in expected {
+        for (floor_num, (weapon, armor)) in [(1u32, t1), (3, t2), (5, t3)] {
+            let mut state = WorldState::new(&pack);
+            let skeleton = build_floor_skeleton(floor_num, floor_num as u64 * 13);
+            let mut spec = scripted_dungeon_floor(&pack, floor_num);
+            spec.npc.profiles = vec![profile_id.to_string()];
+            let floor = materialize_floor(&skeleton, &spec, &pack);
+            let npc_id = floor
+                .actors
+                .iter()
+                .find(|a| !a.attackable)
+                .expect("delver")
+                .id
+                .clone();
+            register_generated_floor(&mut state, &pack, floor);
+            let gear = state.actor_equipment(&npc_id);
+            assert_eq!(
+                gear.get("weapon").map(String::as_str),
+                Some(weapon),
+                "{profile_id} floor {floor_num} weapon mismatch"
+            );
+            assert_eq!(
+                gear.get("armor").map(String::as_str),
+                Some(armor),
+                "{profile_id} floor {floor_num} armor mismatch"
+            );
+        }
+    }
+
+    // Arcanist starts with Pyre Bolt + Frost Crescent (no Mend) and unlocks Arcane Lance at Lv 2.
+    let (pack_a, mut state_a, arcanist_id, mob_id, mob_room) =
+        spawn_floor_with_class("delver_arcanist");
+    assert!(state_a.actor_has_skill(&arcanist_id, "pyre_bolt"));
+    assert!(state_a.actor_has_skill(&arcanist_id, "frost_crescent"));
+    assert!(!state_a.actor_has_skill(&arcanist_id, "mend"));
+
+    let mut lines = NarrativeLines::default();
+    apply_actor_xp_award(
+        &mut state_a,
+        &pack_a,
+        &arcanist_id,
+        40,
+        "player",
+        &mut lines,
+    );
+    assert_eq!(state_a.actor_level(&arcanist_id), 2);
+    assert!(
+        state_a.actor_has_skill(&arcanist_id, "arcane_lance"),
+        "Arcanist should unlock arcane_lance at level 2"
+    );
+    assert!(
+        !state_a.actor_has_skill(&arcanist_id, "mend"),
+        "Arcanist must not unlock Spellblade's mend"
+    );
+
+    // Against a fire-weak mob, Arcanist selects Pyre Bolt.
+    state_a.current_room_id = mob_room.clone();
+    state_a.set_actor_room(&arcanist_id, &mob_room);
+    state_a
+        .combat
+        .actor_resistance_overrides
+        .insert(mob_id.clone(), [("fire".to_string(), -4)].into());
+    state_a
+        .combat
+        .next_hostile_strike_at
+        .insert(mob_id, state_a.clock.current_time_minutes + 50);
+
+    let rt = CinderRuntime::from_state(pack_a, state_a, false).expect("arcanist rt");
+    let tick = rt.run_tick().expect("arcanist tick");
+    let text = tick
+        .lines
+        .iter()
+        .map(|l| l.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        text.contains("Pyre Bolt"),
+        "expected Arcanist to exploit fire weakness with Pyre Bolt, got: {text}"
+    );
+}

@@ -173,5 +173,320 @@
       "mp": 14
     },
     "value": 120
+  },
+  {
+    "id": "vanguard_broadsword",
+    "label": "Vanguard Broadsword",
+    "aliases": ["broadsword", "heavy sword"],
+    "description": "A thick-spined Guild broadsword weighted for holding the front line.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "strength": 3,
+      "defense": 1
+    },
+    "value": 26
+  },
+  {
+    "id": "steel_greatsword",
+    "label": "Steel Greatsword",
+    "aliases": ["greatsword", "steel blade"],
+    "description": "A broad two-edged blade forged to break heavy dungeon chitin and guard lines.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "strength": 5,
+      "defense": 2
+    },
+    "value": 58
+  },
+  {
+    "id": "paladin_claymore",
+    "label": "Paladin Claymore",
+    "aliases": ["claymore", "paladin blade"],
+    "description": "A masterwork ward-etched claymore carried by veteran Labyrinth shieldbearers.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "strength": 8,
+      "defense": 3
+    },
+    "value": 135
+  },
+  {
+    "id": "kite_hauberk",
+    "label": "Kite Mail Hauberk",
+    "aliases": ["hauberk", "chainmail", "mail"],
+    "description": "Riveted steel links over quilted gambeson built to soak glancing dungeon blows.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 3,
+      "hp": 8
+    },
+    "value": 28
+  },
+  {
+    "id": "bastion_plate",
+    "label": "Bastion Half-Plate",
+    "aliases": ["half-plate", "bastion plate", "plate armor"],
+    "description": "Curved steel pauldrons and breastplate forged for frontline defenders.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 6,
+      "hp": 15
+    },
+    "value": 64
+  },
+  {
+    "id": "aegis_cuirass",
+    "label": "Aegis Full Cuirass",
+    "aliases": ["cuirass", "aegis armor"],
+    "description": "Layered dwarven steel plate inlaid with impact-damping wards.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 9,
+      "hp": 24
+    },
+    "value": 148
+  },
+  {
+    "id": "ward_buckler",
+    "label": "Iron Ward Buckler",
+    "aliases": ["buckler", "small shield", "shield"],
+    "description": "A compact strapped iron buckler that turns claws and blades aside.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "defense": 2,
+      "hp": 4
+    },
+    "value": 24
+  },
+  {
+    "id": "bulwark_crest",
+    "label": "Bulwark Shield Crest",
+    "aliases": ["crest", "bulwark shield"],
+    "description": "A heavy kite-crest medallion reinforced with defensive stone-runes.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "defense": 4,
+      "hp": 8
+    },
+    "value": 54
+  },
+  {
+    "id": "titan_aegis",
+    "label": "Titan Aegis Sigil",
+    "aliases": ["titan aegis", "aegis sigil"],
+    "description": "A consecrated tower-shield talisman prized by deep-floor vanguards.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "defense": 6,
+      "hp": 14
+    },
+    "value": 125
+  },
+  {
+    "id": "ashwood_crozier",
+    "label": "Ashwood Crozier",
+    "aliases": ["crozier", "cleric staff", "staff"],
+    "description": "A pale ashwood shrine staff tipped with a hammered silver ring.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "intelligence": 3,
+      "strength": 1
+    },
+    "value": 25
+  },
+  {
+    "id": "sanctified_staff",
+    "label": "Sanctified Crozier",
+    "aliases": ["sanctified staff", "holy staff"],
+    "description": "A brass-bound prayer staff that steadies restorative chants in battle.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "intelligence": 5,
+      "strength": 2
+    },
+    "value": 56
+  },
+  {
+    "id": "seraphic_rod",
+    "label": "Seraphic Prayer Rod",
+    "aliases": ["seraphic rod", "prayer rod"],
+    "description": "A silvered sanctum scepter humming with calm, restorative resonance.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "intelligence": 8,
+      "strength": 3
+    },
+    "value": 132
+  },
+  {
+    "id": "acolyte_vestments",
+    "label": "Acolyte Vestments",
+    "aliases": ["vestments", "cleric robes"],
+    "description": "Layered ivory shrine cloth stitched with silver thread and padded shoulders.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 2,
+      "hp": 4,
+      "mp": 3
+    },
+    "value": 25
+  },
+  {
+    "id": "chaplain_mantle",
+    "label": "Chaplain's Mantle",
+    "aliases": ["mantle", "chaplain armor"],
+    "description": "Heavy sanctuary vestments reinforced with supple cured leather.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 4,
+      "hp": 8,
+      "mp": 6
+    },
+    "value": 60
+  },
+  {
+    "id": "high_priest_raiment",
+    "label": "High Cleric Raiment",
+    "aliases": ["raiment", "priest raiment"],
+    "description": "Luminous silver-woven vestments blessed against deep Labyrinth miasma.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 6,
+      "hp": 14,
+      "mp": 10
+    },
+    "value": 142
+  },
+  {
+    "id": "silver_censer",
+    "label": "Silver Shrine Censer",
+    "aliases": ["censer", "shrine charm"],
+    "description": "A pocket incense pendant carrying the calm focus of the Sanctuary.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "intelligence": 2,
+      "mp": 5
+    },
+    "value": 24
+  },
+  {
+    "id": "radiant_reliquary",
+    "label": "Radiant Reliquary",
+    "aliases": ["reliquary", "holy charm"],
+    "description": "A filigree silver locket that amplifies healing light and mana reserves.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "intelligence": 4,
+      "mp": 10
+    },
+    "value": 52
+  },
+  {
+    "id": "dawn_chalice",
+    "label": "Dawnlight Reliquary",
+    "aliases": ["dawnlight", "dawn chalice"],
+    "description": "A radiant amber-set relic carried by high clerics into the deepest strata.",
+    "kind": "trinket",
+    "equip_slots": ["accessory"],
+    "stat_bonuses": {
+      "intelligence": 7,
+      "mp": 16
+    },
+    "value": 124
+  },
+  {
+    "id": "quartz_staff",
+    "label": "Quartz Focus Staff",
+    "aliases": ["quartz staff", "wand", "arcane staff"],
+    "description": "A slender yew staff crowned with a cut quartz crystal for channeling elemental spells.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "intelligence": 4
+    },
+    "value": 25
+  },
+  {
+    "id": "runed_staff",
+    "label": "Runed Catalyst Staff",
+    "aliases": ["runed staff", "catalyst staff"],
+    "description": "An ebony focus etched with interlocking fire, frost, and arcane conduits.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "intelligence": 7
+    },
+    "value": 56
+  },
+  {
+    "id": "astral_scepter",
+    "label": "Astral Scepter",
+    "aliases": ["scepter", "astral staff"],
+    "description": "A crystalline star-iron rod that sharpens elemental invocations to a razor edge.",
+    "kind": "weapon",
+    "equip_slots": ["weapon"],
+    "stat_bonuses": {
+      "intelligence": 11
+    },
+    "value": 134
+  },
+  {
+    "id": "scholar_robe",
+    "label": "Scholar's Weave Robe",
+    "aliases": ["robe", "scholar robe"],
+    "description": "Lightweight indigo wool threaded with fine mana-conductive filaments.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 1,
+      "hp": 2,
+      "mp": 5
+    },
+    "value": 24
+  },
+  {
+    "id": "starweave_robe",
+    "label": "Starweave Robe",
+    "aliases": ["starweave", "mage robe"],
+    "description": "Deep midnight silk lined with arcane ward-stitching that widens mana flow.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 3,
+      "hp": 5,
+      "mp": 10
+    },
+    "value": 58
+  },
+  {
+    "id": "archmage_mantle",
+    "label": "Archmage Mantle",
+    "aliases": ["archmage robe", "archmage mantle"],
+    "description": "An ornate spellwoven cloak shimmering with layered elemental wards.",
+    "kind": "armor",
+    "equip_slots": ["armor"],
+    "stat_bonuses": {
+      "defense": 5,
+      "hp": 9,
+      "mp": 16
+    },
+    "value": 140
   }
 ]
