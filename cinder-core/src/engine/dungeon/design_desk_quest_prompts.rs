@@ -249,45 +249,22 @@ pub fn build_quest_designer_prompt(
         )
     };
 
+    let requested_archetype = normalized_requested_archetype(pitch.quest_direction.as_ref());
+    let (archetype_rule, commission_schema) =
+        archetype_prompt_and_schema(requested_archetype, next_floor);
+
     format!(
         "World: {title}\nJust-Designed Floor: Floor {floor} — {floor_title} ({biome})\nTarget Floor for New Commission: Floor {next_floor}\nLocale: {locale}\n\n\
-Lead Designer Quest Brief (follow this creative direction):\n{direction_section}\n\n\
+Lead Designer Quest Brief (follow this creative direction strictly):\n{direction_section}\n\n\
 Current Floor Highlights:\n- Summary: {summary}\n- Landmarks: {landmarks}\n- Creatures: {creatures}\n- Guardian: {guardian}\n- Floor NPC: {npc_summary}\n\n\
 Campaign Chronicle & Player Conversations:\n{chronicle_section}\n\n\
 Existing Commissions (avoid repeating patrons or titles):\n{history_section}\n\n\
 Author ONE Guild Commission Board contract targeting Floor {next_floor}, OR return {{\"commission\": null}} if none fits.\n\
-Choose archetype from: \"investigate_site\", \"deliver_parcel\", \"retrieve_memento\", \"avenge_foe\", \"gather_flora\", or \"gather_monster_drop\".\n\
-Field rules by archetype:\n\
-- investigate_site: set sites to an array of 2 objects [{{\"label\": \"Title Case Site Name\", \"inspect_text\": \"...\", \"clue\": \"1-2 sentence lore revelation when studied\"}}]. Leave target_label empty.\n\
-- deliver_parcel: set target_label/target_description (sealed dispatch/package carried down from surface), recipient_name (named delver/scout/trader on Floor {next_floor}), recipient_role_hint, and delivery_note (1 sentence narration upon handoff).\n\
-- retrieve_memento: set target_label/target_description (personal keepsake), location_label/location_inspect (cache/remains where it rests), and discovery_note.\n\
-- avenge_foe: set quarry_name/quarry_inspect (named creature on Floor {next_floor}) AND target_label/target_description (physical trophy proof it drops).\n\
-- gather_flora: set target_label/target_description (reagent), location_label/location_inspect (harvestable plant/fungus/mineral), and required_count (2 or 3).\n\
-- gather_monster_drop: set target_label/target_description (monster drop reagent) and required_count (2 or 3).\n\
+{archetype_rule}\n\
 Always include a durable lore_fact_id, lore_topics, and lore_statement (1 objective world-lore sentence revealed when completed).\n\n\
 Return ONLY a valid JSON object matching this exact schema:\n\
 {{\n\
-  \"commission\": {{\n\
-    \"archetype\": \"investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\",\n\
-    \"title\": \"Short evocative commission title\",\n\
-    \"patron_name\": \"Surface artisan, archivist, faction representative, surface Guild figure, or recurring character\",\n\
-    \"story\": \"2 sentences explaining why this matters in the living world\",\n\
-    \"target_label\": \"\",\n\
-    \"target_description\": \"\",\n\
-    \"location_label\": \"\",\n\
-    \"location_inspect\": \"\",\n\
-    \"discovery_note\": \"\",\n\
-    \"quarry_name\": \"\",\n\
-    \"quarry_inspect\": \"\",\n\
-    \"sites\": [],\n\
-    \"recipient_name\": \"\",\n\
-    \"recipient_role_hint\": \"\",\n\
-    \"delivery_note\": \"\",\n\
-    \"required_count\": 0,\n\
-    \"lore_fact_id\": \"stable_snake_case_id\",\n\
-    \"lore_topics\": [\"topic 1\", \"topic 2\"],\n\
-    \"lore_statement\": \"One durable world-lore fact established when completed.\"\n\
-  }}\n\
+  \"commission\": {commission_schema}\n\
 }}",
         title = request.world_title,
         floor = request.floor_number,
@@ -307,6 +284,85 @@ Return ONLY a valid JSON object matching this exact schema:\n\
         },
         guardian = encounters.guardian.name,
     )
+}
+
+fn normalized_requested_archetype(direction: Option<&QuestDirectionBrief>) -> Option<&'static str> {
+    let raw = direction?.archetype.trim().to_ascii_lowercase();
+    match raw.as_str() {
+        "investigate_site" | "investigation" => Some("investigate_site"),
+        "deliver_parcel" | "delivery" => Some("deliver_parcel"),
+        "retrieve_memento" | "memento" => Some("retrieve_memento"),
+        "avenge_foe" | "vendetta" => Some("avenge_foe"),
+        "gather_flora" | "gathering" => Some("gather_flora"),
+        "gather_monster_drop" => Some("gather_monster_drop"),
+        _ => None,
+    }
+}
+
+fn archetype_prompt_and_schema(
+    archetype: Option<&'static str>,
+    next_floor: u32,
+) -> (String, String) {
+    let common = r#""title": "Short evocative commission title", "patron_name": "Surface artisan, archivist, faction representative, surface Guild figure, or recurring character", "story": "2 sentences explaining why this matters in the living world""#;
+    let lore = r#""lore_fact_id": "stable_snake_case_id", "lore_topics": ["topic 1", "topic 2"], "lore_statement": "One durable world-lore fact established when completed.""#;
+    match archetype {
+        Some("investigate_site") => (
+            format!(
+                "You MUST author an \"investigate_site\" commission (2 lore sites to study on Floor {next_floor}, no fetch items)."
+            ),
+            format!(
+                r#"{{"archetype": "investigate_site", {common}, "sites": [{{"label": "Title Case Site 1", "inspect_text": "1-2 sentences describing the site", "clue": "1-2 sentence lore revelation when studied"}}, {{"label": "Title Case Site 2", "inspect_text": "1-2 sentences describing the site", "clue": "1-2 sentence lore revelation when studied"}}], {lore}}}"#
+            ),
+        ),
+        Some("deliver_parcel") => (
+            format!(
+                "You MUST author a \"deliver_parcel\" commission (a sealed dispatch/package carried from the surface down to a named recipient NPC on Floor {next_floor})."
+            ),
+            format!(
+                r#"{{"archetype": "deliver_parcel", {common}, "target_label": "Title Case Sealed Parcel Name", "target_description": "1-2 sentence item description", "recipient_name": "Named Delver or Scout", "recipient_role_hint": "short role phrase", "delivery_note": "1 sentence narration when handed over", {lore}}}"#
+            ),
+        ),
+        Some("retrieve_memento") => (
+            format!(
+                "You MUST author a \"retrieve_memento\" commission (a lost personal keepsake hidden inside a pack/cache on Floor {next_floor})."
+            ),
+            format!(
+                r#"{{"archetype": "retrieve_memento", {common}, "target_label": "Title Case Keepsake Name", "target_description": "1-2 sentence item description", "location_label": "Title Case Pack or Cache Name", "location_inspect": "1-2 sentence cache description", "discovery_note": "1 sentence narration when found", {lore}}}"#
+            ),
+        ),
+        Some("avenge_foe") => (
+            format!(
+                "You MUST author an \"avenge_foe\" commission (a named predator on Floor {next_floor} that drops a physical trophy item as proof)."
+            ),
+            format!(
+                r#"{{"archetype": "avenge_foe", {common}, "quarry_name": "Title Case Named Creature", "quarry_inspect": "1-2 sentence creature description", "target_label": "Title Case Trophy Proof Name", "target_description": "1-2 sentence trophy description", {lore}}}"#
+            ),
+        ),
+        Some("gather_flora") => (
+            format!(
+                "You MUST author a \"gather_flora\" commission (2 or 3 harvestable flora/mineral specimens on Floor {next_floor})."
+            ),
+            format!(
+                r#"{{"archetype": "gather_flora", {common}, "target_label": "Title Case Reagent Name", "target_description": "1-2 sentence reagent description", "location_label": "Title Case Flora Cluster Name", "location_inspect": "1-2 sentence cluster description", "required_count": 2, {lore}}}"#
+            ),
+        ),
+        Some("gather_monster_drop") => (
+            format!(
+                "You MUST author a \"gather_monster_drop\" commission (2 or 3 monster reagent drops from Floor {next_floor} creatures)."
+            ),
+            format!(
+                r#"{{"archetype": "gather_monster_drop", {common}, "target_label": "Title Case Reagent Name", "target_description": "1-2 sentence reagent description", "required_count": 2, {lore}}}"#
+            ),
+        ),
+        _ => (
+            format!(
+                "Choose a fresh non-gathering archetype when possible (\"investigate_site\", \"deliver_parcel\", \"retrieve_memento\", \"avenge_foe\", \"gather_flora\", or \"gather_monster_drop\") targeting Floor {next_floor}."
+            ),
+            format!(
+                r#"{{"archetype": "investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop", {common}, "target_label": "", "target_description": "", "location_label": "", "location_inspect": "", "discovery_note": "", "quarry_name": "", "quarry_inspect": "", "sites": [], "recipient_name": "", "recipient_role_hint": "", "delivery_note": "", "required_count": 0, {lore}}}"#
+            ),
+        ),
+    }
 }
 
 fn format_quest_direction(direction: Option<&QuestDirectionBrief>) -> String {
@@ -385,6 +441,23 @@ pub(super) fn should_run_quest_designer(
         .quest_direction
         .as_ref()
         .is_some_and(|dir| !dir.post_commission)
+}
+
+pub(super) fn log_design_desk_outcome(
+    floor_number: u32,
+    pitch: &FloorPitchSpec,
+    npc: &GeneratedNpcFlavor,
+    commission: Option<&GeneratedCommissionSpec>,
+) {
+    eprintln!(
+        "[cinder] floor {floor_number} design desk: include_npc={}, quest_direction={:?} -> commission={:?}",
+        !npc.name.trim().is_empty(),
+        pitch
+            .quest_direction
+            .as_ref()
+            .map(|d| (d.post_commission, d.archetype.as_str())),
+        commission.map(|c| (c.archetype.as_str(), c.title.as_str())),
+    );
 }
 
 pub fn parse_quest_commission_spec(raw: &str) -> Result<Option<GeneratedCommissionSpec>, String> {

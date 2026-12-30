@@ -120,7 +120,17 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
                     "counterplay_hint": "Strike fast with frost before the choir swells.",
                     "motifs": ["bodyguard_court"]
                 },
-                "chronicle_delta": null
+                "chronicle_delta": null,
+                "character_direction": {
+                    "include_npc": true,
+                    "guidance": "Introduce a salt-streaked bellwright merchant mapping the nave."
+                },
+                "quest_direction": {
+                    "post_commission": true,
+                    "archetype": "retrieve_memento",
+                    "patron_guidance": "Bellwright Orin seeks his lost tuning fork below.",
+                    "hook_guidance": "Recover Orin's silver tuning fork from Floor 4."
+                }
             })
             .to_string()),
             DesignDeskRole::EnvironmentDesigner => {
@@ -241,10 +251,18 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
         "QuestDesigner must run after CharacterWriter"
     );
 
-    // Stage 4 QuestDesigner receives the finished Stage 3 Floor NPC.
+    // Stage 4 QuestDesigner receives the finished Stage 3 Floor NPC and a specialized schema.
     let quest_prompt = captured_quest_prompt.lock().unwrap();
     assert!(quest_prompt.contains("Bellwright Orin"));
     assert!(quest_prompt.contains("Floor 4"));
+    assert!(
+        quest_prompt.contains("You MUST author a \"retrieve_memento\" commission"),
+        "QuestDesigner prompt should lock onto LeadDesigner's chosen archetype: {quest_prompt}"
+    );
+    assert!(
+        !quest_prompt.contains("\"required_count\""),
+        "specialized retrieve_memento schema should not include gathering fields"
+    );
     assert_eq!(
         result
             .next_floor_commission

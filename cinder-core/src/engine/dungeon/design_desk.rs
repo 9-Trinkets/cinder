@@ -17,8 +17,8 @@ use super::design_desk_prompts::{
 };
 use super::design_desk_quest_prompts::{
     CharacterDirectionBrief, QUEST_DESIGNER_SYSTEM_PROMPT, QuestDirectionBrief,
-    build_quest_designer_prompt, parse_quest_commission_spec, should_run_character_writer,
-    should_run_quest_designer,
+    build_quest_designer_prompt, log_design_desk_outcome, parse_quest_commission_spec,
+    should_run_character_writer, should_run_quest_designer,
 };
 use super::quests::{GeneratedCommissionSpec, GeneratedQuarryFlavor};
 use super::spec::{
@@ -210,6 +210,12 @@ where
     // Stage 4: Quest Designer runs when Lead Designer directs a Floor F + 1 commission.
     let next_floor_commission =
         run_quest_designer_stage(request, &pitch, &rooms, &encounters, &npc, run_role);
+    log_design_desk_outcome(
+        request.floor_number,
+        &pitch,
+        &npc,
+        next_floor_commission.as_ref(),
+    );
 
     let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
     spec.next_floor_commission = next_floor_commission;

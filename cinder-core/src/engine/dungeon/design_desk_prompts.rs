@@ -63,7 +63,13 @@ Quest Landscape:\n{quest_context}\n\n\
 World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
 Creative Direction Rules:\n\
 - character_direction: Decide whether Floor {floor} should host a dungeon NPC (include_npc: true/false; leave occasional floors solitary for atmosphere unless a delivery recipient is required). When true, guide what kind of character or recurring cast member fits the narrative right now.\n\
-- quest_direction: Decide whether the Guild Commission Board should post a fresh contract targeting Floor {next_floor} (post_commission: true/false). When true, choose an archetype that adds variety to the narrative (investigate_site, deliver_parcel, retrieve_memento, avenge_foe, gather_flora, or gather_monster_drop) and specify a patron from across the world (city artisan, archivist, faction, surface Guild figure, grieving family, or recurring delver) plus a 1-sentence story hook.\n\n\
+- quest_direction: Decide whether the Guild Commission Board should post a fresh contract targeting Floor {next_floor} (post_commission: true/false). When true, review Existing Commissions So Far and vary archetypes and patrons across floors rather than repeating the previous floor's archetype. Available archetypes:\n\
+  * investigate_site — study 2 mysterious carvings, shrines, or anomalies to uncover lore (no fetch items).\n\
+  * deliver_parcel — carry a sealed dispatch or package from a surface patron down to a named NPC on Floor {next_floor}.\n\
+  * retrieve_memento — search a fallen delver's pack or hidden cache for a lost personal keepsake.\n\
+  * avenge_foe — hunt a named elite creature and bring back a physical trophy as proof.\n\
+  * gather_flora / gather_monster_drop — harvest rare dungeon flora or monster reagents.\n\
+  Specify a patron from across the world (city artisan, archivist, faction, surface Guild figure, grieving family, or recurring delver) plus a 1-sentence story hook.\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
