@@ -3,14 +3,14 @@
 
 use super::materialize::humanize_label;
 use super::quests::{
-    GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestStatus,
-    quest_kind_str,
+    GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestSiteSpec,
+    QuestStatus, quest_kind_str,
 };
 use crate::content::types::{ContentPack, ItemKind};
 use serde::{Deserialize, Serialize};
 
 /// Compact obligation describing one `Posted` or `Active` commission targeting
-/// the floor currently being designed, passed to Design Desk Stages 2 and 3.
+/// the floor currently being designed, passed to Design Desk Stages 1–3.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuestObligation {
     pub quest_id: String,
@@ -25,8 +25,8 @@ pub struct QuestObligation {
     pub count: u32,
 }
 
-/// Compact summary of an already-existing quest so Stage 4 `QuestDesigner`
-/// varies patrons, archetypes, and hooks across floors.
+/// Compact summary of an already-existing quest so Stage 1 `LeadDesigner` and
+/// Stage 4 `QuestDesigner` vary patrons, archetypes, and hooks across floors.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuestHistoryBrief {
     pub title: String,
@@ -51,6 +51,16 @@ pub struct GeneratedQuarryFlavor {
     pub resistance: Option<String>,
 }
 
+/// One lore/investigation site drafted by Stage 4 (`QuestDesigner`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuestSiteDraft {
+    pub label: String,
+    #[serde(default)]
+    pub inspect_text: String,
+    #[serde(default)]
+    pub clue: String,
+}
+
 /// Story-focused JSON spec emitted by Stage 4 (`QuestDesigner`) for a new
 /// commission targeting the next uncharted floor (`F + 1`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,6 +69,7 @@ pub struct GeneratedCommissionSpec {
     pub title: String,
     pub patron_name: String,
     pub story: String,
+    #[serde(default)]
     pub target_label: String,
     #[serde(default)]
     pub target_description: String,
@@ -72,6 +83,14 @@ pub struct GeneratedCommissionSpec {
     pub quarry_name: String,
     #[serde(default)]
     pub quarry_inspect: String,
+    #[serde(default)]
+    pub sites: Vec<QuestSiteDraft>,
+    #[serde(default)]
+    pub recipient_name: String,
+    #[serde(default)]
+    pub recipient_role_hint: String,
+    #[serde(default)]
+    pub delivery_note: String,
     #[serde(default)]
     pub required_count: u32,
     #[serde(default)]
@@ -159,6 +178,44 @@ fn obligation_from_quest(quest: &GeneratedQuest) -> QuestObligation {
             target_detail: quarry_inspect.clone(),
             count: 1,
         },
+        QuestObjective::InvestigateSite { sites, .. } => {
+            let names = sites
+                .iter()
+                .map(|s| s.label.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            QuestObligation {
+                quest_id: quest.id.clone(),
+                title: quest.title.clone(),
+                patron_name: quest.patron_name.clone(),
+                archetype: "investigate_site".to_string(),
+                story: quest.story.clone(),
+                target_name: names,
+                target_detail: format!(
+                    "Study {} lore sites on Floor {}.",
+                    sites.len().max(1),
+                    quest.target_floor
+                ),
+                count: sites.len().max(1) as u32,
+            }
+        }
+        QuestObjective::DeliverParcel {
+            parcel_label,
+            recipient_name,
+            recipient_role_hint,
+            ..
+        } => QuestObligation {
+            quest_id: quest.id.clone(),
+            title: quest.title.clone(),
+            patron_name: quest.patron_name.clone(),
+            archetype: "deliver_parcel".to_string(),
+            story: quest.story.clone(),
+            target_name: recipient_name.clone(),
+            target_detail: format!(
+                "Recipient for {parcel_label}: {recipient_name} ({recipient_role_hint})."
+            ),
+            count: 1,
+        },
     }
 }
 
@@ -232,8 +289,7 @@ fn build_objective_from_spec(
         &spec.target_description,
         &format!("Evidence sought on Floor {target_floor}."),
     );
-    let archetype = spec.archetype.trim().to_ascii_lowercase();
-    match archetype.as_str() {
+    match spec.archetype.trim().to_ascii_lowercase().as_str() {
         "retrieve_memento" | "memento" => Some(QuestObjective::RetrieveMemento {
             item_id: format!("item_{quest_id}"),
             item_label: item_label.clone(),
@@ -260,6 +316,29 @@ fn build_objective_from_spec(
                 trophy_description: item_desc,
             })
         }
+        "investigate_site" | "investigation" => {
+            Some(build_investigation_objective(quest_id, spec, target_floor))
+        }
+        "deliver_parcel" | "delivery" => {
+            let recipient_name = humanize_label(&spec.recipient_name, "Guild Scout");
+            Some(QuestObjective::DeliverParcel {
+                parcel_item_id: format!("parcel_{quest_id}"),
+                parcel_label: humanize_label(&spec.target_label, "Sealed Guild Dispatch"),
+                parcel_description: non_empty(
+                    &spec.target_description,
+                    &format!(
+                        "A wax-sealed dispatch addressed to {recipient_name} on Floor {target_floor}."
+                    ),
+                ),
+                recipient_name,
+                recipient_actor_id: None,
+                recipient_role_hint: non_empty(
+                    &spec.recipient_role_hint,
+                    "a delver camping on the floor",
+                ),
+                delivery_note: spec.delivery_note.trim().to_string(),
+            })
+        }
         "gather_monster_drop" => Some(QuestObjective::GatherItems {
             item_id: format!("item_{quest_id}"),
             item_label,
@@ -281,6 +360,60 @@ fn build_objective_from_spec(
     }
 }
 
+fn build_investigation_objective(
+    quest_id: &str,
+    spec: &GeneratedCommissionSpec,
+    target_floor: u32,
+) -> QuestObjective {
+    let mut sites: Vec<QuestSiteSpec> = spec
+        .sites
+        .iter()
+        .take(3)
+        .enumerate()
+        .filter(|(_, draft)| !draft.label.trim().is_empty())
+        .map(|(idx, draft)| QuestSiteSpec {
+            id: format!("quest_site_{quest_id}_{}", idx + 1),
+            label: humanize_label(&draft.label, "Carved Marker"),
+            inspect_text: non_empty(
+                &draft.inspect_text,
+                "Weathered carvings etched deep into the chamber stonework.",
+            ),
+            clue: non_empty(
+                &draft.clue,
+                &format!("You trace the faded Floor {target_floor} markings into your notes."),
+            ),
+        })
+        .collect();
+    if sites.is_empty() {
+        let base = humanize_label(&spec.location_label, "Ancient Waystone Inscription");
+        sites.push(QuestSiteSpec {
+            id: format!("quest_site_{quest_id}_1"),
+            label: format!("Northern {base}"),
+            inspect_text: non_empty(
+                &spec.location_inspect,
+                "Weathered glyphs cut into the damp stone.",
+            ),
+            clue: non_empty(
+                &spec.discovery_note,
+                &format!("The markings record an older name for Floor {target_floor}."),
+            ),
+        });
+        sites.push(QuestSiteSpec {
+            id: format!("quest_site_{quest_id}_2"),
+            label: format!("Southern {base}"),
+            inspect_text: "A second cluster of matching runes half-hidden by mineral crust."
+                .to_string(),
+            clue: format!(
+                "Comparing the two Floor {target_floor} inscriptions completes the cipher."
+            ),
+        });
+    }
+    QuestObjective::InvestigateSite {
+        sites,
+        studied_site_ids: Vec::new(),
+    }
+}
+
 fn compute_floor_reward(
     target_floor: u32,
     objective: &QuestObjective,
@@ -289,8 +422,8 @@ fn compute_floor_reward(
     let f = target_floor.max(1) as i32;
     let bonus = match objective {
         QuestObjective::AvengeFoe { .. } => 20,
-        QuestObjective::RetrieveMemento { .. } => 10,
-        QuestObjective::GatherItems { .. } => 0,
+        QuestObjective::RetrieveMemento { .. } | QuestObjective::InvestigateSite { .. } => 10,
+        QuestObjective::DeliverParcel { .. } | QuestObjective::GatherItems { .. } => 0,
     };
     let gold = 35 + f * 20 + bonus;
     let xp = 25 + target_floor.max(1) * 18 + (bonus as u32);
@@ -315,96 +448,7 @@ fn pick_supply_reward_item(content: &ContentPack, target_floor: u32) -> Option<S
     Some(potions[(target_floor as usize) % potions.len()].to_string())
 }
 
-/// Deterministic offline fallback commission targeting `floor_number + 1`,
-/// rotating through Memento, AvengeFoe, and Gathering archetypes.
-pub fn fallback_commission_for_next_floor(
-    floor_number: u32,
-    floor_title: &str,
-    npc_name: &str,
-    existing_quests: &[QuestHistoryBrief],
-) -> Option<GeneratedCommissionSpec> {
-    let target_floor = floor_number.saturating_add(1);
-    if existing_quests
-        .iter()
-        .any(|q| q.target_floor == target_floor)
-    {
-        return None;
-    }
-    let patron = if npc_name.trim().is_empty() {
-        "Guild Chronicler Orla".to_string()
-    } else {
-        npc_name.trim().to_string()
-    };
-    let spec = match target_floor % 3 {
-        2 => GeneratedCommissionSpec {
-            archetype: "retrieve_memento".to_string(),
-            title: format!("The Silver Compass of Floor {target_floor}"),
-            patron_name: patron.clone(),
-            story: format!(
-                "{patron} learned from scouts returning through {floor_title} that an old comrade's compass was left behind one level deeper on Floor {target_floor}."
-            ),
-            target_label: "Tarnished Wayfinder Compass".to_string(),
-            target_description:
-                "A dented silver compass etched with a Guild scout's initials. Its needle still trembles toward the surface."
-                    .to_string(),
-            location_label: "Weathered Scout's Satchel".to_string(),
-            location_inspect:
-                "A torn canvas satchel wedged beside the masonry, its brass clasp dulled by subterranean damp."
-                    .to_string(),
-            discovery_note:
-                "Inside the folded flap rests a tarnished silver compass wrapped carefully in oilcloth."
-                    .to_string(),
-            lore_fact_id: format!("compass_of_floor_{target_floor}"),
-            lore_topics: vec![patron, "Wayfinder Compass".to_string()],
-            lore_statement: format!(
-                "An earlier Guild expedition reached Floor {target_floor} before losing its silver wayfinder compass in the deep passages."
-            ),
-            ..Default::default()
-        },
-        0 => GeneratedCommissionSpec {
-            archetype: "avenge_foe".to_string(),
-            title: format!("Hunt the Stalker of Floor {target_floor}"),
-            patron_name: patron.clone(),
-            story: format!(
-                "After hearing reports from {floor_title}, {patron} posted a vendetta against a scarred predator prowling Floor {target_floor} that ambushed a retreating Guild scout."
-            ),
-            target_label: "Scarred Stalker Crest".to_string(),
-            target_description:
-                "A notched, bone-hard crest claimed from the predator that haunted Floor 3—unmistakable proof for the Guild Hall."
-                    .to_string(),
-            quarry_name: format!("Cinder-Scarred Stalker"),
-            quarry_inspect: format!(
-                "A towering, battle-scarred predator with jagged notches along its crest, prowling Floor {target_floor} for lone delvers."
-            ),
-            lore_fact_id: format!("stalker_of_floor_{target_floor}"),
-            lore_topics: vec![patron, "Cinder-Scarred Stalker".to_string()],
-            lore_statement: format!(
-                "The Cinder-Scarred Stalker that ambushed Guild scouts on Floor {target_floor} was finally hunted down and proven slain."
-            ),
-            ..Default::default()
-        },
-        _ => GeneratedCommissionSpec {
-            archetype: "gather_monster_drop".to_string(),
-            title: format!("Alchemical Extracts from Floor {target_floor}"),
-            patron_name: patron.clone(),
-            story: format!(
-                "Inspired by strange residue noted in {floor_title}, {patron} commissioned a fresh set of volatile essences harvested from the beasts of Floor {target_floor}."
-            ),
-            target_label: format!("Resonant Floor {target_floor} Gland"),
-            target_description: format!(
-                "A faintly humming reagent gland recovered from creatures dwelling on Floor {target_floor}."
-            ),
-            required_count: 2,
-            lore_fact_id: format!("extracts_of_floor_{target_floor}"),
-            lore_topics: vec![patron, format!("Floor {target_floor}")],
-            lore_statement: format!(
-                "Creatures on Floor {target_floor} carry resonant alchemical glands sought by surface brewers for deep-delve wards."
-            ),
-            ..Default::default()
-        },
-    };
-    Some(spec)
-}
+pub use super::quests_fallback::fallback_commission_for_next_floor;
 
 fn non_empty(value: &str, fallback: &str) -> String {
     let trimmed = value.trim();

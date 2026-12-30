@@ -251,9 +251,12 @@ pub enum WorldEffect {
     /// Accepts a posted Guild commission directly from the board and prompts any
     /// `QuestRegistrar` present in the room to remark on it.
     AcceptQuest { quest_id: String },
-    /// Turns in a completed Guild commission to a `QuestRegistrar`, consuming
-    /// required items, paying rewards, and recording its lore fact.
+    /// Turns in a completed Guild commission to a `QuestRegistrar` (or delivery
+    /// recipient), consuming required items, paying rewards, and recording its lore fact.
     CompleteQuest { quest_id: String },
+    /// Records an examined lore site for an `InvestigateSite` commission and
+    /// narrates its clue and progress.
+    StudyQuestSite { quest_id: String, site_id: String },
 }
 
 /// Payload for [`WorldEffect::SetStanceByTag`].

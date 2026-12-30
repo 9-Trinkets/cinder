@@ -262,7 +262,6 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
         next_floor_commission: fallback_commission_for_next_floor(
             floor,
             &theme.title,
-            &npc_name,
             &request.existing_quests,
         ),
     })

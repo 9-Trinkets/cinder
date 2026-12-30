@@ -193,6 +193,8 @@ export const zhTW: Record<MessageKey, string> = {
   'hud.questGathering': '採集委託',
   'hud.questMemento': '尋物委託',
   'hud.questVendetta': '討伐委託',
+  'hud.questInvestigation': '調查委託',
+  'hud.questDelivery': '遞送委託',
   'hud.mainQuest': '主線任務',
   'hud.sideQuest': '支線任務',
   'hud.noActiveQuests': '沒有進行中的任務。',

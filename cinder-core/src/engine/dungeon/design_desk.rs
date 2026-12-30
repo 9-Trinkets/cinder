@@ -15,7 +15,11 @@ use super::design_desk_prompts::{
     ENVIRONMENT_DESIGNER_SYSTEM_PROMPT, LEAD_DESIGNER_SYSTEM_PROMPT, build_character_writer_prompt,
     build_encounter_prompt, build_environment_chunk_prompt, build_lead_pitch_prompt,
 };
-use super::design_desk_quest_prompts::{QUEST_DESIGNER_SYSTEM_PROMPT, build_quest_designer_prompt};
+use super::design_desk_quest_prompts::{
+    CharacterDirectionBrief, QUEST_DESIGNER_SYSTEM_PROMPT, QuestDirectionBrief,
+    build_quest_designer_prompt, parse_quest_commission_spec, should_run_character_writer,
+    should_run_quest_designer,
+};
 use super::quests::{GeneratedCommissionSpec, GeneratedQuarryFlavor};
 use super::spec::{
     DungeonFloorRequest, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor,
@@ -72,6 +76,10 @@ pub struct FloorPitchSpec {
     pub tactical_plan: Option<FloorTacticalPlan>,
     #[serde(default)]
     pub chronicle_delta: Option<ChronicleDelta>,
+    #[serde(default)]
+    pub character_direction: Option<CharacterDirectionBrief>,
+    #[serde(default)]
+    pub quest_direction: Option<QuestDirectionBrief>,
 }
 
 /// Floor-wide key, treasure, and spring flavor authored by the primary room chunk.
@@ -185,18 +193,21 @@ where
     // Stage 2: Environment Designer chunk(s) and Encounter Designer run in parallel.
     let (rooms, props, encounters) = run_stage_2_parallel(request, &pitch, run_role)?;
 
-    // Stage 3: Character Writer receives the real rooms, landmarks, monsters, and Guardian.
-    let npc_prompt = build_character_writer_prompt(request, &pitch, &rooms, &encounters);
-    let npc = run_validated_specialist(
-        DesignDeskRole::CharacterWriter,
-        npc_prompt,
-        CHARACTER_WRITER_SYSTEM_PROMPT,
-        parse_npc_flavor,
-        run_role,
-    )?;
+    // Stage 3: Character Writer runs when Lead Designer includes an NPC (or a delivery requires one).
+    let npc = if should_run_character_writer(request, &pitch) {
+        let npc_prompt = build_character_writer_prompt(request, &pitch, &rooms, &encounters);
+        run_validated_specialist(
+            DesignDeskRole::CharacterWriter,
+            npc_prompt,
+            CHARACTER_WRITER_SYSTEM_PROMPT,
+            parse_npc_flavor,
+            run_role,
+        )?
+    } else {
+        GeneratedNpcFlavor::default()
+    };
 
-    // Stage 4: Quest Designer receives the finished floor + NPC to author an optional
-    // Guild Commission targeting Floor F + 1 (non-blocking if omitted or invalid).
+    // Stage 4: Quest Designer runs when Lead Designer directs a Floor F + 1 commission.
     let next_floor_commission =
         run_quest_designer_stage(request, &pitch, &rooms, &encounters, &npc, run_role);
 
@@ -216,14 +227,10 @@ fn run_quest_designer_stage<F>(
 where
     F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
 {
-    let next_floor = request.floor_number.saturating_add(1);
-    if request
-        .existing_quests
-        .iter()
-        .any(|q| q.target_floor == next_floor)
-    {
+    if !should_run_quest_designer(request, pitch) {
         return None;
     }
+    let next_floor = request.floor_number.saturating_add(1);
     let prompt = build_quest_designer_prompt(request, pitch, rooms, encounters, npc);
     match run_validated_specialist(
         DesignDeskRole::QuestDesigner,
@@ -476,18 +483,6 @@ pub fn parse_npc_flavor(raw: &str) -> Result<GeneratedNpcFlavor, String> {
         return Err("character writer must include a non-empty NPC name".to_string());
     }
     Ok(npc)
-}
-
-pub fn parse_quest_commission_spec(raw: &str) -> Result<Option<GeneratedCommissionSpec>, String> {
-    let slice = extract_json_object(raw, "quest designer")?;
-    #[derive(Deserialize)]
-    struct WrappedCommission {
-        #[serde(default)]
-        commission: Option<GeneratedCommissionSpec>,
-    }
-    let wrapped: WrappedCommission =
-        serde_json::from_str(slice).map_err(|e| format!("invalid quest commission JSON: {e}"))?;
-    Ok(wrapped.commission)
 }
 
 fn default_weapon_slot() -> String {

@@ -5,17 +5,19 @@ use super::chronicle_grounding::{format_chronicle_section, format_telemetry_sect
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
 use super::design_desk_quest_prompts::{
     format_character_quest_obligations, format_encounter_quest_obligations,
-    format_environment_quest_obligations,
+    format_environment_quest_obligations, format_lead_quest_context,
 };
 use super::profile_catalog::format_actor_profile_section;
 use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, SkeletonRoomBrief};
 use super::tactics::tactical_catalog_prompt;
 
 pub(super) const LEAD_DESIGNER_SYSTEM_PROMPT: &str = "\
-You are the Lead Dungeon Designer for an atmospheric fantasy dungeon-crawler RPG.
+You are the Lead Dungeon Designer and Creative Director for an atmospheric fantasy dungeon-crawler RPG.
 Your job is to establish a vivid, original floor identity starkly distinct from earlier floors,
 compose a fresh tactical doctrine from the motif catalog that challenges the player's combat habits,
-and evolve the persistent campaign chronicle (arcs, factions, cast, rumors, and durable lore facts).
+evolve the persistent campaign chronicle (arcs, factions, cast, rumors, and durable lore facts),
+and give brief creative direction on whether this floor needs a dungeon NPC and whether the Guild
+Commission Board should post a fresh story contract for the next floor below.
 Never use mechanical jargon or numbers (HP, MP, damage, level) in narrative text.
 Respond ONLY with a single valid JSON object matching the exact schema requested.";
 
@@ -50,12 +52,18 @@ pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest) -> String {
     let chronicle_section = format_chronicle_section(request);
     let telemetry_section = format_telemetry_section(request);
     let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
+    let quest_context = format_lead_quest_context(request);
+    let next_floor = request.floor_number.saturating_add(1);
 
     format!(
         "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
 Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}\n\n\
+Quest Landscape:\n{quest_context}\n\n\
 World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
+Creative Direction Rules:\n\
+- character_direction: Decide whether Floor {floor} should host a dungeon NPC (include_npc: true/false; leave occasional floors solitary for atmosphere unless a delivery recipient is required). When true, guide what kind of character or recurring cast member fits the narrative right now.\n\
+- quest_direction: Decide whether the Guild Commission Board should post a fresh contract targeting Floor {next_floor} (post_commission: true/false). When true, choose an archetype that adds variety to the narrative (investigate_site, deliver_parcel, retrieve_memento, avenge_foe, gather_flora, or gather_monster_drop) and specify a patron from across the world (city artisan, archivist, faction, surface Guild figure, grieving family, or recurring delver) plus a 1-sentence story hook.\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -64,7 +72,9 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"biome\": \"short biome phrase\",\n\
   \"summary\": \"1-2 sentence atmospheric overview of this floor\",\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
-  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}}\n\
+  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
+  \"character_direction\": {{\"include_npc\": true, \"guidance\": \"1 sentence describing who fits this floor and why\"}},\n\
+  \"quest_direction\": {{\"post_commission\": true, \"archetype\": \"investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\", \"patron_guidance\": \"who posts it and from where\", \"hook_guidance\": \"1 sentence narrative hook targeting Floor {next_floor}\"}}\n\
 }}",
         title = request.world_title,
         floor = request.floor_number,
@@ -170,7 +180,10 @@ pub fn build_character_writer_prompt(
     let bestiary_digest = format_encounters_digest(encounters);
     let known_npcs_section = format_known_npcs_section(request);
     let available_items_section = format_available_items_section(request);
-    let quest_section = format_character_quest_obligations(&request.quest_obligations);
+    let quest_section = format_character_quest_obligations(
+        &request.quest_obligations,
+        pitch.character_direction.as_ref(),
+    );
 
     format!(
         "World: {title}\nFloor Number: {floor}\nLocale: {locale}\n\n\

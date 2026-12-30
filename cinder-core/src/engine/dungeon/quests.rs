@@ -1,33 +1,31 @@
 //! Dynamic Guild commissions and story-driven dungeon quests.
 //!
 //! Commissions live in `GeneratedWorld::quests` and are surfaced physically on
-//! any `RoomFeatureDefinition` with `quest_board: true`. Selecting a posted
-//! commission on the board activates it immediately and cues any
-//! `ActorCapability::QuestRegistrar` NPC in the room to remark on it in voice.
-//! Turning in a satisfied commission to a `QuestRegistrar` consumes required
-//! items, awards currency/XP/items, writes a permanent `WorldFact` into
-//! `WorldChronicle`, and cues a grounded thank-you reaction.
+//! any `RoomFeatureDefinition` with `quest_board: true`. Each posted commission
+//! can be read individually or accepted directly from the board. Turning in a
+//! satisfied commission to a `QuestRegistrar` (or directly to the dungeon NPC
+//! recipient for `DeliverParcel`) awards currency/XP/items, writes a permanent
+//! `WorldFact` into `WorldChronicle`, and cues a grounded thank-you reaction.
 
-use crate::content::types::{
-    ActorCapability, ActorDefinition, ContentPack, DungeonStarterQuestDefinition, Interaction,
-    ItemDefinition, ItemKind, RoomFeatureDefinition, WorldEffect,
-};
+use crate::content::types::{ContentPack, DungeonStarterQuestDefinition, ItemDefinition, ItemKind};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
-pub(crate) use super::quests_flow::{accept_quest, complete_quest, read_quest_board};
+pub(crate) use super::quests_flow::{
+    accept_quest, complete_quest, read_quest_board, study_quest_site,
+};
+pub(crate) use super::quests_interactions::{
+    dynamic_quest_board_interactions, dynamic_quest_delivery_interactions,
+    dynamic_quest_registrar_interactions, is_delivery_recipient,
+};
 pub use super::quests_materialize::materialize_floor_quests;
 pub use super::quests_spec::{
     GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
-    build_quest_history_digest, build_quest_obligations, commission_from_spec,
+    QuestSiteDraft, build_quest_history_digest, build_quest_obligations, commission_from_spec,
     fallback_commission_for_next_floor,
 };
 
 const QUEST_ITEM_TAG: &str = "quest_item";
-const READ_BOARD_INTERACTION_ID: &str = "read_commission_board";
-const READ_QUEST_PREFIX: &str = "read_quest_";
-const ACCEPT_QUEST_PREFIX: &str = "accept_quest_";
-const COMPLETE_QUEST_PREFIX: &str = "complete_quest_";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -60,6 +58,14 @@ pub enum GatherSource {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuestSiteSpec {
+    pub id: String,
+    pub label: String,
+    pub inspect_text: String,
+    pub clue: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum QuestObjective {
     GatherItems {
@@ -85,6 +91,23 @@ pub enum QuestObjective {
         trophy_item_id: String,
         trophy_label: String,
         trophy_description: String,
+    },
+    InvestigateSite {
+        sites: Vec<QuestSiteSpec>,
+        #[serde(default)]
+        studied_site_ids: Vec<String>,
+    },
+    DeliverParcel {
+        parcel_item_id: String,
+        parcel_label: String,
+        parcel_description: String,
+        recipient_name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        recipient_actor_id: Option<String>,
+        #[serde(default)]
+        recipient_role_hint: String,
+        #[serde(default)]
+        delivery_note: String,
     },
 }
 
@@ -195,10 +218,10 @@ fn quest_from_starter_def(def: &DungeonStarterQuestDefinition) -> GeneratedQuest
 /// Builds item definitions for all posted/active/completed quest items so they
 /// hydrate onto `ContentPack` idempotently.
 pub(super) fn quest_item_definitions(quests: &[GeneratedQuest]) -> Vec<ItemDefinition> {
-    quests.iter().map(quest_item_definition).collect()
+    quests.iter().filter_map(quest_item_definition).collect()
 }
 
-pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> ItemDefinition {
+pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> Option<ItemDefinition> {
     let (item_id, item_label, item_description) = match &quest.objective {
         QuestObjective::GatherItems {
             item_id,
@@ -218,6 +241,13 @@ pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> ItemDefinition {
             trophy_description,
             ..
         } => (trophy_item_id, trophy_label, trophy_description),
+        QuestObjective::DeliverParcel {
+            parcel_item_id,
+            parcel_label,
+            parcel_description,
+            ..
+        } => (parcel_item_id, parcel_label, parcel_description),
+        QuestObjective::InvestigateSite { .. } => return None,
     };
     let lower = item_label.to_ascii_lowercase();
     let mut aliases = vec![lower.clone()];
@@ -226,7 +256,7 @@ pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> ItemDefinition {
     {
         aliases.push(first.to_string());
     }
-    ItemDefinition {
+    Some(ItemDefinition {
         id: item_id.clone(),
         label: item_label.clone(),
         aliases,
@@ -235,7 +265,7 @@ pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> ItemDefinition {
         tags: vec![QUEST_ITEM_TAG.to_string()],
         value: None,
         ..Default::default()
-    }
+    })
 }
 
 pub fn quest_kind_str(quest: &GeneratedQuest) -> &'static str {
@@ -243,6 +273,8 @@ pub fn quest_kind_str(quest: &GeneratedQuest) -> &'static str {
         QuestObjective::GatherItems { .. } => "gathering",
         QuestObjective::RetrieveMemento { .. } => "memento",
         QuestObjective::AvengeFoe { .. } => "vendetta",
+        QuestObjective::InvestigateSite { .. } => "investigation",
+        QuestObjective::DeliverParcel { .. } => "delivery",
     }
 }
 
@@ -258,6 +290,11 @@ pub fn is_quest_ready_to_turn_in(state: &WorldState, quest: &GeneratedQuest) -> 
         } => state.item_count(item_id) >= *required_count,
         QuestObjective::RetrieveMemento { item_id, .. } => state.has_item(item_id),
         QuestObjective::AvengeFoe { trophy_item_id, .. } => state.has_item(trophy_item_id),
+        QuestObjective::InvestigateSite {
+            sites,
+            studied_site_ids,
+        } => !sites.is_empty() && studied_site_ids.len() >= sites.len(),
+        QuestObjective::DeliverParcel { parcel_item_id, .. } => state.has_item(parcel_item_id),
     }
 }
 
@@ -288,6 +325,19 @@ pub fn quest_objective_summary(quest: &GeneratedQuest) -> String {
             ..
         } => format!(
             "Slay {quarry_name} on Floor {} and bring {trophy_label} back to the Guild Hall as proof.",
+            quest.target_floor
+        ),
+        QuestObjective::InvestigateSite { sites, .. } => format!(
+            "Examine {} marked sites on Floor {} and report your findings to the Guild Hall.",
+            sites.len().max(1),
+            quest.target_floor
+        ),
+        QuestObjective::DeliverParcel {
+            parcel_label,
+            recipient_name,
+            ..
+        } => format!(
+            "Deliver {parcel_label} to {recipient_name} on Floor {}.",
             quest.target_floor
         ),
     }
@@ -331,6 +381,32 @@ pub fn quest_progress_text(state: &WorldState, quest: &GeneratedQuest) -> String
                 format!("{quarry_name} stalks Floor {}", quest.target_floor)
             }
         }
+        QuestObjective::InvestigateSite {
+            sites,
+            studied_site_ids,
+        } => {
+            let total = sites.len().max(1);
+            let count = if quest.status == QuestStatus::Completed {
+                total
+            } else {
+                studied_site_ids.len().min(total)
+            };
+            format!("{count} / {total} sites examined")
+        }
+        QuestObjective::DeliverParcel {
+            parcel_label,
+            recipient_name,
+            ..
+        } => {
+            if quest.status == QuestStatus::Completed {
+                format!("Delivered to {recipient_name}")
+            } else {
+                format!(
+                    "Carry {parcel_label} to {recipient_name} (Floor {})",
+                    quest.target_floor
+                )
+            }
+        }
     }
 }
 
@@ -364,95 +440,4 @@ pub(super) fn posted_quests_deepest_first(state: &WorldState) -> Vec<&GeneratedQ
         .collect();
     posted.sort_by(|a, b| b.target_floor.cmp(&a.target_floor));
     posted
-}
-
-/// Dynamic interactions exposed by any feature marked `quest_board: true`.
-/// Each posted commission gets its own read and accept interactions (deepest
-/// target floor first); when no commissions are posted, a single check action
-/// reports that the board is clear.
-pub(crate) fn dynamic_quest_board_interactions(
-    state: &WorldState,
-    feature: &RoomFeatureDefinition,
-) -> Vec<Interaction> {
-    if !feature.quest_board {
-        return Vec::new();
-    }
-    let posted = posted_quests_deepest_first(state);
-    if posted.is_empty() {
-        return vec![Interaction {
-            id: READ_BOARD_INTERACTION_ID.to_string(),
-            label: "Check Commission Board".to_string(),
-            aliases: vec![
-                "read board".to_string(),
-                "check board".to_string(),
-                "commissions".to_string(),
-            ],
-            when: Vec::new(),
-            lines: Vec::new(),
-            effects: vec![WorldEffect::ReadQuestBoard { quest_id: None }],
-            repeatable: true,
-        }];
-    }
-    let mut interactions = Vec::with_capacity(posted.len() * 2);
-    for quest in posted {
-        let lower = quest.title.to_ascii_lowercase();
-        interactions.push(Interaction {
-            id: format!("{READ_QUEST_PREFIX}{}", quest.id),
-            label: format!("Read · {}", quest.title),
-            aliases: vec![format!("read {lower}")],
-            when: Vec::new(),
-            lines: Vec::new(),
-            effects: vec![WorldEffect::ReadQuestBoard {
-                quest_id: Some(quest.id.clone()),
-            }],
-            repeatable: true,
-        });
-        interactions.push(Interaction {
-            id: format!("{ACCEPT_QUEST_PREFIX}{}", quest.id),
-            label: format!("Accept · {}", quest.title),
-            aliases: vec![format!("accept {lower}"), lower],
-            when: Vec::new(),
-            lines: Vec::new(),
-            effects: vec![WorldEffect::AcceptQuest {
-                quest_id: quest.id.clone(),
-            }],
-            repeatable: true,
-        });
-    }
-    interactions
-}
-
-/// Dynamic turn-in interactions exposed by any `QuestRegistrar` NPC when the
-/// player has fulfilled an active Guild commission.
-pub(crate) fn dynamic_quest_registrar_interactions(
-    state: &WorldState,
-    actor: &ActorDefinition,
-) -> Vec<Interaction> {
-    if !actor.has_capability(ActorCapability::QuestRegistrar) {
-        return Vec::new();
-    }
-    state
-        .generated_world
-        .quests
-        .iter()
-        .filter(|quest| is_quest_ready_to_turn_in(state, quest))
-        .map(|quest| {
-            let lower = quest.title.to_ascii_lowercase();
-            Interaction {
-                id: format!("{COMPLETE_QUEST_PREFIX}{}", quest.id),
-                label: format!("Turn In · {}", quest.title),
-                aliases: vec![
-                    format!("turn in {lower}"),
-                    format!("complete {lower}"),
-                    "turn in".to_string(),
-                ],
-                when: Vec::new(),
-                lines: Vec::new(),
-                effects: vec![WorldEffect::CompleteQuest {
-                    quest_id: quest.id.clone(),
-                }],
-                repeatable: true,
-            }
-        })
-        .collect()
 }

@@ -14,7 +14,9 @@ function questKindLabel(
       | 'hud.commission'
       | 'hud.questGathering'
       | 'hud.questMemento'
-      | 'hud.questVendetta',
+      | 'hud.questVendetta'
+      | 'hud.questInvestigation'
+      | 'hud.questDelivery',
   ) => string,
 ): string {
   const lower = kind.toLowerCase()
@@ -23,6 +25,8 @@ function questKindLabel(
   if (lower === 'gathering') return t('hud.questGathering')
   if (lower === 'memento') return t('hud.questMemento')
   if (lower === 'vendetta') return t('hud.questVendetta')
+  if (lower === 'investigation') return t('hud.questInvestigation')
+  if (lower === 'delivery') return t('hud.questDelivery')
   if (lower === 'commission') return t('hud.commission')
   return kind
 }
@@ -33,6 +37,8 @@ function questKindBadgeClass(kind: string): string {
   if (lower === 'gathering') return 'bg-pine/15 text-pine border-pine/30'
   if (lower === 'memento') return 'bg-iris/15 text-iris border-iris/30'
   if (lower === 'vendetta') return 'bg-rose/15 text-rose border-rose/30'
+  if (lower === 'investigation') return 'bg-foam/15 text-foam border-foam/30'
+  if (lower === 'delivery') return 'bg-gold/15 text-gold border-gold/30'
   if (lower === 'commission') return 'bg-foam/15 text-foam border-foam/30'
   if (lower === 'side') return 'bg-iris/15 text-iris border-iris/30'
   return 'bg-pine/15 text-pine border-pine/30'

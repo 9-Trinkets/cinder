@@ -68,7 +68,9 @@ pub(super) fn build_floor_actors(
             actors.push(monster);
         }
     }
-    if let Some(npc_room) = skeleton.room_by_role(FloorRoomRole::Npc) {
+    if spec.has_npc()
+        && let Some(npc_room) = skeleton.room_by_role(FloorRoomRole::Npc)
+    {
         actors.push(build_wandering_npc(
             f,
             &npc_room.room_id,

@@ -1,30 +1,108 @@
-//! Story-focused prompt builders for Stage 4 (`QuestDesigner`) and quest
-//! obligation briefs injected into Design Desk Stages 2 and 3.
+//! Lead Designer creative direction types, Stage 4 (`QuestDesigner`) prompt
+//! builder, and quest obligation briefs injected into Design Desk Stages 1–3.
 
 use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
-use super::quests::QuestObligation;
-use super::spec::{DungeonFloorRequest, GeneratedNpcFlavor, GeneratedRoomFlavor};
+use super::quests::{GeneratedCommissionSpec, QuestObligation};
+use super::spec::{
+    DungeonFloorRequest, GeneratedNpcFlavor, GeneratedRoomFlavor, extract_json_object,
+};
+use serde::{Deserialize, Serialize};
+
+fn default_true() -> bool {
+    true
+}
+
+/// Creative direction from Stage 1 (`LeadDesigner`) deciding whether this floor
+/// features a dungeon NPC and what role/story hook fits the current narrative.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CharacterDirectionBrief {
+    #[serde(default = "default_true")]
+    pub include_npc: bool,
+    #[serde(default)]
+    pub guidance: String,
+}
+
+impl Default for CharacterDirectionBrief {
+    fn default() -> Self {
+        Self {
+            include_npc: true,
+            guidance: String::new(),
+        }
+    }
+}
+
+/// Creative direction from Stage 1 (`LeadDesigner`) deciding whether to post a
+/// fresh Guild Commission for Floor `F + 1`, plus patron and archetype guidance.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuestDirectionBrief {
+    #[serde(default)]
+    pub post_commission: bool,
+    #[serde(default)]
+    pub archetype: String,
+    #[serde(default)]
+    pub patron_guidance: String,
+    #[serde(default)]
+    pub hook_guidance: String,
+}
 
 pub(super) const QUEST_DESIGNER_SYSTEM_PROMPT: &str = "\
 You are the Quest & Lore Designer for an atmospheric fantasy dungeon-crawler RPG.
-After a floor has been designed—including its rooms, creatures, and the delver or trader camped
-there—you author ONE optional, story-driven Guild Commission Board contract targeting the NEXT
-uncharted floor below (Floor N+1).
-Your commissions should feel personal, grounded, and evocative: they grow out of the campaign
-chronicle, recurring characters, factions, recent player conversations, or discoveries just made
-on the current floor. Vary archetypes across floors: mix lost mementos, vendettas against named
-creatures (yielding a physical trophy as proof), and gathering rare flora or monster reagents.
-Never invent numeric rewards, item ids, or mechanical jargon (HP, MP, damage, level).
+Guided by the Lead Designer's creative brief, the campaign chronicle, and the finished floor,
+you author ONE vivid, story-driven Guild Commission Board contract targeting the NEXT uncharted
+floor below (Floor N+1).
+Patrons should come from across the living world: surface artisans, archivists, grieving families,
+Guild factions, surface Guild figures (like provisioners or shrine keepers), or occasionally a
+recurring delver—follow the Lead Designer's patron_guidance rather than defaulting to the current
+floor's NPC.
+Support all five quest styles cleanly: lore investigations (2 sites to examine, no fetch items),
+surface-to-dungeon parcel deliveries (carried down to a named recipient NPC on Floor N+1),
+lost mementos, vendettas against named creatures (dropping a physical trophy proof), and gathering
+rare flora or monster reagents.
+Never invent numeric rewards, item ids, or mechanical jargon (HP, MP, damage, level). Write all
+item, site, and creature names in natural Title Case (never snake_case).
 You may return {\"commission\": null} if no fresh commission feels earned right now.
 Respond ONLY with a single valid JSON object matching the exact schema requested.";
 
-/// Prompt note injected into Stage 2a (`EnvironmentDesigner`) for flora and
-/// memento obligations targeting the current floor.
+/// Compact digest of existing commissions and current-floor obligations passed
+/// into Stage 1 (`LeadDesigner`) so it can direct character & quest variety.
+pub(super) fn format_lead_quest_context(request: &DungeonFloorRequest) -> String {
+    let mut parts = Vec::new();
+    let history = format_quest_history(request);
+    parts.push(format!("Existing Commissions So Far:\n{history}"));
+
+    let delivery_reqs: Vec<String> = request
+        .quest_obligations
+        .iter()
+        .filter(|ob| ob.archetype == "deliver_parcel")
+        .map(|ob| {
+            format!(
+                "- \"{}\" requires recipient NPC {} ({})",
+                ob.title, ob.target_name, ob.target_detail
+            )
+        })
+        .collect();
+    if !delivery_reqs.is_empty() {
+        parts.push(format!(
+            "Mandatory Floor {} Delivery Recipients (character_direction.include_npc MUST be true):\n{}",
+            request.floor_number,
+            delivery_reqs.join("\n")
+        ));
+    }
+    parts.join("\n\n")
+}
+
+/// Prompt note injected into Stage 2a (`EnvironmentDesigner`) for flora,
+/// memento, and investigation-site obligations targeting the current floor.
 pub(super) fn format_environment_quest_obligations(obligations: &[QuestObligation]) -> String {
     let env_items: Vec<String> = obligations
         .iter()
-        .filter(|ob| matches!(ob.archetype.as_str(), "gather_flora" | "retrieve_memento"))
+        .filter(|ob| {
+            matches!(
+                ob.archetype.as_str(),
+                "gather_flora" | "retrieve_memento" | "investigate_site"
+            )
+        })
         .map(|ob| {
             format!(
                 "- [{}] \"{}\" (Patron: {}): {} — Target: {} ({})",
@@ -36,7 +114,7 @@ pub(super) fn format_environment_quest_obligations(obligations: &[QuestObligatio
         return String::new();
     }
     format!(
-        "\n\nActive Quest Obligations on this Floor (subtly weave sensory hints of these flora or lost keepsake caches into one or two non-entrance chamber descriptions; the engine places the interactive features deterministically):\n{}",
+        "\n\nActive Quest Obligations on this Floor (subtly weave sensory hints of these flora, lost keepsake caches, or ancient lore sites into one or two non-entrance chamber descriptions; the engine places the interactive features deterministically):\n{}",
         env_items.join("\n")
     )
 }
@@ -81,14 +159,41 @@ pub(super) fn format_encounter_quest_obligations(
     (section, schema.to_string())
 }
 
-/// Prompt note injected into Stage 3 (`CharacterWriter`) so Floor `F`'s NPC
-/// knows about commissions targeting Floor `F` and can mention or hint at them.
-pub(super) fn format_character_quest_obligations(obligations: &[QuestObligation]) -> String {
-    if obligations.is_empty() {
-        return String::new();
+/// Prompt note injected into Stage 3 (`CharacterWriter`) combining Lead
+/// Designer character guidance with any floor quest obligations (especially
+/// mandatory `deliver_parcel` recipients).
+pub(super) fn format_character_quest_obligations(
+    obligations: &[QuestObligation],
+    direction: Option<&CharacterDirectionBrief>,
+) -> String {
+    let mut blocks = Vec::new();
+    if let Some(dir) = direction
+        && !dir.guidance.trim().is_empty()
+    {
+        blocks.push(format!(
+            "Lead Designer Character Direction:\n- {}",
+            dir.guidance.trim()
+        ));
     }
-    let lines: Vec<String> = obligations
+    let delivery_lines: Vec<String> = obligations
         .iter()
+        .filter(|ob| ob.archetype == "deliver_parcel")
+        .map(|ob| {
+            format!(
+                "- MANDATORY DELIVERY RECIPIENT for \"{}\" (from {}): name the floor NPC \"{}\" (or relocate them if they are already in Known Labyrinth Characters). Context: {} ({})",
+                ob.title, ob.patron_name, ob.target_name, ob.story, ob.target_detail
+            )
+        })
+        .collect();
+    if !delivery_lines.is_empty() {
+        blocks.push(format!(
+            "Delivery Quest Obligation (this floor's NPC MUST be this recipient):\n{}",
+            delivery_lines.join("\n")
+        ));
+    }
+    let other_lines: Vec<String> = obligations
+        .iter()
+        .filter(|ob| ob.archetype != "deliver_parcel")
         .map(|ob| {
             format!(
                 "- \"{}\" (Patron: {}, {}): {} — Target: {}",
@@ -96,14 +201,21 @@ pub(super) fn format_character_quest_obligations(obligations: &[QuestObligation]
             )
         })
         .collect();
-    format!(
-        "\n\nGuild Commissions Targeting This Floor (the floor NPC may naturally mention rumors or practical hints about these in persona_notes or greeting if fitting):\n{}",
-        lines.join("\n")
-    )
+    if !other_lines.is_empty() {
+        blocks.push(format!(
+            "Guild Commissions Targeting This Floor (the floor NPC may naturally mention rumors or practical hints about these in persona_notes or greeting if fitting):\n{}",
+            other_lines.join("\n")
+        ));
+    }
+    if blocks.is_empty() {
+        String::new()
+    } else {
+        format!("\n\n{}", blocks.join("\n\n"))
+    }
 }
 
-/// Stage 4: Quest Designer prompt grounded in the chronicle, prior commissions,
-/// and the finished Floor `F` rooms, bestiary, and NPC.
+/// Stage 4: Quest Designer prompt grounded in Lead Designer's quest brief,
+/// chronicle, prior commissions, and the finished Floor `F`.
 pub fn build_quest_designer_prompt(
     request: &DungeonFloorRequest,
     pitch: &FloorPitchSpec,
@@ -114,6 +226,7 @@ pub fn build_quest_designer_prompt(
     let next_floor = request.floor_number.saturating_add(1);
     let chronicle_section = format_chronicle_section(request);
     let history_section = format_quest_history(request);
+    let direction_section = format_quest_direction(pitch.quest_direction.as_ref());
     let landmarks: Vec<String> = rooms
         .iter()
         .filter(|r| !r.landmark_name.trim().is_empty())
@@ -125,39 +238,55 @@ pub fn build_quest_designer_prompt(
         .iter()
         .map(|m| m.name.as_str())
         .collect();
-    let npc_notes = npc.persona_notes.join(" ");
+    let npc_summary = if npc.name.trim().is_empty() {
+        "None (solitary floor)".to_string()
+    } else {
+        format!(
+            "{} — {} (Notes: {})",
+            npc.name,
+            npc.inspect_text,
+            npc.persona_notes.join(" ")
+        )
+    };
 
     format!(
         "World: {title}\nJust-Designed Floor: Floor {floor} — {floor_title} ({biome})\nTarget Floor for New Commission: Floor {next_floor}\nLocale: {locale}\n\n\
-Current Floor Highlights:\n- Summary: {summary}\n- Landmarks: {landmarks}\n- Creatures: {creatures}\n- Guardian: {guardian}\n- Floor NPC: {npc_name} — {npc_inspect} (Notes: {npc_notes})\n\n\
-Campaign Chronicle & Player Conversations (draw patrons, mysteries, or consequences from these—or introduce a fresh city patron or link to {npc_name}):\n{chronicle_section}\n\n\
-Existing Commissions (DO NOT duplicate patrons, titles, or repeat the same archetype back-to-back):\n{history_section}\n\n\
-Author ONE story-driven Guild Commission Board contract targeting Floor {next_floor}, OR return {{\"commission\": null}} if you prefer to leave the board quiet.\n\
-Choose archetype from: \"retrieve_memento\", \"avenge_foe\", \"gather_flora\", or \"gather_monster_drop\".\n\
+Lead Designer Quest Brief (follow this creative direction):\n{direction_section}\n\n\
+Current Floor Highlights:\n- Summary: {summary}\n- Landmarks: {landmarks}\n- Creatures: {creatures}\n- Guardian: {guardian}\n- Floor NPC: {npc_summary}\n\n\
+Campaign Chronicle & Player Conversations:\n{chronicle_section}\n\n\
+Existing Commissions (avoid repeating patrons or titles):\n{history_section}\n\n\
+Author ONE Guild Commission Board contract targeting Floor {next_floor}, OR return {{\"commission\": null}} if none fits.\n\
+Choose archetype from: \"investigate_site\", \"deliver_parcel\", \"retrieve_memento\", \"avenge_foe\", \"gather_flora\", or \"gather_monster_drop\".\n\
 Field rules by archetype:\n\
-- retrieve_memento: set target_label/target_description (the personal keepsake), location_label/location_inspect (the fallen pack/cache/shrine where it rests), and discovery_note (1 evocative sentence shown when found).\n\
-- avenge_foe: set quarry_name/quarry_inspect (the named predator/monster to hunt on Floor {next_floor}) AND target_label/target_description (the physical trophy item it drops as proof for the Guild Hall).\n\
-- gather_flora: set target_label/target_description (reagent item), location_label/location_inspect (harvestable dungeon plant/fungus/mineral cluster), and required_count (2 or 3).\n\
+- investigate_site: set sites to an array of 2 objects [{{\"label\": \"Title Case Site Name\", \"inspect_text\": \"...\", \"clue\": \"1-2 sentence lore revelation when studied\"}}]. Leave target_label empty.\n\
+- deliver_parcel: set target_label/target_description (sealed dispatch/package carried down from surface), recipient_name (named delver/scout/trader on Floor {next_floor}), recipient_role_hint, and delivery_note (1 sentence narration upon handoff).\n\
+- retrieve_memento: set target_label/target_description (personal keepsake), location_label/location_inspect (cache/remains where it rests), and discovery_note.\n\
+- avenge_foe: set quarry_name/quarry_inspect (named creature on Floor {next_floor}) AND target_label/target_description (physical trophy proof it drops).\n\
+- gather_flora: set target_label/target_description (reagent), location_label/location_inspect (harvestable plant/fungus/mineral), and required_count (2 or 3).\n\
 - gather_monster_drop: set target_label/target_description (monster drop reagent) and required_count (2 or 3).\n\
 Always include a durable lore_fact_id, lore_topics, and lore_statement (1 objective world-lore sentence revealed when completed).\n\n\
 Return ONLY a valid JSON object matching this exact schema:\n\
 {{\n\
   \"commission\": {{\n\
-    \"archetype\": \"retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\",\n\
+    \"archetype\": \"investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\",\n\
     \"title\": \"Short evocative commission title\",\n\
-    \"patron_name\": \"Name and role of patron (may be {npc_name}, a recurring character, or a city patron)\",\n\
-    \"story\": \"2 sentences explaining why this matters and how it connects to the Labyrinth or Floor {floor}\",\n\
-    \"target_label\": \"Item / keepsake / trophy name\",\n\
-    \"target_description\": \"1-2 sentence item inspection text\",\n\
-    \"location_label\": \"Cache or flora cluster name (empty for avenge_foe or gather_monster_drop)\",\n\
-    \"location_inspect\": \"1-2 sentence feature inspection text\",\n\
-    \"discovery_note\": \"1 sentence narration when found (for retrieve_memento)\",\n\
-    \"quarry_name\": \"Named creature (for avenge_foe only)\",\n\
-    \"quarry_inspect\": \"1-2 sentence creature description (for avenge_foe only)\",\n\
-    \"required_count\": 2,\n\
+    \"patron_name\": \"Surface artisan, archivist, faction representative, surface Guild figure, or recurring character\",\n\
+    \"story\": \"2 sentences explaining why this matters in the living world\",\n\
+    \"target_label\": \"\",\n\
+    \"target_description\": \"\",\n\
+    \"location_label\": \"\",\n\
+    \"location_inspect\": \"\",\n\
+    \"discovery_note\": \"\",\n\
+    \"quarry_name\": \"\",\n\
+    \"quarry_inspect\": \"\",\n\
+    \"sites\": [],\n\
+    \"recipient_name\": \"\",\n\
+    \"recipient_role_hint\": \"\",\n\
+    \"delivery_note\": \"\",\n\
+    \"required_count\": 0,\n\
     \"lore_fact_id\": \"stable_snake_case_id\",\n\
     \"lore_topics\": [\"topic 1\", \"topic 2\"],\n\
-    \"lore_statement\": \"One durable world-lore fact established when this commission is completed.\"\n\
+    \"lore_statement\": \"One durable world-lore fact established when completed.\"\n\
   }}\n\
 }}",
         title = request.world_title,
@@ -177,9 +306,33 @@ Return ONLY a valid JSON object matching this exact schema:\n\
             creatures.join(", ")
         },
         guardian = encounters.guardian.name,
-        npc_name = npc.name,
-        npc_inspect = npc.inspect_text,
     )
+}
+
+fn format_quest_direction(direction: Option<&QuestDirectionBrief>) -> String {
+    let Some(dir) = direction else {
+        return "- Choose a fresh archetype and a surface/city/faction patron that fits the chronicle."
+            .to_string();
+    };
+    let mut lines = Vec::new();
+    if !dir.archetype.trim().is_empty() {
+        lines.push(format!("- Requested Archetype: {}", dir.archetype.trim()));
+    }
+    if !dir.patron_guidance.trim().is_empty() {
+        lines.push(format!(
+            "- Patron Direction: {}",
+            dir.patron_guidance.trim()
+        ));
+    }
+    if !dir.hook_guidance.trim().is_empty() {
+        lines.push(format!("- Story Hook: {}", dir.hook_guidance.trim()));
+    }
+    if lines.is_empty() {
+        "- Choose a fresh archetype and a surface/city/faction patron that fits the chronicle."
+            .to_string()
+    } else {
+        lines.join("\n")
+    }
 }
 
 fn format_quest_history(request: &DungeonFloorRequest) -> String {
@@ -197,4 +350,51 @@ fn format_quest_history(request: &DungeonFloorRequest) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+pub(super) fn should_run_character_writer(
+    request: &DungeonFloorRequest,
+    pitch: &FloorPitchSpec,
+) -> bool {
+    if request
+        .quest_obligations
+        .iter()
+        .any(|ob| ob.archetype == "deliver_parcel")
+    {
+        return true;
+    }
+    pitch
+        .character_direction
+        .as_ref()
+        .is_none_or(|dir| dir.include_npc)
+}
+
+pub(super) fn should_run_quest_designer(
+    request: &DungeonFloorRequest,
+    pitch: &FloorPitchSpec,
+) -> bool {
+    let next_floor = request.floor_number.saturating_add(1);
+    if request
+        .existing_quests
+        .iter()
+        .any(|q| q.target_floor == next_floor)
+    {
+        return false;
+    }
+    !pitch
+        .quest_direction
+        .as_ref()
+        .is_some_and(|dir| !dir.post_commission)
+}
+
+pub fn parse_quest_commission_spec(raw: &str) -> Result<Option<GeneratedCommissionSpec>, String> {
+    let slice = extract_json_object(raw, "quest designer")?;
+    #[derive(Deserialize)]
+    struct WrappedCommission {
+        #[serde(default)]
+        commission: Option<GeneratedCommissionSpec>,
+    }
+    let wrapped: WrappedCommission =
+        serde_json::from_str(slice).map_err(|e| format!("invalid quest commission JSON: {e}"))?;
+    Ok(wrapped.commission)
 }

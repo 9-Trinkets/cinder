@@ -107,11 +107,12 @@ pub(super) fn build_floor_items(
         })
         .collect();
 
-    let is_merchant = spec.npc.profiles.iter().any(|profile_id| {
-        content
-            .actor_profile(profile_id)
-            .is_some_and(|profile| profile.capabilities.contains(&ActorCapability::Merchant))
-    });
+    let is_merchant = spec.has_npc()
+        && spec.npc.profiles.iter().any(|profile_id| {
+            content
+                .actor_profile(profile_id)
+                .is_some_and(|profile| profile.capabilities.contains(&ActorCapability::Merchant))
+        });
     let merchant_stock = if !is_merchant {
         Vec::new()
     } else if spec.npc.merchant_stock.is_empty() {

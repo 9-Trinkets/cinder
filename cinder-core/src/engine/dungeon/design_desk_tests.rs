@@ -353,3 +353,67 @@ fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floo
     );
     assert_eq!(encounter_calls.load(Ordering::SeqCst), 2);
 }
+
+#[test]
+fn lead_designer_can_skip_floor_npc_and_quest_designer_for_solitary_pacing() {
+    let (skeleton, request) = sample_request(2);
+    let fallback = fallback_floor_spec(&request).expect("fallback spec");
+    let char_calls = AtomicUsize::new(0);
+    let quest_calls = AtomicUsize::new(0);
+
+    let result = run_design_desk_pipeline(&request, &|role, prompt, _system| match role {
+        DesignDeskRole::LeadDesigner => Ok(json!({
+            "title": "Silent Basalt Vault",
+            "biome": "echoing black basalt ruin",
+            "summary": "No living voice answers beneath these dark arches.",
+            "tactical_plan": fallback.tactical_plan,
+            "chronicle_delta": null,
+            "character_direction": {
+                "include_npc": false,
+                "guidance": "Keep this floor completely solitary to heighten the eerie stillness."
+            },
+            "quest_direction": {
+                "post_commission": false,
+                "archetype": "",
+                "patron_guidance": "",
+                "hook_guidance": ""
+            }
+        })
+        .to_string()),
+        DesignDeskRole::EnvironmentDesigner => {
+            let rooms: Vec<_> = fallback
+                .rooms
+                .iter()
+                .filter(|r| prompt.contains(&format!("\"slot_id\": \"{}\"", r.slot_id)))
+                .cloned()
+                .collect();
+            Ok(json!({ "rooms": rooms }).to_string())
+        }
+        DesignDeskRole::EncounterDesigner => Ok(json!({
+            "monsters": fallback.monsters,
+            "guardian": fallback.guardian
+        })
+        .to_string()),
+        DesignDeskRole::CharacterWriter => {
+            char_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(serde_json::to_string(&fallback.npc).unwrap())
+        }
+        DesignDeskRole::QuestDesigner => {
+            quest_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(json!({ "commission": null }).to_string())
+        }
+    })
+    .expect("solitary floor pipeline succeeds");
+
+    assert_eq!(char_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(quest_calls.load(Ordering::SeqCst), 0);
+    assert!(!result.has_npc());
+    assert!(result.next_floor_commission.is_none());
+
+    let pack = minimal_test_pack();
+    let floor = materialize_floor_with_context(&skeleton, &result, &pack, None, 8);
+    assert!(
+        floor.actors.iter().all(|a| a.attackable),
+        "solitary floor should spawn no non-hostile NPCs"
+    );
+}

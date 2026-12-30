@@ -1,0 +1,354 @@
+//! Test tier: integration
+
+use cinder_core::content::loader::load_named_pack;
+use cinder_core::content::types::{ContentPack, PanelDataSource};
+use cinder_core::engine::dialogue::{
+    ConversationMemorySummaryRequest, DialogueGenerator, DialogueRequest, MenuIntentDecision,
+    MenuIntentRequest,
+};
+use cinder_core::engine::dungeon::{
+    DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, QuestObjective,
+    QuestSiteDraft, QuestStatus, WorldFactVisibility, commission_from_spec, fallback_floor_spec,
+};
+use cinder_core::engine::narrative::NarrativeLineKind;
+use cinder_core::engine::runtime::CinderRuntime;
+use cinder_core::engine::state::WorldState;
+use std::sync::{Arc, Mutex};
+
+struct RecordingDialogue {
+    prompts: Arc<Mutex<Vec<(String, Vec<String>)>>>,
+}
+
+impl DialogueGenerator for RecordingDialogue {
+    fn generate(&self, request: &DialogueRequest) -> Result<String, String> {
+        self.prompts
+            .lock()
+            .expect("lock prompts")
+            .push((request.actor_id.clone(), request.current_beat_notes.clone()));
+        Ok("Thank you—I was beginning to think this would never reach me down here.".to_string())
+    }
+
+    fn clarify_menu_intent(
+        &self,
+        _request: &MenuIntentRequest,
+    ) -> Result<MenuIntentDecision, String> {
+        Err("unused in quest variety test".to_string())
+    }
+
+    fn summarize_conversation_memory(
+        &self,
+        _request: &ConversationMemorySummaryRequest,
+    ) -> Result<String, String> {
+        Ok(String::new())
+    }
+
+    fn generate_dungeon_floor(
+        &self,
+        request: &DungeonFloorRequest,
+    ) -> Result<GeneratedFloorSpec, String> {
+        fallback_floor_spec(request)
+    }
+}
+
+fn load_lyra_pack() -> ContentPack {
+    load_named_pack("lyra", Some("en")).expect("load lyra pack")
+}
+
+fn move_runtime_to_room(
+    runtime: CinderRuntime,
+    dialogue: Arc<dyn DialogueGenerator>,
+    room_id: &str,
+) -> CinderRuntime {
+    let mut state = runtime.export_state().expect("export state");
+    let pack = (*runtime.content()).clone();
+    state.current_room_id = room_id.to_string();
+    state.set_actor_room("player", room_id);
+    CinderRuntime::with_dialogue_generator(pack, state, dialogue).expect("rebuild runtime")
+}
+
+#[test]
+fn investigate_site_studies_two_lore_sites_with_no_fetch_items_and_turns_in_to_elda() {
+    let pack = load_lyra_pack();
+    let mut state = WorldState::new(&pack);
+    let spec = GeneratedCommissionSpec {
+        archetype: "investigate_site".to_string(),
+        title: "Glyphs of the Second Stratum".to_string(),
+        patron_name: "Scribe Veyra of the High Archive".to_string(),
+        story: "Scribe Veyra needs two carved survey markers examined on Floor 2.".to_string(),
+        sites: vec![
+            QuestSiteDraft {
+                label: "Cracked Boundary Stele".to_string(),
+                inspect_text: "A basalt pillar scored with deep vertical runes.".to_string(),
+                clue: "The stele dates this floor centuries before the surface Guild.".to_string(),
+            },
+            QuestSiteDraft {
+                label: "Sunken Waystone Plinth".to_string(),
+                inspect_text: "A half-buried ring of brass and pale stone.".to_string(),
+                clue: "Matching runes confirm the strata were deliberately sealed.".to_string(),
+            },
+        ],
+        lore_fact_id: "second_stratum_seals".to_string(),
+        lore_topics: vec!["Scribe Veyra".to_string(), "Boundary Stele".to_string()],
+        lore_statement:
+            "Ancient survey markers on Floor 2 prove the Labyrinth's strata were intentionally sealed."
+                .to_string(),
+        ..Default::default()
+    };
+    let quest = commission_from_spec(&spec, 2, &pack).expect("build investigation quest");
+    let quest_id = quest.id.clone();
+    state.generated_world.quests.push(quest);
+
+    let prompts = Arc::new(Mutex::new(Vec::new()));
+    let dialogue: Arc<dyn DialogueGenerator> = Arc::new(RecordingDialogue {
+        prompts: Arc::clone(&prompts),
+    });
+    let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
+        .expect("build runtime");
+
+    // Accept from Commission Board.
+    runtime
+        .run_turn(&format!("do quest_board:accept_quest_{quest_id}"))
+        .expect("accept investigation");
+    let active = runtime.quest_summaries().expect("active");
+    let inv_quest = active
+        .iter()
+        .find(|q| q.quest_id == quest_id)
+        .expect("active investigation");
+    assert_eq!(inv_quest.kind, "investigation");
+    assert_eq!(inv_quest.progress.as_deref(), Some("0 / 2 sites examined"));
+    assert!(!inv_quest.ready_to_turn_in);
+
+    // Generate Floor 2 and verify two studyable lore sites materialized.
+    {
+        let mut st = runtime.export_state().expect("st");
+        st.pending_floor_generation = Some(2);
+        let content = (*runtime.content()).clone();
+        runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
+            .expect("rebuild");
+    }
+    runtime.generate_pending_floor().expect("generate floor 2");
+
+    let site_targets: Vec<(String, String, String)> = {
+        let exported = runtime.export_state().expect("exported");
+        let floor2 = exported.generated_world.floors.get(&2).expect("floor 2");
+        floor2
+            .rooms
+            .iter()
+            .flat_map(|room| {
+                room.features
+                    .iter()
+                    .filter(|f| f.id.starts_with(&format!("quest_site_{quest_id}_")))
+                    .map(|f| (room.id.clone(), f.id.clone(), f.interactions[0].id.clone()))
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    };
+    assert_eq!(
+        site_targets.len(),
+        2,
+        "expected 2 investigation sites on Floor 2"
+    );
+
+    // Study first site -> emits Note clue and updates progress to 1 / 2.
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &site_targets[0].0);
+    let study1 = runtime
+        .run_turn(&format!("do {}:{}", site_targets[0].1, site_targets[0].2))
+        .expect("study site 1");
+    assert!(study1.lines.iter().any(|l| {
+        l.kind == NarrativeLineKind::Note
+            && (l.text.contains("centuries") || l.text.contains("deliberately sealed"))
+    }));
+    let mid = runtime.quest_summaries().expect("mid");
+    let mid_inv = mid
+        .iter()
+        .find(|q| q.quest_id == quest_id)
+        .expect("mid inv");
+    assert_eq!(mid_inv.progress.as_deref(), Some("1 / 2 sites examined"));
+    assert!(!mid_inv.ready_to_turn_in);
+
+    // Study second site -> flips ready_to_turn_in true with zero items carried.
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &site_targets[1].0);
+    runtime
+        .run_turn(&format!("do {}:{}", site_targets[1].1, site_targets[1].2))
+        .expect("study site 2");
+    let ready = runtime.quest_summaries().expect("ready");
+    let ready_inv = ready
+        .iter()
+        .find(|q| q.quest_id == quest_id)
+        .expect("ready inv");
+    assert_eq!(ready_inv.progress.as_deref(), Some("2 / 2 sites examined"));
+    assert!(ready_inv.ready_to_turn_in);
+
+    // Turn in to Elda at Guild Hall.
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
+    runtime
+        .run_turn(&format!("do elda:complete_quest_{quest_id}"))
+        .expect("turn in investigation");
+
+    let after = runtime.export_state().expect("after");
+    assert!(after.generated_world.chronicle.facts.iter().any(|fact| {
+        fact.id == "second_stratum_seals" && fact.visibility == WorldFactVisibility::Public
+    }));
+    let done = runtime.quest_summaries().expect("done");
+    let done_inv = done
+        .iter()
+        .find(|q| q.quest_id == quest_id)
+        .expect("done inv");
+    assert_eq!(done_inv.status, "completed");
+    assert_eq!(done_inv.kind, "investigation");
+}
+
+#[test]
+fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
+    let pack = load_lyra_pack();
+    let mut state = WorldState::new(&pack);
+    let spec = GeneratedCommissionSpec {
+        archetype: "deliver_parcel".to_string(),
+        title: "Cipher Lens for Floor 2".to_string(),
+        patron_name: "Quartermaster Corin".to_string(),
+        story: "Corin needs a wax-sealed cipher lens carried down to Floor 2.".to_string(),
+        target_label: "Wax-Sealed Cipher Lens".to_string(),
+        target_description: "A cushioned brass case stamped with the Quartermaster's seal."
+            .to_string(),
+        recipient_name: "Bram the Tinker".to_string(),
+        recipient_role_hint: "a soot-streaked smith on Floor 2".to_string(),
+        delivery_note: "Bram breaks the wax seal with quiet relief.".to_string(),
+        lore_fact_id: "corin_cipher_lens".to_string(),
+        lore_topics: vec!["Quartermaster Corin".to_string(), "cipher lens".to_string()],
+        lore_statement: "Surface quartermasters supply Floor 2 delvers with brass cipher lenses."
+            .to_string(),
+        ..Default::default()
+    };
+    let quest = commission_from_spec(&spec, 2, &pack).expect("build delivery quest");
+    let quest_id = quest.id.clone();
+    let parcel_id = match &quest.objective {
+        QuestObjective::DeliverParcel { parcel_item_id, .. } => parcel_item_id.clone(),
+        _ => panic!("expected deliver_parcel"),
+    };
+    state.generated_world.quests.push(quest);
+
+    let prompts = Arc::new(Mutex::new(Vec::new()));
+    let dialogue: Arc<dyn DialogueGenerator> = Arc::new(RecordingDialogue {
+        prompts: Arc::clone(&prompts),
+    });
+    let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
+        .expect("build runtime");
+
+    // Accepting on the Commission Board grants the sealed parcel right away.
+    runtime
+        .run_turn(&format!("do quest_board:accept_quest_{quest_id}"))
+        .expect("accept delivery");
+    let after_accept = runtime.export_state().expect("after accept");
+    assert_eq!(after_accept.item_count(&parcel_id), 1);
+
+    // At the Guild Hall, Elda must NOT offer Turn In, and ready_to_turn_in stays false.
+    let elda_opts = runtime
+        .panel_options(&PanelDataSource::ActorInteractions)
+        .expect("elda interactions");
+    assert!(
+        !elda_opts.iter().any(|opt| opt.id.contains(&quest_id)),
+        "Elda should not accept turn-in for a dungeon delivery: {elda_opts:?}"
+    );
+    let active = runtime.quest_summaries().expect("active");
+    let delivery = active
+        .iter()
+        .find(|q| q.quest_id == quest_id)
+        .expect("active delivery");
+    assert_eq!(delivery.kind, "delivery");
+    assert!(!delivery.ready_to_turn_in);
+
+    // Generate Floor 2: recipient_actor_id binds to Floor 2's NPC.
+    {
+        let mut st = runtime.export_state().expect("st");
+        st.pending_floor_generation = Some(2);
+        let content = (*runtime.content()).clone();
+        runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
+            .expect("rebuild");
+    }
+    runtime.generate_pending_floor().expect("generate floor 2");
+
+    let (recipient_id, recipient_room) = {
+        let exported = runtime.export_state().expect("exported");
+        let q = exported
+            .generated_world
+            .quests
+            .iter()
+            .find(|q| q.id == quest_id)
+            .expect("delivery quest");
+        let rid = match &q.objective {
+            QuestObjective::DeliverParcel {
+                recipient_actor_id, ..
+            } => recipient_actor_id
+                .clone()
+                .expect("recipient_actor_id bound on Floor 2"),
+            _ => panic!("expected deliver_parcel"),
+        };
+        let room = exported
+            .generated_world
+            .floors
+            .get(&2)
+            .expect("floor 2")
+            .actors
+            .iter()
+            .find(|a| a.id == rid)
+            .expect("recipient actor on floor 2")
+            .room_id
+            .clone();
+        (rid, room)
+    };
+
+    // Standing in the recipient's room flips ready_to_turn_in true and exposes Deliver on that NPC!
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &recipient_room);
+    let in_room_summary = runtime.quest_summaries().expect("in room summary");
+    assert!(
+        in_room_summary
+            .iter()
+            .find(|q| q.quest_id == quest_id)
+            .expect("delivery summary")
+            .ready_to_turn_in
+    );
+    let npc_opts = runtime
+        .panel_options(&PanelDataSource::ActorInteractions)
+        .expect("npc interactions");
+    assert!(
+        npc_opts
+            .iter()
+            .any(|opt| opt.id == format!("{recipient_id}:deliver_quest_{quest_id}")),
+        "recipient NPC should offer Deliver interaction: {npc_opts:?}"
+    );
+
+    let gold_before = runtime
+        .export_state()
+        .expect("st")
+        .actor_stat("player", "gold");
+    let deliver_outcome = runtime
+        .run_turn(&format!("do {recipient_id}:deliver_quest_{quest_id}"))
+        .expect("deliver parcel");
+    assert!(
+        deliver_outcome
+            .lines
+            .iter()
+            .any(|l| l.kind == NarrativeLineKind::Speech),
+        "delivering parcel should trigger the recipient NPC's grounded speech reaction"
+    );
+
+    let after = runtime.export_state().expect("after");
+    assert_eq!(after.item_count(&parcel_id), 0);
+    assert!(after.actor_stat("player", "gold") > gold_before);
+    assert!(
+        after
+            .generated_world
+            .quests
+            .iter()
+            .find(|q| q.id == quest_id)
+            .is_some_and(|q| q.status == QuestStatus::Completed)
+    );
+    assert!(
+        after
+            .generated_world
+            .chronicle
+            .facts
+            .iter()
+            .any(|f| f.id == "corin_cipher_lens" && f.visibility == WorldFactVisibility::Public)
+    );
+}

@@ -198,6 +198,8 @@ export const en = {
   'hud.questGathering': 'Gathering',
   'hud.questMemento': 'Memento',
   'hud.questVendetta': 'Vendetta',
+  'hud.questInvestigation': 'Investigation',
+  'hud.questDelivery': 'Delivery',
   'hud.mainQuest': 'Main Quest',
   'hud.sideQuest': 'Side Quest',
   'hud.noActiveQuests': 'No active quests.',

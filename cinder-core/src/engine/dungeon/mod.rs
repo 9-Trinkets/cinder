@@ -20,8 +20,11 @@ mod materialize_tactics;
 mod materialize_tactics_builders;
 mod profile_catalog;
 pub mod quests;
+mod quests_fallback;
 mod quests_flow;
+mod quests_interactions;
 mod quests_materialize;
+mod quests_materialize_actors;
 mod quests_spec;
 pub mod recovery;
 pub mod skeleton;
@@ -43,15 +46,17 @@ pub use design_desk::{
     DesignDeskRole, FloorEncounterSpec, FloorPitchSpec, FloorPropsSpec, FloorRoomsChunkSpec,
     ROOM_CHUNK_SIZE, assemble_floor_spec, run_design_desk_pipeline, split_room_chunks,
 };
+pub use design_desk_quest_prompts::{CharacterDirectionBrief, QuestDirectionBrief};
 pub use fallback::fallback_floor_spec;
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
 pub use profile_catalog::ActorProfileBrief;
 pub use quests::{
     GatherSource, GeneratedCommissionSpec, GeneratedQuarryFlavor, GeneratedQuest,
-    QuestHistoryBrief, QuestLorePayoff, QuestObjective, QuestObligation, QuestReward, QuestStatus,
-    build_quest_history_digest, build_quest_obligations, commission_from_spec,
-    fallback_commission_for_next_floor, materialize_floor_quests,
+    QuestHistoryBrief, QuestLorePayoff, QuestObjective, QuestObligation, QuestReward,
+    QuestSiteDraft, QuestSiteSpec, QuestStatus, build_quest_history_digest,
+    build_quest_obligations, commission_from_spec, fallback_commission_for_next_floor,
+    materialize_floor_quests,
 };
 pub use skeleton::{
     FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,

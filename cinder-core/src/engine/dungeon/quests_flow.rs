@@ -1,8 +1,8 @@
-//! Commission acceptance and completion handlers (`AcceptQuest`, `CompleteQuest`).
+//! Commission board reading, acceptance, site investigation, and completion.
 
 use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 use super::quests::{
-    GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in,
+    GeneratedQuest, QuestObjective, QuestStatus, is_delivery_recipient, is_quest_ready_to_turn_in,
     posted_quests_deepest_first, quest_objective_summary, quest_reward_summary,
 };
 use crate::content::types::{ActorCapability, ContentPack};
@@ -71,7 +71,7 @@ pub(crate) fn read_quest_board(
 }
 
 /// Resolves [`WorldEffect::AcceptQuest`]: activates a posted commission
-/// immediately without triggering an LLM reaction.
+/// immediately (and hands over the sealed parcel for `DeliverParcel`).
 pub(crate) fn accept_quest(
     state: &mut WorldState,
     content: &ContentPack,
@@ -89,6 +89,18 @@ pub(crate) fn accept_quest(
     state.generated_world.quests[quest_idx].status = QuestStatus::Active;
     let quest = state.generated_world.quests[quest_idx].clone();
 
+    let parcel_label = match &quest.objective {
+        QuestObjective::DeliverParcel {
+            parcel_item_id,
+            parcel_label,
+            ..
+        } => {
+            state.add_item(parcel_item_id);
+            Some(parcel_label.clone())
+        }
+        _ => None,
+    };
+
     if let Some(lines) = lines {
         let floor_str = quest.target_floor.to_string();
         let vars = [
@@ -105,6 +117,11 @@ pub(crate) fn accept_quest(
                 )
             });
         lines.narration(text);
+        if let Some(label) = parcel_label {
+            lines.narration(format!(
+                "You collect the {label} left at the Guild desk and stow it safely in your pack."
+            ));
+        }
     }
 
     let room_id = state.current_room_id.clone();
@@ -120,8 +137,56 @@ pub(crate) fn accept_quest(
     }
 }
 
+/// Resolves [`WorldEffect::StudyQuestSite`]: records an examined lore site and
+/// displays its clue and progress.
+pub(crate) fn study_quest_site(
+    state: &mut WorldState,
+    _content: &ContentPack,
+    quest_id: &str,
+    site_id: &str,
+    lines: Option<&mut NarrativeLines>,
+) {
+    let Some(quest) = state
+        .generated_world
+        .quests
+        .iter_mut()
+        .find(|q| q.id == quest_id)
+    else {
+        return;
+    };
+    let QuestObjective::InvestigateSite {
+        sites,
+        studied_site_ids,
+    } = &mut quest.objective
+    else {
+        return;
+    };
+    let Some(site) = sites.iter().find(|s| s.id == site_id).cloned() else {
+        return;
+    };
+    if !studied_site_ids.iter().any(|id| id == site_id) {
+        studied_site_ids.push(site_id.to_string());
+    }
+    let done = studied_site_ids.len();
+    let total = sites.len().max(1);
+    if let Some(lines) = lines {
+        lines
+            .0
+            .push(NarrativeLine::note(Some(site.label), site.clue));
+        if done >= total {
+            lines.narration(format!(
+                "You finish recording the last site ({done} / {total})—your findings are ready to report back at the Guild Hall."
+            ));
+        } else {
+            lines.narration(format!(
+                "You note the markings carefully ({done} / {total} sites examined)."
+            ));
+        }
+    }
+}
+
 /// Resolves [`WorldEffect::CompleteQuest`]: consumes required items, grants
-/// rewards, records lore, deeds, and rumors, and cues the registrar's thank-you.
+/// rewards, records lore, deeds, and rumors, and cues the turn-in NPC's line.
 pub(crate) fn complete_quest(
     state: &mut WorldState,
     content: &ContentPack,
@@ -151,51 +216,39 @@ pub(crate) fn complete_quest(
     record_quest_chronicle_effects(state, &quest);
 
     let room_id = state.current_room_id.clone();
-    let registrar = find_quest_registrar_in_room(content, state, &room_id);
-    let registrar_name = registrar
+    let is_delivery = matches!(quest.objective, QuestObjective::DeliverParcel { .. });
+    let turn_in_actor = if is_delivery {
+        find_delivery_recipient_in_room(content, state, &room_id, &quest)
+    } else {
+        find_quest_registrar_in_room(content, state, &room_id)
+    };
+    let npc_name = turn_in_actor
         .as_ref()
         .map(|(_, name)| name.clone())
         .unwrap_or_else(|| "The Guild".to_string());
     let reward_text = quest_reward_summary(content, &quest.reward);
 
-    if let Some((registrar_id, _)) = registrar {
-        let canonical_id = content.actor_memory_id(&registrar_id).to_string();
-        state.generated_world.chronicle.record_personal_memory(
-            &canonical_id,
-            format!(
-                "This adventurer completed the Guild commission '{}' for {}.",
-                quest.title, quest.patron_name
-            ),
+    if let Some((actor_id, _)) = turn_in_actor {
+        queue_turn_in_memory_and_reaction(
+            state,
+            content,
+            &actor_id,
+            &room_id,
+            &quest,
+            &reward_text,
+            is_delivery,
         );
-        state.pending_actor_reactions.push(PendingActorReaction {
-            actor_id: registrar_id,
-            room_id,
-            situation_note: format!(
-                "The adventurer standing before you just turned in the completed Guild commission \"{}\" for {} and received {}. Speak warmly in 1 to 2 sentences in your own voice, thanking them and noting how glad {} will be.",
-                quest.title, quest.patron_name, reward_text, quest.patron_name
-            ),
-        });
     }
 
     if let Some(lines) = lines.as_deref_mut() {
-        let gold_str = quest.reward.gold.to_string();
-        let vars = [
-            ("registrar", registrar_name.as_str()),
-            ("title", quest.title.as_str()),
-            ("patron", quest.patron_name.as_str()),
-            ("reward", reward_text.as_str()),
-            ("gold", gold_str.as_str()),
-            ("currency", currency_label),
-        ];
-        let text = content
-            .render_message("quest.completed", &vars)
-            .unwrap_or_else(|| {
-                format!(
-                    "{registrar_name} stamps \"{}\" complete in the Guild ledger and hands over your reward: {reward_text}.",
-                    quest.title
-                )
-            });
-        lines.narration(text);
+        narrate_quest_completion(
+            content,
+            &quest,
+            &npc_name,
+            &reward_text,
+            currency_label,
+            lines,
+        );
     }
 
     if quest.reward.xp > 0 {
@@ -210,6 +263,93 @@ pub(crate) fn complete_quest(
             out,
         );
     }
+}
+
+fn queue_turn_in_memory_and_reaction(
+    state: &mut WorldState,
+    content: &ContentPack,
+    actor_id: &str,
+    room_id: &str,
+    quest: &GeneratedQuest,
+    reward_text: &str,
+    is_delivery: bool,
+) {
+    let canonical_id = content.actor_memory_id(actor_id).to_string();
+    if is_delivery {
+        state.generated_world.chronicle.record_personal_memory(
+            &canonical_id,
+            format!(
+                "This adventurer carried '{}' down from the surface from {} and delivered it to me on Floor {}.",
+                quest.title, quest.patron_name, quest.target_floor
+            ),
+        );
+        state.pending_actor_reactions.push(PendingActorReaction {
+            actor_id: actor_id.to_string(),
+            room_id: room_id.to_string(),
+            situation_note: format!(
+                "The adventurer standing before you just delivered \"{}\" sent down from {} (Commission: {}). You just handed them {} for their trouble. React warmly in 1 to 2 sentences in your own voice, thanking them for carrying it all the way down to Floor {}.",
+                quest.title, quest.patron_name, quest.story, reward_text, quest.target_floor
+            ),
+        });
+    } else {
+        state.generated_world.chronicle.record_personal_memory(
+            &canonical_id,
+            format!(
+                "This adventurer completed the Guild commission '{}' for {}.",
+                quest.title, quest.patron_name
+            ),
+        );
+        state.pending_actor_reactions.push(PendingActorReaction {
+            actor_id: actor_id.to_string(),
+            room_id: room_id.to_string(),
+            situation_note: format!(
+                "The adventurer standing before you just turned in the completed Guild commission \"{}\" for {} and received {}. Speak warmly in 1 to 2 sentences in your own voice, thanking them and noting how glad {} will be.",
+                quest.title, quest.patron_name, reward_text, quest.patron_name
+            ),
+        });
+    }
+}
+
+fn narrate_quest_completion(
+    content: &ContentPack,
+    quest: &GeneratedQuest,
+    npc_name: &str,
+    reward_text: &str,
+    currency_label: &str,
+    lines: &mut NarrativeLines,
+) {
+    if let QuestObjective::DeliverParcel {
+        parcel_label,
+        delivery_note,
+        ..
+    } = &quest.objective
+    {
+        if !delivery_note.trim().is_empty() {
+            lines.narration(delivery_note.trim());
+        }
+        lines.narration(format!(
+            "You hand over the {parcel_label} to {npc_name} and receive your reward: {reward_text}."
+        ));
+        return;
+    }
+    let gold_str = quest.reward.gold.to_string();
+    let vars = [
+        ("registrar", npc_name),
+        ("title", quest.title.as_str()),
+        ("patron", quest.patron_name.as_str()),
+        ("reward", reward_text),
+        ("gold", gold_str.as_str()),
+        ("currency", currency_label),
+    ];
+    let text = content
+        .render_message("quest.completed", &vars)
+        .unwrap_or_else(|| {
+            format!(
+                "{npc_name} stamps \"{}\" complete in the Guild ledger and hands over your reward: {reward_text}.",
+                quest.title
+            )
+        });
+    lines.narration(text);
 }
 
 fn consume_quest_items(state: &mut WorldState, quest: &GeneratedQuest) {
@@ -229,6 +369,10 @@ fn consume_quest_items(state: &mut WorldState, quest: &GeneratedQuest) {
         QuestObjective::AvengeFoe { trophy_item_id, .. } => {
             state.remove_item(trophy_item_id);
         }
+        QuestObjective::DeliverParcel { parcel_item_id, .. } => {
+            state.remove_item(parcel_item_id);
+        }
+        QuestObjective::InvestigateSite { .. } => {}
     }
 }
 
@@ -279,6 +423,22 @@ fn find_quest_registrar_in_room(
         .onstage_actors(content)
         .find(|actor| {
             actor.has_capability(ActorCapability::QuestRegistrar)
+                && state.actor_is_in_room(content, &actor.id, room_id)
+        })
+        .map(|actor| (actor.id.clone(), actor.name.clone()))
+}
+
+fn find_delivery_recipient_in_room(
+    content: &ContentPack,
+    state: &WorldState,
+    room_id: &str,
+    quest: &GeneratedQuest,
+) -> Option<(String, String)> {
+    state
+        .onstage_actors(content)
+        .find(|actor| {
+            !content.is_player_actor(&actor.id)
+                && is_delivery_recipient(quest, actor)
                 && state.actor_is_in_room(content, &actor.id, room_id)
         })
         .map(|actor| (actor.id.clone(), actor.name.clone()))

@@ -113,6 +113,11 @@ fn try_apply_dungeon_effect(
         WorldEffect::CompleteQuest { quest_id } => {
             crate::engine::dungeon::quests::complete_quest(state, content, quest_id, lines);
         }
+        WorldEffect::StudyQuestSite { quest_id, site_id } => {
+            crate::engine::dungeon::quests::study_quest_site(
+                state, content, quest_id, site_id, lines,
+            );
+        }
         _ => return false,
     }
     true

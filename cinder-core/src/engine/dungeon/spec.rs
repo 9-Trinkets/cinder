@@ -207,6 +207,7 @@ pub struct GeneratedFloorSpec {
     #[serde(default)]
     pub monsters: Vec<GeneratedMonsterFlavor>,
     pub guardian: GeneratedGuardianFlavor,
+    #[serde(default)]
     pub npc: GeneratedNpcFlavor,
     pub vault_key_name: String,
     pub vault_key_inspect: String,
@@ -228,6 +229,12 @@ pub struct GeneratedFloorSpec {
     /// Optional story commission authored by Stage 4 (`QuestDesigner`) targeting Floor `F + 1`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_floor_commission: Option<GeneratedCommissionSpec>,
+}
+
+impl GeneratedFloorSpec {
+    pub fn has_npc(&self) -> bool {
+        !self.npc.name.trim().is_empty()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -320,7 +327,7 @@ impl GeneratedStoryChoice {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct GeneratedNpcFlavor {
     /// Optional existing persistent dungeon NPC `actor_id` to relocate onto
     /// this floor (preserving their profiles, gear, and memories). Leave

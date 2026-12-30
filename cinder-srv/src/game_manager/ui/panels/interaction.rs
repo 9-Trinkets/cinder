@@ -220,6 +220,8 @@ fn build_quest_board_menu(
             "gathering" => "Gathering",
             "memento" => "Memento",
             "vendetta" => "Vendetta",
+            "investigation" => "Investigation",
+            "delivery" => "Delivery",
             _ => "Commission",
         };
         menu.push(PanelOptionData {

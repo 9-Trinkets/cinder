@@ -173,7 +173,7 @@ impl CinderRuntime {
                 .map_err(|_| "failed to lock runtime state to commit generated floor")?;
             materialize_floor_quests(
                 &mut floor,
-                &state.generated_world.quests,
+                &mut state.generated_world.quests,
                 self.content.as_ref(),
                 &spec.quest_quarries,
                 &req.tactical_profile.unlocked_damage_kinds,
@@ -212,10 +212,11 @@ impl CinderRuntime {
             if let Some(delta) = spec.chronicle_delta.as_ref() {
                 chronicle.apply_delta(target_floor, delta);
             }
-            if let Some(npc_actor) = floor
-                .actors
-                .iter()
-                .find(|actor| !actor.attackable && !self.content.is_player_actor(&actor.id))
+            if spec.has_npc()
+                && let Some(npc_actor) = floor
+                    .actors
+                    .iter()
+                    .find(|actor| !actor.attackable && !self.content.is_player_actor(&actor.id))
             {
                 chronicle.register_floor_npc(
                     target_floor,
