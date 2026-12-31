@@ -436,3 +436,48 @@ fn lead_designer_can_skip_floor_npc_and_quest_designer_for_solitary_pacing() {
         "solitary floor should spawn no non-hostile NPCs"
     );
 }
+
+#[test]
+fn design_desk_prompts_use_surface_landmarks_and_never_leak_pack_title_or_surface_hub() {
+    let (_, base_req) = sample_request(1);
+    let request = DungeonFloorRequest {
+        world_title: "Lyra".to_string(),
+        ..base_req
+    }
+    .with_surface_locations(vec![
+        "Adventurers' Guild Hall".to_string(),
+        "The Provisioner's Exchange".to_string(),
+        "The Sanctum of Return".to_string(),
+    ]);
+
+    let lead_prompt = super::design_desk_prompts::build_lead_pitch_prompt(&request);
+    assert!(lead_prompt.contains("Adventurers' Guild Hall"));
+    assert!(!lead_prompt.contains("World: Lyra"));
+    assert!(!lead_prompt.contains("beneath the Surface Hub"));
+
+    let fallback = super::fallback::fallback_floor_spec(&request).expect("fallback");
+    let pitch = super::design_desk::FloorPitchSpec {
+        title: fallback.title,
+        biome: fallback.biome,
+        summary: fallback.summary,
+        tactical_plan: fallback.tactical_plan,
+        chronicle_delta: fallback.chronicle_delta,
+        character_direction: None,
+        quest_direction: None,
+    };
+    let encounters = super::design_desk::FloorEncounterSpec {
+        monsters: fallback.monsters,
+        guardian: fallback.guardian,
+        quest_quarries: Vec::new(),
+    };
+    let quest_prompt = super::design_desk_quest_prompts::build_quest_designer_prompt(
+        &request,
+        &pitch,
+        &fallback.rooms,
+        &encounters,
+        &fallback.npc,
+    );
+    assert!(quest_prompt.contains("Adventurers' Guild Hall"));
+    assert!(!quest_prompt.contains("World: Lyra"));
+    assert!(quest_prompt.contains("no 'of the ... Guild' suffix"));
+}

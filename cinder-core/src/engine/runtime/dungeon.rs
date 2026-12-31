@@ -104,6 +104,13 @@ impl CinderRuntime {
                 )
                 .with_known_npcs(known_npcs)
                 .with_quest_context(quest_obligations, existing_quests)
+                .with_surface_locations(
+                    self.content
+                        .rooms
+                        .iter()
+                        .map(|room| room.title.clone())
+                        .collect(),
+                )
                 .with_available_items(
                     self.content
                         .items

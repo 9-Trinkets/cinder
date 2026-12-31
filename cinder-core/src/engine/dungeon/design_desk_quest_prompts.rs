@@ -4,6 +4,7 @@
 use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
 use super::design_desk_direction::{CharacterDirectionBrief, QuestDirectionBrief};
+use super::design_desk_prompts::format_surface_setting;
 use super::quests::{QuestHistoryBrief, QuestObligation};
 use super::spec::{DungeonFloorRequest, GeneratedNpcFlavor, GeneratedRoomFlavor};
 
@@ -16,6 +17,10 @@ Patrons should come from across the living world: surface artisans, archivists, 
 Guild factions, surface Guild figures (like provisioners or shrine keepers), or occasionally a
 recurring delver—follow the Lead Designer's patron_guidance rather than defaulting to the current
 floor's NPC.
+Keep patron_name concise: a personal name with an optional short title or craft (for example,
+\"Archivist Talien\", \"Apothecary Vesper\", or \"Bellwright Orin\")—never attach an affiliation
+clause like \"of the ... Guild\". Refer to the guild simply as \"the Guild\" or \"the Adventurers'
+Guild\"; never invent a new proper name for the guild or use meta terms like \"Surface Hub\".
 Support all five quest styles cleanly: lore investigations (2 sites to examine, no fetch items),
 surface-to-dungeon parcel deliveries (carried down to a named recipient NPC on Floor N+1),
 lost mementos, vendettas against named creatures (dropping a physical trophy proof), and gathering
@@ -211,12 +216,13 @@ pub fn build_quest_designer_prompt(
         )
     };
 
+    let setting_line = format_surface_setting(request);
     let requested_archetype = normalized_requested_archetype(pitch.quest_direction.as_ref());
     let (archetype_rule, commission_schema) =
         archetype_prompt_and_schema(requested_archetype, next_floor);
 
     format!(
-        "World: {title}\nJust-Designed Floor: Floor {floor} — {floor_title} ({biome})\nTarget Floor for New Commission: Floor {next_floor}\nLocale: {locale}\n\n\
+        "{setting_line}\nJust-Designed Floor: Floor {floor} — {floor_title} ({biome})\nTarget Floor for New Commission: Floor {next_floor}\nLocale: {locale}\n\n\
 Lead Designer Quest Brief (follow this creative direction strictly):\n{direction_section}\n\n\
 Current Floor Highlights:\n- Summary: {summary}\n- Landmarks: {landmarks}\n- Creatures: {creatures}\n- Guardian: {guardian}\n- Floor NPC: {npc_summary}\n\n\
 Campaign Chronicle & Player Conversations:\n{chronicle_section}\n\n\
@@ -228,7 +234,6 @@ Return ONLY a valid JSON object matching this exact schema:\n\
 {{\n\
   \"commission\": {commission_schema}\n\
 }}",
-        title = request.world_title,
         floor = request.floor_number,
         floor_title = pitch.title,
         biome = pitch.biome,
@@ -265,7 +270,7 @@ fn archetype_prompt_and_schema(
     archetype: Option<&'static str>,
     next_floor: u32,
 ) -> (String, String) {
-    let common = r#""title": "Short evocative commission title", "patron_name": "Surface artisan, archivist, faction representative, surface Guild figure, or recurring character", "story": "2 sentences explaining why this matters in the living world", "arc_title": "Optional storyline arc title if starting or continuing a multi-floor chain (empty string for standalone)", "follows_quest_id": "Optional prior quest_id this directly continues (empty string if standalone)""#;
+    let common = r#""title": "Short evocative commission title", "patron_name": "Concise personal name + optional short title (e.g. 'Archivist Talien', no 'of the ... Guild' suffix)", "story": "2 sentences explaining why this matters in the living world", "arc_title": "Optional storyline arc title if starting or continuing a multi-floor chain (empty string for standalone)", "follows_quest_id": "Optional prior quest_id this directly continues (empty string if standalone)""#;
     let lore = r#""lore_fact_id": "stable_snake_case_id", "lore_topics": ["topic 1", "topic 2"], "lore_statement": "One durable world-lore fact established when completed.""#;
     match archetype {
         Some("investigate_site") => (

@@ -96,6 +96,10 @@ pub struct DungeonFloorRequest {
     /// Digest of existing commissions so Stage 4 `QuestDesigner` varies patrons & archetypes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub existing_quests: Vec<QuestHistoryBrief>,
+    /// Authored surface landmark titles (e.g. "Adventurers' Guild Hall") so prompts
+    /// reference real in-world places rather than pack titles or meta terms.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub surface_locations: Vec<String>,
 }
 
 impl DungeonFloorRequest {
@@ -138,6 +142,7 @@ impl DungeonFloorRequest {
             actor_profiles: Vec::new(),
             quest_obligations: Vec::new(),
             existing_quests: Vec::new(),
+            surface_locations: Vec::new(),
         }
     }
 
@@ -194,6 +199,11 @@ impl DungeonFloorRequest {
     ) -> Self {
         self.quest_obligations = quest_obligations;
         self.existing_quests = existing_quests;
+        self
+    }
+
+    pub fn with_surface_locations(mut self, surface_locations: Vec<String>) -> Self {
+        self.surface_locations = surface_locations;
         self
     }
 }
@@ -386,7 +396,7 @@ Respond ONLY with a single valid JSON object matching the exact schema requested
 /// Builds the user prompt for the AI GM to author one dungeon floor.
 pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
     let prior = if request.previous_floors.is_empty() {
-        "None yet — this is the very first floor beneath the Surface Hub.".to_string()
+        "None yet — this is the very first floor below the surface.".to_string()
     } else {
         request
             .previous_floors
@@ -406,8 +416,16 @@ pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
     let actor_profile_section = format_actor_profile_section(&request.actor_profiles);
     let rooms_json = serde_json::to_string_pretty(&request.rooms).unwrap_or_default();
     let monster_prompt = r#"4 objects using only provided combat profile ids (include a healer profile if using field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "...", "description": "...", "template": "trade_good|healing_tonic|mana_tonic"}}"#;
+    let setting_line = if request.surface_locations.is_empty() {
+        "Setting: Surface settlement above the dungeon".to_string()
+    } else {
+        format!(
+            "Surface Landmarks: {}",
+            request.surface_locations.join(", ")
+        )
+    };
     format!(
-        "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
+        "{setting_line}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
 Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}\n\n\
 World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
@@ -431,7 +449,6 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
   \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}}\n\
 }}",
-        title = request.world_title,
         floor = request.floor_number,
         level = request.hero_level,
         locale = request.locale,

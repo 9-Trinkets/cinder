@@ -48,6 +48,7 @@ Respond ONLY with a single valid JSON object matching the exact schema requested
 
 /// Stage 1: Lead Designer pitch prompt (floor theme, tactical doctrine, chronicle updates).
 pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest) -> String {
+    let setting_line = format_surface_setting(request);
     let prior = format_previous_floors(request);
     let chronicle_section = format_chronicle_section(request);
     let telemetry_section = format_telemetry_section(request);
@@ -56,7 +57,7 @@ pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest) -> String {
     let next_floor = request.floor_number.saturating_add(1);
 
     format!(
-        "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
+        "{setting_line}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
 Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}\n\n\
 Quest Landscape:\n{quest_context}\n\n\
@@ -69,7 +70,7 @@ Creative Direction Rules:\n\
   * retrieve_memento — search a fallen delver's pack or hidden cache for a lost personal keepsake.\n\
   * avenge_foe — hunt a named elite creature and bring back a physical trophy as proof.\n\
   * gather_flora / gather_monster_drop — harvest rare dungeon flora or monster reagents.\n\
-  Specify a patron from across the world (city artisan, archivist, faction, surface Guild figure, grieving family, or recurring delver) plus a 1-sentence story hook. If a completed commission in Existing Commissions So Far naturally invites a direct sequel on Floor {next_floor}, set continues_quest_id to its id and arc_title to the overarching storyline name (choosing a fresh archetype for the next chapter); otherwise leave continues_quest_id empty.\n\n\
+  Specify a patron from across the world (city artisan, archivist, faction, surface Guild figure, grieving family, or recurring delver) using a concise personal name and role (e.g. \"Archivist Talien\"), plus a 1-sentence story hook. Refer to the guild simply as \"the Guild\" or \"the Adventurers' Guild\"—never invent a new proper name for the guild or use meta terms like \"Surface Hub\". If a completed commission in Existing Commissions So Far naturally invites a direct sequel on Floor {next_floor}, set continues_quest_id to its id and arc_title to the overarching storyline name (choosing a fresh archetype for the next chapter); otherwise leave continues_quest_id empty.\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -80,9 +81,8 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
   \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
   \"character_direction\": {{\"include_npc\": true, \"guidance\": \"1 sentence describing who fits this floor and why\"}},\n\
-  \"quest_direction\": {{\"post_commission\": true, \"archetype\": \"investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\", \"patron_guidance\": \"who posts it and from where\", \"hook_guidance\": \"1 sentence narrative hook targeting Floor {next_floor}\", \"continues_quest_id\": \"\", \"arc_title\": \"\"}}\n\
+  \"quest_direction\": {{\"post_commission\": true, \"archetype\": \"investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\", \"patron_guidance\": \"concise patron name/role and motivation\", \"hook_guidance\": \"1 sentence narrative hook targeting Floor {next_floor}\", \"continues_quest_id\": \"\", \"arc_title\": \"\"}}\n\
 }}",
-        title = request.world_title,
         floor = request.floor_number,
         level = request.hero_level,
         locale = request.locale,
@@ -108,17 +108,17 @@ pub fn build_environment_chunk_prompt(
     } else {
         ""
     };
+    let setting_line = format_surface_setting(request);
     let quest_section = format_environment_quest_obligations(&request.quest_obligations);
 
     format!(
-        "World: {title}\nFloor Number: {floor}\nLocale: {locale}\n\n\
+        "{setting_line}\nFloor Number: {floor}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}{quest_section}\n\n\
 Assigned Room Slots (provide one room entry per slot_id below; ONLY mention compass directions listed in that room's exits; subtly foreshadow the floor's tactical gimmick in room imagery):{props_note}\n{assigned_json}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"rooms\": [{{\"slot_id\": \"...\", \"title\": \"...\", \"summary\": \"...\", \"inspect_text\": \"...\", \"landmark_name\": \"...\", \"landmark_inspect\": \"...\"}}]{props_schema}\n\
 }}",
-        title = request.world_title,
         floor = request.floor_number,
         locale = request.locale,
     )
@@ -136,11 +136,12 @@ pub fn build_encounter_prompt(request: &DungeonFloorRequest, pitch: &FloorPitchS
         .collect();
     let profile_section = format_actor_profile_section(&combat_profiles);
     let monster_schema = r#"4 objects using only provided combat profile ids (include a healer profile if the doctrine uses field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "...", "description": "...", "template": "trade_good|healing_tonic|mana_tonic"}}"#;
+    let setting_line = format_surface_setting(request);
     let (quest_section, quarry_schema) =
         format_encounter_quest_obligations(&request.quest_obligations);
 
     format!(
-        "World: {title}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
+        "{setting_line}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}{quest_section}\n\n\
 Player Combat Profile:\n{telemetry_section}\n\n\
 Available Combat Actor Profiles (select profile_id strictly from this catalog; profiles own mechanics):\n{profile_section}\n\n\
@@ -150,7 +151,6 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"monsters\": [{monster_schema}],\n\
   \"guardian\": {{\"name\": \"...\", \"inspect_text\": \"...\", \"weakness\": \"fire|ice|arcane\", \"resistance\": \"fire|ice|arcane|physical|null\", \"taunt_line\": \"...\", \"relic_name\": \"...\", \"relic_inspect\": \"...\", \"relic_slot\": \"weapon|armor|accessory\"}}{quarry_schema}\n\
 }}",
-        title = request.world_title,
         floor = request.floor_number,
         level = request.hero_level,
         locale = request.locale,
@@ -186,13 +186,14 @@ pub fn build_character_writer_prompt(
     let bestiary_digest = format_encounters_digest(encounters);
     let known_npcs_section = format_known_npcs_section(request);
     let available_items_section = format_available_items_section(request);
+    let setting_line = format_surface_setting(request);
     let quest_section = format_character_quest_obligations(
         &request.quest_obligations,
         pitch.character_direction.as_ref(),
     );
 
     format!(
-        "World: {title}\nFloor Number: {floor}\nLocale: {locale}\n\n\
+        "{setting_line}\nFloor Number: {floor}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}{quest_section}\n\n\
 Finished Floor Geography & Landmarks (reference real room titles and landmarks naturally):\n{map_digest}\n\n\
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
@@ -213,7 +214,6 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|healing_tonic|mana_tonic\"}}],\n\
   \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"direct spoken dialogue from the NPC\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"cost_gold\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false, \"reveal_floor_map\": false}}]\n\
 }}",
-        title = request.world_title,
         floor = request.floor_number,
         locale = request.locale,
     )
@@ -269,9 +269,20 @@ fn format_known_npcs_section(request: &DungeonFloorRequest) -> String {
         .join("\n")
 }
 
+pub(super) fn format_surface_setting(request: &DungeonFloorRequest) -> String {
+    if request.surface_locations.is_empty() {
+        "Setting: Surface settlement above the dungeon".to_string()
+    } else {
+        format!(
+            "Surface Landmarks: {}",
+            request.surface_locations.join(", ")
+        )
+    }
+}
+
 fn format_previous_floors(request: &DungeonFloorRequest) -> String {
     if request.previous_floors.is_empty() {
-        "None yet — this is the very first floor beneath the Surface Hub.".to_string()
+        "None yet — this is the very first floor below the surface.".to_string()
     } else {
         request
             .previous_floors
