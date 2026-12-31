@@ -10,8 +10,10 @@
 //!   choices are grounded in the concrete floor.
 
 use super::chronicle::ChronicleDelta;
+pub use super::design_desk_direction::DesignDeskRole;
 use super::design_desk_direction::{
-    CharacterDirectionBrief, log_design_desk_outcome, should_run_character_writer,
+    CharacterDirectionBrief, log_design_desk_outcome, sanitize_protected_npc,
+    should_run_character_writer,
 };
 use super::design_desk_prompts::{
     CHARACTER_WRITER_SYSTEM_PROMPT, ENCOUNTER_DESIGNER_SYSTEM_PROMPT,
@@ -35,38 +37,6 @@ use std::collections::BTreeMap;
 /// Keeping chunks small bounds decode latency even as deeper floors grow larger.
 pub const ROOM_CHUNK_SIZE: usize = 6;
 const MAX_SUBCALL_ATTEMPTS: usize = 2;
-
-/// Specialist roles collaborating in the Design Desk pipeline.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DesignDeskRole {
-    LeadDesigner,
-    EnvironmentDesigner,
-    EncounterDesigner,
-    CharacterWriter,
-    QuestDesigner,
-}
-
-impl DesignDeskRole {
-    pub const fn role_name(self) -> &'static str {
-        match self {
-            Self::LeadDesigner => "dungeon_lead_designer",
-            Self::EnvironmentDesigner => "dungeon_environment_designer",
-            Self::EncounterDesigner => "dungeon_encounter_designer",
-            Self::CharacterWriter => "dungeon_character_writer",
-            Self::QuestDesigner => "dungeon_quest_designer",
-        }
-    }
-
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::LeadDesigner => "lead designer",
-            Self::EnvironmentDesigner => "environment designer",
-            Self::EncounterDesigner => "encounter designer",
-            Self::CharacterWriter => "character writer",
-            Self::QuestDesigner => "quest storyteller",
-        }
-    }
-}
 
 /// Stage 1 output: shared creative direction and tactical doctrine for the floor.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -194,7 +164,7 @@ where
     let (rooms, props, encounters) = run_stage_2_parallel(request, &pitch, run_role)?;
 
     // Stage 3: Character Writer runs when Lead Designer includes an NPC (or a delivery requires one).
-    let npc = if should_run_character_writer(request, &pitch) {
+    let raw_npc = if should_run_character_writer(request, &pitch) {
         let npc_prompt = build_character_writer_prompt(request, &pitch, &rooms, &encounters);
         run_validated_specialist(
             DesignDeskRole::CharacterWriter,
@@ -206,6 +176,7 @@ where
     } else {
         GeneratedNpcFlavor::default()
     };
+    let npc = sanitize_protected_npc(request, raw_npc);
 
     // Stage 4: Storyteller ponders the chapter and freely authors 0..=2 quests for Floor F.
     let draft = run_storyteller_stage(request, &pitch, &rooms, &encounters, &npc, run_role);

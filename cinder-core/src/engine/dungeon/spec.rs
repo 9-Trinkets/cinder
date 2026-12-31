@@ -1,3 +1,4 @@
+pub use super::cast_context::{KnownDungeonNpc, PartyCompanionBrief};
 use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
 use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
 use super::item_blueprints::GeneratedItemBlueprint;
@@ -28,24 +29,6 @@ pub struct SkeletonRoomBrief {
     pub slot_id: String,
     pub role: String,
     pub exits: Vec<String>,
-}
-
-/// Summary of a persistent dungeon NPC already present in the Labyrinth,
-/// passed to the Character Writer so it can either relocate an existing
-/// character deeper onto this floor or introduce someone new.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct KnownDungeonNpc {
-    pub actor_id: String,
-    pub name: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    pub last_floor: u32,
-    #[serde(default)]
-    pub profiles: Vec<String>,
-    #[serde(default)]
-    pub summary: String,
-    #[serde(default)]
-    pub interacted: bool,
 }
 
 /// Compact description of a pack-authored item id that the Character Writer
@@ -104,6 +87,10 @@ pub struct DungeonFloorRequest {
     /// Authored verbal surface residents currently in the pack's surface town.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub surface_residents: Vec<SurfaceResidentBrief>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub party_companions: Vec<PartyCompanionBrief>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub protected_actor_ids: Vec<String>,
 }
 
 impl DungeonFloorRequest {
@@ -148,6 +135,8 @@ impl DungeonFloorRequest {
             existing_quests: Vec::new(),
             surface_locations: Vec::new(),
             surface_residents: Vec::new(),
+            party_companions: Vec::new(),
+            protected_actor_ids: Vec::new(),
         }
     }
 
@@ -214,6 +203,16 @@ impl DungeonFloorRequest {
     ) -> Self {
         self.surface_locations = surface_locations;
         self.surface_residents = surface_residents;
+        self
+    }
+
+    pub fn with_party_context(
+        mut self,
+        party_companions: Vec<PartyCompanionBrief>,
+        protected_actor_ids: Vec<String>,
+    ) -> Self {
+        self.party_companions = party_companions;
+        self.protected_actor_ids = protected_actor_ids;
         self
     }
 }

@@ -1,8 +1,7 @@
 use super::chronicle::{ConversationDigest, RecurringCharacter, WorldChronicle};
-use super::spec::{DungeonFloorRequest, KnownDungeonNpc};
+use super::spec::DungeonFloorRequest;
 use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::state::{ActorStance, WorldState};
-use std::collections::BTreeMap;
 
 impl WorldChronicle {
     /// Distills durable conversation summaries, recent story choices, and live
@@ -219,81 +218,14 @@ fn other_participant<'a>(key: &'a str, viewer_id: &str) -> Option<&'a str> {
     }
 }
 
-/// Collects the most relevant persistent dungeon NPCs across all discovered
-/// floors for prompt windowing, prioritizing NPCs the player actually talked
-/// to, traded with, or helped, then most recently encountered floors.
-pub fn collect_known_dungeon_npcs(
-    content: &ContentPack,
-    state: &WorldState,
-    max_count: usize,
-) -> Vec<KnownDungeonNpc> {
-    let viewer_id = format!("viewer:{}", content.opening.id);
-    let mut by_id: BTreeMap<String, KnownDungeonNpc> = BTreeMap::new();
-
-    for (&floor_number, floor) in &state.generated_world.floors {
-        for actor in floor.actors.iter().filter(|a| {
-            !a.attackable
-                && !content.is_player_actor(&a.id)
-                && !super::is_actor_protected_from_relocation(state, &a.id)
-        }) {
-            let interacted = player_interacted_with_npc(state, &viewer_id, &actor.id);
-            let summary = state
-                .generated_world
-                .chronicle
-                .cast
-                .iter()
-                .find(|c| c.id == actor.id)
-                .map(|c| c.goal.clone())
-                .filter(|g| !g.trim().is_empty())
-                .unwrap_or_else(|| actor.inspect_text.clone());
-            by_id.insert(
-                actor.id.clone(),
-                KnownDungeonNpc {
-                    actor_id: actor.id.clone(),
-                    name: actor.name.clone(),
-                    title: actor.title.clone(),
-                    last_floor: floor_number,
-                    profiles: actor.profiles.clone(),
-                    summary,
-                    interacted,
-                },
-            );
-        }
-    }
-
-    let mut list: Vec<KnownDungeonNpc> = by_id.into_values().collect();
-    list.sort_by(|a, b| {
-        b.interacted
-            .cmp(&a.interacted)
-            .then_with(|| b.last_floor.cmp(&a.last_floor))
-            .then_with(|| a.name.cmp(&b.name))
-    });
-    list.truncate(max_count);
-    list
-}
-
-fn player_interacted_with_npc(state: &WorldState, viewer_id: &str, actor_id: &str) -> bool {
-    if state
-        .generated_world
-        .chronicle
-        .personal_memories
-        .get(actor_id)
-        .is_some_and(|m| !m.is_empty())
-    {
-        return true;
-    }
-    let has_conv = state
-        .conversation_memory
-        .keys()
-        .any(|key| other_participant(key, viewer_id).is_some_and(|other| other == actor_id))
-        || state
-            .conversation_summaries
-            .keys()
-            .any(|key| other_participant(key, viewer_id).is_some_and(|other| other == actor_id));
-    has_conv
-}
-
 pub(super) fn format_chronicle_section(request: &DungeonFloorRequest) -> String {
+    format_chronicle_section_with_scope(request, true)
+}
+
+pub(super) fn format_chronicle_section_with_scope(
+    request: &DungeonFloorRequest,
+    include_other_cast: bool,
+) -> String {
     let mut lines = Vec::new();
     let c = &request.chronicle;
     if !c.arcs.is_empty() {
@@ -322,7 +254,7 @@ pub(super) fn format_chronicle_section(request: &DungeonFloorRequest) -> String 
             ));
         }
     }
-    append_cast_lines(&c.cast, &mut lines);
+    append_cast_lines(request, include_other_cast, &mut lines);
     if !c.player_ledger.is_empty() {
         lines.push("Recent Player Deeds:".to_string());
         for deed in c.player_ledger.iter().rev().take(6) {
@@ -366,18 +298,63 @@ fn resolve_cast_actor_id(state: &WorldState, cast_id: &str) -> String {
     cast_id.to_string()
 }
 
-fn append_cast_lines(cast: &[RecurringCharacter], lines: &mut Vec<String>) {
-    let party: Vec<&RecurringCharacter> = cast.iter().filter(|m| m.status == "in_party").collect();
-    let others: Vec<&RecurringCharacter> = cast.iter().filter(|m| m.status != "in_party").collect();
-    if !party.is_empty() {
+fn append_cast_lines(
+    request: &DungeonFloorRequest,
+    include_other_cast: bool,
+    lines: &mut Vec<String>,
+) {
+    let mut party_lines = Vec::new();
+    if !request.party_companions.is_empty() {
+        for comp in &request.party_companions {
+            let display = match comp
+                .title
+                .as_deref()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+            {
+                Some(title) => format!("{}, {}", comp.name, title),
+                None => comp.name.clone(),
+            };
+            let role = if comp.profiles.is_empty() {
+                "companion".to_string()
+            } else {
+                comp.profiles.join(", ")
+            };
+            party_lines.push(format!("- [{}] {} ({role})", comp.actor_id, display));
+        }
+    } else {
+        for m in request
+            .chronicle
+            .cast
+            .iter()
+            .filter(|m| m.status == "in_party")
+        {
+            party_lines.push(format!("- [{}] {} ({}): {}", m.id, m.name, m.role, m.goal));
+        }
+    }
+    if !party_lines.is_empty() {
         lines.push(
             "Current Party Companions (traveling with the player right now — do NOT spawn or relocate as a floor NPC):"
                 .to_string(),
         );
-        for m in party {
-            lines.push(format!("- [{}] {} ({}): {}", m.id, m.name, m.role, m.goal));
-        }
+        lines.extend(party_lines);
     }
+    if !include_other_cast {
+        return;
+    }
+    let others: Vec<&RecurringCharacter> = request
+        .chronicle
+        .cast
+        .iter()
+        .filter(|m| {
+            m.status != "in_party"
+                && !request
+                    .party_companions
+                    .iter()
+                    .any(|p| p.actor_id == m.id || p.name.eq_ignore_ascii_case(&m.name))
+                && !request.protected_actor_ids.iter().any(|id| id == &m.id)
+        })
+        .collect();
     if !others.is_empty() {
         lines.push("Other Known Characters:".to_string());
         for m in others {

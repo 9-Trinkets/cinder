@@ -1,7 +1,9 @@
 //! Focused prompts for the four collaborating Design Desk specialists:
 //! Lead Designer, Environment Designer, Encounter Designer, and Character Writer.
 
-use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
+use super::chronicle_grounding::{
+    format_chronicle_section, format_chronicle_section_with_scope, format_telemetry_section,
+};
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
 use super::design_desk_quest_prompts::{
     format_character_quest_obligations, format_encounter_quest_obligations,
@@ -47,24 +49,26 @@ Respond ONLY with a single valid JSON object matching the exact schema requested
 
 /// Stage 1: Lead Designer pitch prompt (floor theme, tactical doctrine, chronicle updates).
 pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest) -> String {
-    let setting_line = format_surface_setting(request);
     let prior = format_previous_floors(request);
     let chronicle_section = format_chronicle_section(request);
     let telemetry_section = format_telemetry_section(request);
     let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
     let quest_context = format_lead_quest_context(request);
-    let quest_block = if quest_context.is_empty() {
-        String::new()
+    let (quest_block, npc_rule_suffix) = if quest_context.is_empty() {
+        (String::new(), "")
     } else {
-        format!("\n\nFloor Quest Obligations:\n{quest_context}")
+        (
+            format!("\n\nFloor Quest Obligations:\n{quest_context}"),
+            " unless a delivery recipient is required",
+        )
     };
 
     format!(
-        "{setting_line}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
-Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
-Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}{quest_block}\n\n\
+        "Floor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
+Previous Floors (choose a COMPLETELY DIFFERENT underground biome and mood):\n{prior}\n\n\
+Campaign Chronicle & Player History (continue active arcs and react to player deeds & conversations):\n{chronicle_section}{quest_block}\n\n\
 World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
-Character Direction Rule: Decide whether Floor {floor} should host a dungeon NPC (include_npc: true/false; leave occasional floors solitary for atmosphere unless a delivery recipient is required). When true, guide what kind of character or recurring cast member fits the narrative right now.\n\n\
+Character Direction Rule: Decide whether Floor {floor} should host a dungeon NPC (include_npc: true/false; leave occasional floors solitary for atmosphere{npc_rule_suffix}). When true, guide what kind of fresh character—or occasionally an existing non-party delver—fits the narrative right now. Never schedule a Current Party Companion as a floor NPC.\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -73,7 +77,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"biome\": \"short biome phrase\",\n\
   \"summary\": \"1-2 sentence atmospheric overview of this floor\",\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
-  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
+  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
   \"character_direction\": {{\"include_npc\": true, \"guidance\": \"1 sentence describing who fits this floor and why\"}}\n\
 }}",
         floor = request.floor_number,
@@ -156,7 +160,7 @@ pub fn build_character_writer_prompt(
     encounters: &FloorEncounterSpec,
 ) -> String {
     let brief = format_pitch_brief(pitch);
-    let chronicle_section = format_chronicle_section(request);
+    let chronicle_section = format_chronicle_section_with_scope(request, false);
     let noncombat_profiles: Vec<_> = request
         .actor_profiles
         .iter()
@@ -177,14 +181,13 @@ pub fn build_character_writer_prompt(
     let bestiary_digest = format_encounters_digest(encounters);
     let known_npcs_section = format_known_npcs_section(request);
     let available_items_section = format_available_items_section(request);
-    let setting_line = format_surface_setting(request);
     let quest_section = format_character_quest_obligations(
         &request.quest_obligations,
         pitch.character_direction.as_ref(),
     );
 
     format!(
-        "{setting_line}\nFloor Number: {floor}\nLocale: {locale}\n\n\
+        "Floor Number: {floor}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}{quest_section}\n\n\
 Finished Floor Geography & Landmarks (reference real room titles and landmarks naturally):\n{map_digest}\n\n\
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\

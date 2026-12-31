@@ -422,8 +422,8 @@ fn lead_designer_can_skip_floor_npc_and_storyteller_can_post_zero_quests() {
 }
 
 #[test]
-fn storyteller_prompt_surfaces_town_residents_and_never_leaks_pack_title_or_surface_hub() {
-    let (_, base_req) = sample_request(1);
+fn stage_context_budgets_isolate_surface_to_storyteller_and_drop_protected_companions() {
+    let (_, base_req) = sample_request(2);
     let request = DungeonFloorRequest {
         world_title: "Lyra".to_string(),
         ..base_req
@@ -432,47 +432,57 @@ fn storyteller_prompt_surfaces_town_residents_and_never_leaks_pack_title_or_surf
         vec![
             "Adventurers' Guild Hall".to_string(),
             "The Provisioner's Exchange".to_string(),
-            "The Sanctum of Return".to_string(),
         ],
         vec![super::quest_storyteller::SurfaceResidentBrief {
             actor_id: "maren".to_string(),
             name: "Maren".to_string(),
             bio: "Guild Provisioner running the Provisioner's Exchange.".to_string(),
         }],
+    )
+    .with_party_context(
+        vec![super::cast_context::PartyCompanionBrief {
+            actor_id: "npc_kaelen".to_string(),
+            name: "Kaelen".to_string(),
+            title: Some("the Cartographer".to_string()),
+            profiles: vec!["delver_vanguard".to_string()],
+        }],
+        vec!["npc_kaelen".to_string()],
     );
 
-    let lead_prompt = super::design_desk_prompts::build_lead_pitch_prompt(&request);
-    assert!(lead_prompt.contains("The Guild (surface): Adventurers' Guild Hall"));
-    assert!(!lead_prompt.contains("Surface Town"));
-    assert!(!lead_prompt.contains("Surface Landmarks:"));
-    assert!(!lead_prompt.contains("World: Lyra"));
-    assert!(!lead_prompt.contains("beneath the Surface Hub"));
-    assert!(!lead_prompt.contains("quest_direction"));
+    let lead = super::design_desk_prompts::build_lead_pitch_prompt(&request);
+    assert!(!lead.contains("Provisioner's Exchange") && !lead.contains("World: Lyra"));
+    assert!(!lead.contains("reuse recurring cast") && lead.contains("Current Party Companions"));
 
-    let fallback = super::fallback::fallback_floor_spec(&request).expect("fallback");
+    let fb = super::fallback::fallback_floor_spec(&request).expect("fallback");
     let pitch = super::design_desk::FloorPitchSpec {
-        title: fallback.title,
-        biome: fallback.biome,
-        summary: fallback.summary,
-        tactical_plan: fallback.tactical_plan,
-        chronicle_delta: fallback.chronicle_delta,
+        title: fb.title,
+        biome: fb.biome,
+        summary: fb.summary,
+        tactical_plan: fb.tactical_plan,
+        chronicle_delta: fb.chronicle_delta,
         character_direction: None,
     };
-    let encounters = super::design_desk::FloorEncounterSpec {
-        monsters: fallback.monsters,
-        guardian: fallback.guardian,
+    let enc = super::design_desk::FloorEncounterSpec {
+        monsters: fb.monsters,
+        guardian: fb.guardian,
         quest_quarries: Vec::new(),
     };
-    let story_prompt = super::quest_storyteller::build_storyteller_prompt(
-        &request,
-        &pitch,
-        &fallback.rooms,
-        &encounters,
-        &fallback.npc,
+    let char_prompt = super::design_desk_prompts::build_character_writer_prompt(
+        &request, &pitch, &fb.rooms, &enc,
     );
-    assert!(story_prompt.contains("Adventurers' Guild Hall"));
-    assert!(story_prompt.contains("- Maren — Guild Provisioner"));
-    assert!(story_prompt.contains("storyteller_notes"));
-    assert!(!story_prompt.contains("World: Lyra"));
-    assert!(!story_prompt.contains("Surface Hub"));
+    assert!(!char_prompt.contains("Provisioner's Exchange"));
+    assert!(char_prompt.contains("Current Party Companions"));
+    assert!(!char_prompt.contains("Other Known Characters:"));
+
+    let mut bad_npc = fb.npc.clone();
+    bad_npc.actor_id = Some("npc_kaelen".to_string());
+    bad_npc.name = "Kaelen".to_string();
+    let sanitized = super::design_desk_direction::sanitize_protected_npc(&request, bad_npc);
+    assert!(sanitized.name.is_empty());
+
+    let story = super::quest_storyteller::build_storyteller_prompt(
+        &request, &pitch, &fb.rooms, &enc, &sanitized,
+    );
+    assert!(story.contains("Adventurers' Guild Hall") && story.contains("- Maren — Guild"));
+    assert!(story.contains("None (solitary floor)") && !story.contains("deliver_parcel"));
 }

@@ -377,6 +377,7 @@ fn merge_cast_member(existing: &mut RecurringCharacter, floor_number: u32, updat
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
+        && !matches!(existing.status.as_str(), "in_party" | "fallen")
     {
         existing.status = status.to_ascii_lowercase();
     }

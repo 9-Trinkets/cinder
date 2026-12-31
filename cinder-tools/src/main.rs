@@ -58,6 +58,18 @@ enum Commands {
         #[arg(long, default_value_t = 15)]
         complexity: usize,
     },
+    /// Render and inspect all Design Desk prompts end-to-end for a pack and floor
+    Prompts {
+        /// Content pack name (default: lyra)
+        #[arg(long, default_value = "lyra")]
+        pack: String,
+        /// 1-based dungeon floor number to preview (default: 2)
+        #[arg(long, default_value_t = 2)]
+        floor: u32,
+        /// Include each stage's system prompt above the user prompt
+        #[arg(long)]
+        system: bool,
+    },
     /// Scaffold, apply, or check content-pack locale translations
     Locale {
         #[command(subcommand)]
@@ -149,6 +161,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Hygiene { limit, complexity } => {
             commands::hygiene::run(limit, complexity);
+        }
+        Commands::Prompts {
+            pack,
+            floor,
+            system,
+        } => {
+            commands::prompts::run(pack, floor, system)?;
         }
         Commands::Locale { cmd } => match cmd {
             LocaleCommands::Scaffold {

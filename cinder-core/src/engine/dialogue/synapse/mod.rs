@@ -23,7 +23,6 @@ const ACTOR_DIALOGUE_ROLE: &str = "actor_dialogue";
 const MENU_INTENT_CLARIFIER_ROLE: &str = "menu_intent_clarifier";
 const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarizer";
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
-const DUNGEON_FLOOR_GM_ROLE: &str = "dungeon_floor_gm";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
 const DUNGEON_FLOOR_GENERATION_TIMEOUT: Duration = Duration::from_secs(45);
 const VALIDATED_ROLE_MAX_ATTEMPTS: usize = 4;
@@ -244,20 +243,41 @@ impl DialogueGenerator for SynapseDialogueGenerator {
         &self,
         request: &crate::engine::dungeon::DungeonFloorRequest,
     ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
+        validate_design_desk_roles(&self.workflow)?;
         crate::engine::dungeon::run_design_desk_pipeline(request, &|role, prompt, system_prompt| {
-            let role_name = if self.workflow.roles.contains_key(role.role_name()) {
-                role.role_name()
-            } else {
-                DUNGEON_FLOOR_GM_ROLE
-            };
             self.run_text_role_with_timeout(
-                role_name,
+                role.role_name(),
                 prompt,
                 system_prompt,
                 DUNGEON_FLOOR_GENERATION_TIMEOUT,
             )
         })
     }
+}
+
+/// Validates that every Design Desk specialist role is explicitly registered in
+/// the active workflow without a static `system_prompt` that would silently
+/// override the specialist's Rust system prompt.
+pub(crate) fn validate_design_desk_roles(workflow: &WorkflowDefinition) -> Result<(), String> {
+    for role in crate::engine::dungeon::DesignDeskRole::ALL {
+        let name = role.role_name();
+        let Some(cfg) = workflow.roles.get(name) else {
+            return Err(format!(
+                "missing required Design Desk workflow role '{name}' in workflow '{}'",
+                workflow.name
+            ));
+        };
+        if cfg
+            .system_prompt
+            .as_deref()
+            .is_some_and(|prompt| !prompt.trim().is_empty())
+        {
+            return Err(format!(
+                "Design Desk workflow role '{name}' must not define a static system_prompt in workflow TOML (Rust specialist prompt owns it)"
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -324,5 +344,32 @@ mod tests {
         let messages = parse_transition_commentary_response(raw);
         assert_eq!(messages.len(), 1);
         assert_eq!(messages[0], "Just a single snarky sentence.");
+    }
+
+    #[test]
+    fn cinder_turn_workflow_registers_all_design_desk_roles_without_static_prompt() {
+        let path = crate::project_dir().join("config/workflows/cinder_turn.toml");
+        let mut workflow =
+            crate::engine::neuron::load_workflow(&path).expect("load cinder_turn.toml");
+        super::validate_design_desk_roles(&workflow)
+            .expect("all Design Desk roles must be registered without static system_prompt");
+
+        // Removing any specialist role must fail loudly rather than silently falling back.
+        workflow.roles.remove("dungeon_quest_designer");
+        let missing_err = super::validate_design_desk_roles(&workflow)
+            .expect_err("missing role must return an error");
+        assert!(missing_err.contains("dungeon_quest_designer"));
+
+        // Adding a static system_prompt override to a specialist role must fail loudly.
+        let mut workflow =
+            crate::engine::neuron::load_workflow(&path).expect("reload cinder_turn.toml");
+        workflow
+            .roles
+            .get_mut("dungeon_character_writer")
+            .expect("character writer role")
+            .system_prompt = Some("Conflicting static prompt".to_string());
+        let override_err = super::validate_design_desk_roles(&workflow)
+            .expect_err("static system_prompt override must fail loudly");
+        assert!(override_err.contains("dungeon_character_writer"));
     }
 }

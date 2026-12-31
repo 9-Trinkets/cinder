@@ -74,9 +74,14 @@ pub fn collect_surface_residents(
             let bio = actor
                 .prompt_context
                 .character_notes
-                .first()
+                .iter()
                 .map(|s| s.trim())
-                .filter(|s| !s.is_empty())
+                .find(|s| {
+                    !s.is_empty()
+                        && !s.starts_with("You ")
+                        && !s.starts_with("Always ")
+                        && !s.starts_with("Never ")
+                })
                 .unwrap_or_else(|| actor.inspect_text.trim())
                 .to_string();
             SurfaceResidentBrief {

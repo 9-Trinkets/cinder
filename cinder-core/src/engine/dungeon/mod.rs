@@ -1,3 +1,4 @@
+mod cast_context;
 pub mod chronicle;
 mod chronicle_facts;
 mod chronicle_grounding;
@@ -38,17 +39,25 @@ pub mod tactics;
 pub mod telemetry;
 pub mod types;
 
+pub use cast_context::{
+    KnownDungeonNpc, PartyCompanionBrief, collect_known_dungeon_npcs, collect_party_companions,
+    collect_protected_actor_ids,
+};
 pub use chronicle::{
     CastUpdate, ChronicleDelta, ConversationDigest, FactionUpdate, RecurringCharacter, StoryArc,
     StoryArcUpdate, WorldChronicle, WorldFaction,
 };
 pub use chronicle_facts::{WorldFact, WorldFactKind, WorldFactUpdate, WorldFactVisibility};
-pub use chronicle_grounding::{collect_conversation_digests, collect_known_dungeon_npcs};
+pub use chronicle_grounding::collect_conversation_digests;
 pub use design_desk::{
     DesignDeskRole, FloorEncounterSpec, FloorPitchSpec, FloorPropsSpec, FloorRoomsChunkSpec,
     ROOM_CHUNK_SIZE, assemble_floor_spec, run_design_desk_pipeline, split_room_chunks,
 };
 pub use design_desk_direction::CharacterDirectionBrief;
+pub use design_desk_prompts::{
+    build_character_writer_prompt, build_encounter_prompt, build_environment_chunk_prompt,
+    build_lead_pitch_prompt,
+};
 pub use fallback::fallback_floor_spec;
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
@@ -71,8 +80,8 @@ pub use skeleton::{
 pub use spec::{
     AvailableItemBrief, DUNGEON_FLOOR_GM_SYSTEM_PROMPT, DungeonFloorRequest, GeneratedFloorSpec,
     GeneratedGuardianFlavor, GeneratedMonsterFlavor, GeneratedNpcFlavor, GeneratedRoomFlavor,
-    GeneratedStoryChoice, KnownDungeonNpc, PreviousFloorSummary, SkeletonRoomBrief,
-    build_dungeon_floor_prompt, parse_floor_spec,
+    GeneratedStoryChoice, PreviousFloorSummary, SkeletonRoomBrief, build_dungeon_floor_prompt,
+    parse_floor_spec,
 };
 pub use tactics::{
     FloorTacticalPlan, ResolvedTacticalPlan, TacticalTag, ensure_solvable_resistance,
