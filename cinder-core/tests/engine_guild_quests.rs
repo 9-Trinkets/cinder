@@ -70,28 +70,53 @@ fn move_runtime_to_room(
 }
 
 #[test]
-fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
+fn flora_gathering_quest_materializes_on_floor_1_and_auto_completes_on_harvest() {
     let pack = load_lyra_pack();
-    let state = WorldState::new(&pack);
+    let mut state = WorldState::new(&pack);
+    assert!(
+        state.generated_world.quests.is_empty(),
+        "new run should start with no hardcoded starter quest"
+    );
+    state.generated_world.quests.push(GeneratedQuest {
+        id: "f1_luminous_moss".to_string(),
+        title: "Luminous Moss for the Exchange".to_string(),
+        patron_name: "Maren".to_string(),
+        patron_actor_id: Some("maren".to_string()),
+        story: "Maren needs fresh caps of pale bioluminescent moss from Floor 1.".to_string(),
+        target_floor: 1,
+        status: QuestStatus::Active,
+        objective: QuestObjective::GatherItems {
+            item_id: "quest_luminous_moss_cap".to_string(),
+            item_label: "Luminous Moss Cap".to_string(),
+            item_description: "A velvety cap of subterranean moss.".to_string(),
+            required_count: 2,
+            source: GatherSource::Flora {
+                feature_label: "Luminous Moss Cluster".to_string(),
+                feature_inspect: "Pale emerald moss clings to the damp flagstones.".to_string(),
+            },
+        },
+        reward: QuestReward {
+            gold: 45,
+            xp: 35,
+            reward_item_id: Some("herb_draught".to_string()),
+        },
+        lore: Some(cinder_core::engine::dungeon::QuestLorePayoff {
+            fact_id: "maren_luminous_draughts".to_string(),
+            topics: vec!["Maren".to_string(), "luminous moss".to_string()],
+            statement: "Maren brews night-sight draughts from Floor 1 bioluminescent moss."
+                .to_string(),
+        }),
+        arc_id: None,
+        arc_title: None,
+        follows_quest_id: None,
+        chain_step: None,
+    });
     let prompts = Arc::new(Mutex::new(Vec::new()));
     let dialogue: Arc<dyn DialogueGenerator> = Arc::new(RecordingDialogue {
         prompts: Arc::clone(&prompts),
     });
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
-
-    // Starter quest is seeded directly as Active in the player's Quest Journal.
-    let active_quests = runtime.quest_summaries().expect("active quests");
-    assert_eq!(active_quests.len(), 1);
-    assert_eq!(active_quests[0].status, "active");
-    assert_eq!(active_quests[0].title, "Luminous Moss for the Exchange");
-    assert_eq!(active_quests[0].patron.as_deref(), Some("Maren"));
-    assert_eq!(active_quests[0].target_floor, Some(1));
-    assert_eq!(
-        active_quests[0].progress.as_deref(),
-        Some("0 / 2 Luminous Moss Cap")
-    );
-    assert!(!active_quests[0].ready_to_turn_in);
 
     // Descend to Floor 1 and verify two harvestable flora clusters materialized.
     runtime.run_turn("move south").expect("move to gate");
@@ -113,7 +138,7 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
             .flat_map(|room| {
                 room.features
                     .iter()
-                    .filter(|f| f.id.starts_with("quest_flora_starter_luminous_moss_"))
+                    .filter(|f| f.id.starts_with("quest_flora_f1_luminous_moss_"))
                     .map(|f| (room.id.clone(), f.id.clone(), f.interactions[0].id.clone()))
                     .collect::<Vec<_>>()
             })

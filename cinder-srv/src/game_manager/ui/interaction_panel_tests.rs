@@ -62,7 +62,7 @@ fn lyra_healer_is_a_normal_actor_interaction() {
 }
 
 #[test]
-fn lyra_starter_quest_is_active_in_snapshot_without_physical_board() {
+fn lyra_starts_without_physical_commission_board_or_hardcoded_starter_quest() {
     let pack = load_named_pack("lyra", Some("en")).expect("Lyra pack");
     let state = WorldState::new(&pack);
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
@@ -72,15 +72,12 @@ fn lyra_starter_quest_is_active_in_snapshot_without_physical_board() {
         !snapshot.panel_options["interact"]
             .iter()
             .any(|option| option.id == "feature:quest_board"),
-        "Guild Hall should no longer expose a physical Commission Board"
+        "Guild Hall should not expose a physical Commission Board"
     );
-    let starter = snapshot
-        .quests
-        .iter()
-        .find(|q| q.quest_id == "starter_luminous_moss")
-        .expect("starter quest active in snapshot");
-    assert_eq!(starter.title, "Luminous Moss for the Exchange");
-    assert_eq!(starter.status, "active");
+    assert!(
+        snapshot.quests.is_empty(),
+        "new run should start with no hardcoded starter quest"
+    );
 }
 
 #[test]

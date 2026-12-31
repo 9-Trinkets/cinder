@@ -365,7 +365,6 @@ impl WorldState {
             pending_floor_generation: None,
             pending_actor_reactions: Vec::new(),
         };
-        crate::engine::dungeon::quests::seed_starter_quest(&mut state, content);
         let _ = crate::engine::waves::step_wave_controllers(&mut state, content);
         state
     }

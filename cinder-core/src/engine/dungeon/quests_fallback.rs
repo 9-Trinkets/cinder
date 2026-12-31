@@ -298,9 +298,9 @@ pub fn fallback_commission_for_next_floor(
         _ => GeneratedCommissionSpec {
             archetype: "gather_monster_drop".to_string(),
             title: format!("Alchemical Extracts from Floor {target_floor}"),
-            patron_name: "Apothecary Vesper".to_string(),
+            patron_name: "Maren".to_string(),
             story: format!(
-                "Hearing of unusual beasts past {floor_title}, Apothecary Vesper commissioned volatile essences harvested from creatures on Floor {target_floor}."
+                "Maren needs volatile essences harvested from creatures roaming Floor {target_floor}."
             ),
             target_label: format!("Resonant Floor {target_floor} Gland"),
             target_description: format!(
@@ -308,12 +308,9 @@ pub fn fallback_commission_for_next_floor(
             ),
             required_count: 2,
             lore_fact_id: format!("extracts_of_floor_{target_floor}"),
-            lore_topics: vec![
-                "Apothecary Vesper".to_string(),
-                format!("Floor {target_floor}"),
-            ],
+            lore_topics: vec!["Maren".to_string(), format!("Floor {target_floor}")],
             lore_statement: format!(
-                "Creatures on Floor {target_floor} carry resonant alchemical glands sought by surface brewers for deep-delve wards."
+                "Creatures on Floor {target_floor} carry resonant alchemical glands prized for deep-delve wards."
             ),
             ..Default::default()
         },

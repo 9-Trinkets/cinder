@@ -13,8 +13,8 @@ mod settings;
 pub use settings::{
     ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, CurrencySettingsDefinition,
     DungeonAidChoiceDefinition, DungeonDropDefinition, DungeonFallbackThemeDefinition,
-    DungeonRecoveryBountyDefinition, DungeonSettingsDefinition, DungeonStarterQuestDefinition,
-    SidebarDefinition, SidebarSectionDefinition, SurroundRule,
+    DungeonRecoveryBountyDefinition, DungeonSettingsDefinition, SidebarDefinition,
+    SidebarSectionDefinition, SurroundRule,
 };
 pub(super) use settings::{default_actor_targeted_speech, default_stat_default_value};
 

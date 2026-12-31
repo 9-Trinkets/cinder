@@ -7,7 +7,7 @@
 //! recipient for `DeliverParcel`) awards currency/XP/items, writes a permanent
 //! `WorldFact` into `WorldChronicle`, and cues a grounded thank-you reaction.
 
-use crate::content::types::{ContentPack, DungeonStarterQuestDefinition, ItemDefinition, ItemKind};
+use crate::content::types::{ContentPack, ItemDefinition, ItemKind};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
@@ -153,93 +153,6 @@ pub struct GeneratedQuest {
     pub follows_quest_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chain_step: Option<u32>,
-}
-
-/// Seeds the pack's authored starter commission (if any) onto the Guild
-/// Commission Board as `QuestStatus::Posted`.
-pub(crate) fn seed_starter_quest(state: &mut WorldState, content: &ContentPack) {
-    let Some(def) = content
-        .settings
-        .dungeon
-        .as_ref()
-        .and_then(|dungeon| dungeon.starter_quest.as_ref())
-    else {
-        return;
-    };
-    if state
-        .generated_world
-        .quests
-        .iter()
-        .any(|quest| quest.id == def.id)
-    {
-        return;
-    }
-    state
-        .generated_world
-        .quests
-        .push(quest_from_starter_def(def, content));
-}
-
-fn quest_from_starter_def(
-    def: &DungeonStarterQuestDefinition,
-    content: &ContentPack,
-) -> GeneratedQuest {
-    let source = if def.source_kind.eq_ignore_ascii_case("monster_drop") {
-        GatherSource::MonsterDrop
-    } else {
-        GatherSource::Flora {
-            feature_label: if def.feature_label.trim().is_empty() {
-                def.item_label.clone()
-            } else {
-                def.feature_label.clone()
-            },
-            feature_inspect: if def.feature_inspect.trim().is_empty() {
-                def.item_description.clone()
-            } else {
-                def.feature_inspect.clone()
-            },
-        }
-    };
-    let lore = (!def.lore_fact_id.trim().is_empty() && !def.lore_fact_statement.trim().is_empty())
-        .then(|| QuestLorePayoff {
-            fact_id: def.lore_fact_id.clone(),
-            topics: def.lore_fact_topics.clone(),
-            statement: def.lore_fact_statement.clone(),
-        });
-    let patron_actor_id = content
-        .actors
-        .iter()
-        .find(|actor| {
-            !content.is_player_actor(&actor.id)
-                && actor.name.eq_ignore_ascii_case(def.patron_name.trim())
-        })
-        .map(|actor| actor.id.clone());
-    GeneratedQuest {
-        id: def.id.clone(),
-        title: def.title.clone(),
-        patron_name: def.patron_name.clone(),
-        patron_actor_id,
-        story: def.story.clone(),
-        target_floor: def.target_floor.max(1),
-        status: QuestStatus::Active,
-        objective: QuestObjective::GatherItems {
-            item_id: def.item_id.clone(),
-            item_label: def.item_label.clone(),
-            item_description: def.item_description.clone(),
-            required_count: def.required_count.max(1),
-            source,
-        },
-        reward: QuestReward {
-            gold: def.reward_gold,
-            xp: def.reward_xp,
-            reward_item_id: def.reward_item_id.clone(),
-        },
-        lore,
-        arc_id: None,
-        arc_title: None,
-        follows_quest_id: None,
-        chain_step: None,
-    }
 }
 
 /// Builds item definitions for all posted/active/completed quest items so they

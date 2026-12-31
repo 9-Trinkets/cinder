@@ -36,44 +36,6 @@ pub struct DungeonSettingsDefinition {
     /// dungeon delvers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_bounty: Option<DungeonRecoveryBountyDefinition>,
-    /// Optional starter commission posted on the Guild Commission Board at the
-    /// start of a new run.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub starter_quest: Option<DungeonStarterQuestDefinition>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DungeonStarterQuestDefinition {
-    pub id: String,
-    pub title: String,
-    pub patron_name: String,
-    pub story: String,
-    #[serde(default = "default_one")]
-    pub target_floor: u32,
-    pub item_id: String,
-    pub item_label: String,
-    pub item_description: String,
-    #[serde(default = "default_one")]
-    pub required_count: u32,
-    #[serde(default)]
-    pub source_kind: String,
-    #[serde(default)]
-    pub feature_label: String,
-    #[serde(default)]
-    pub feature_inspect: String,
-    #[serde(default)]
-    pub reward_gold: i32,
-    #[serde(default)]
-    pub reward_xp: u32,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reward_item_id: Option<String>,
-    #[serde(default)]
-    pub lore_fact_id: String,
-    #[serde(default)]
-    pub lore_fact_topics: Vec<String>,
-    #[serde(default)]
-    pub lore_fact_statement: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

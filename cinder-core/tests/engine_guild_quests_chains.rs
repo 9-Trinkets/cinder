@@ -228,15 +228,19 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
 #[test]
 fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
     let pack = load_lyra_pack();
-    let state = WorldState::new(&pack);
+    let mut state = WorldState::new(&pack);
     let requests = Arc::new(Mutex::new(Vec::new()));
     let dialogue: Arc<dyn DialogueGenerator> = Arc::new(CapturingDialogue {
         requests: Arc::clone(&requests),
     });
+    // Generate Floor 1 so the Storyteller activates a Floor 1 quest from Maren.
+    state.pending_floor_generation = Some(1);
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
+    runtime.generate_pending_floor().expect("generate floor 1");
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
 
-    // Elda (QuestRegistrar) knows the adventurer holds the active starter quest + progress.
+    // Elda (QuestRegistrar) knows the adventurer holds the active Floor 1 quest + progress.
     runtime
         .run_turn("talk to elda How is my quest looking?")
         .expect("ask Elda");
@@ -248,13 +252,13 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
                 .subtext_notes
                 .iter()
                 .any(|n| n.contains("Guild commissions currently logged")
-                    && n.contains("0 / 2 Luminous Moss Cap")),
+                    && n.contains("Resonant Floor 1 Gland")),
             "Elda should know the adventurer's active quest progress: {:?}",
             elda_req.subtext_notes
         );
     }
 
-    // Maren (patron of the starter quest, NOT QuestRegistrar) knows she posted it
+    // Maren (patron of the Floor 1 quest, NOT QuestRegistrar) knows she posted it
     // but does NOT see Elda's private active-progress log!
     runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_exchange");
     runtime
@@ -276,7 +280,7 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
                 .subtext_notes
                 .iter()
                 .any(|n| n.contains("Guild commissions YOU personally posted on the board")),
-            "Maren should know about the starter quest she personally posted: {:?}",
+            "Maren should know about the Floor 1 quest she personally posted: {:?}",
             maren_req.subtext_notes
         );
     }
