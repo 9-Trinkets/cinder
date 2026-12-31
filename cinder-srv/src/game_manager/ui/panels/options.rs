@@ -53,6 +53,7 @@ pub(crate) fn build_panel_options(
             panel_options.insert(panel_name.to_string(), options);
         }
     }
+    let mut equipment_aggregate_options = None;
     for (panel_name, data_source) in aggregate_panels {
         let options = match data_source {
             PanelDataSource::MovementOptions => {
@@ -62,7 +63,13 @@ pub(crate) fn build_panel_options(
                 super::skills::build_skills_panel(content, state, &panel_options)
             }
             PanelDataSource::ItemActions => {
-                super::items::build_items_panels(content, state, &mut panel_options)
+                let (items, equipment) = super::items::build_items_and_equipment_panels(
+                    content,
+                    state,
+                    &mut panel_options,
+                );
+                equipment_aggregate_options = Some(equipment);
+                items
             }
             _ => unreachable!(),
         };
@@ -72,7 +79,10 @@ pub(crate) fn build_panel_options(
     panel_options.insert("use".to_string(), use_panel_options);
     panel_options.insert("give".to_string(), give_panel_options);
     panel_options.insert("drop".to_string(), drop_panel_options);
-    panel_options.insert("equipment".to_string(), equipment_panel_options);
+    panel_options.insert(
+        "equipment".to_string(),
+        equipment_aggregate_options.unwrap_or(equipment_panel_options),
+    );
     Ok(panel_options)
 }
 

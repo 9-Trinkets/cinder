@@ -406,6 +406,12 @@ fn party_panels_nest_member_order_and_items_with_give_only_for_three_plus_party(
     let state = WorldState::new(&content);
 
     let mut zayd = test_party_member("zayd", "Zayd");
+    zayd.equipped_items
+        .push(crate::game_manager::ui::EquippedItem {
+            slot: "weapon".to_string(),
+            label: "iron blade".to_string(),
+            id: Some("iron_blade".to_string()),
+        });
     zayd.inventory
         .push(test_inventory_item("potion", "potion", 1));
     let bess = test_party_member("bess", "Bess");
@@ -419,7 +425,16 @@ fn party_panels_nest_member_order_and_items_with_give_only_for_three_plus_party(
         .iter()
         .map(|o| o.title.as_str())
         .collect();
-    assert_eq!(member_menu, vec!["Order", "Items"]);
+    assert_eq!(member_menu, vec!["Order", "Equipment", "Items"]);
+    assert_eq!(
+        one_panels["party-equipment:zayd"][0].group.as_deref(),
+        Some("equipped")
+    );
+    assert!(
+        !one_panels["party-items:zayd"]
+            .iter()
+            .any(|o| o.id.contains("iron_blade"))
+    );
     let one_actions: Vec<&str> = one_panels["party-item:zayd:potion"]
         .iter()
         .map(|o| o.title.as_str())

@@ -5,7 +5,7 @@ use cinder_core::engine::state::{ActorStance, WorldState};
 use super::super::panels::{item_group_heading, title_case};
 use super::super::{InventoryItem, PanelOptionData, PartyMember, PartySkill};
 use super::items::{build_equipped_items_from_map, group_inventory_items_by_label};
-use super::party_items::build_member_items_panels;
+use super::party_items::build_member_equipment_and_items_panels;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn build_party_members(
@@ -213,41 +213,28 @@ pub(crate) fn build_party_order_panels(
                         count: None,
                     });
                 }
-                let item_options = build_member_items_panels(content, member, members, &mut panels);
-                let items_panel_id = format!("party-items:{}", member.id);
-                if member.in_room && !item_options.is_empty() {
-                    panels.insert(items_panel_id.clone(), item_options);
-                    member_menu.push(PanelOptionData {
-                        id: "items".to_string(),
-                        title: super::super::msg(content, "ui.party_member_items", "Items"),
-                        subtitle: None,
-                        command: None,
-                        disabled: false,
-                        selected: false,
-                        group: None,
-                        panel: Some(items_panel_id),
-                        prefill: None,
-                        count: None,
-                    });
-                } else {
-                    let subtitle = if !member.in_room {
-                        super::super::msg(content, "ui.party_member_away", "In another room")
-                    } else {
-                        super::super::msg(content, "ui.party_member_no_items", "Carrying nothing")
-                    };
-                    member_menu.push(PanelOptionData {
-                        id: "items".to_string(),
-                        title: super::super::msg(content, "ui.party_member_items", "Items"),
-                        subtitle: Some(subtitle),
-                        command: None,
-                        disabled: true,
-                        selected: false,
-                        group: None,
-                        panel: None,
-                        prefill: None,
-                        count: None,
-                    });
-                }
+                let (equipment_options, item_options) =
+                    build_member_equipment_and_items_panels(content, member, members, &mut panels);
+                member_menu.push(member_collection_option(
+                    content,
+                    member.in_room,
+                    "equipment",
+                    ("ui.party_member_equipment", "Equipment"),
+                    ("ui.party_member_no_equipment", "No gear"),
+                    format!("party-equipment:{}", member.id),
+                    equipment_options,
+                    &mut panels,
+                ));
+                member_menu.push(member_collection_option(
+                    content,
+                    member.in_room,
+                    "items",
+                    ("ui.party_member_items", "Items"),
+                    ("ui.party_member_no_items", "Carrying nothing"),
+                    format!("party-items:{}", member.id),
+                    item_options,
+                    &mut panels,
+                ));
                 panels.insert(member_panel.clone(), member_menu);
 
                 PanelOptionData {
@@ -369,6 +356,52 @@ pub(crate) fn build_party_order_panels(
     }
 
     panels
+}
+
+#[allow(clippy::too_many_arguments)]
+fn member_collection_option(
+    content: &ContentPack,
+    in_room: bool,
+    id: &str,
+    title_msg: (&str, &str),
+    empty_msg: (&str, &str),
+    panel_id: String,
+    options: Vec<PanelOptionData>,
+    panels: &mut BTreeMap<String, Vec<PanelOptionData>>,
+) -> PanelOptionData {
+    let title = super::super::msg(content, title_msg.0, title_msg.1);
+    if in_room && !options.is_empty() {
+        panels.insert(panel_id.clone(), options);
+        return PanelOptionData {
+            id: id.to_string(),
+            title,
+            subtitle: None,
+            command: None,
+            disabled: false,
+            selected: false,
+            group: None,
+            panel: Some(panel_id),
+            prefill: None,
+            count: None,
+        };
+    }
+    let subtitle = if !in_room {
+        super::super::msg(content, "ui.party_member_away", "In another room")
+    } else {
+        super::super::msg(content, empty_msg.0, empty_msg.1)
+    };
+    PanelOptionData {
+        id: id.to_string(),
+        title,
+        subtitle: Some(subtitle),
+        command: None,
+        disabled: true,
+        selected: false,
+        group: None,
+        panel: None,
+        prefill: None,
+        count: None,
+    }
 }
 
 fn format_order_title(content: &ContentPack, order: &str) -> Option<String> {

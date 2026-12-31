@@ -2,7 +2,7 @@ use cinder_core::content::types::ContentPack;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 
-use super::super::panels::item_group_heading;
+use super::super::panels::{item_group, item_group_heading};
 use super::super::{EquippedItem, InventoryItem, PanelOptionData};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -81,7 +81,9 @@ pub(crate) fn build_inventory(
             InventoryItem {
                 label,
                 count,
-                group: item_group_heading(content, &id),
+                group: item_group_heading(content, &id).or_else(|| {
+                    (item_group(item_def) == "equipment").then(|| "equipment".to_string())
+                }),
                 id: Some(id),
                 usable,
                 equippable,

@@ -50,11 +50,15 @@ export function groupLookOptions(
   const ungroupedItems = options.filter(
     option => option.id.startsWith('item:') && !isGroupedItem(option),
   )
+  const equipmentItems = options.filter(
+    option => option.id.startsWith('item:') && option.group === 'equipment',
+  )
+  if (equipmentItems.length > 0) grouped.push([t('hud.itemGroupEquipment'), equipmentItems])
   if (ungroupedItems.length > 0) grouped.push([itemsGroupLabel, ungroupedItems])
 
   // Items a pack groups together, such as the pages of a journal, each get their own heading.
   const itemGroups = new Map<string, api.LookOptionData[]>()
-  for (const option of options.filter(isGroupedItem)) {
+  for (const option of options.filter(opt => isGroupedItem(opt) && opt.group !== 'equipment')) {
     const heading = option.group as string
     itemGroups.set(heading, [...(itemGroups.get(heading) ?? []), option])
   }

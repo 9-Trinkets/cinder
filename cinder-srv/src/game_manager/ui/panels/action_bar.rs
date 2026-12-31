@@ -2,7 +2,10 @@ use super::super::{
     ActionBarAction, PanelOptionData, PanelOptionGroups, PartyMember, droppable_inventory_items,
 };
 use super::overflow::item_panel_options;
-use super::{build_equipment_panel_options, contextual_panel_config_data, msg_fmt, title_case};
+use super::{
+    build_equipment_panel_options, contextual_panel_config_data, item_group, item_group_order,
+    msg_fmt, title_case,
+};
 use cinder_core::content::types::{ActionSurface, ContentPack};
 use cinder_core::engine::state::WorldState;
 use cinder_core::engine::turn_policies::{ActionStatus, action_status};
@@ -200,21 +203,32 @@ fn build_give_panel_options(
         return vec![];
     }
 
-    droppable_inventory_items(state)
+    let mut options: Vec<PanelOptionData> = droppable_inventory_items(state)
         .into_iter()
         .map(|item_id| {
             let command = (present_party.len() == 1)
                 .then(|| format!("give {item_id} to {}", present_party[0].id));
             let count = state.item_count(&item_id);
-            simple_panel_option(
-                item_id.clone(),
-                title_case(content.item_label(&item_id)),
-                None,
-                command,
-                (count > 1).then_some(count),
-            )
+            let group = Some(item_group(content.item(&item_id)).to_string());
+            PanelOptionData {
+                group,
+                ..simple_panel_option(
+                    item_id.clone(),
+                    title_case(content.item_label(&item_id)),
+                    None,
+                    command,
+                    (count > 1).then_some(count),
+                )
+            }
         })
-        .collect()
+        .collect();
+    options.sort_by_key(|option| {
+        (
+            item_group_order(option.group.as_deref()),
+            option.title.to_ascii_lowercase(),
+        )
+    });
+    options
 }
 
 fn simple_panel_option(

@@ -7,11 +7,14 @@ use cinder_core::content::types::ContentPack;
 use cinder_core::engine::state::{WorldState, display_actor_name};
 use std::collections::BTreeMap;
 
-pub(crate) fn build_items_panels(
+/// Splits player inventory/gear actions into two separate panels:
+/// - `items`: non-equipment items (`Consumables`, `Other`) with Use / Give / Drop subpanels
+/// - `equipment`: equipment items (`Equipped`, `In Pack`) with Equip / Stow / Give / Drop subpanels
+pub(crate) fn build_items_and_equipment_panels(
     content: &ContentPack,
     state: &WorldState,
     panels: &mut BTreeMap<String, Vec<PanelOptionData>>,
-) -> Vec<PanelOptionData> {
+) -> (Vec<PanelOptionData>, Vec<PanelOptionData>) {
     let mut actions_by_item: BTreeMap<String, Vec<PanelOptionData>> = BTreeMap::new();
 
     if content
@@ -83,34 +86,58 @@ pub(crate) fn build_items_panels(
         }
     }
 
-    let mut items: Vec<_> = actions_by_item
-        .into_iter()
-        .map(|(item_id, options)| {
+    let mut items = Vec::new();
+    let mut equipment = Vec::new();
+    for (item_id, options) in actions_by_item {
+        let item = content.item(&item_id);
+        let group_name = item_group(item);
+        let equipped = state.has_item_equipped(&item_id);
+        let count = state.item_count(&item_id);
+        if group_name == "equipment" {
+            let panel = format!("equipment-item:{item_id}");
+            panels.insert(panel.clone(), options);
+            let slot_subtitle = item
+                .map(|def| def.occupied_slots().join(" + "))
+                .filter(|slots| !slots.is_empty())
+                .map(|slots| title_case(&slots));
+            equipment.push(PanelOptionData {
+                id: item_id.clone(),
+                title: title_case(content.item_label(&item_id)),
+                subtitle: slot_subtitle,
+                command: None,
+                disabled: false,
+                selected: equipped,
+                group: Some(if equipped { "equipped" } else { "carried" }.to_string()),
+                panel: Some(panel),
+                prefill: None,
+                count: (count > 1).then_some(count),
+            });
+        } else {
             let panel = format!("items-item:{item_id}");
             panels.insert(panel.clone(), options);
-            let item = content.item(&item_id);
-            let equipped = state.has_item_equipped(&item_id);
-            PanelOptionData {
+            items.push(PanelOptionData {
                 id: item_id.clone(),
                 title: title_case(content.item_label(&item_id)),
                 subtitle: None,
                 command: None,
                 disabled: false,
-                selected: equipped,
-                group: Some(item_group(item).to_string()),
+                selected: false,
+                group: Some(group_name.to_string()),
                 panel: Some(panel),
                 prefill: None,
-                count: (state.item_count(&item_id) > 1).then_some(state.item_count(&item_id)),
-            }
-        })
-        .collect();
+                count: (count > 1).then_some(count),
+            });
+        }
+    }
+
     items.sort_by_key(|option| {
         (
             item_group_order(option.group.as_deref()),
             option.title.to_ascii_lowercase(),
         )
     });
-    items
+    equipment.sort_by_key(|option| (!option.selected, option.title.to_ascii_lowercase()));
+    (items, equipment)
 }
 
 fn append_give_actions(

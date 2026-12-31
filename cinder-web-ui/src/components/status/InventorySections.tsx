@@ -80,6 +80,7 @@ export function InventorySection({
     })
   }
 
+  const equipmentItems: DisplayItem[] = []
   const groups = new Map<string, DisplayItem[]>()
   for (const [i, item] of inventory.filter(it => it.group).entries()) {
     const heading = item.group as string
@@ -88,11 +89,20 @@ export function InventorySection({
       label: titleize(item.label.replace(/_/g, ' ')),
       count: item.count,
     }
-    groups.set(heading, [...(groups.get(heading) ?? []), entry])
+    if (heading === 'equipment') {
+      equipmentItems.push(entry)
+    } else {
+      groups.set(heading, [...(groups.get(heading) ?? []), entry])
+    }
   }
 
   return (
     <div className="space-y-6">
+      {equipmentItems.length > 0 && (
+        <Section title={t('hud.itemGroupEquipment')}>
+          <SheetItemList items={equipmentItems} />
+        </Section>
+      )}
       {ungrouped.length > 0 && (
         <Section title={defaultHeading || t('hud.inventory')}>
           <SheetItemList items={ungrouped} />

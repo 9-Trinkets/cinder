@@ -2,7 +2,7 @@ use super::super::{
     ActionBarAction, ActiveMenuData, LookOptionData, MenuOptionData, PanelConfigData,
     PanelOptionData,
 };
-use super::msg;
+use super::{item_group, msg};
 use cinder_core::content::types::{ActionTone, ContentPack, PanelDataSource, PanelSelectAction};
 use cinder_core::engine::runtime::CinderRuntime;
 
@@ -12,10 +12,12 @@ pub(crate) fn build_look_options(runtime: &CinderRuntime) -> Result<Vec<LookOpti
         .map_err(|error| error.to_string())?
         .into_iter()
         .map(|option| LookOptionData {
-            group: option
-                .id
-                .strip_prefix("item:")
-                .and_then(|item_id| item_group_heading(runtime.content(), item_id)),
+            group: option.id.strip_prefix("item:").and_then(|item_id| {
+                item_group_heading(runtime.content(), item_id).or_else(|| {
+                    (item_group(runtime.content().item(item_id)) == "equipment")
+                        .then(|| "equipment".to_string())
+                })
+            }),
             id: option.id,
             title: option.title,
             command: option.command,

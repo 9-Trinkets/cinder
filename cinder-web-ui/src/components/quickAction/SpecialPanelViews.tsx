@@ -260,42 +260,67 @@ export function GivePanelView({
     return <p className="text-muted italic text-sm px-1">{t('hud.noItemsToGive')}</p>
   }
 
-  return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {options.map(opt => (
-        <button
-          key={opt.id}
-          onClick={() => {
-            if (uiSnapshot.party.length === 1) {
-              const cmd = opt.command || `give ${opt.id} to ${uiSnapshot.party[0].id}`
-              onSelectOption('give', { ...opt, command: cmd })
-            } else {
-              onSelectGiveItem({ id: opt.id, title: opt.title })
-            }
-          }}
-          disabled={busy || opt.disabled}
-          className="group block w-full text-left px-3 py-2.5 rounded-xl border border-subtle hover:bg-overlay hover:border-muted cursor-pointer transition duration-200"
-        >
-          <span className="flex items-center justify-between gap-3">
-            <span>
-              <span className="block font-medium">
-                {titleize(opt.title)}
-                {opt.count && opt.count > 1 ? (
-                  <span className="text-muted ml-1.5 font-normal text-xs">×{opt.count}</span>
-                ) : null}
-              </span>
-              {opt.subtitle && (
-                <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
-              )}
-            </span>
-            {uiSnapshot.party.length > 1 && (
-              <span className="text-muted text-xs group-hover:text-text transition-colors">
-                &rsaquo;
-              </span>
-            )}
+  const renderGiveButton = (opt: api.PanelOptionData) => (
+    <button
+      key={opt.id}
+      onClick={() => {
+        if (uiSnapshot.party.length === 1) {
+          const cmd = opt.command || `give ${opt.id} to ${uiSnapshot.party[0].id}`
+          onSelectOption('give', { ...opt, command: cmd })
+        } else {
+          onSelectGiveItem({ id: opt.id, title: opt.title })
+        }
+      }}
+      disabled={busy || opt.disabled}
+      className="group block w-full text-left px-3 py-2.5 rounded-xl border border-subtle hover:bg-overlay hover:border-muted cursor-pointer transition duration-200"
+    >
+      <span className="flex items-center justify-between gap-3">
+        <span>
+          <span className="block font-medium">
+            {titleize(opt.title)}
+            {opt.count && opt.count > 1 ? (
+              <span className="text-muted ml-1.5 font-normal text-xs">×{opt.count}</span>
+            ) : null}
           </span>
-        </button>
-      ))}
-    </div>
+          {opt.subtitle && (
+            <span className="block text-muted text-xs mt-0.5">{opt.subtitle}</span>
+          )}
+        </span>
+        {uiSnapshot.party.length > 1 && (
+          <span className="text-muted text-xs group-hover:text-text transition-colors">
+            &rsaquo;
+          </span>
+        )}
+      </span>
+    </button>
   )
+
+  if (options.some(opt => Boolean(opt.group))) {
+    const groupLabel = (group: string) => {
+      if (group === 'equipment') return t('hud.itemGroupEquipment')
+      if (group === 'consumables') return t('hud.itemGroupConsumables')
+      if (group === 'other') return t('hud.itemGroupOther')
+      return group
+    }
+    const groups = new Map<string, api.PanelOptionData[]>()
+    for (const opt of options) {
+      const g = opt.group || 'other'
+      if (!groups.has(g)) groups.set(g, [])
+      groups.get(g)!.push(opt)
+    }
+    return (
+      <div className="space-y-4">
+        {Array.from(groups.entries()).map(([groupName, groupOpts]) => (
+          <div key={groupName} className="space-y-2">
+            <p className="text-[11px] font-semibold text-muted uppercase tracking-wider px-1">
+              {groupLabel(groupName)}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">{groupOpts.map(renderGiveButton)}</div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  return <div className="grid gap-2 sm:grid-cols-2">{options.map(renderGiveButton)}</div>
 }

@@ -34,7 +34,9 @@ function OptionCardButton({
       aria-pressed={selected}
       className={`group block w-full text-left px-3 py-2.5 rounded-xl border transition duration-200 ${
         selected
-          ? 'border-gold/50 bg-gold/10 text-text cursor-default'
+          ? hasSubpanel
+            ? 'border-gold/50 bg-gold/10 hover:bg-gold/15 hover:border-gold/70 text-text cursor-pointer'
+            : 'border-gold/50 bg-gold/10 text-text cursor-default'
           : 'border-subtle hover:bg-overlay hover:border-muted cursor-pointer'
       } disabled:opacity-50 disabled:cursor-not-allowed`}
     >
@@ -48,12 +50,17 @@ function OptionCardButton({
           </span>
           {subtitle && <span className="block text-muted text-xs mt-0.5">{subtitle}</span>}
         </span>
-        {selected ? (
-          <span className="text-gold text-sm" aria-label={currentOrderLabel}>
-            ✓
+        {selected || hasSubpanel ? (
+          <span className="inline-flex items-center gap-1.5 shrink-0">
+            {selected && (
+              <span className="text-gold text-sm" aria-label={currentOrderLabel}>
+                ✓
+              </span>
+            )}
+            {hasSubpanel && (
+              <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
+            )}
           </span>
-        ) : hasSubpanel ? (
-          <span className="text-muted text-xs group-hover:text-text transition-colors">›</span>
         ) : null}
       </span>
     </button>
@@ -81,11 +88,18 @@ export function GenericPanelView({
   const currentOrderLabel = t('hud.currentOrder')
   const isItemCollectionPanel =
     panel === 'items' ||
+    panel === 'equipment' ||
     panel.startsWith('party-items:') ||
+    panel.startsWith('party-equipment:') ||
     panel === 'shop-buy' ||
     panel === 'shop-sell'
   const optionStateLabel =
-    panel === 'items' || panel.startsWith('party-items:') ? t('hud.equipped') : currentOrderLabel
+    panel === 'items' ||
+    panel === 'equipment' ||
+    panel.startsWith('party-items:') ||
+    panel.startsWith('party-equipment:')
+      ? t('hud.equipped')
+      : currentOrderLabel
   const groupLabel = (group: string) => {
     if (panel === 'interact' || panel === 'do') {
       if (group === 'people') return t('hud.interactGroupPeople')
@@ -97,6 +111,8 @@ export function GenericPanelView({
       return group
     }
     if (!isItemCollectionPanel) return group
+    if (group === 'equipped') return t('hud.equipped')
+    if (group === 'carried') return t('hud.inPack')
     if (group === 'equipment') return t('hud.itemGroupEquipment')
     if (group === 'consumables') return t('hud.itemGroupConsumables')
     if (group === 'other') return t('hud.itemGroupOther')
@@ -286,6 +302,7 @@ export function GenericPanelView({
                         }
                         selected={opt.selected}
                         disabled={busy || opt.disabled}
+                        hasSubpanel={Boolean(opt.panel)}
                         currentOrderLabel={optionStateLabel}
                         onClick={() => onSelectOption(panel, opt)}
                       />

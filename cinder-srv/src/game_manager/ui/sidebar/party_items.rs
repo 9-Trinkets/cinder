@@ -3,20 +3,21 @@ use super::super::{PanelOptionData, PartyMember};
 use cinder_core::content::types::ContentPack;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn build_member_items_panels(
+pub(super) fn build_member_equipment_and_items_panels(
     content: &ContentPack,
     member: &PartyMember,
     all_members: &[PartyMember],
     panels: &mut BTreeMap<String, Vec<PanelOptionData>>,
-) -> Vec<PanelOptionData> {
+) -> (Vec<PanelOptionData>, Vec<PanelOptionData>) {
     if !member.in_room {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
     let other_companions: Vec<&PartyMember> = all_members
         .iter()
         .filter(|other| other.id != member.id && other.in_room)
         .collect();
-    let mut options = Vec::new();
+    let mut equipment = Vec::new();
+    let mut items = Vec::new();
     let mut seen_ids = BTreeSet::new();
 
     for item in &member.equipped_items {
@@ -26,14 +27,14 @@ pub(super) fn build_member_items_panels(
         }
         let item_panel =
             build_member_item_actions_panel(content, member, item_ref, &other_companions, panels);
-        options.push(PanelOptionData {
+        equipment.push(PanelOptionData {
             id: format!("equip:{item_ref}"),
             title: title_case(&item.label),
             subtitle: Some(title_case(&item.slot)),
             command: None,
             disabled: false,
             selected: true,
-            group: Some("equipment".to_string()),
+            group: Some("equipped".to_string()),
             panel: Some(item_panel),
             prefill: None,
             count: None,
@@ -47,28 +48,49 @@ pub(super) fn build_member_items_panels(
         }
         let item_panel =
             build_member_item_actions_panel(content, member, item_ref, &other_companions, panels);
-        options.push(PanelOptionData {
-            id: format!("inv:{item_ref}"),
-            title: title_case(&item.label),
-            subtitle: None,
-            command: None,
-            disabled: false,
-            selected: false,
-            group: Some(item_group(content.item(item_ref)).to_string()),
-            panel: Some(item_panel),
-            prefill: None,
-            count: (item.count > 1).then_some(item.count),
-        });
+        let group_name = item_group(content.item(item_ref));
+        if group_name == "equipment" {
+            let slot_subtitle = content
+                .item(item_ref)
+                .map(|def| def.occupied_slots().join(" + "))
+                .filter(|slots| !slots.is_empty())
+                .map(|slots| title_case(&slots));
+            equipment.push(PanelOptionData {
+                id: format!("inv:{item_ref}"),
+                title: title_case(&item.label),
+                subtitle: slot_subtitle,
+                command: None,
+                disabled: false,
+                selected: false,
+                group: Some("carried".to_string()),
+                panel: Some(item_panel),
+                prefill: None,
+                count: (item.count > 1).then_some(item.count),
+            });
+        } else {
+            items.push(PanelOptionData {
+                id: format!("inv:{item_ref}"),
+                title: title_case(&item.label),
+                subtitle: None,
+                command: None,
+                disabled: false,
+                selected: false,
+                group: Some(group_name.to_string()),
+                panel: Some(item_panel),
+                prefill: None,
+                count: (item.count > 1).then_some(item.count),
+            });
+        }
     }
 
-    options.sort_by_key(|option| {
+    equipment.sort_by_key(|option| (!option.selected, option.title.to_ascii_lowercase()));
+    items.sort_by_key(|option| {
         (
             item_group_order(option.group.as_deref()),
-            !option.selected,
             option.title.to_ascii_lowercase(),
         )
     });
-    options
+    (equipment, items)
 }
 
 fn build_member_item_actions_panel(

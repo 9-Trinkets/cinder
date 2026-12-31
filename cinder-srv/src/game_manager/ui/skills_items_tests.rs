@@ -232,7 +232,7 @@ fn movement_classification_prefers_skill_ownership() {
 }
 
 #[test]
-fn items_group_by_role_and_mark_equipped_gear() {
+fn equipment_lives_in_separate_equip_action_and_splits_from_items() {
     let pack = load_named_pack("lyra", None).expect("Lyra pack");
     let mut state = WorldState::new(&pack);
     state
@@ -243,21 +243,71 @@ fn items_group_by_role_and_mark_equipped_gear() {
         .inventory
         .equipment
         .insert("weapon".to_string(), "apprentice_spellblade".to_string());
+    state.add_item("guild_tunic");
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
     let snapshot = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
-    let items = &snapshot.panel_options["items"];
 
-    let weapon = items
+    let equip_overflow = snapshot
+        .overflow_actions
+        .iter()
+        .find(|action| action.id == "equipment")
+        .expect("Equip action in overflow");
+    assert_eq!(equip_overflow.label, "Equip");
+    assert_eq!(equip_overflow.group, "support");
+
+    let equipment = &snapshot.panel_options["equipment"];
+    let weapon = equipment
         .iter()
         .find(|option| option.id == "apprentice_spellblade")
-        .expect("equipped weapon");
-    assert_eq!(weapon.group.as_deref(), Some("equipment"));
+        .expect("equipped weapon in Equip panel");
+    assert_eq!(weapon.group.as_deref(), Some("equipped"));
     assert!(weapon.selected);
+    let weapon_panel = weapon.panel.as_deref().expect("weapon subpanel");
+    assert!(
+        snapshot.panel_options[weapon_panel]
+            .iter()
+            .any(|opt| opt.title == "Stow")
+    );
 
+    let tunic = equipment
+        .iter()
+        .find(|option| option.id == "guild_tunic")
+        .expect("carried armor in Equip panel");
+    assert_eq!(tunic.group.as_deref(), Some("carried"));
+    assert!(!tunic.selected);
+    let tunic_panel = tunic.panel.as_deref().expect("tunic subpanel");
+    let tunic_actions: Vec<&str> = snapshot.panel_options[tunic_panel]
+        .iter()
+        .map(|opt| opt.title.as_str())
+        .collect();
+    assert!(tunic_actions.contains(&"Equip"));
+    assert!(tunic_actions.contains(&"Drop"));
+
+    let items = &snapshot.panel_options["items"];
+    assert!(
+        !items
+            .iter()
+            .any(|option| option.id == "apprentice_spellblade" || option.id == "guild_tunic"),
+        "equipment must not appear in Items panel"
+    );
     let draught = items
         .iter()
         .find(|option| option.id == "herb_draught")
-        .expect("consumable");
+        .expect("consumable in Items");
     assert_eq!(draught.group.as_deref(), Some("consumables"));
     assert!(!draught.selected);
+
+    // Folio inventory and Look options also tag equipment into its own section.
+    let inv_tunic = snapshot
+        .inventory
+        .iter()
+        .find(|item| item.id.as_deref() == Some("guild_tunic"))
+        .expect("carried tunic in inventory");
+    assert_eq!(inv_tunic.group.as_deref(), Some("equipment"));
+    let look_tunic = snapshot
+        .look_options
+        .iter()
+        .find(|opt| opt.id == "item:guild_tunic")
+        .expect("tunic in look options");
+    assert_eq!(look_tunic.group.as_deref(), Some("equipment"));
 }

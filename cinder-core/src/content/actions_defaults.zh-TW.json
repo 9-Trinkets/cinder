@@ -113,7 +113,7 @@
       "ui": {
         "panel_config": {
           "title": "裝備",
-          "prompt": "選擇要裝備或收起的物品。"
+          "prompt": "選擇要裝備、收起、給予或放下的裝備。"
         }
       },
       "player_command": {

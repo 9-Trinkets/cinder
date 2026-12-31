@@ -191,8 +191,8 @@
     {
       "id": "equipment",
       "command": "EQUIPMENT",
-      "label": "Equipment",
-      "group": "items",
+      "label": "Equip",
+      "group": "support",
       "phrases": [],
       "player_enabled": true,
       "effects": [],
@@ -201,12 +201,13 @@
         "advances_time": false
       },
       "ui": {
-        "surfaces": [],
-        "order": 120,
+        "surfaces": ["overflow"],
+        "order": 55,
         "tone": "item",
+        "panel": "equipment",
         "panel_config": {
-          "title": "Equipment",
-          "prompt": "Choose an item to equip or stow.",
+          "title": "Equip",
+          "prompt": "Choose gear to equip, stow, give, or drop.",
           "data_source": "inventory_items",
           "on_select": "execute_command"
         }

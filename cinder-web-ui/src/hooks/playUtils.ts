@@ -37,6 +37,16 @@ export function findPanelConfig(
       on_select: 'execute_command',
     }
   }
+  if (panelName.startsWith('party-equipment:')) {
+    const actorId = panelName.slice('party-equipment:'.length)
+    const member = uiSnapshot?.party.find(item => item.id === actorId)
+    return {
+      title: t('hud.partyEquipmentTitle', { label: member ? member.label : t('hud.companion') }),
+      prompt: t('hud.partyEquipmentPrompt'),
+      data_source: 'item_actions',
+      on_select: 'execute_command',
+    }
+  }
   if (panelName.startsWith('party-items:')) {
     const actorId = panelName.slice('party-items:'.length)
     const member = uiSnapshot?.party.find(item => item.id === actorId)
