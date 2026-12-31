@@ -3,7 +3,9 @@
 use super::cast_context::KnownDungeonNpc;
 use super::design_desk::FloorPitchSpec;
 use super::generation_rolls::roll_introduce_new_npc;
+use super::profile_catalog::ActorProfileBrief;
 use super::spec::{DungeonFloorRequest, GeneratedNpcFlavor};
+use crate::content::types::ActorCapability;
 use serde::{Deserialize, Serialize};
 
 /// Specialist roles collaborating in the Design Desk pipeline.
@@ -154,6 +156,22 @@ pub(super) fn descending_npcs_for_floor<'a>(
         .collect()
 }
 
+pub(super) fn eligible_npc_profiles(request: &DungeonFloorRequest) -> Vec<&ActorProfileBrief> {
+    request
+        .actor_profiles
+        .iter()
+        .filter(|profile| {
+            profile.combat_role.is_none()
+                && profile.capabilities.iter().any(|capability| {
+                    matches!(
+                        capability,
+                        ActorCapability::DungeonDelver | ActorCapability::Merchant
+                    )
+                })
+        })
+        .collect()
+}
+
 pub(super) fn should_run_character_writer(
     request: &DungeonFloorRequest,
     _pitch: &FloorPitchSpec,
@@ -265,7 +283,7 @@ mod tests {
                 vec!["npc_kaelen".to_string()],
             );
 
-        let lead = super::super::design_desk_prompts::build_lead_pitch_prompt(&request, true);
+        let lead = super::super::design_desk_prompts::build_lead_pitch_prompt(&request, true, None);
         assert!(!lead.contains("Provisioner's Exchange") && !lead.contains("World: Lyra"));
         assert!(
             !lead.contains("reuse recurring cast") && lead.contains("Current Party Companions")
@@ -292,6 +310,7 @@ mod tests {
             &fb.rooms,
             &enc,
             &[],
+            None,
         );
         assert!(!char_prompt.contains("Provisioner's Exchange"));
         assert!(char_prompt.contains("Current Party Companions"));

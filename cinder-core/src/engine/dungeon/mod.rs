@@ -64,7 +64,8 @@ pub use design_desk_prompts::{
 };
 pub use fallback::fallback_floor_spec;
 pub use generation_rolls::{
-    roll_introduce_new_npc, roll_quest_archetypes, roll_quest_count, runtime_entropy_seed,
+    roll_introduce_new_npc, roll_npc_profile, roll_quest_archetypes, roll_quest_count,
+    runtime_entropy_seed,
 };
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};

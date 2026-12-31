@@ -59,11 +59,12 @@ impl ContentValidator for DungeonFallbackValidator {
                 diagnostics.push("settings.dungeon.fallback_aid_choice item_label cannot be empty");
             }
         }
-        validate_generation_config(&dungeon.generation, diagnostics);
+        validate_generation_config(pack, &dungeon.generation, diagnostics);
     }
 }
 
 fn validate_generation_config(
+    pack: &ContentPack,
     generation: &crate::content::types::DungeonGenerationConfig,
     diagnostics: &mut Diagnostics,
 ) {
@@ -77,6 +78,23 @@ fn validate_generation_config(
         if !crate::content::types::QUEST_ARCHETYPES.contains(&archetype.as_str()) {
             diagnostics.push(format!(
                 "settings.dungeon.generation.quest_archetype_weights references unknown archetype '{archetype}'"
+            ));
+        }
+    }
+    for profile_id in generation.npc_profile_weights.keys() {
+        let valid_npc_profile = pack.actor_profile(profile_id).is_some_and(|profile| {
+            profile.combat.is_none()
+                && profile.capabilities.iter().any(|cap| {
+                    matches!(
+                        cap,
+                        crate::content::types::ActorCapability::DungeonDelver
+                            | crate::content::types::ActorCapability::Merchant
+                    )
+                })
+        });
+        if !valid_npc_profile {
+            diagnostics.push(format!(
+                "settings.dungeon.generation.npc_profile_weights references invalid or non-NPC profile '{profile_id}'"
             ));
         }
     }

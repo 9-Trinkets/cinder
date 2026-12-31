@@ -69,6 +69,12 @@ pub struct DungeonGenerationConfig {
     /// disables an archetype.
     #[serde(default = "default_quest_archetype_weights")]
     pub quest_archetype_weights: BTreeMap<String, u32>,
+    /// Relative weights per non-combat NPC profile id (e.g. `delver_spellblade`,
+    /// `delver_vanguard`, `delver_cleric`, `delver_arcanist`, `merchant`).
+    /// Omitted profile ids default to `100` (even chance across all eligible
+    /// pack profiles); setting `0` disables a profile.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub npc_profile_weights: BTreeMap<String, u32>,
     /// Numerator of the probability of introducing a brand-new NPC on a floor
     /// (default `1` out of `3`).
     #[serde(default = "default_one")]
@@ -84,6 +90,7 @@ impl Default for DungeonGenerationConfig {
         Self {
             quest_count_weights: default_quest_count_weights(),
             quest_archetype_weights: default_quest_archetype_weights(),
+            npc_profile_weights: BTreeMap::new(),
             new_npc_chance_numerator: default_one(),
             new_npc_chance_denominator: default_three(),
         }
@@ -98,6 +105,15 @@ impl DungeonGenerationConfig {
     pub fn weight_for_archetype(&self, archetype: &str) -> u32 {
         self.quest_archetype_weights
             .get(archetype)
+            .copied()
+            .unwrap_or(Self::DEFAULT_ARCHETYPE_WEIGHT)
+    }
+
+    /// Effective relative weight for a non-combat NPC `profile_id`, falling
+    /// back to [`Self::DEFAULT_ARCHETYPE_WEIGHT`] when omitted from the map.
+    pub fn weight_for_npc_profile(&self, profile_id: &str) -> u32 {
+        self.npc_profile_weights
+            .get(profile_id)
             .copied()
             .unwrap_or(Self::DEFAULT_ARCHETYPE_WEIGHT)
     }

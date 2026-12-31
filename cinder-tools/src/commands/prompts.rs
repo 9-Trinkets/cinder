@@ -37,7 +37,7 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
     print_stage(
         DesignDeskRole::LeadDesigner,
         with_system,
-        &build_lead_pitch_prompt(&request, true),
+        &build_lead_pitch_prompt(&request, true, None),
     );
     if let Some(chunk0) = chunks.first() {
         print_stage(
@@ -54,7 +54,7 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
     print_stage(
         DesignDeskRole::CharacterWriter,
         with_system,
-        &build_character_writer_prompt(&request, &pitch, &fallback.rooms, &encounters, &[]),
+        &build_character_writer_prompt(&request, &pitch, &fallback.rooms, &encounters, &[], None),
     );
     let floor_npcs: Vec<FloorNpcBrief> = FloorNpcBrief::from_generated(&fallback.npc)
         .into_iter()

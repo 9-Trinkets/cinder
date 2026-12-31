@@ -13,15 +13,15 @@ use super::chronicle::ChronicleDelta;
 pub use super::design_desk_direction::DesignDeskRole;
 use super::design_desk_direction::{
     CharacterDirectionBrief, FloorNpcBrief, NpcMovementDecision, descending_npcs_for_floor,
-    log_design_desk_outcome, sanitize_protected_npc, should_introduce_new_npc,
-    should_run_character_writer,
+    eligible_npc_profiles, log_design_desk_outcome, sanitize_protected_npc,
+    should_introduce_new_npc, should_run_character_writer,
 };
 use super::design_desk_prompts::{
     CHARACTER_WRITER_SYSTEM_PROMPT, ENCOUNTER_DESIGNER_SYSTEM_PROMPT,
     ENVIRONMENT_DESIGNER_SYSTEM_PROMPT, LEAD_DESIGNER_SYSTEM_PROMPT, build_character_writer_prompt,
     build_encounter_prompt, build_environment_chunk_prompt, build_lead_pitch_prompt,
 };
-use super::generation_rolls::{roll_quest_archetypes, roll_quest_count};
+use super::generation_rolls::{roll_npc_profile, roll_quest_archetypes, roll_quest_count};
 use super::quest_storyteller::{
     STORYTELLER_SYSTEM_PROMPT, StorytellerQuestDraft, build_storyteller_prompt,
     parse_storyteller_response,
@@ -157,7 +157,17 @@ where
     // Stage 1: Lead Designer sets the floor pitch, doctrine, chronicle updates,
     // and existing-NPC lifecycle movements (stay / descend / leave).
     let introduce_new_npc = should_introduce_new_npc(request);
-    let pitch_prompt = build_lead_pitch_prompt(request, introduce_new_npc);
+    let eligible_profiles = eligible_npc_profiles(request);
+    let assigned_npc_profile = introduce_new_npc
+        .then(|| {
+            roll_npc_profile(
+                &request.generation_config,
+                request.roll_seed,
+                &eligible_profiles,
+            )
+        })
+        .flatten();
+    let pitch_prompt = build_lead_pitch_prompt(request, introduce_new_npc, assigned_npc_profile);
     let pitch = run_validated_specialist(
         DesignDeskRole::LeadDesigner,
         pitch_prompt,
@@ -171,9 +181,15 @@ where
 
     // Stage 3: Character Writer runs only when the new-NPC roll succeeds (or a delivery requires one).
     let descending_here = descending_npcs_for_floor(request, &pitch.npc_movements);
-    let raw_npc = if should_run_character_writer(request, &pitch, introduce_new_npc) {
-        let npc_prompt =
-            build_character_writer_prompt(request, &pitch, &rooms, &encounters, &descending_here);
+    let mut raw_npc = if should_run_character_writer(request, &pitch, introduce_new_npc) {
+        let npc_prompt = build_character_writer_prompt(
+            request,
+            &pitch,
+            &rooms,
+            &encounters,
+            &descending_here,
+            assigned_npc_profile,
+        );
         run_validated_specialist(
             DesignDeskRole::CharacterWriter,
             npc_prompt,
@@ -184,6 +200,17 @@ where
     } else {
         GeneratedNpcFlavor::default()
     };
+    if let Some(profile) = assigned_npc_profile
+        && !raw_npc.name.trim().is_empty()
+    {
+        raw_npc.profiles = vec![profile.id.clone()];
+        if !profile
+            .capabilities
+            .contains(&crate::content::types::ActorCapability::Merchant)
+        {
+            raw_npc.merchant_stock.clear();
+        }
+    }
     let npc = sanitize_protected_npc(request, raw_npc);
 
     // Stage 4: Engine rolls quest count (0..=2) and weighted archetypes; Storyteller authors them.

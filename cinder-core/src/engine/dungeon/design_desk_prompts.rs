@@ -10,7 +10,7 @@ use super::design_desk_quest_prompts::{
     format_character_quest_obligations, format_encounter_quest_obligations,
     format_environment_quest_obligations, format_lead_quest_context,
 };
-use super::profile_catalog::format_actor_profile_section;
+use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
 use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, SkeletonRoomBrief};
 use super::tactics::tactical_catalog_prompt;
 
@@ -50,7 +50,11 @@ Respond ONLY with a single valid JSON object matching the exact schema requested
 
 /// Stage 1: Lead Designer pitch prompt (floor theme, tactical doctrine,
 /// chronicle updates, optional new-NPC direction, and existing-NPC lifecycle).
-pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest, introduce_new_npc: bool) -> String {
+pub fn build_lead_pitch_prompt(
+    request: &DungeonFloorRequest,
+    introduce_new_npc: bool,
+    assigned_npc_profile: Option<&ActorProfileBrief>,
+) -> String {
     let prior = format_previous_floors(request);
     let chronicle_section = format_chronicle_section(request);
     let telemetry_section = format_telemetry_section(request);
@@ -62,8 +66,16 @@ pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest, introduce_new_npc:
         format!("\n\nFloor Quest Obligations:\n{quest_context}")
     };
     let char_rule = if introduce_new_npc {
+        let profile_note = assigned_npc_profile
+            .map(|p| {
+                format!(
+                    " with the assigned role/profile \"{}\" ({})",
+                    p.id, p.description
+                )
+            })
+            .unwrap_or_default();
         format!(
-            "New NPC Direction: A brand-new dungeon NPC WILL be introduced on Floor {}. Set character_direction.include_npc to true and write 1 sentence in guidance describing what fresh newcomer fits this floor. Never schedule a Current Party Companion.",
+            "New NPC Direction: A brand-new dungeon NPC WILL be introduced on Floor {}{profile_note}. Set character_direction.include_npc to true and write 1 sentence in guidance describing what fresh newcomer fits this role and floor. Never schedule a Current Party Companion.",
             request.floor_number
         )
     } else {
@@ -227,25 +239,12 @@ pub fn build_character_writer_prompt(
     rooms: &[GeneratedRoomFlavor],
     encounters: &FloorEncounterSpec,
     descending_here: &[(&KnownDungeonNpc, &str)],
+    assigned_npc_profile: Option<&ActorProfileBrief>,
 ) -> String {
     let brief = format_pitch_brief(pitch);
     let chronicle_section = format_chronicle_section_with_scope(request, false);
-    let noncombat_profiles: Vec<_> = request
-        .actor_profiles
-        .iter()
-        .filter(|profile| {
-            profile.combat_role.is_none()
-                && profile.capabilities.iter().any(|capability| {
-                    matches!(
-                        capability,
-                        crate::content::types::ActorCapability::DungeonDelver
-                            | crate::content::types::ActorCapability::Merchant
-                    )
-                })
-        })
-        .cloned()
-        .collect();
-    let profile_section = format_actor_profile_section(&noncombat_profiles);
+    let (profile_header, profile_section) =
+        format_assigned_npc_profile_block(request, assigned_npc_profile);
     let map_digest = format_rooms_digest(rooms);
     let bestiary_digest = format_encounters_digest(encounters);
     let known_npcs_section = format_known_npcs_section(request, descending_here);
@@ -262,7 +261,7 @@ Finished Floor Geography & Landmarks (reference real room titles and landmarks n
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
 Existing Labyrinth Characters (movement of existing NPCs is handled separately — introduce a FRESH original character with actor_id: null and a distinct name not listed below):\n{known_npcs_section}\n\n\
 Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
-Available Non-Combat Actor Profiles (select optional profiles from this catalog; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory|healing_tonic|mana_tonic; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
+{profile_header}:\n{profile_section}\n\n\
 Available Supply Item IDs (ONLY use these exact ids for choice cost_item or reward_item; to gift a custom item instead, leave reward_item null and provide reward_blueprint):\n{available_items_section}\n\n\
 NPC Authoring Rules: Put only the character's short given name in `name` (never include commas or epithets in `name`); put any optional epithet or role in `title` (or `null` if none). Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, join_as_ally: true, or reveal_floor_map: true (which uncovers the full floor minimap). If a choice charges currency, set cost_gold to a positive integer (and never write a label or response about trading or paying currency unless cost_gold is set). Never create a cost_item or cost_gold trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom item or tonic, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good|healing_tonic|mana_tonic\"}}.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -273,12 +272,52 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"inspect_text\": \"...\",\n\
   \"greeting\": \"... (hint at floor tactic + real landmarks/creatures + story)\",\n\
   \"persona_notes\": [\"...\"],\n\
-  \"profiles\": [\"optional noncombat profile id\"],\n\
+  \"profiles\": [\"assigned noncombat profile id\"],\n\
   \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|healing_tonic|mana_tonic\"}}],\n\
   \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"direct spoken dialogue from the NPC\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"cost_gold\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false, \"reveal_floor_map\": false}}]\n\
 }}",
         floor = request.floor_number,
         locale = request.locale,
+    )
+}
+
+fn format_assigned_npc_profile_block(
+    request: &DungeonFloorRequest,
+    assigned: Option<&ActorProfileBrief>,
+) -> (String, String) {
+    if let Some(profile) = assigned {
+        let is_merchant = profile
+            .capabilities
+            .contains(&crate::content::types::ActorCapability::Merchant);
+        let stock_rule = if is_merchant {
+            "provide 2-3 merchant_stock entries using template weapon|armor|accessory|healing_tonic|mana_tonic"
+        } else {
+            "merchant_stock MUST be [] (empty)"
+        };
+        let header = format!(
+            "Assigned Non-Combat Actor Profile (set profiles to [\"{}\"] and author the character's identity, gear imagery, and notes to fit this role; {stock_rule})",
+            profile.id
+        );
+        return (header, format_actor_profile_section(&[profile.clone()]));
+    }
+    let noncombat_profiles: Vec<_> = request
+        .actor_profiles
+        .iter()
+        .filter(|profile| {
+            profile.combat_role.is_none()
+                && profile.capabilities.iter().any(|capability| {
+                    matches!(
+                        capability,
+                        crate::content::types::ActorCapability::DungeonDelver
+                            | crate::content::types::ActorCapability::Merchant
+                    )
+                })
+        })
+        .cloned()
+        .collect();
+    (
+        "Available Non-Combat Actor Profiles (select optional profiles from this catalog; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory|healing_tonic|mana_tonic; otherwise merchant_stock must be empty)".to_string(),
+        format_actor_profile_section(&noncombat_profiles),
     )
 }
 

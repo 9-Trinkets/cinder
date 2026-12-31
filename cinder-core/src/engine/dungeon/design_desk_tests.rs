@@ -122,9 +122,13 @@ fn split_room_chunks_balances_room_counts_within_cap() {
 #[test]
 fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary() {
     let (skeleton, base_request) = sample_request(3);
+    let mut npc_profile_weights = std::collections::BTreeMap::new();
+    npc_profile_weights.insert("merchant".to_string(), 100);
+    npc_profile_weights.insert("delver_cleric".to_string(), 0);
     let request = base_request.with_generation_config(
         DungeonGenerationConfig {
             quest_count_weights: [0, 0, 1],
+            npc_profile_weights,
             new_npc_chance_numerator: 1,
             new_npc_chance_denominator: 1,
             ..Default::default()
@@ -331,13 +335,14 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
     assert!(npc_prompt.contains("Glass-Backed Stalker"));
     assert!(npc_prompt.contains("Cantor of the Drowned Nave"));
     assert!(npc_prompt.contains("- merchant ("));
-    assert!(npc_prompt.contains("- delver_cleric ("));
+    assert!(!npc_prompt.contains("- delver_cleric ("));
     assert!(npc_prompt.contains("npc_kaelen"));
     assert!(npc_prompt.contains("delver_arcanist"));
     assert!(!npc_prompt.contains("combat_skirmisher"));
     assert!(!npc_prompt.contains("- healer ("));
     assert!(!npc_prompt.contains("- reviver ("));
     assert!(!npc_prompt.contains("- bounty_registrar ("));
+    assert_eq!(result.npc.profiles, vec!["merchant".to_string()]);
 
     // Assembled spec preserves skeleton room order and materializes cleanly.
     assert_eq!(result.title, "Sunken Glass Belfry");

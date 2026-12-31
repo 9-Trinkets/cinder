@@ -106,6 +106,13 @@
         "gather_flora": 100,
         "gather_monster_drop": 100
       },
+      "npc_profile_weights": {
+        "delver_spellblade": 100,
+        "delver_vanguard": 100,
+        "delver_cleric": 100,
+        "delver_arcanist": 100,
+        "merchant": 100
+      },
       "new_npc_chance_numerator": 1,
       "new_npc_chance_denominator": 3
     },

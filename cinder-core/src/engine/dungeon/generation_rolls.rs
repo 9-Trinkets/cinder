@@ -1,10 +1,12 @@
 //! Seeded weighted randomization for dungeon floor quest counts, quest
 //! archetypes, and new NPC introductions.
 
+use super::profile_catalog::ActorProfileBrief;
 use crate::content::types::{DungeonGenerationConfig, QUEST_ARCHETYPES};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const NEW_NPC_SALT: u64 = 0x9E37_79B9_7F4A_7C15;
+const NPC_PROFILE_SALT: u64 = 0xD1B5_4A32_D192_ED03;
 const QUEST_COUNT_SALT: u64 = 0xBF58_476D_1CE4_E5B9;
 const QUEST_TYPE_SALT: u64 = 0x94D0_49BB_1331_11EB;
 
@@ -52,6 +54,35 @@ pub fn roll_introduce_new_npc(config: &DungeonGenerationConfig, seed: u64) -> bo
     let mut rng = SplitMix64::new(seed ^ NEW_NPC_SALT);
     let roll = rng.next_u64() % u64::from(config.new_npc_chance_denominator);
     roll < u64::from(config.new_npc_chance_numerator)
+}
+
+/// Rolls one non-combat NPC profile from `eligible_profiles` using
+/// `config.npc_profile_weights` (defaulting unlisted profiles to even weight).
+pub fn roll_npc_profile<'a>(
+    config: &DungeonGenerationConfig,
+    seed: u64,
+    eligible_profiles: &[&'a ActorProfileBrief],
+) -> Option<&'a ActorProfileBrief> {
+    let weighted: Vec<(&'a ActorProfileBrief, u64)> = eligible_profiles
+        .iter()
+        .filter_map(|&profile| {
+            let w = u64::from(config.weight_for_npc_profile(&profile.id));
+            (w > 0).then_some((profile, w))
+        })
+        .collect();
+    let total: u64 = weighted.iter().map(|(_, w)| *w).sum();
+    if total == 0 {
+        return None;
+    }
+    let mut rng = SplitMix64::new(seed ^ NPC_PROFILE_SALT);
+    let mut target = rng.next_u64() % total;
+    for &(profile, w) in &weighted {
+        if target < w {
+            return Some(profile);
+        }
+        target -= w;
+    }
+    weighted.first().map(|(p, _)| *p)
 }
 
 /// Rolls how many quests (0, 1, or 2) should be authored for this floor using
@@ -197,5 +228,59 @@ mod tests {
         only_zero.quest_count_weights = [0, 0, 1];
         assert!(roll_introduce_new_npc(&only_zero, 42));
         assert_eq!(roll_quest_count(&only_zero, 42), 2);
+    }
+
+    #[test]
+    fn npc_profile_rolls_distribute_evenly_and_honor_configurable_weights() {
+        let profiles: Vec<ActorProfileBrief> = [
+            "delver_spellblade",
+            "delver_vanguard",
+            "delver_cleric",
+            "delver_arcanist",
+            "merchant",
+        ]
+        .iter()
+        .map(|id| ActorProfileBrief {
+            id: (*id).to_string(),
+            description: String::new(),
+            combat_role: None,
+            capabilities: Vec::new(),
+        })
+        .collect();
+        let refs: Vec<&ActorProfileBrief> = profiles.iter().collect();
+
+        let config = DungeonGenerationConfig::default();
+        let mut counts: BTreeMap<String, u64> = BTreeMap::new();
+        for seed in 1..=2500 {
+            let picked = roll_npc_profile(&config, seed, &refs).expect("profile");
+            *counts.entry(picked.id.clone()).or_default() += 1;
+        }
+        assert_eq!(counts.len(), 5);
+        for (id, count) in &counts {
+            assert!(
+                (420..=580).contains(count),
+                "expected ~1/5 for {id}, got {count}/2500"
+            );
+        }
+
+        let mut custom = DungeonGenerationConfig::default();
+        custom
+            .npc_profile_weights
+            .insert("delver_arcanist".to_string(), 0);
+        custom
+            .npc_profile_weights
+            .insert("delver_vanguard".to_string(), 1000);
+        let mut vanguard_hits = 0u64;
+        for seed in 1..=300 {
+            let picked = roll_npc_profile(&custom, seed, &refs).expect("profile");
+            assert_ne!(picked.id, "delver_arcanist");
+            if picked.id == "delver_vanguard" {
+                vanguard_hits += 1;
+            }
+        }
+        assert!(
+            vanguard_hits > 180,
+            "expected heavy vanguard skew, got {vanguard_hits}/300"
+        );
     }
 }
