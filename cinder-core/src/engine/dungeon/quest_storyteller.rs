@@ -8,6 +8,7 @@ use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
 use super::design_desk_direction::FloorNpcBrief;
 use super::design_desk_prompts::format_surface_setting;
 use super::quests::{GeneratedCommissionSpec, QuestStatus, commission_from_spec_with_history};
+use super::quests_spec::deserialize_null_default;
 use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, extract_json_object};
 use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::state::WorldState;
@@ -261,9 +262,9 @@ pub fn parse_storyteller_response(raw: &str) -> Result<StorytellerQuestDraft, St
     let slice = extract_json_object(raw, "quest storyteller")?;
     #[derive(Deserialize)]
     struct RawResponse {
-        #[serde(default)]
+        #[serde(default, deserialize_with = "deserialize_null_default")]
         storyteller_notes: String,
-        #[serde(default)]
+        #[serde(default, deserialize_with = "deserialize_null_default")]
         commissions: Vec<GeneratedCommissionSpec>,
         #[serde(default)]
         commission: Option<GeneratedCommissionSpec>,
@@ -281,6 +282,35 @@ pub fn parse_storyteller_response(raw: &str) -> Result<StorytellerQuestDraft, St
         storyteller_notes: parsed.storyteller_notes,
         commissions,
     })
+}
+
+/// Normalizes Stage 4 commissions against the rolled `assigned_archetypes` so
+/// missing or slightly misspelled archetype labels never drop a valid quest.
+pub(super) fn align_storyteller_archetypes(
+    draft: &mut StorytellerQuestDraft,
+    assigned_archetypes: &[String],
+) {
+    draft.commissions.truncate(assigned_archetypes.len());
+    for (idx, commission) in draft.commissions.iter_mut().enumerate() {
+        let arch = commission.archetype.trim().to_ascii_lowercase();
+        let recognized = matches!(
+            arch.as_str(),
+            "retrieve_memento"
+                | "memento"
+                | "avenge_foe"
+                | "vendetta"
+                | "investigate_site"
+                | "investigation"
+                | "deliver_parcel"
+                | "delivery"
+                | "gather_monster_drop"
+                | "gather_flora"
+                | "gathering"
+        );
+        if !recognized && let Some(expected) = assigned_archetypes.get(idx) {
+            commission.archetype = expected.clone();
+        }
+    }
 }
 
 /// Commits 0..=2 Storyteller quests targeting `target_floor` directly as
@@ -304,6 +334,10 @@ pub(crate) fn commit_storyteller_commissions(
             content,
             &state.generated_world.quests,
         ) else {
+            eprintln!(
+                "[cinder] floor {target_floor} commission dropped (archetype={:?}, title={:?})",
+                spec.archetype, spec.title
+            );
             continue;
         };
         if state

@@ -7,7 +7,15 @@ use super::quests::{
     QuestStatus,
 };
 use crate::content::types::{ContentPack, ItemKind};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
+
+pub(super) fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    T: Default + Deserialize<'de>,
+    D: Deserializer<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
 
 /// Compact obligation describing one `Posted` or `Active` commission targeting
 /// the floor currently being designed, passed to Design Desk Stages 1–3.
@@ -66,58 +74,69 @@ pub struct GeneratedQuarryFlavor {
 /// One lore/investigation site drafted by Stage 4 (`QuestDesigner`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuestSiteDraft {
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub label: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub inspect_text: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub clue: String,
 }
 
 /// Story-focused JSON spec emitted by Stage 4 (`QuestDesigner`) for a new
-/// commission targeting the next uncharted floor (`F + 1`).
+/// commission targeting the floor.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GeneratedCommissionSpec {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub archetype: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub title: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub patron_name: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub story: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub target_label: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub target_description: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub location_label: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub location_inspect: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub discovery_note: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub quarry_name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub quarry_inspect: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub sites: Vec<QuestSiteDraft>,
-    #[serde(default, alias = "sender_name")]
+    #[serde(
+        default,
+        alias = "sender_name",
+        deserialize_with = "deserialize_null_default"
+    )]
     pub recipient_name: String,
-    #[serde(default, alias = "sender_role_hint")]
+    #[serde(
+        default,
+        alias = "sender_role_hint",
+        deserialize_with = "deserialize_null_default"
+    )]
     pub recipient_role_hint: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub delivery_note: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub required_count: u32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub lore_fact_id: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub lore_topics: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub lore_statement: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub arc_id: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub arc_title: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub follows_quest_id: String,
 }
 
@@ -144,15 +163,24 @@ pub fn commission_from_spec_with_history(
     existing_quests: &[GeneratedQuest],
 ) -> Option<GeneratedQuest> {
     let title = spec.title.trim();
-    let patron_name = spec.patron_name.trim();
+    let patron_name = {
+        let trimmed = spec.patron_name.trim();
+        if trimmed.is_empty() {
+            "The Guild"
+        } else {
+            trimmed
+        }
+    };
     let story = spec.story.trim();
-    if title.is_empty() || patron_name.is_empty() || story.is_empty() {
+    if title.is_empty() || story.is_empty() {
         return None;
     }
-    let slug = slugify(title);
-    if slug.is_empty() {
-        return None;
-    }
+    let raw_slug = slugify(title);
+    let slug = if raw_slug.is_empty() {
+        format!("commission_{}", existing_quests.len() + 1)
+    } else {
+        raw_slug
+    };
     let quest_id = format!("quest_f{target_floor}_{slug}");
     let objective = build_objective_from_spec(&quest_id, spec, target_floor)?;
     let reward = compute_floor_reward(target_floor, &objective, content);

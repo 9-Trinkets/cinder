@@ -234,12 +234,15 @@ pub(super) fn sanitize_protected_npc(
 
 pub(super) fn log_design_desk_outcome(
     floor_number: u32,
+    introduce_new_npc: bool,
+    assigned_npc_profile: Option<&str>,
+    assigned_archetypes: &[String],
     npc: &GeneratedNpcFlavor,
     draft: &super::quest_storyteller::StorytellerQuestDraft,
 ) {
     let titles: Vec<&str> = draft.commissions.iter().map(|c| c.title.as_str()).collect();
     eprintln!(
-        "[cinder] floor {floor_number} storyteller: include_npc={}, commissions={titles:?}, notes={:?}",
+        "[cinder] floor {floor_number} rolls: new_npc={introduce_new_npc} (profile={assigned_npc_profile:?}), archetypes={assigned_archetypes:?} | spawned_npc={}, commissions={titles:?}, notes={:?}",
         !npc.name.trim().is_empty(),
         draft.storyteller_notes.trim(),
     );
@@ -336,5 +339,47 @@ mod tests {
         assert!(story.contains("Adventurers' Guild Hall") && story.contains("- Maren — Guild"));
         assert!(story.contains("None (solitary floor)") && !story.contains("deliver_parcel"));
         assert!(story.contains("avenge_foe") && !story.contains("investigate_site"));
+    }
+
+    #[test]
+    fn storyteller_parser_accepts_null_unused_fields_and_aligns_archetype() {
+        let raw = r#"{
+            "storyteller_notes": null,
+            "commissions": [{
+                "archetype": "gather_monster_drops",
+                "title": "Ashen Talons",
+                "patron_name": null,
+                "story": "Hunters seek talons from the prowlers below.",
+                "follows_quest_id": null,
+                "arc_title": null,
+                "target_label": "Ashen Talon",
+                "target_description": "A brittle scorched claw.",
+                "location_label": null,
+                "location_inspect": null,
+                "discovery_note": null,
+                "quarry_name": null,
+                "quarry_inspect": null,
+                "sites": null,
+                "sender_name": null,
+                "sender_role_hint": null,
+                "delivery_note": null,
+                "required_count": null,
+                "lore_fact_id": null,
+                "lore_topics": null,
+                "lore_statement": null
+            }]
+        }"#;
+        let mut draft = crate::engine::dungeon::quest_storyteller::parse_storyteller_response(raw)
+            .expect("null unused fields must parse cleanly");
+        crate::engine::dungeon::quest_storyteller::align_storyteller_archetypes(
+            &mut draft,
+            &["gather_monster_drop".to_string()],
+        );
+        assert_eq!(draft.commissions.len(), 1);
+        assert_eq!(draft.commissions[0].archetype, "gather_monster_drop");
+        let pack = crate::content::loader::load_named_pack("lyra", None).expect("lyra");
+        let quest = crate::engine::dungeon::commission_from_spec(&draft.commissions[0], 3, &pack)
+            .expect("commission builds with fallback patron");
+        assert_eq!(quest.patron_name, "The Guild");
     }
 }

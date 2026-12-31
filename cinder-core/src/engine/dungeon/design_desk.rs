@@ -1,13 +1,5 @@
-//! Design Desk Handoff: 3-stage collaborative dungeon floor generator.
-//!
-//! - **Stage 1 (Lead Designer)**: Establishes floor theme, biome, summary,
-//!   tactical doctrine, and chronicle updates.
-//! - **Stage 2 (Parallel World Builders)**: Environment Designer(s) (chunked
-//!   into parallel batches of up to 6 rooms + floor props) and Encounter
-//!   Designer (monsters + Guardian + relic) run concurrently from Stage 1's pitch.
-//! - **Stage 3 (Character Writer Handoff)**: Receives the actual finished rooms,
-//!   landmarks, monsters, and Guardian so the floor NPC's dialogue, lore, and
-//!   choices are grounded in the concrete floor.
+//! Design Desk Handoff: 4-stage collaborative dungeon floor generator
+//! (Lead Designer -> parallel Environment + Encounter -> Character Writer -> Storyteller).
 
 use super::chronicle::ChronicleDelta;
 pub use super::design_desk_direction::DesignDeskRole;
@@ -23,8 +15,8 @@ use super::design_desk_prompts::{
 };
 use super::generation_rolls::{roll_npc_profile, roll_quest_archetypes, roll_quest_count};
 use super::quest_storyteller::{
-    STORYTELLER_SYSTEM_PROMPT, StorytellerQuestDraft, build_storyteller_prompt,
-    parse_storyteller_response,
+    STORYTELLER_SYSTEM_PROMPT, StorytellerQuestDraft, align_storyteller_archetypes,
+    build_storyteller_prompt, parse_storyteller_response,
 };
 use super::quests::GeneratedQuarryFlavor;
 use super::spec::{
@@ -239,7 +231,14 @@ where
             run_role,
         )
     };
-    log_design_desk_outcome(request.floor_number, &npc, &draft);
+    log_design_desk_outcome(
+        request.floor_number,
+        introduce_new_npc,
+        assigned_npc_profile.map(|p| p.id.as_str()),
+        &assigned_archetypes,
+        &npc,
+        &draft,
+    );
 
     let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
     spec.next_floor_commissions = draft.commissions;
@@ -275,7 +274,7 @@ where
         run_role,
     ) {
         Ok(mut draft) => {
-            draft.commissions.truncate(assigned_archetypes.len());
+            align_storyteller_archetypes(&mut draft, assigned_archetypes);
             draft
         }
         Err(error) => {
