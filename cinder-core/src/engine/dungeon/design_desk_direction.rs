@@ -44,9 +44,15 @@ pub(super) fn should_run_character_writer(
         .is_none_or(|dir| dir.include_npc)
 }
 
-pub(super) fn log_design_desk_outcome(floor_number: u32, npc: &GeneratedNpcFlavor) {
+pub(super) fn log_design_desk_outcome(
+    floor_number: u32,
+    npc: &GeneratedNpcFlavor,
+    draft: &super::quest_storyteller::StorytellerQuestDraft,
+) {
+    let titles: Vec<&str> = draft.commissions.iter().map(|c| c.title.as_str()).collect();
     eprintln!(
-        "[cinder] floor {floor_number} design desk: include_npc={}",
+        "[cinder] floor {floor_number} storyteller: include_npc={}, commissions={titles:?}, notes={:?}",
         !npc.name.trim().is_empty(),
+        draft.storyteller_notes.trim(),
     );
 }

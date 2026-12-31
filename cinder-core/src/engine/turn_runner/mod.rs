@@ -323,11 +323,6 @@ impl CinderRoleRunner {
             &mut state,
             &mut reduced.lines,
         );
-        crate::engine::dungeon::run_pending_quest_posts(
-            self.content.as_ref(),
-            self.dialogue.as_ref(),
-            &mut state,
-        );
         refresh_conversation_summaries(self.content.as_ref(), self.dialogue.as_ref(), &mut state)?;
         run_pending_commentary_upgrades(
             self.content.as_ref(),

@@ -20,8 +20,7 @@ mod materialize_rooms;
 mod materialize_tactics;
 mod materialize_tactics_builders;
 mod profile_catalog;
-pub mod quest_authoring;
-mod quest_authoring_prompts;
+pub mod quest_storyteller;
 pub mod quests;
 mod quests_fallback;
 mod quests_flow;
@@ -54,14 +53,10 @@ pub use fallback::fallback_floor_spec;
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
 pub use profile_catalog::ActorProfileBrief;
-pub(crate) use quest_authoring::run_pending_quest_posts;
-pub use quest_authoring::{
-    PendingQuestPost, QuestAuthoringMode, QuestAuthoringRequest, SurfacePatronBrief,
-    pick_surface_patron,
-};
-pub use quest_authoring_prompts::{
-    QUEST_AUTHOR_SYSTEM_PROMPT, build_quest_authoring_prompt, fallback_quest_commission,
-    parse_quest_authoring_spec,
+pub(crate) use quest_storyteller::commit_storyteller_commissions;
+pub use quest_storyteller::{
+    MAX_COMMISSIONS_PER_CHAPTER, StorytellerQuestDraft, SurfaceResidentBrief,
+    build_storyteller_prompt, collect_surface_residents, parse_storyteller_response,
 };
 pub use quests::{
     GatherSource, GeneratedCommissionSpec, GeneratedQuarryFlavor, GeneratedQuest,

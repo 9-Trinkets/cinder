@@ -273,7 +273,7 @@ pub(super) fn format_surface_setting(request: &DungeonFloorRequest) -> String {
     }
 }
 
-fn format_previous_floors(request: &DungeonFloorRequest) -> String {
+pub(super) fn format_previous_floors(request: &DungeonFloorRequest) -> String {
     if request.previous_floors.is_empty() {
         "None yet — this is the very first floor below the surface.".to_string()
     } else {

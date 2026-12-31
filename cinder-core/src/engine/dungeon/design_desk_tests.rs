@@ -204,14 +204,64 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
                 })
                 .to_string())
             }
+            DesignDeskRole::QuestDesigner => Ok(json!({
+                "storyteller_notes": "A quiet opening to the belfry invites one personal keepsake hunt and one parcel to a scout below.",
+                "commissions": [
+                    {
+                        "archetype": "retrieve_memento",
+                        "title": "The Brass Tuning Fork",
+                        "patron_name": "Maren",
+                        "story": "Maren mentioned an old apprentice lost a brass tuning fork on Floor 4.",
+                        "target_label": "Brass Tuning Fork",
+                        "target_description": "A tarnished brass fork etched with survey notches.",
+                        "location_label": "Salt-Crusted Instrument Case",
+                        "location_inspect": "A damp wooden case wedged beside the stairs.",
+                        "discovery_note": "The brass fork hums softly as you lift it.",
+                        "lore_fact_id": "belfry_tuning_forks",
+                        "lore_topics": ["Maren", "tuning fork"],
+                        "lore_statement": "Early Guild scouts used brass tuning forks to find hollow vaults."
+                    },
+                    {
+                        "archetype": "investigate_site",
+                        "title": "Choir Markings of Floor 4",
+                        "patron_name": "Seraphine",
+                        "story": "Seraphine asks a delver to trace two resonance steles deeper below.",
+                        "sites": [
+                            {
+                                "label": "Cracked Choir Pillar",
+                                "inspect_text": "A fluted stone pillar humming faintly.",
+                                "clue": "The carvings list names of delvers from a century ago."
+                            },
+                            {
+                                "label": "Flooded Bell Basin",
+                                "inspect_text": "A shallow stone basin filled with dark water.",
+                                "clue": "Its rim matches the silver thread motif of the Sanctum."
+                            }
+                        ],
+                        "lore_fact_id": "choir_markings_f4",
+                        "lore_topics": ["Seraphine", "choir"],
+                        "lore_statement": "The Sanctum's silver-thread motif appears in ruins far below."
+                    }
+                ]
+            })
+            .to_string()),
         }
     })
     .expect("design desk pipeline succeeds");
 
-    // Stage 1 ran first; Stage 3 ran last.
+    // Stage 1 ran first; Stage 4 Storyteller ran last and returned 2 commissions.
     let order = stage_order.lock().unwrap();
     assert_eq!(order.first(), Some(&DesignDeskRole::LeadDesigner));
-    assert_eq!(order.last(), Some(&DesignDeskRole::CharacterWriter));
+    assert_eq!(order.last(), Some(&DesignDeskRole::QuestDesigner));
+    assert_eq!(result.next_floor_commissions.len(), 2);
+    assert_eq!(
+        result.next_floor_commissions[0].title,
+        "The Brass Tuning Fork"
+    );
+    assert_eq!(
+        result.next_floor_commissions[1].title,
+        "Choir Markings of Floor 4"
+    );
 
     // Encounter prompt only exposes combat profiles (not non-combat merchant).
     let enc_prompt = captured_encounter_prompt.lock().unwrap();
@@ -298,9 +348,14 @@ fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floo
             }
         }
         DesignDeskRole::CharacterWriter => Ok(serde_json::to_string(&fallback.npc).unwrap()),
+        DesignDeskRole::QuestDesigner => Ok("invalid storyteller json".to_string()),
     });
 
-    assert!(result.is_ok(), "targeted retry should recover: {result:?}");
+    assert!(
+        result.is_ok(),
+        "targeted retry should recover and storyteller failure is non-blocking: {result:?}"
+    );
+    assert!(result.as_ref().unwrap().next_floor_commissions.is_empty());
     assert_eq!(
         lead_calls.load(Ordering::SeqCst),
         1,
@@ -310,7 +365,7 @@ fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floo
 }
 
 #[test]
-fn lead_designer_can_skip_floor_npc_for_solitary_pacing() {
+fn lead_designer_can_skip_floor_npc_and_storyteller_can_post_zero_quests() {
     let (skeleton, request) = sample_request(2);
     let fallback = fallback_floor_spec(&request).expect("fallback spec");
     let char_calls = AtomicUsize::new(0);
@@ -346,11 +401,17 @@ fn lead_designer_can_skip_floor_npc_for_solitary_pacing() {
             char_calls.fetch_add(1, Ordering::SeqCst);
             Ok(serde_json::to_string(&fallback.npc).unwrap())
         }
+        DesignDeskRole::QuestDesigner => Ok(json!({
+            "storyteller_notes": "The board already has active threads; let this solitary chapter breathe.",
+            "commissions": []
+        })
+        .to_string()),
     })
     .expect("solitary floor pipeline succeeds");
 
     assert_eq!(char_calls.load(Ordering::SeqCst), 0);
     assert!(!result.has_npc());
+    assert!(result.next_floor_commissions.is_empty());
 
     let pack = minimal_test_pack();
     let floor = materialize_floor_with_context(&skeleton, &result, &pack, None, 8);
@@ -361,17 +422,24 @@ fn lead_designer_can_skip_floor_npc_for_solitary_pacing() {
 }
 
 #[test]
-fn prompts_use_surface_landmarks_and_quest_author_enforces_engine_owned_fields() {
+fn storyteller_prompt_surfaces_town_residents_and_never_leaks_pack_title_or_surface_hub() {
     let (_, base_req) = sample_request(1);
     let request = DungeonFloorRequest {
         world_title: "Lyra".to_string(),
         ..base_req
     }
-    .with_surface_locations(vec![
-        "Adventurers' Guild Hall".to_string(),
-        "The Provisioner's Exchange".to_string(),
-        "The Sanctum of Return".to_string(),
-    ]);
+    .with_surface_context(
+        vec![
+            "Adventurers' Guild Hall".to_string(),
+            "The Provisioner's Exchange".to_string(),
+            "The Sanctum of Return".to_string(),
+        ],
+        vec![super::quest_storyteller::SurfaceResidentBrief {
+            actor_id: "maren".to_string(),
+            name: "Maren".to_string(),
+            bio: "Guild Provisioner running the Provisioner's Exchange.".to_string(),
+        }],
+    );
 
     let lead_prompt = super::design_desk_prompts::build_lead_pitch_prompt(&request);
     assert!(lead_prompt.contains("Adventurers' Guild Hall"));
@@ -379,55 +447,30 @@ fn prompts_use_surface_landmarks_and_quest_author_enforces_engine_owned_fields()
     assert!(!lead_prompt.contains("beneath the Surface Hub"));
     assert!(!lead_prompt.contains("quest_direction"));
 
-    let quest_req = super::quest_authoring::QuestAuthoringRequest {
-        target_floor: 3,
-        locale: "en".to_string(),
-        surface_landmarks: vec!["Adventurers' Guild Hall".to_string()],
-        source_floor_summary: Some("Floor 2 — Crystal Grotto".to_string()),
-        chronicle_highlights: Vec::new(),
-        existing_titles: vec!["Echoes Carved on Floor 2".to_string()],
-        mode: super::quest_authoring::QuestAuthoringMode::Sequel {
-            archetype: "deliver_parcel".to_string(),
-            parent_quest_id: "quest_f2_echoes".to_string(),
-            parent_title: "Echoes Carved on Floor 2".to_string(),
-            parent_story: "Maren asked you to study two boundary steles.".to_string(),
-            parent_lore: "The steles revealed a deeper relay on Floor 3.".to_string(),
-            existing_arc_title: Some("The Shifting Seal".to_string()),
-            chain_step: 2,
-            patron: super::quest_authoring::SurfacePatronBrief {
-                actor_id: Some("maren".to_string()),
-                name: "Maren".to_string(),
-                bio: "Guild Provisioner running the Provisioner's Exchange.".to_string(),
-            },
-        },
+    let fallback = super::fallback::fallback_floor_spec(&request).expect("fallback");
+    let pitch = super::design_desk::FloorPitchSpec {
+        title: fallback.title,
+        biome: fallback.biome,
+        summary: fallback.summary,
+        tactical_plan: fallback.tactical_plan,
+        chronicle_delta: fallback.chronicle_delta,
+        character_direction: None,
     };
-    let quest_prompt = super::quest_authoring_prompts::build_quest_authoring_prompt(&quest_req);
-    assert!(quest_prompt.contains("Patron: Maren"));
-    assert!(quest_prompt.contains("The Shifting Seal"));
-    assert!(!quest_prompt.contains("follows_quest_id"));
-
-    // Even if a model tries to drift patron_name or arc_title, parser enforces engine values.
-    let parsed = super::quest_authoring_prompts::parse_quest_authoring_spec(
-        &json!({
-            "title": "Relay Lens for Floor 3",
-            "patron_name": "Wrong Patron of the Foo Guild",
-            "arc_title": "Drifted Arc Name",
-            "story": "Carry Maren's calibrated lens down to Floor 3.",
-            "target_label": "Calibrated Brass Lens",
-            "target_description": "A padded brass lens.",
-            "recipient_name": "Talia",
-            "recipient_role_hint": "scout",
-            "delivery_note": "Talia pockets the lens.",
-            "lore_fact_id": "relay_lens",
-            "lore_topics": ["Maren", "relay"],
-            "lore_statement": "The Floor 3 relay responds to brass calibration lenses."
-        })
-        .to_string(),
-        &quest_req,
-    )
-    .expect("parse sequel");
-    assert_eq!(parsed.patron_name, "Maren");
-    assert_eq!(parsed.arc_title, "The Shifting Seal");
-    assert_eq!(parsed.follows_quest_id, "quest_f2_echoes");
-    assert_eq!(parsed.archetype, "deliver_parcel");
+    let encounters = super::design_desk::FloorEncounterSpec {
+        monsters: fallback.monsters,
+        guardian: fallback.guardian,
+        quest_quarries: Vec::new(),
+    };
+    let story_prompt = super::quest_storyteller::build_storyteller_prompt(
+        &request,
+        &pitch,
+        &fallback.rooms,
+        &encounters,
+        &fallback.npc,
+    );
+    assert!(story_prompt.contains("Adventurers' Guild Hall"));
+    assert!(story_prompt.contains("- Maren — Guild Provisioner"));
+    assert!(story_prompt.contains("storyteller_notes"));
+    assert!(!story_prompt.contains("World: Lyra"));
+    assert!(!story_prompt.contains("Surface Hub"));
 }

@@ -66,7 +66,7 @@ fn move_runtime_to_room(
 }
 
 #[test]
-fn clearing_floor_1_guardian_posts_floor_2_commission_from_surface_patron_and_completes_on_floor_2()
+fn floor_1_storyteller_posts_floor_2_memento_even_when_starter_unclaimed_and_completes_on_floor_2()
 {
     let pack = load_lyra_pack();
     let state = WorldState::new(&pack);
@@ -84,51 +84,8 @@ fn clearing_floor_1_guardian_posts_floor_2_commission_from_surface_patron_and_co
         .expect("queue floor 1");
     runtime.generate_pending_floor().expect("generate floor 1");
 
-    // Merely entering Floor 1 does NOT prematurely post Floor 2's commission.
-    {
-        let st = runtime.export_state().expect("st");
-        assert!(
-            !st.generated_world
-                .quests
-                .iter()
-                .any(|q| q.target_floor == 2),
-            "Floor 2 commission should wait until Floor 1 Guardian is defeated"
-        );
-    }
-
-    // Defeat Floor 1's Guardian -> reactively posts a Floor 2 commission from a real surface patron!
-    let (guardian_room, guardian_id) = {
-        let st = runtime.export_state().expect("st");
-        let f1 = st.generated_world.floors.get(&1).expect("floor 1");
-        (
-            f1.guardian_room_id.clone(),
-            f1.guardian_actor_id.clone().expect("guardian id"),
-        )
-    };
-    {
-        let mut st = runtime.export_state().expect("st");
-        let content = (*runtime.content()).clone();
-        st.current_room_id = guardian_room.clone();
-        st.set_actor_room("player", &guardian_room);
-        st.combat
-            .actor_stats
-            .entry(guardian_id.clone())
-            .or_default()
-            .insert("hp".to_string(), 1);
-        st.combat
-            .actor_stats
-            .entry("player".to_string())
-            .or_default()
-            .insert("strength".to_string(), 200);
-        runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
-            .expect("rebuild");
-    }
-    runtime
-        .run_turn(&format!("attack {guardian_id}"))
-        .expect("defeat floor 1 guardian");
-
-    // Return to Guild Hall: Floor 2 commission should now be posted alongside
-    // the unclaimed Floor 1 starter quest, listed deepest-floor-first, from Maren.
+    // Return to Guild Hall: Floor 2 RetrieveMemento commission should be posted
+    // alongside the unclaimed Floor 1 starter quest, listed deepest-floor-first.
     runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
     let board_options = runtime
         .panel_options(&PanelDataSource::FeatureInteractions)
@@ -152,31 +109,15 @@ fn clearing_floor_1_guardian_posts_floor_2_commission_from_surface_patron_and_co
         .strip_prefix("quest_board:accept_quest_")
         .expect("quest id")
         .to_string();
-    {
-        let st = runtime.export_state().expect("st");
-        let f2_quest = st
-            .generated_world
-            .quests
-            .iter()
-            .find(|q| q.id == f2_quest_id)
-            .expect("f2 quest");
-        assert_eq!(f2_quest.patron_actor_id.as_deref(), Some("maren"));
-        assert_eq!(f2_quest.patron_name, "Maren");
-        assert!(
-            f2_quest.arc_title.is_none(),
-            "standalone starts without orphan Part 1"
-        );
-    }
 
-    runtime
-        .run_turn(&f2_accept_cmd)
-        .expect("accept f2 commission");
+    runtime.run_turn(&f2_accept_cmd).expect("accept f2 memento");
     let active = runtime.quest_summaries().expect("active quests");
     assert_eq!(active.len(), 1);
+    assert_eq!(active[0].kind, "memento");
     assert_eq!(active[0].target_floor, Some(2));
     assert!(!active[0].ready_to_turn_in);
 
-    // Generate Floor 2 and verify its objective materialized cleanly.
+    // Generate Floor 2 and verify a searchable memento cache materialized.
     {
         let mut st = runtime.export_state().expect("state");
         st.pending_floor_generation = Some(2);
@@ -186,62 +127,38 @@ fn clearing_floor_1_guardian_posts_floor_2_commission_from_surface_patron_and_co
     }
     runtime.generate_pending_floor().expect("generate floor 2");
 
-    // Complete Floor 2's commission (handles deliver_parcel or retrieve_memento cleanly).
-    let (objective_kind, recipient_id) = {
-        let st = runtime.export_state().expect("st");
-        let q = st
-            .generated_world
-            .quests
+    let (cache_room, cache_feature, cache_interaction) = {
+        let exported = runtime.export_state().expect("export state");
+        let floor2 = exported.generated_world.floors.get(&2).expect("floor 2");
+        floor2
+            .rooms
             .iter()
-            .find(|q| q.id == f2_quest_id)
-            .expect("q");
-        match &q.objective {
-            cinder_core::engine::dungeon::QuestObjective::DeliverParcel {
-                recipient_actor_id,
-                ..
-            } => ("delivery", recipient_actor_id.clone()),
-            _ => ("other", None),
-        }
+            .find_map(|room| {
+                room.features
+                    .iter()
+                    .find(|f| f.id == format!("quest_memento_{f2_quest_id}"))
+                    .map(|f| (room.id.clone(), f.id.clone(), f.interactions[0].id.clone()))
+            })
+            .expect("memento cache should exist on Floor 2")
     };
+
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &cache_room);
+    runtime
+        .run_turn(&format!("do {cache_feature}:{cache_interaction}"))
+        .expect("search memento cache");
+
+    let ready = runtime.quest_summaries().expect("ready memento");
+    assert!(ready[0].ready_to_turn_in);
+
+    // Return to Guild Hall and turn in to Elda.
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
     let gold_before = runtime
         .export_state()
         .expect("st")
         .actor_stat("player", "gold");
-    if objective_kind == "delivery" {
-        let rec_id = recipient_id.expect("bound delivery recipient on Floor 2");
-        let rec_room = {
-            let st = runtime.export_state().expect("st");
-            st.actor_current_room_id(runtime.content(), &rec_id)
-                .to_string()
-        };
-        runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &rec_room);
-        runtime
-            .run_turn(&format!("do {rec_id}:deliver_quest_{f2_quest_id}"))
-            .expect("deliver parcel on Floor 2");
-    } else {
-        let (cache_room, cache_feature, cache_interaction) = {
-            let exported = runtime.export_state().expect("export state");
-            let floor2 = exported.generated_world.floors.get(&2).expect("floor 2");
-            floor2
-                .rooms
-                .iter()
-                .find_map(|room| {
-                    room.features
-                        .iter()
-                        .find(|f| f.id == format!("quest_memento_{f2_quest_id}"))
-                        .map(|f| (room.id.clone(), f.id.clone(), f.interactions[0].id.clone()))
-                })
-                .expect("memento cache should exist on Floor 2")
-        };
-        runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &cache_room);
-        runtime
-            .run_turn(&format!("do {cache_feature}:{cache_interaction}"))
-            .expect("search memento cache");
-        runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
-        runtime
-            .run_turn(&format!("do elda:complete_quest_{f2_quest_id}"))
-            .expect("complete memento");
-    }
+    runtime
+        .run_turn(&format!("do elda:complete_quest_{f2_quest_id}"))
+        .expect("complete memento");
 
     let after = runtime.export_state().expect("after");
     assert!(after.actor_stat("player", "gold") > gold_before);
@@ -254,27 +171,10 @@ fn clearing_floor_1_guardian_posts_floor_2_commission_from_surface_patron_and_co
             .any(|deed| deed.contains("Floor 2")),
         "completing a commission should record a chronicle deed"
     );
-    // Completing the Floor 2 standalone commission reactively posts Part 2 on Floor 3
-    // for the same patron (Maren) and stamps identical arc metadata on both!
-    let parent = after
-        .generated_world
-        .quests
-        .iter()
-        .find(|q| q.id == f2_quest_id)
-        .expect("completed parent");
-    let sequel = after
-        .generated_world
-        .quests
-        .iter()
-        .find(|q| q.follows_quest_id.as_deref() == Some(f2_quest_id.as_str()))
-        .expect("reactive Part 2 sequel should post on completion");
-    assert_eq!(sequel.target_floor, 3);
-    assert_eq!(sequel.patron_actor_id.as_deref(), Some("maren"));
-    assert_eq!(sequel.patron_name, parent.patron_name);
-    assert_eq!(parent.chain_step, Some(1));
-    assert_eq!(sequel.chain_step, Some(2));
-    assert_eq!(parent.arc_title, sequel.arc_title);
-    assert!(parent.arc_title.is_some());
+    let done = runtime.quest_summaries().expect("done");
+    assert_eq!(done[0].status, "completed");
+    assert_eq!(done[0].kind, "memento");
+    assert!(done[0].lore.is_some());
 }
 
 #[test]

@@ -322,19 +322,5 @@ pub(super) fn record_dungeon_defeat(
         state.generated_world.chronicle.record_rumor(format!(
             "Word reached the Guild Hall that a lone adventurer defeated {actor_name}."
         ));
-        if let Some(source_floor) = state
-            .generated_world
-            .floors
-            .values()
-            .find(|f| f.guardian_actor_id.as_deref() == Some(actor_id))
-            .map(|f| f.floor_number)
-        {
-            state
-                .pending_quest_posts
-                .push(crate::engine::dungeon::PendingQuestPost::Standalone {
-                    target_floor: source_floor.saturating_add(1),
-                    source_floor: Some(source_floor),
-                });
-        }
     }
 }

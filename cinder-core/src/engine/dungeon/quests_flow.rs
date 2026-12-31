@@ -2,7 +2,6 @@
 
 use super::chronicle::{ChronicleDelta, StoryArcUpdate};
 use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
-use super::quest_authoring::PendingQuestPost;
 use super::quests::{
     GeneratedQuest, QuestObjective, QuestStatus, is_delivery_recipient, is_quest_ready_to_turn_in,
     quest_reward_summary,
@@ -169,13 +168,6 @@ pub(crate) fn complete_quest(
         .unwrap_or(("gold", "Gold"));
     grant_quest_rewards(state, content, &player_id, currency_stat, &quest);
     record_quest_chronicle_effects(state, &quest);
-    if quest.lore.is_some() && quest.chain_step.unwrap_or(1) < 2 {
-        let next_uncharted = state.generated_world.next_floor_number();
-        state.pending_quest_posts.push(PendingQuestPost::Sequel {
-            parent_quest_id: quest.id.clone(),
-            target_floor: next_uncharted,
-        });
-    }
 
     let room_id = state.current_room_id.clone();
     let is_delivery = matches!(quest.objective, QuestObjective::DeliverParcel { .. });

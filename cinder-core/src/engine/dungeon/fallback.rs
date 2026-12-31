@@ -1,5 +1,5 @@
 use super::chronicle::{CastUpdate, ChronicleDelta, FactionUpdate, StoryArcUpdate};
-use super::quests::GeneratedQuarryFlavor;
+use super::quests::{GeneratedQuarryFlavor, fallback_commission_for_next_floor};
 use super::skeleton::FloorRoomRole;
 use super::spec::{
     DungeonFloorRequest, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor,
@@ -260,6 +260,13 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                 resistance: Some(theme.primary_resistance.to_string()),
             })
             .collect(),
+        next_floor_commissions: fallback_commission_for_next_floor(
+            floor,
+            &theme.title,
+            &request.existing_quests,
+        )
+        .into_iter()
+        .collect(),
     })
 }
 

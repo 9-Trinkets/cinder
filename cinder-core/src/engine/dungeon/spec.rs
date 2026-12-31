@@ -2,7 +2,10 @@ use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
 use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
 use super::item_blueprints::GeneratedItemBlueprint;
 use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
-use super::quests::{GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation};
+use super::quest_storyteller::SurfaceResidentBrief;
+use super::quests::{
+    GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
+};
 use super::skeleton::FloorSkeleton;
 use super::tactics::{FloorTacticalPlan, tactical_catalog_prompt};
 use super::telemetry::PlayerTacticalProfile;
@@ -98,6 +101,9 @@ pub struct DungeonFloorRequest {
     /// reference real in-world places rather than pack titles or meta terms.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub surface_locations: Vec<String>,
+    /// Authored verbal surface residents currently in the pack's surface town.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub surface_residents: Vec<SurfaceResidentBrief>,
 }
 
 impl DungeonFloorRequest {
@@ -141,6 +147,7 @@ impl DungeonFloorRequest {
             quest_obligations: Vec::new(),
             existing_quests: Vec::new(),
             surface_locations: Vec::new(),
+            surface_residents: Vec::new(),
         }
     }
 
@@ -200,8 +207,13 @@ impl DungeonFloorRequest {
         self
     }
 
-    pub fn with_surface_locations(mut self, surface_locations: Vec<String>) -> Self {
+    pub fn with_surface_context(
+        mut self,
+        surface_locations: Vec<String>,
+        surface_residents: Vec<SurfaceResidentBrief>,
+    ) -> Self {
         self.surface_locations = surface_locations;
+        self.surface_residents = surface_residents;
         self
     }
 }
@@ -236,6 +248,9 @@ pub struct GeneratedFloorSpec {
     /// Optional biome-matched flavor for `AvengeFoe` vendetta quarries on this floor.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quest_quarries: Vec<GeneratedQuarryFlavor>,
+    /// 0..=2 commissions freely authored by the Stage 4 Storyteller for Floor `F + 1`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub next_floor_commissions: Vec<GeneratedCommissionSpec>,
 }
 
 impl GeneratedFloorSpec {
@@ -390,35 +405,14 @@ Respond ONLY with a single valid JSON object matching the exact schema requested
 
 /// Builds the user prompt for the AI GM to author one dungeon floor.
 pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
-    let prior = if request.previous_floors.is_empty() {
-        "None yet — this is the very first floor below the surface.".to_string()
-    } else {
-        request
-            .previous_floors
-            .iter()
-            .map(|f| {
-                format!(
-                    "- Floor {}: {} ({}) — {}",
-                    f.floor_number, f.title, f.biome, f.summary
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
+    let prior = super::design_desk_prompts::format_previous_floors(request);
+    let setting_line = super::design_desk_prompts::format_surface_setting(request);
     let chronicle_section = format_chronicle_section(request);
     let telemetry_section = format_telemetry_section(request);
     let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
     let actor_profile_section = format_actor_profile_section(&request.actor_profiles);
     let rooms_json = serde_json::to_string_pretty(&request.rooms).unwrap_or_default();
     let monster_prompt = r#"4 objects using only provided combat profile ids (include a healer profile if using field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "...", "description": "...", "template": "trade_good|healing_tonic|mana_tonic"}}"#;
-    let setting_line = if request.surface_locations.is_empty() {
-        "Setting: Surface settlement above the dungeon".to_string()
-    } else {
-        format!(
-            "Surface Landmarks: {}",
-            request.surface_locations.join(", ")
-        )
-    };
     format!(
         "{setting_line}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\

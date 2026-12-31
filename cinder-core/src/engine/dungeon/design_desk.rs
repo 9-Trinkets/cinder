@@ -18,6 +18,10 @@ use super::design_desk_prompts::{
     ENVIRONMENT_DESIGNER_SYSTEM_PROMPT, LEAD_DESIGNER_SYSTEM_PROMPT, build_character_writer_prompt,
     build_encounter_prompt, build_environment_chunk_prompt, build_lead_pitch_prompt,
 };
+use super::quest_storyteller::{
+    STORYTELLER_SYSTEM_PROMPT, StorytellerQuestDraft, build_storyteller_prompt,
+    parse_storyteller_response,
+};
 use super::quests::GeneratedQuarryFlavor;
 use super::spec::{
     DungeonFloorRequest, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor,
@@ -39,6 +43,7 @@ pub enum DesignDeskRole {
     EnvironmentDesigner,
     EncounterDesigner,
     CharacterWriter,
+    QuestDesigner,
 }
 
 impl DesignDeskRole {
@@ -48,6 +53,7 @@ impl DesignDeskRole {
             Self::EnvironmentDesigner => "dungeon_environment_designer",
             Self::EncounterDesigner => "dungeon_encounter_designer",
             Self::CharacterWriter => "dungeon_character_writer",
+            Self::QuestDesigner => "dungeon_quest_designer",
         }
     }
 
@@ -57,6 +63,7 @@ impl DesignDeskRole {
             Self::EnvironmentDesigner => "environment designer",
             Self::EncounterDesigner => "encounter designer",
             Self::CharacterWriter => "character writer",
+            Self::QuestDesigner => "quest storyteller",
         }
     }
 }
@@ -200,8 +207,41 @@ where
         GeneratedNpcFlavor::default()
     };
 
-    log_design_desk_outcome(request.floor_number, &npc);
-    Ok(assemble_floor_spec(pitch, rooms, props, encounters, npc))
+    // Stage 4: Storyteller ponders the chapter and freely authors 0..=2 commissions for Floor F + 1.
+    let draft = run_storyteller_stage(request, &pitch, &rooms, &encounters, &npc, run_role);
+    log_design_desk_outcome(request.floor_number, &npc, &draft);
+
+    let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
+    spec.next_floor_commissions = draft.commissions;
+    Ok(spec)
+}
+
+fn run_storyteller_stage<F>(
+    request: &DungeonFloorRequest,
+    pitch: &FloorPitchSpec,
+    rooms: &[GeneratedRoomFlavor],
+    encounters: &FloorEncounterSpec,
+    npc: &GeneratedNpcFlavor,
+    run_role: &F,
+) -> StorytellerQuestDraft
+where
+    F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
+{
+    let next_floor = request.floor_number.saturating_add(1);
+    let prompt = build_storyteller_prompt(request, pitch, rooms, encounters, npc);
+    match run_validated_specialist(
+        DesignDeskRole::QuestDesigner,
+        prompt,
+        STORYTELLER_SYSTEM_PROMPT,
+        parse_storyteller_response,
+        run_role,
+    ) {
+        Ok(draft) => draft,
+        Err(error) => {
+            eprintln!("[cinder] floor {next_floor} storyteller skipped: {error}");
+            StorytellerQuestDraft::default()
+        }
+    }
 }
 
 fn run_stage_2_parallel<F>(
@@ -393,6 +433,7 @@ pub fn assemble_floor_spec(
         tactical_plan: pitch.tactical_plan,
         chronicle_delta: pitch.chronicle_delta,
         quest_quarries: encounters.quest_quarries,
+        next_floor_commissions: Vec::new(),
     }
 }
 

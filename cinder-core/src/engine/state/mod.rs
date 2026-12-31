@@ -189,10 +189,6 @@ pub struct WorldState {
     /// realized via the grounded dialogue generator immediately afterward.
     #[serde(skip)]
     pub pending_actor_reactions: Vec<PendingActorReaction>,
-    /// Transient reactive Guild commission triggers (Guardian defeat / quest
-    /// completion) realized after the turn via `DialogueGenerator`.
-    #[serde(skip)]
-    pub pending_quest_posts: Vec<crate::engine::dungeon::PendingQuestPost>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -368,7 +364,6 @@ impl WorldState {
             generated_world: crate::engine::dungeon::GeneratedWorld::default(),
             pending_floor_generation: None,
             pending_actor_reactions: Vec::new(),
-            pending_quest_posts: Vec::new(),
         };
         crate::engine::dungeon::quests::seed_starter_quest(&mut state, content);
         let _ = crate::engine::waves::step_wave_controllers(&mut state, content);

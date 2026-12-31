@@ -4,8 +4,9 @@ use crate::engine::dungeon::{
     ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, PreviousFloorSummary,
     WorldFactKind, WorldFactUpdate, WorldFactVisibility, build_floor_skeleton,
     build_quest_history_digest, build_quest_obligations, collect_conversation_digests,
-    collect_known_dungeon_npcs, enter_existing_floor, floor_threat_budget,
-    materialize_floor_quests, materialize_floor_with_context, register_generated_floor,
+    collect_known_dungeon_npcs, collect_surface_residents, commit_storyteller_commissions,
+    enter_existing_floor, floor_threat_budget, materialize_floor_quests,
+    materialize_floor_with_context, register_generated_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -103,7 +104,7 @@ impl CinderRuntime {
                 )
                 .with_known_npcs(known_npcs)
                 .with_quest_context(quest_obligations, existing_quests)
-                .with_surface_locations(
+                .with_surface_context(
                     self.content
                         .rooms
                         .iter()
@@ -116,6 +117,7 @@ impl CinderRuntime {
                         })
                         .map(|room| room.title.clone())
                         .collect(),
+                    collect_surface_residents(self.content.as_ref(), &state),
                 )
                 .with_available_items(
                     self.content
@@ -191,6 +193,13 @@ impl CinderRuntime {
                 self.content.as_ref(),
                 &spec.quest_quarries,
                 &req.tactical_profile.unlocked_damage_kinds,
+            );
+            let next_floor = target_floor.saturating_add(1);
+            commit_storyteller_commissions(
+                &mut state,
+                self.content.as_ref(),
+                next_floor,
+                &spec.next_floor_commissions,
             );
             let mut chronicle = state.generated_world.chronicle.clone();
             chronicle.distill_from_state(self.content.as_ref(), &state);

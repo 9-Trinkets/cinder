@@ -67,13 +67,6 @@ pub trait DialogueGenerator: Send + Sync {
             request.floor_number
         ))
     }
-
-    fn generate_quest_commission(
-        &self,
-        request: &crate::engine::dungeon::QuestAuthoringRequest,
-    ) -> Result<crate::engine::dungeon::GeneratedCommissionSpec, String> {
-        Ok(crate::engine::dungeon::fallback_quest_commission(request))
-    }
 }
 
 /// Sanitizes generated comms dispatch text by:

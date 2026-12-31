@@ -258,43 +258,6 @@ impl DialogueGenerator for SynapseDialogueGenerator {
             )
         })
     }
-
-    fn generate_quest_commission(
-        &self,
-        request: &crate::engine::dungeon::QuestAuthoringRequest,
-    ) -> Result<crate::engine::dungeon::GeneratedCommissionSpec, String> {
-        let role_name = if self.workflow.roles.contains_key("dungeon_quest_designer") {
-            "dungeon_quest_designer"
-        } else {
-            DUNGEON_FLOOR_GM_ROLE
-        };
-        let prompt = crate::engine::dungeon::build_quest_authoring_prompt(request);
-        let mut last_error = String::new();
-        for attempt in 1..=2 {
-            let effective_prompt = if attempt == 1 {
-                prompt.clone()
-            } else {
-                format!(
-                    "{prompt}\n\nIMPORTANT: Your previous response failed validation ({last_error}). Return ONLY a single valid JSON object matching the exact schema."
-                )
-            };
-            match self.run_text_role_with_timeout(
-                role_name,
-                effective_prompt,
-                crate::engine::dungeon::QUEST_AUTHOR_SYSTEM_PROMPT.to_string(),
-                DUNGEON_FLOOR_GENERATION_TIMEOUT,
-            ) {
-                Ok(raw) => {
-                    match crate::engine::dungeon::parse_quest_authoring_spec(&raw, request) {
-                        Ok(spec) => return Ok(spec),
-                        Err(err) => last_error = err,
-                    }
-                }
-                Err(err) => last_error = err,
-            }
-        }
-        Err(last_error)
-    }
 }
 
 #[cfg(test)]
