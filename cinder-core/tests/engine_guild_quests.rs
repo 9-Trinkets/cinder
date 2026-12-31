@@ -258,6 +258,7 @@ fn monster_drop_gathering_quests_attach_drops_to_regular_floor_monsters() {
         id: "gather_glands".to_string(),
         title: "Venom Glands for the Alchemist".to_string(),
         patron_name: "Alchemist Corin".to_string(),
+        patron_actor_id: None,
         story: "Needs venom glands from Floor 1 creatures.".to_string(),
         target_floor: 1,
         status: QuestStatus::Active,

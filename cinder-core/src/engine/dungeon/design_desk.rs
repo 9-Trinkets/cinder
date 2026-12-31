@@ -11,16 +11,14 @@
 
 use super::chronicle::ChronicleDelta;
 use super::design_desk_direction::{
-    CharacterDirectionBrief, QuestDirectionBrief, log_design_desk_outcome,
-    parse_quest_commission_spec, should_run_character_writer, should_run_quest_designer,
+    CharacterDirectionBrief, log_design_desk_outcome, should_run_character_writer,
 };
 use super::design_desk_prompts::{
     CHARACTER_WRITER_SYSTEM_PROMPT, ENCOUNTER_DESIGNER_SYSTEM_PROMPT,
     ENVIRONMENT_DESIGNER_SYSTEM_PROMPT, LEAD_DESIGNER_SYSTEM_PROMPT, build_character_writer_prompt,
     build_encounter_prompt, build_environment_chunk_prompt, build_lead_pitch_prompt,
 };
-use super::design_desk_quest_prompts::{QUEST_DESIGNER_SYSTEM_PROMPT, build_quest_designer_prompt};
-use super::quests::{GeneratedCommissionSpec, GeneratedQuarryFlavor};
+use super::quests::GeneratedQuarryFlavor;
 use super::spec::{
     DungeonFloorRequest, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor,
     GeneratedNpcFlavor, GeneratedRoomFlavor, SkeletonRoomBrief, extract_json_object,
@@ -41,7 +39,6 @@ pub enum DesignDeskRole {
     EnvironmentDesigner,
     EncounterDesigner,
     CharacterWriter,
-    QuestDesigner,
 }
 
 impl DesignDeskRole {
@@ -51,7 +48,6 @@ impl DesignDeskRole {
             Self::EnvironmentDesigner => "dungeon_environment_designer",
             Self::EncounterDesigner => "dungeon_encounter_designer",
             Self::CharacterWriter => "dungeon_character_writer",
-            Self::QuestDesigner => "dungeon_quest_designer",
         }
     }
 
@@ -61,7 +57,6 @@ impl DesignDeskRole {
             Self::EnvironmentDesigner => "environment designer",
             Self::EncounterDesigner => "encounter designer",
             Self::CharacterWriter => "character writer",
-            Self::QuestDesigner => "quest designer",
         }
     }
 }
@@ -78,8 +73,6 @@ pub struct FloorPitchSpec {
     pub chronicle_delta: Option<ChronicleDelta>,
     #[serde(default)]
     pub character_direction: Option<CharacterDirectionBrief>,
-    #[serde(default)]
-    pub quest_direction: Option<QuestDirectionBrief>,
 }
 
 /// Floor-wide key, treasure, and spring flavor authored by the primary room chunk.
@@ -207,50 +200,8 @@ where
         GeneratedNpcFlavor::default()
     };
 
-    // Stage 4: Quest Designer runs when Lead Designer directs a Floor F + 1 commission.
-    let next_floor_commission =
-        run_quest_designer_stage(request, &pitch, &rooms, &encounters, &npc, run_role);
-    log_design_desk_outcome(
-        request.floor_number,
-        &pitch,
-        &npc,
-        next_floor_commission.as_ref(),
-    );
-
-    let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
-    spec.next_floor_commission = next_floor_commission;
-    Ok(spec)
-}
-
-fn run_quest_designer_stage<F>(
-    request: &DungeonFloorRequest,
-    pitch: &FloorPitchSpec,
-    rooms: &[GeneratedRoomFlavor],
-    encounters: &FloorEncounterSpec,
-    npc: &GeneratedNpcFlavor,
-    run_role: &F,
-) -> Option<GeneratedCommissionSpec>
-where
-    F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
-{
-    if !should_run_quest_designer(request, pitch) {
-        return None;
-    }
-    let next_floor = request.floor_number.saturating_add(1);
-    let prompt = build_quest_designer_prompt(request, pitch, rooms, encounters, npc);
-    match run_validated_specialist(
-        DesignDeskRole::QuestDesigner,
-        prompt,
-        QUEST_DESIGNER_SYSTEM_PROMPT,
-        parse_quest_commission_spec,
-        run_role,
-    ) {
-        Ok(commission) => commission,
-        Err(error) => {
-            eprintln!("[cinder] quest designer skipped for Floor {next_floor}: {error}");
-            None
-        }
-    }
+    log_design_desk_outcome(request.floor_number, &npc);
+    Ok(assemble_floor_spec(pitch, rooms, props, encounters, npc))
 }
 
 fn run_stage_2_parallel<F>(
@@ -442,7 +393,6 @@ pub fn assemble_floor_spec(
         tactical_plan: pitch.tactical_plan,
         chronicle_delta: pitch.chronicle_delta,
         quest_quarries: encounters.quest_quarries,
-        next_floor_commission: None,
     }
 }
 

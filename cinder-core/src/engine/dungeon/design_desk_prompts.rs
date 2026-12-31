@@ -16,8 +16,7 @@ You are the Lead Dungeon Designer and Creative Director for an atmospheric fanta
 Your job is to establish a vivid, original floor identity starkly distinct from earlier floors,
 compose a fresh tactical doctrine from the motif catalog that challenges the player's combat habits,
 evolve the persistent campaign chronicle (arcs, factions, cast, rumors, and durable lore facts),
-and give brief creative direction on whether this floor needs a dungeon NPC and whether the Guild
-Commission Board should post a fresh story contract for the next floor below.
+and decide whether this floor should host a dungeon NPC.
 Never use mechanical jargon or numbers (HP, MP, damage, level) in narrative text.
 Respond ONLY with a single valid JSON object matching the exact schema requested.";
 
@@ -54,23 +53,18 @@ pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest) -> String {
     let telemetry_section = format_telemetry_section(request);
     let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
     let quest_context = format_lead_quest_context(request);
-    let next_floor = request.floor_number.saturating_add(1);
+    let quest_block = if quest_context.is_empty() {
+        String::new()
+    } else {
+        format!("\n\nFloor Quest Obligations:\n{quest_context}")
+    };
 
     format!(
         "{setting_line}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT biome and mood):\n{prior}\n\n\
-Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}\n\n\
-Quest Landscape:\n{quest_context}\n\n\
+Campaign Chronicle & Player History (continue active arcs, reuse recurring cast when fitting, react to player deeds & conversations):\n{chronicle_section}{quest_block}\n\n\
 World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
-Creative Direction Rules:\n\
-- character_direction: Decide whether Floor {floor} should host a dungeon NPC (include_npc: true/false; leave occasional floors solitary for atmosphere unless a delivery recipient is required). When true, guide what kind of character or recurring cast member fits the narrative right now.\n\
-- quest_direction: Decide whether the Guild Commission Board should post a fresh contract targeting Floor {next_floor} (post_commission: true/false). When true, review Existing Commissions So Far and vary archetypes and patrons across floors rather than repeating the previous floor's archetype. Available archetypes:\n\
-  * investigate_site — study 2 mysterious carvings, shrines, or anomalies to uncover lore (no fetch items).\n\
-  * deliver_parcel — carry a sealed dispatch or package from a surface patron down to a named NPC on Floor {next_floor}.\n\
-  * retrieve_memento — search a fallen delver's pack or hidden cache for a lost personal keepsake.\n\
-  * avenge_foe — hunt a named elite creature and bring back a physical trophy as proof.\n\
-  * gather_flora / gather_monster_drop — harvest rare dungeon flora or monster reagents.\n\
-  Specify a patron from across the world (city artisan, archivist, faction, surface Guild figure, grieving family, or recurring delver) using a concise personal name and craft/role (<Role> <Name>—invent a fresh original name), plus a 1-sentence story hook. Refer to the guild simply as \"the Guild\" or \"the Adventurers' Guild\"—never invent a new proper name for the guild or use meta terms like \"Surface Hub\". For a standalone commission, invent a BRAND-NEW patron not listed in Existing Commissions So Far, choose a DIFFERENT archetype from the most recent commission, and leave continues_quest_id empty (leave arc_title empty unless intentionally beginning a new multi-part arc). ONLY set continues_quest_id to a commission listed under Eligible Completed Sequel Candidates; for a sequel, keep its EXACT existing arc_title, reuse the same patron (or an explicitly connected colleague referencing the prior quest's patron and discovery), and build hook_guidance directly on what Part 1 uncovered while choosing a fresh archetype. Never set continues_quest_id to a posted or active commission.\n\n\
+Character Direction Rule: Decide whether Floor {floor} should host a dungeon NPC (include_npc: true/false; leave occasional floors solitary for atmosphere unless a delivery recipient is required). When true, guide what kind of character or recurring cast member fits the narrative right now.\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -80,8 +74,7 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"summary\": \"1-2 sentence atmospheric overview of this floor\",\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
   \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|ally|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
-  \"character_direction\": {{\"include_npc\": true, \"guidance\": \"1 sentence describing who fits this floor and why\"}},\n\
-  \"quest_direction\": {{\"post_commission\": true, \"archetype\": \"investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop\", \"patron_guidance\": \"concise patron name/role and motivation\", \"hook_guidance\": \"1 sentence narrative hook targeting Floor {next_floor}\", \"continues_quest_id\": \"\", \"arc_title\": \"\"}}\n\
+  \"character_direction\": {{\"include_npc\": true, \"guidance\": \"1 sentence describing who fits this floor and why\"}}\n\
 }}",
         floor = request.floor_number,
         level = request.hero_level,

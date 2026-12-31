@@ -229,6 +229,26 @@ pub(crate) fn is_delivery_recipient(quest: &GeneratedQuest, actor: &ActorDefinit
 ///   logged contracts (with live progress), and recently completed commissions.
 /// - `PublicRumorListener` NPCs know publicly posted board slips and anonymous
 ///   recently completed Guild commissions (preserving epistemic privacy).
+fn own_patron_quest_note(state: &WorldState, actor_id: &str) -> Option<String> {
+    let own_open: Vec<String> = state
+        .generated_world
+        .quests
+        .iter()
+        .filter(|q| {
+            q.patron_actor_id.as_deref() == Some(actor_id)
+                && matches!(q.status, QuestStatus::Posted | QuestStatus::Active)
+        })
+        .take(3)
+        .map(|q| format!("\"{}\" (Floor {}): {}", q.title, q.target_floor, q.story))
+        .collect();
+    (!own_open.is_empty()).then(|| {
+        format!(
+            "Guild commissions YOU personally posted on the board (you do not know who accepted them unless told): {}.",
+            own_open.join("; ")
+        )
+    })
+}
+
 pub(crate) fn quest_grounding_notes_for_actor(
     state: &WorldState,
     actor: &ActorDefinition,
@@ -236,13 +256,14 @@ pub(crate) fn quest_grounding_notes_for_actor(
     if state.generated_world.quests.is_empty() {
         return Vec::new();
     }
+    let mut notes = own_patron_quest_note(state, &actor.id)
+        .into_iter()
+        .collect::<Vec<_>>();
     let is_registrar = actor.has_capability(ActorCapability::QuestRegistrar);
     let is_listener = actor.has_capability(ActorCapability::PublicRumorListener);
     if !is_registrar && !is_listener {
-        return Vec::new();
+        return notes;
     }
-
-    let mut notes = Vec::new();
     let posted_limit = if is_registrar { 4 } else { 3 };
     let posted: Vec<String> = posted_quests_deepest_first(state)
         .into_iter()

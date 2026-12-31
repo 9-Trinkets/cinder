@@ -77,8 +77,10 @@ pub struct QuestSiteDraft {
 /// commission targeting the next uncharted floor (`F + 1`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GeneratedCommissionSpec {
+    #[serde(default)]
     pub archetype: String,
     pub title: String,
+    #[serde(default)]
     pub patron_name: String,
     pub story: String,
     #[serde(default)]
@@ -174,6 +176,7 @@ pub fn commission_from_spec_with_history(
         id: quest_id,
         title: title.to_string(),
         patron_name: patron_name.to_string(),
+        patron_actor_id: None,
         story: story.to_string(),
         target_floor: target_floor.max(1),
         status: QuestStatus::Posted,

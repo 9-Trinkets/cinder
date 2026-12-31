@@ -20,6 +20,8 @@ mod materialize_rooms;
 mod materialize_tactics;
 mod materialize_tactics_builders;
 mod profile_catalog;
+pub mod quest_authoring;
+mod quest_authoring_prompts;
 pub mod quests;
 mod quests_fallback;
 mod quests_flow;
@@ -47,11 +49,20 @@ pub use design_desk::{
     DesignDeskRole, FloorEncounterSpec, FloorPitchSpec, FloorPropsSpec, FloorRoomsChunkSpec,
     ROOM_CHUNK_SIZE, assemble_floor_spec, run_design_desk_pipeline, split_room_chunks,
 };
-pub use design_desk_direction::{CharacterDirectionBrief, QuestDirectionBrief};
+pub use design_desk_direction::CharacterDirectionBrief;
 pub use fallback::fallback_floor_spec;
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
 pub use profile_catalog::ActorProfileBrief;
+pub(crate) use quest_authoring::run_pending_quest_posts;
+pub use quest_authoring::{
+    PendingQuestPost, QuestAuthoringMode, QuestAuthoringRequest, SurfacePatronBrief,
+    pick_surface_patron,
+};
+pub use quest_authoring_prompts::{
+    QUEST_AUTHOR_SYSTEM_PROMPT, build_quest_authoring_prompt, fallback_quest_commission,
+    parse_quest_authoring_spec,
+};
 pub use quests::{
     GatherSource, GeneratedCommissionSpec, GeneratedQuarryFlavor, GeneratedQuest,
     QuestHistoryBrief, QuestLorePayoff, QuestObjective, QuestObligation, QuestReward,

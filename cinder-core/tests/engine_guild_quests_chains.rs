@@ -310,7 +310,8 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
         );
     }
 
-    // Descend to Floor 1 so a posted Floor 2 commission exists, then ask Maren: she sees posted board slips!
+    // Clear Floor 1's Guardian so Maren posts a Floor 2 commission, then ask Maren:
+    // she sees both the public board listing and that she personally posted it!
     {
         let mut st = runtime.export_state().expect("st");
         st.pending_floor_generation = Some(1);
@@ -319,6 +320,35 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
             .expect("rebuild");
     }
     runtime.generate_pending_floor().expect("gen floor 1");
+    let (guardian_room, guardian_id) = {
+        let st = runtime.export_state().expect("st");
+        let f1 = st.generated_world.floors.get(&1).expect("floor 1");
+        (
+            f1.guardian_room_id.clone(),
+            f1.guardian_actor_id.clone().expect("guardian id"),
+        )
+    };
+    {
+        let mut st = runtime.export_state().expect("st");
+        let content = (*runtime.content()).clone();
+        st.current_room_id = guardian_room.clone();
+        st.set_actor_room("player", &guardian_room);
+        st.combat
+            .actor_stats
+            .entry(guardian_id.clone())
+            .or_default()
+            .insert("hp".to_string(), 1);
+        st.combat
+            .actor_stats
+            .entry("player".to_string())
+            .or_default()
+            .insert("strength".to_string(), 200);
+        runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
+            .expect("rebuild");
+    }
+    runtime
+        .run_turn(&format!("attack {guardian_id}"))
+        .expect("defeat floor 1 guardian");
     runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_exchange");
     runtime
         .run_turn("talk to maren Heard of any new commissions?")
@@ -333,5 +363,48 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
             "Maren (PublicRumorListener) should know publicly posted board commissions: {:?}",
             maren_req.subtext_notes
         );
+        assert!(
+            maren_req
+                .subtext_notes
+                .iter()
+                .any(|n| n.contains("Guild commissions YOU personally posted on the board")),
+            "Maren should know when a commission on the board was posted by her: {:?}",
+            maren_req.subtext_notes
+        );
     }
+}
+
+#[test]
+fn dynamic_surface_patron_discovery_rotates_authored_townsfolk_and_skips_nonverbal_or_empty_packs()
+{
+    let pack = load_lyra_pack();
+    let mut state = WorldState::new(&pack);
+
+    // Prefers non-registrar verbal surface NPCs: Maren, then Seraphine, then Elda.
+    // Never picks Lyra (player) or Tansy (nonverbal pet).
+    let p1 = cinder_core::engine::dungeon::pick_surface_patron(&pack, &state).expect("p1");
+    assert_eq!(p1.actor_id.as_deref(), Some("maren"));
+
+    let mut q1 = state.generated_world.quests[0].clone();
+    q1.id = "q_maren".to_string();
+    q1.patron_actor_id = p1.actor_id.clone();
+    q1.patron_name = p1.name.clone();
+    state.generated_world.quests.push(q1);
+
+    let p2 = cinder_core::engine::dungeon::pick_surface_patron(&pack, &state).expect("p2");
+    assert_eq!(p2.actor_id.as_deref(), Some("seraphine"));
+
+    let mut q2 = state.generated_world.quests[0].clone();
+    q2.id = "q_seraphine".to_string();
+    q2.patron_actor_id = p2.actor_id.clone();
+    q2.patron_name = p2.name.clone();
+    state.generated_world.quests.push(q2);
+
+    let p3 = cinder_core::engine::dungeon::pick_surface_patron(&pack, &state).expect("p3");
+    assert_eq!(p3.actor_id.as_deref(), Some("elda"));
+
+    // Pack with no non-player surface NPCs gracefully returns None.
+    let mut empty_pack = pack.clone();
+    empty_pack.actors.retain(|a| a.id == "player");
+    assert!(cinder_core::engine::dungeon::pick_surface_patron(&empty_pack, &state).is_none());
 }

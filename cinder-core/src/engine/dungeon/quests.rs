@@ -133,6 +133,8 @@ pub struct GeneratedQuest {
     pub id: String,
     pub title: String,
     pub patron_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patron_actor_id: Option<String>,
     pub story: String,
     pub target_floor: u32,
     pub status: QuestStatus,
@@ -203,6 +205,7 @@ fn quest_from_starter_def(def: &DungeonStarterQuestDefinition) -> GeneratedQuest
         id: def.id.clone(),
         title: def.title.clone(),
         patron_name: def.patron_name.clone(),
+        patron_actor_id: None,
         story: def.story.clone(),
         target_floor: def.target_floor.max(1),
         status: QuestStatus::Posted,
