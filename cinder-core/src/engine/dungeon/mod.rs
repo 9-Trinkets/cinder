@@ -87,13 +87,37 @@ use crate::content::types::{ContentPack, ItemStorageTarget};
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{ActorRelationship, ActorStance, WorldState, resolve_inventory_specs};
 
+/// Removes any non-hostile NPC from a newly materialized floor if that actor ID
+/// already belongs to an active party companion or currently fallen delver,
+/// preventing accidental relocation or overwrite of companions traveling with
+/// the player.
+pub fn strip_protected_actors_from_floor(
+    floor: &mut GeneratedFloor,
+    state: &WorldState,
+    content: &ContentPack,
+) {
+    floor.actors.retain(|actor| {
+        if actor.attackable || content.is_player_actor(&actor.id) {
+            return true;
+        }
+        !is_actor_protected_from_relocation(state, &actor.id)
+    });
+}
+
+pub(crate) fn is_actor_protected_from_relocation(state: &WorldState, actor_id: &str) -> bool {
+    state.follows_player(actor_id)
+        || state.stance(actor_id) == ActorStance::Allied
+        || recovery::is_actor_currently_fallen(state, actor_id)
+}
+
 /// Registers a newly generated floor into live `WorldState`: seeds actor
 /// stats, relationships, inventories, room/feature items, and discovery vars.
 pub fn register_generated_floor(
     state: &mut WorldState,
     content: &ContentPack,
-    floor: GeneratedFloor,
+    mut floor: GeneratedFloor,
 ) {
+    strip_protected_actors_from_floor(&mut floor, state, content);
     let floor_number = floor.floor_number;
     for actor in &floor.actors {
         seed_generated_actor(state, content, actor);

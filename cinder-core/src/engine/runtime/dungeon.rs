@@ -6,7 +6,7 @@ use crate::engine::dungeon::{
     build_quest_history_digest, build_quest_obligations, collect_conversation_digests,
     collect_known_dungeon_npcs, collect_surface_residents, commit_storyteller_commissions,
     enter_existing_floor, floor_threat_budget, materialize_floor_quests,
-    materialize_floor_with_context, register_generated_floor,
+    materialize_floor_with_context, register_generated_floor, strip_protected_actors_from_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -187,6 +187,7 @@ impl CinderRuntime {
                 .state
                 .lock()
                 .map_err(|_| "failed to lock runtime state to commit generated floor")?;
+            strip_protected_actors_from_floor(&mut floor, &state, self.content.as_ref());
             commit_storyteller_commissions(
                 &mut state,
                 self.content.as_ref(),
@@ -201,7 +202,6 @@ impl CinderRuntime {
                 &req.tactical_profile.unlocked_damage_kinds,
             );
             let mut chronicle = state.generated_world.chronicle.clone();
-            chronicle.distill_from_state(self.content.as_ref(), &state);
             chronicle.record_fact(
                 target_floor,
                 WorldFactUpdate {
@@ -236,6 +236,7 @@ impl CinderRuntime {
                     &spec.npc.persona_notes,
                 );
             }
+            chronicle.distill_from_state(self.content.as_ref(), &state);
             state.generated_world.chronicle = chronicle;
             register_generated_floor(&mut state, self.content.as_ref(), floor.clone());
             let mut updated_pack = (*self.content).clone();

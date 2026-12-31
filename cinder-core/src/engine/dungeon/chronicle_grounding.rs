@@ -1,13 +1,13 @@
-use super::chronicle::{ConversationDigest, WorldChronicle};
+use super::chronicle::{ConversationDigest, RecurringCharacter, WorldChronicle};
 use super::spec::{DungeonFloorRequest, KnownDungeonNpc};
 use crate::content::types::{ActorCapability, ContentPack};
-use crate::engine::state::WorldState;
+use crate::engine::state::{ActorStance, WorldState};
 use std::collections::BTreeMap;
 
 impl WorldChronicle {
-    /// Distills durable conversation summaries and recent story choices from
-    /// live `WorldState` into GM-only world memory (`player_ledger`) and
-    /// per-NPC `personal_memories`.
+    /// Distills durable conversation summaries, recent story choices, and live
+    /// party-companion / fallen-delver status from `WorldState` into GM-only
+    /// world memory (`player_ledger`), per-NPC `personal_memories`, and `cast`.
     pub fn distill_from_state(&mut self, content: &ContentPack, state: &WorldState) {
         for digest in collect_conversation_digests(content, state) {
             self.record_deed(format!(
@@ -23,6 +23,58 @@ impl WorldChronicle {
                 self.record_personal_memory(npc_memory_id, value);
             } else if key.starts_with("choice_deed:") && !value.trim().is_empty() {
                 self.record_deed(value);
+            }
+        }
+        self.sync_cast_from_state(content, state);
+    }
+
+    fn sync_cast_from_state(&mut self, content: &ContentPack, state: &WorldState) {
+        for member in &mut self.cast {
+            let actor_id = resolve_cast_actor_id(state, &member.id);
+            if actor_id != member.id {
+                member.id = actor_id.clone();
+            }
+            if super::recovery::is_actor_currently_fallen(state, &actor_id) {
+                member.status = "fallen".to_string();
+            } else if state.follows_player(&actor_id)
+                || state.stance(&actor_id) == ActorStance::Allied
+            {
+                member.status = "in_party".to_string();
+                member.relationship = "companion".to_string();
+            } else if matches!(member.status.as_str(), "in_party" | "fallen") {
+                member.status = "delving".to_string();
+            }
+        }
+        self.ensure_active_companions_in_cast(content, state);
+    }
+
+    fn ensure_active_companions_in_cast(&mut self, content: &ContentPack, state: &WorldState) {
+        for (&floor_number, floor) in &state.generated_world.floors {
+            for actor in &floor.actors {
+                if actor.attackable || content.is_player_actor(&actor.id) {
+                    continue;
+                }
+                let in_party = state.follows_player(&actor.id)
+                    || state.stance(&actor.id) == ActorStance::Allied;
+                if !in_party || self.cast.iter().any(|c| c.id == actor.id) {
+                    continue;
+                }
+                let status = if super::recovery::is_actor_currently_fallen(state, &actor.id) {
+                    "fallen"
+                } else {
+                    "in_party"
+                };
+                self.cast.push(RecurringCharacter {
+                    id: actor.id.clone(),
+                    name: actor.name.clone(),
+                    role: "delver".to_string(),
+                    goal: "Traveling alongside the player as a party companion.".to_string(),
+                    status: status.to_string(),
+                    last_floor: floor_number,
+                    relationship: "companion".to_string(),
+                    profiles: actor.profiles.clone(),
+                    persona_notes: Vec::new(),
+                });
             }
         }
     }
@@ -182,9 +234,7 @@ pub fn collect_known_dungeon_npcs(
         for actor in floor.actors.iter().filter(|a| {
             !a.attackable
                 && !content.is_player_actor(&a.id)
-                && !state.follows_player(&a.id)
-                && state.stance(&a.id) != crate::engine::state::ActorStance::Allied
-                && !super::recovery::is_actor_currently_fallen(state, &a.id)
+                && !super::is_actor_protected_from_relocation(state, &a.id)
         }) {
             let interacted = player_interacted_with_npc(state, &viewer_id, &actor.id);
             let summary = state
@@ -272,18 +322,7 @@ pub(super) fn format_chronicle_section(request: &DungeonFloorRequest) -> String 
             ));
         }
     }
-    if !c.cast.is_empty() {
-        lines.push(
-            "Known Cast Notes (reuse an actor_id in npc.actor_id to relocate them and continue their story!):"
-                .to_string(),
-        );
-        for m in &c.cast {
-            lines.push(format!(
-                "- [{}] {} ({}, status: {}, last Floor {}, rel: {}): {}",
-                m.id, m.name, m.role, m.status, m.last_floor, m.relationship, m.goal
-            ));
-        }
-    }
+    append_cast_lines(&c.cast, &mut lines);
     if !c.player_ledger.is_empty() {
         lines.push("Recent Player Deeds:".to_string());
         for deed in c.player_ledger.iter().rev().take(6) {
@@ -313,6 +352,40 @@ pub(super) fn format_chronicle_section(request: &DungeonFloorRequest) -> String 
         "Fresh expedition — seed 1-2 compelling overarching mysteries, 1-2 factions, and introduce the first fellow delver.".to_string()
     } else {
         lines.join("\n")
+    }
+}
+
+fn resolve_cast_actor_id(state: &WorldState, cast_id: &str) -> String {
+    if super::is_actor_protected_from_relocation(state, cast_id) {
+        return cast_id.to_string();
+    }
+    let prefixed = format!("npc_{cast_id}");
+    if super::is_actor_protected_from_relocation(state, &prefixed) {
+        return prefixed;
+    }
+    cast_id.to_string()
+}
+
+fn append_cast_lines(cast: &[RecurringCharacter], lines: &mut Vec<String>) {
+    let party: Vec<&RecurringCharacter> = cast.iter().filter(|m| m.status == "in_party").collect();
+    let others: Vec<&RecurringCharacter> = cast.iter().filter(|m| m.status != "in_party").collect();
+    if !party.is_empty() {
+        lines.push(
+            "Current Party Companions (traveling with the player right now — do NOT spawn or relocate as a floor NPC):"
+                .to_string(),
+        );
+        for m in party {
+            lines.push(format!("- [{}] {} ({}): {}", m.id, m.name, m.role, m.goal));
+        }
+    }
+    if !others.is_empty() {
+        lines.push("Other Known Characters:".to_string());
+        for m in others {
+            lines.push(format!(
+                "- [{}] {} ({}, status: {}, last Floor {}, rel: {}): {}",
+                m.id, m.name, m.role, m.status, m.last_floor, m.relationship, m.goal
+            ));
+        }
     }
 }
 

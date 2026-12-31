@@ -409,3 +409,83 @@ fn generated_npc_separates_name_and_title_and_surfaces_title_on_inspect() {
     );
     assert!(output.contains("A lithe scout with wind-chapped cheeks."));
 }
+
+#[test]
+fn active_party_companion_syncs_chronicle_and_cannot_be_relocated_as_floor_npc() {
+    use crate::engine::dungeon::chronicle_grounding::format_chronicle_section;
+    use crate::engine::dungeon::register_generated_floor;
+    use crate::engine::state::{ActorRelationship, ActorStance};
+
+    let mut content = load_named_pack("lyra", None).expect("Lyra pack");
+    let themes = content
+        .settings
+        .dungeon
+        .as_ref()
+        .expect("dungeon settings")
+        .fallback_themes
+        .clone();
+    let mut state = WorldState::new(&content);
+
+    let skel1 = build_floor_skeleton(1, 101);
+    let req1 = DungeonFloorRequest::from_skeleton(&skel1, 1, "en", "Lyra", vec![])
+        .with_fallback_content(themes.clone(), None);
+    let mut spec1 = fallback_floor_spec(&req1).expect("fallback spec 1");
+    spec1.npc.name = "Bren".to_string();
+    let floor1 = materialize_floor(&skel1, &spec1, &content);
+    let bren = floor1
+        .actors
+        .iter()
+        .find(|a| !a.attackable)
+        .expect("floor 1 npc")
+        .clone();
+    state.generated_world.chronicle.register_floor_npc(
+        1,
+        &bren.id,
+        &bren.name,
+        &bren.profiles,
+        &[],
+    );
+    register_generated_floor(&mut state, &content, floor1);
+    state.generated_world.apply_to(&mut content);
+
+    state.set_relationship(
+        &bren.id,
+        ActorRelationship {
+            stance: ActorStance::Allied,
+            follows_player: true,
+        },
+    );
+    let player_room = state.current_room_id.clone();
+    state.set_actor_room(&bren.id, &player_room);
+
+    // 1 & 2: Distilling live state syncs party status and splits chronicle prompt cleanly.
+    let mut chronicle = state.generated_world.chronicle.clone();
+    chronicle.distill_from_state(&content, &state);
+    let cast_entry = chronicle
+        .cast
+        .iter()
+        .find(|m| m.id == bren.id)
+        .expect("bren in cast");
+    assert_eq!(cast_entry.status, "in_party");
+    assert_eq!(cast_entry.relationship, "companion");
+
+    let skel2 = build_floor_skeleton(2, 202);
+    let req2 = DungeonFloorRequest::from_skeleton(&skel2, 2, "en", "Lyra", vec![])
+        .with_fallback_content(themes, None)
+        .with_campaign_context(chronicle, vec![], Default::default(), 10);
+    let rendered = format_chronicle_section(&req2);
+    assert!(rendered.contains("Current Party Companions"));
+    assert!(!rendered.contains("reuse an actor_id"));
+
+    // 3: Floor registration strips active companions instead of relocating them.
+    let mut spec2 = fallback_floor_spec(&req2).expect("fallback spec 2");
+    spec2.npc.actor_id = Some(bren.id.clone());
+    spec2.npc.name = "Bren".to_string();
+    let floor2 = materialize_floor(&skel2, &spec2, &content);
+    register_generated_floor(&mut state, &content, floor2);
+
+    let stored_f2 = state.generated_world.floors.get(&2).expect("floor 2");
+    assert!(stored_f2.actors.iter().all(|a| a.id != bren.id));
+    assert_eq!(state.actor_current_room_id(&content, &bren.id), player_room);
+    assert!(state.follows_player(&bren.id));
+}
