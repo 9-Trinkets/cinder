@@ -67,11 +67,6 @@ export default function GameHeader({
                   title={t('hud.questsShortcut')}
                 >
                   {t('hud.quests')}
-                  {hasUnreadQuests && (
-                    <span className="inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-gold text-canvas text-[10px] font-bold leading-none tabular-nums">
-                      {unreadQuestCount}
-                    </span>
-                  )}
                 </button>
               )}
               <button
@@ -166,11 +161,6 @@ export default function GameHeader({
               aria-label={t('hud.questJournal')}
             >
               {t('hud.quests')}
-              {hasUnreadQuests && (
-                <span className="inline-flex items-center justify-center min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-gold text-canvas text-[10px] font-bold leading-none tabular-nums">
-                  {unreadQuestCount}
-                </span>
-              )}
             </button>
           )}
         </div>
