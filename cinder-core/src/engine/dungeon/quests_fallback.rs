@@ -131,6 +131,7 @@ pub fn build_quest_history_digest(quests: &[GeneratedQuest]) -> Vec<QuestHistory
             quest_id: q.id.clone(),
             title: q.title.clone(),
             patron_name: q.patron_name.clone(),
+            story: q.story.clone(),
             archetype: quest_kind_str(q).to_string(),
             target_floor: q.target_floor,
             status: q.status.as_str().to_string(),
@@ -162,7 +163,7 @@ pub fn fallback_commission_for_next_floor(
         2 => GeneratedCommissionSpec {
             archetype: "retrieve_memento".to_string(),
             title: format!("The Silver Compass of Floor {target_floor}"),
-            patron_name: "Archivist Halen of the Surface Guild".to_string(),
+            patron_name: "Archivist Halen".to_string(),
             story: format!(
                 "Archivist Halen reviewed old survey logs matching {floor_title} and believes a vanished expedition's silver compass still lies one level deeper on Floor {target_floor}."
             ),
@@ -187,7 +188,7 @@ pub fn fallback_commission_for_next_floor(
         3 => GeneratedCommissionSpec {
             archetype: "investigate_site".to_string(),
             title: format!("Echoes Carved on Floor {target_floor}"),
-            patron_name: "Scribe Veyra of the High Archive".to_string(),
+            patron_name: "Scribe Veyra".to_string(),
             story: format!(
                 "Scribe Veyra believes the sigils seen in {floor_title} continue as twin survey tablets on Floor {target_floor}, and needs a delver to study both inscriptions."
             ),
@@ -219,18 +220,31 @@ pub fn fallback_commission_for_next_floor(
             let prior_seal = existing_quests
                 .iter()
                 .rev()
-                .find(|q| q.arc_id.as_deref() == Some("shifting_seal_archive"))
+                .find(|q| {
+                    q.status == "completed" && q.arc_id.as_deref() == Some("shifting_seal_archive")
+                })
                 .map(|q| q.quest_id.clone())
                 .unwrap_or_default();
+            let continues_seal = !prior_seal.is_empty();
             GeneratedCommissionSpec {
                 archetype: "deliver_parcel".to_string(),
                 title: format!("Sealed Dispatch for Floor {target_floor}"),
-                patron_name: "Quartermaster Corin of the Lower Ward".to_string(),
-                story: format!(
-                    "Building on findings from {floor_title}, Quartermaster Corin urgently needs a wax-sealed replacement cipher lens carried to Scout Talia on Floor {target_floor}."
-                ),
+                patron_name: if continues_seal {
+                    "Scribe Veyra".to_string()
+                } else {
+                    "Quartermaster Corin".to_string()
+                },
+                story: if continues_seal {
+                    format!(
+                        "Following the seal inscriptions uncovered earlier, Scribe Veyra urgently needs a wax-sealed cipher lens carried to Scout Talia on Floor {target_floor} to read the deeper wards."
+                    )
+                } else {
+                    format!(
+                        "Building on survey reports from {floor_title}, Quartermaster Corin urgently needs a wax-sealed replacement cipher lens carried to Scout Talia on Floor {target_floor}."
+                    )
+                },
                 target_label: "Wax-Sealed Cipher Lens".to_string(),
-                target_description: "A cushioned brass case stamped with the Quartermaster's seal."
+                target_description: "A cushioned brass case stamped with a wax Guild seal."
                     .to_string(),
                 recipient_name: "Scout Talia".to_string(),
                 recipient_role_hint: format!("a Guild scout mapping Floor {target_floor}"),
@@ -240,10 +254,18 @@ pub fn fallback_commission_for_next_floor(
                 lore_fact_id: format!("cipher_lens_floor_{target_floor}"),
                 lore_topics: vec!["Scout Talia".to_string(), "cipher lens".to_string()],
                 lore_statement: format!(
-                    "Guild scouts use brass cipher lenses on Floor {target_floor} to read hidden mineral veins and shifting passageways."
+                    "Guild scouts use brass cipher lenses on Floor {target_floor} to read hidden seal markings and shifting passageways."
                 ),
-                arc_id: "shifting_seal_archive".to_string(),
-                arc_title: "The Shifting Seal".to_string(),
+                arc_id: if continues_seal {
+                    "shifting_seal_archive".to_string()
+                } else {
+                    String::new()
+                },
+                arc_title: if continues_seal {
+                    "The Shifting Seal".to_string()
+                } else {
+                    String::new()
+                },
                 follows_quest_id: prior_seal,
                 ..Default::default()
             }

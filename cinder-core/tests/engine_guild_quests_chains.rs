@@ -165,7 +165,8 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
             .is_some_and(|l| l.contains("cipher pointing to Floor 3"))
     );
 
-    // Chapter 2 follows Chapter 1 and automatically gets Part 2 + inherited arc_title!
+    // Chapter 2 follows Chapter 1 and automatically gets Part 2 + inherited arc_title,
+    // even if the LLM hallucinates a drifted arc_title!
     let ch2_spec = GeneratedCommissionSpec {
         archetype: "deliver_parcel".to_string(),
         title: "Cipher Rubbing for Floor 3".to_string(),
@@ -174,6 +175,7 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
         target_label: "Cipher Rubbing Tube".to_string(),
         target_description: "A sealed scroll tube containing the Floor 2 cipher.".to_string(),
         recipient_name: "Scout Talia".to_string(),
+        arc_title: "Secrets of the Crystal Depths".to_string(),
         follows_quest_id: ch1_id.clone(),
         ..Default::default()
     };
@@ -186,6 +188,33 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
     assert_eq!(ch2.chain_step, Some(2));
     let ch2_id = ch2.id.clone();
     after_ch1.generated_world.quests.push(ch2);
+
+    // Attempting to chain onto an UNCOMPLETED quest (ch2 is still Posted) must
+    // drop the spurious sequel link and produce a clean standalone commission.
+    let premature_ch3_spec = GeneratedCommissionSpec {
+        archetype: "avenge_foe".to_string(),
+        title: "Pursuit of the Frost Wraith".to_string(),
+        patron_name: "Scout Kyra".to_string(),
+        story: "A frost wraith has been stalking Floor 4 passages.".to_string(),
+        quarry_name: "Frost Core Wraith".to_string(),
+        quarry_inspect: "A wraith of jagged ice.".to_string(),
+        target_label: "Frozen Core Shard".to_string(),
+        target_description: "A crystalline core shard.".to_string(),
+        arc_title: "Drifted Crystal Arc".to_string(),
+        follows_quest_id: ch2_id.clone(),
+        ..Default::default()
+    };
+    let premature_ch3 = commission_from_spec_with_history(
+        &premature_ch3_spec,
+        4,
+        &pack,
+        &after_ch1.generated_world.quests,
+    )
+    .expect("build standalone when parent uncompleted");
+    assert_eq!(premature_ch3.arc_id, None);
+    assert_eq!(premature_ch3.arc_title, None);
+    assert_eq!(premature_ch3.follows_quest_id, None);
+    assert_eq!(premature_ch3.chain_step, None);
 
     let content = (*runtime.content()).clone();
     runtime = CinderRuntime::with_dialogue_generator(content, after_ch1, Arc::clone(&dialogue))

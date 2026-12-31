@@ -21,6 +21,10 @@ Keep patron_name concise: a personal name with an optional short title or craft 
 \"Archivist Talien\", \"Apothecary Vesper\", or \"Bellwright Orin\")—never attach an affiliation
 clause like \"of the ... Guild\". Refer to the guild simply as \"the Guild\" or \"the Adventurers'
 Guild\"; never invent a new proper name for the guild or use meta terms like \"Surface Hub\".
+When continuing a prior completed commission (follows_quest_id non-empty), the new contract MUST
+directly continue that exact storyline—keep the exact arc_title, keep the same patron or explicitly
+reference them and their prior discovery in the story, and never attach a sequel id to an unrelated
+monster or mystery.
 Support all five quest styles cleanly: lore investigations (2 sites to examine, no fetch items),
 surface-to-dungeon parcel deliveries (carried down to a named recipient NPC on Floor N+1),
 lost mementos, vendettas against named creatures (dropping a physical trophy proof), and gathering
@@ -355,23 +359,33 @@ fn format_quest_direction(
     }
     let continues_id = dir.continues_quest_id.trim();
     if !continues_id.is_empty() {
-        if let Some(prev) = existing_quests.iter().find(|q| q.quest_id == continues_id) {
+        if let Some(prev) = existing_quests
+            .iter()
+            .find(|q| q.quest_id == continues_id && q.status == "completed")
+        {
+            let story_part = if prev.story.trim().is_empty() {
+                String::new()
+            } else {
+                format!(" Prior premise: {}", prev.story.trim())
+            };
             let lore = prev
                 .lore_statement
                 .as_deref()
                 .map(|l| format!(" Uncovered lore: {l}"))
                 .unwrap_or_default();
-            let arc = if dir.arc_title.trim().is_empty() {
-                prev.arc_title.as_deref().unwrap_or(&prev.title)
-            } else {
-                dir.arc_title.trim()
-            };
+            let arc = prev
+                .arc_title
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .or_else(|| {
+                    let trimmed = dir.arc_title.trim();
+                    (!trimmed.is_empty()).then_some(trimmed)
+                })
+                .unwrap_or(&prev.title);
             lines.push(format!(
-                "- Direct Sequel To: id=\"{}\" — \"{}\" (Patron: {}, Floor {}).{lore} Set follows_quest_id to \"{}\" and arc_title to \"{arc}\".",
-                prev.quest_id, prev.title, prev.patron_name, prev.target_floor, prev.quest_id,
+                "- Direct Sequel To: id=\"{}\" — \"{}\" (Patron: {}, Floor {}).{story_part}{lore} You MUST directly continue this exact storyline: keep patron \"{}\" (or explicitly connect to them and their prior findings in the story), set follows_quest_id to \"{}\", and set arc_title verbatim to \"{arc}\".",
+                prev.quest_id, prev.title, prev.patron_name, prev.target_floor, prev.patron_name, prev.quest_id,
             ));
-        } else {
-            lines.push(format!("- Continues Quest ID: {continues_id}"));
         }
     } else if !dir.arc_title.trim().is_empty() {
         lines.push(format!("- Story Arc: {}", dir.arc_title.trim()));
@@ -405,13 +419,18 @@ fn format_quest_history(request: &DungeonFloorRequest) -> String {
                     None => format!(" [Arc: {arc}]"),
                 })
                 .unwrap_or_default();
+            let story_part = if q.story.trim().is_empty() {
+                String::new()
+            } else {
+                format!(" — Premise: {}", q.story.trim())
+            };
             let lore_part = q
                 .lore_statement
                 .as_deref()
                 .map(|lore| format!(" — Discovered: {lore}"))
                 .unwrap_or_default();
             format!(
-                "- Floor {} [{id_part}{} · {}]{arc_part}: \"{}\" (Patron: {}){lore_part}",
+                "- Floor {} [{id_part}{} · {}]{arc_part}: \"{}\" (Patron: {}){story_part}{lore_part}",
                 q.target_floor, q.archetype, q.status, q.title, q.patron_name
             )
         })

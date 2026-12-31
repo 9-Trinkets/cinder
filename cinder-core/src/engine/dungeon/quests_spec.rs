@@ -33,6 +33,8 @@ pub struct QuestHistoryBrief {
     pub quest_id: String,
     pub title: String,
     pub patron_name: String,
+    #[serde(default)]
+    pub story: String,
     pub archetype: String,
     pub target_floor: u32,
     pub status: String,
@@ -191,24 +193,37 @@ fn resolve_chain_metadata(
 ) -> (Option<String>, Option<String>, Option<String>, Option<u32>) {
     let raw_follows = spec.follows_quest_id.trim();
     let followed = (!raw_follows.is_empty())
-        .then(|| existing_quests.iter().find(|q| q.id == raw_follows))
+        .then(|| {
+            existing_quests
+                .iter()
+                .find(|q| q.id == raw_follows && q.status == QuestStatus::Completed)
+        })
         .flatten();
+    // If the model tried to follow an uncompleted or nonexistent quest, treat
+    // this commission as standalone instead of stamping a mismatched Part 2.
+    if !raw_follows.is_empty() && followed.is_none() {
+        return (None, None, None, None);
+    }
     let raw_arc_title = spec.arc_title.trim();
     let raw_arc_id = spec.arc_id.trim();
 
-    let arc_title = if !raw_arc_title.is_empty() {
+    let arc_title = if let Some(prev) = followed {
+        prev.arc_title
+            .clone()
+            .or_else(|| (!raw_arc_title.is_empty()).then(|| raw_arc_title.to_string()))
+            .or_else(|| Some(prev.title.clone()))
+    } else if !raw_arc_title.is_empty() {
         Some(raw_arc_title.to_string())
     } else {
-        followed
-            .and_then(|q| q.arc_title.clone())
-            .or_else(|| followed.map(|q| q.title.clone()))
+        None
     };
-    let arc_id = if !raw_arc_id.is_empty() {
-        Some(slugify(raw_arc_id))
-    } else if let Some(prev) = followed {
+    let arc_id = if let Some(prev) = followed {
         prev.arc_id
             .clone()
+            .or_else(|| (!raw_arc_id.is_empty()).then(|| slugify(raw_arc_id)))
             .or_else(|| arc_title.as_deref().map(slugify))
+    } else if !raw_arc_id.is_empty() {
+        Some(slugify(raw_arc_id))
     } else {
         arc_title.as_deref().map(slugify)
     }
@@ -218,13 +233,13 @@ fn resolve_chain_metadata(
     let chain_step = if let Some(prev) = followed {
         Some(prev.chain_step.unwrap_or(1).saturating_add(1))
     } else if let Some(aid) = arc_id.as_deref() {
-        let prior_in_arc = existing_quests
+        let prior_completed_in_arc = existing_quests
             .iter()
-            .filter(|q| q.arc_id.as_deref() == Some(aid))
+            .filter(|q| q.status == QuestStatus::Completed && q.arc_id.as_deref() == Some(aid))
             .map(|q| q.chain_step.unwrap_or(1))
             .max()
             .unwrap_or(0);
-        Some(prior_in_arc.saturating_add(1))
+        Some(prior_completed_in_arc.saturating_add(1))
     } else {
         None
     };
