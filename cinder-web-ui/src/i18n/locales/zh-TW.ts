@@ -123,7 +123,7 @@ export const zhTW: Record<MessageKey, string> = {
   'hud.minimapAriaFull': '{label} 地圖。已造訪 {visited}／{total} 個房間。',
   'hud.minimapAriaPartial': '{label} 地圖。已標繪 {visited} 個房間。',
   'hud.minimapDescFull': '整層樓已完全揭示。',
-  'hud.minimapDescPartial': '僅顯示你造訪過的房間。',
+  'hud.minimapDescPartial': '顯示已造訪的房間與相鄰未探索房間。',
   'hud.portal': '傳送門',
   'hud.stairs': '樓梯',
   'hud.allies': '友軍',

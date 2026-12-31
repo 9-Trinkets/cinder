@@ -127,7 +127,7 @@ export const en = {
   'hud.minimapAriaFull': '{label} minimap. {visited} of {total} rooms visited.',
   'hud.minimapAriaPartial': '{label} minimap. {visited} rooms charted.',
   'hud.minimapDescFull': 'The complete floor is revealed.',
-  'hud.minimapDescPartial': 'Only rooms you have visited are shown.',
+  'hud.minimapDescPartial': 'Visited rooms and adjacent unvisited rooms are shown.',
   'hud.portal': 'Portal',
   'hud.stairs': 'Stairs',
   'hud.allies': 'Allies',

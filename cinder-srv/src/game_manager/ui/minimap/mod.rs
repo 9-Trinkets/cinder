@@ -130,7 +130,12 @@ fn exit_is_revealed(
     exit: &RoomExitDefinition,
     visibility: &MapVisibility,
 ) -> bool {
-    visibility.is_visible(&exit.room_id) && content.exit_is_open(state, from_room_id, exit)
+    let endpoint_known = visibility.fully_revealed()
+        || visibility.is_visited(from_room_id)
+        || visibility.is_visited(&exit.room_id);
+    endpoint_known
+        && visibility.is_visible(&exit.room_id)
+        && content.exit_is_open(state, from_room_id, exit)
 }
 
 /// Orders a connection's two endpoints so each undirected pair is keyed once.
@@ -178,16 +183,140 @@ mod tests {
     }
 
     #[test]
-    fn minimap_hides_unvisited_rooms_and_connections() {
-        let content = mapped_pack();
-        let state = WorldState::new(&content);
+    fn minimap_reveals_open_adjacent_neighbors_as_unvisited_and_hides_distant_or_gated_rooms() {
+        let mut content = mapped_pack();
+        // Add a third room ("pantry") 2 hops away from lounge via kitchen,
+        // plus a gated side room ("cellar") off lounge.
+        let mut pantry = content.rooms[1].clone();
+        pantry.id = "pantry".to_string();
+        pantry.title = "Pantry".to_string();
+        pantry.exits = vec![RoomExitDefinition {
+            room_id: "kitchen".to_string(),
+            label: "West".to_string(),
+            menu_label: None,
+            aliases: vec!["west".to_string()],
+            when: vec![],
+        }];
+        let mut cellar = content.rooms[1].clone();
+        cellar.id = "cellar".to_string();
+        cellar.title = "Cellar".to_string();
+        cellar.exits = vec![];
+        content.rooms[1].exits.push(RoomExitDefinition {
+            room_id: "pantry".to_string(),
+            label: "East".to_string(),
+            menu_label: None,
+            aliases: vec!["east".to_string()],
+            when: vec![],
+        });
+        content.rooms[0].exits.push(RoomExitDefinition {
+            room_id: "cellar".to_string(),
+            label: "Down".to_string(),
+            menu_label: None,
+            aliases: vec!["down".to_string()],
+            when: vec![Condition::StoryVar("cellar_open".to_string())],
+        });
+        content.rooms.push(pantry);
+        content.rooms.push(cellar);
+        cinder_core::engine::test_fixtures::rebuild_test_pack_indexes(&mut content);
+        content.maps[0].rooms.push(MapRoomDefinition {
+            room_id: "pantry".to_string(),
+            x: 2.0,
+            y: 0.0,
+            has_stairs: None,
+        });
+        content.maps[0].rooms.push(MapRoomDefinition {
+            room_id: "cellar".to_string(),
+            x: 0.0,
+            y: 1.0,
+            has_stairs: None,
+        });
 
+        let mut state = WorldState::new(&content);
         let minimap = build_minimap(&state, &content, "lounge").unwrap();
 
         assert!(!minimap.fully_revealed);
-        assert_eq!(minimap.rooms.len(), 1);
-        assert_eq!(minimap.rooms[0].id, "lounge");
-        assert!(minimap.connections.is_empty());
+        assert_eq!(minimap.visited_count, 1);
+        assert_eq!(minimap.rooms.len(), 2);
+        let lounge = minimap.rooms.iter().find(|r| r.id == "lounge").unwrap();
+        let kitchen = minimap.rooms.iter().find(|r| r.id == "kitchen").unwrap();
+        assert!(lounge.visited);
+        assert!(!kitchen.visited);
+        assert!(
+            minimap
+                .rooms
+                .iter()
+                .all(|r| r.id != "pantry" && r.id != "cellar")
+        );
+        assert_eq!(minimap.connections.len(), 1);
+
+        // Moving into kitchen reveals pantry as unvisited while cellar stays gated.
+        state.mark_actor_room_visited("player", "kitchen");
+        let after_move = build_minimap(&state, &content, "kitchen").unwrap();
+        assert_eq!(after_move.visited_count, 2);
+        assert_eq!(after_move.rooms.len(), 3);
+        let pantry_node = after_move.rooms.iter().find(|r| r.id == "pantry").unwrap();
+        assert!(!pantry_node.visited);
+        assert!(after_move.rooms.iter().all(|r| r.id != "cellar"));
+        assert_eq!(after_move.connections.len(), 2);
+    }
+
+    #[test]
+    fn minimap_does_not_leak_connections_between_two_unvisited_neighbors() {
+        let mut content = mapped_pack();
+        let mut study = content.rooms[1].clone();
+        study.id = "study".to_string();
+        study.title = "Study".to_string();
+        study.exits = vec![
+            RoomExitDefinition {
+                room_id: "lounge".to_string(),
+                label: "South".to_string(),
+                menu_label: None,
+                aliases: vec!["south".to_string()],
+                when: vec![],
+            },
+            RoomExitDefinition {
+                room_id: "kitchen".to_string(),
+                label: "East".to_string(),
+                menu_label: None,
+                aliases: vec!["east".to_string()],
+                when: vec![],
+            },
+        ];
+        content.rooms[0].exits.push(RoomExitDefinition {
+            room_id: "study".to_string(),
+            label: "North".to_string(),
+            menu_label: None,
+            aliases: vec!["north".to_string()],
+            when: vec![],
+        });
+        content.rooms[1].exits.push(RoomExitDefinition {
+            room_id: "study".to_string(),
+            label: "West".to_string(),
+            menu_label: None,
+            aliases: vec!["west".to_string()],
+            when: vec![],
+        });
+        content.rooms.push(study);
+        cinder_core::engine::test_fixtures::rebuild_test_pack_indexes(&mut content);
+        content.maps[0].rooms.push(MapRoomDefinition {
+            room_id: "study".to_string(),
+            x: 0.0,
+            y: -1.0,
+            has_stairs: None,
+        });
+
+        let state = WorldState::new(&content);
+        let minimap = build_minimap(&state, &content, "lounge").unwrap();
+
+        assert_eq!(minimap.rooms.len(), 3);
+        // Only lounge-kitchen and lounge-study are known; kitchen-study stays hidden.
+        assert_eq!(minimap.connections.len(), 2);
+        assert!(
+            !minimap
+                .connections
+                .iter()
+                .any(|c| c.from == "kitchen" && c.to == "study")
+        );
     }
 
     #[test]

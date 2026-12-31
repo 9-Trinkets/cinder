@@ -52,9 +52,10 @@ pub(super) trait RevealPolicy {
     ) -> MapVisibility;
 }
 
-/// Default reveal policy: a room shows once visited (or when it is the current
-/// room), and the whole map opens when every room is visited or a declared
-/// reveal condition is met.
+/// Default reveal policy: visited rooms (and the current room) are shown as
+/// visited, rooms directly reachable from any visited room via an open exit
+/// are revealed as unvisited neighbors, and the whole map opens when every
+/// room is visited or a declared reveal condition is met.
 #[derive(Debug, Default, Clone, Copy)]
 pub(super) struct VisitedAndConditionRevealPolicy;
 
@@ -86,7 +87,22 @@ impl RevealPolicy for VisitedAndConditionRevealPolicy {
         let visible = if fully_revealed {
             map.rooms.iter().map(|room| room.room_id.clone()).collect()
         } else {
-            visited.clone()
+            let map_room_ids: BTreeSet<&str> =
+                map.rooms.iter().map(|room| room.room_id.as_str()).collect();
+            let mut revealed = visited.clone();
+            for room_id in &visited {
+                let Some(room) = content.room(room_id) else {
+                    continue;
+                };
+                for exit in &room.exits {
+                    if map_room_ids.contains(exit.room_id.as_str())
+                        && content.exit_is_open(state, room_id, exit)
+                    {
+                        revealed.insert(exit.room_id.clone());
+                    }
+                }
+            }
+            revealed
         };
         MapVisibility {
             fully_revealed,
