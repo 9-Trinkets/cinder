@@ -263,7 +263,7 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
         assert!(
             elda_req.subtext_notes.iter().any(|n| n
                 .contains("Currently posted on the Guild Commission Board")
-                && n.contains("Luminous Moss for the Apothecary")),
+                && n.contains("Luminous Moss for the Exchange")),
             "Elda should know posted board commissions: {:?}",
             elda_req.subtext_notes
         );

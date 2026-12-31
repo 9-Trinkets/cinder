@@ -108,8 +108,8 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
         .expect("read quest slip");
     assert!(read_outcome.lines.iter().any(|line| {
         line.kind == NarrativeLineKind::Note
-            && line.speaker.as_deref() == Some("Luminous Moss for the Apothecary")
-            && line.text.contains("Apothecary Vesper")
+            && line.speaker.as_deref() == Some("Luminous Moss for the Exchange")
+            && line.text.contains("Maren")
     }));
 
     // Accepting on the board activates the quest silently (no spontaneous Elda speech).
@@ -129,10 +129,7 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
     let active_quests = runtime.quest_summaries().expect("active quests");
     assert_eq!(active_quests.len(), 1);
     assert_eq!(active_quests[0].status, "active");
-    assert_eq!(
-        active_quests[0].patron.as_deref(),
-        Some("Apothecary Vesper")
-    );
+    assert_eq!(active_quests[0].patron.as_deref(), Some("Maren"));
     assert_eq!(active_quests[0].target_floor, Some(1));
     assert_eq!(
         active_quests[0].progress.as_deref(),
@@ -224,7 +221,7 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
             .facts
             .iter()
             .any(|fact| {
-                fact.id == "vesper_luminous_draughts"
+                fact.id == "maren_luminous_draughts"
                     && fact.visibility == WorldFactVisibility::Public
             }),
         "completing the commission should record its public WorldFact"
@@ -235,8 +232,9 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
             .chronicle
             .rumors
             .iter()
-            .any(|rumor| rumor.contains("Luminous Moss for the Apothecary")
-                && !rumor.contains("Lyra")),
+            .any(
+                |rumor| rumor.contains("Luminous Moss for the Exchange") && !rumor.contains("Lyra")
+            ),
         "rumor should celebrate the completed commission without leaking the player's name"
     );
 

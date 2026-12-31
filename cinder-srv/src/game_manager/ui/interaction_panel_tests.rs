@@ -75,7 +75,7 @@ fn lyra_quest_board_lists_each_commission_with_read_and_accept_submenu() {
     let board_panel = board.panel.as_deref().expect("board panel");
     let quest_entry = snapshot.panel_options[board_panel]
         .iter()
-        .find(|option| option.title == "Luminous Moss for the Apothecary")
+        .find(|option| option.title == "Luminous Moss for the Exchange")
         .expect("starter commission option");
     assert_eq!(quest_entry.subtitle.as_deref(), Some("Floor 1 · Gathering"));
 

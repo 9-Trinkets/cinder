@@ -101,11 +101,10 @@ pub fn build_environment_chunk_prompt(
     } else {
         ""
     };
-    let setting_line = format_surface_setting(request);
     let quest_section = format_environment_quest_obligations(&request.quest_obligations);
 
     format!(
-        "{setting_line}\nFloor Number: {floor}\nLocale: {locale}\n\n\
+        "Floor Number: {floor}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}{quest_section}\n\n\
 Assigned Room Slots (provide one room entry per slot_id below; ONLY mention compass directions listed in that room's exits; subtly foreshadow the floor's tactical gimmick in room imagery):{props_note}\n{assigned_json}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -129,12 +128,11 @@ pub fn build_encounter_prompt(request: &DungeonFloorRequest, pitch: &FloorPitchS
         .collect();
     let profile_section = format_actor_profile_section(&combat_profiles);
     let monster_schema = r#"4 objects using only provided combat profile ids (include a healer profile if the doctrine uses field_healers): {"name": "...", "inspect_text": "...", "profile_id": "...", "weakness": "fire|ice|arcane|physical", "resistance": "fire|ice|arcane|physical|null", "economic_drop": {"name": "...", "description": "...", "template": "trade_good|healing_tonic|mana_tonic"}}"#;
-    let setting_line = format_surface_setting(request);
     let (quest_section, quarry_schema) =
         format_encounter_quest_obligations(&request.quest_obligations);
 
     format!(
-        "{setting_line}\nFloor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
+        "Floor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}{quest_section}\n\n\
 Player Combat Profile:\n{telemetry_section}\n\n\
 Available Combat Actor Profiles (select profile_id strictly from this catalog; profiles own mechanics):\n{profile_section}\n\n\
@@ -264,10 +262,10 @@ fn format_known_npcs_section(request: &DungeonFloorRequest) -> String {
 
 pub(super) fn format_surface_setting(request: &DungeonFloorRequest) -> String {
     if request.surface_locations.is_empty() {
-        "Setting: Surface settlement above the dungeon".to_string()
+        "Surface Town (above the dungeon): Surface settlement above the dungeon".to_string()
     } else {
         format!(
-            "Surface Landmarks: {}",
+            "Surface Town (above the dungeon): {}",
             request.surface_locations.join(", ")
         )
     }

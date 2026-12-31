@@ -175,10 +175,13 @@ pub(crate) fn seed_starter_quest(state: &mut WorldState, content: &ContentPack) 
     state
         .generated_world
         .quests
-        .push(quest_from_starter_def(def));
+        .push(quest_from_starter_def(def, content));
 }
 
-fn quest_from_starter_def(def: &DungeonStarterQuestDefinition) -> GeneratedQuest {
+fn quest_from_starter_def(
+    def: &DungeonStarterQuestDefinition,
+    content: &ContentPack,
+) -> GeneratedQuest {
     let source = if def.source_kind.eq_ignore_ascii_case("monster_drop") {
         GatherSource::MonsterDrop
     } else {
@@ -201,11 +204,19 @@ fn quest_from_starter_def(def: &DungeonStarterQuestDefinition) -> GeneratedQuest
             topics: def.lore_fact_topics.clone(),
             statement: def.lore_fact_statement.clone(),
         });
+    let patron_actor_id = content
+        .actors
+        .iter()
+        .find(|actor| {
+            !content.is_player_actor(&actor.id)
+                && actor.name.eq_ignore_ascii_case(def.patron_name.trim())
+        })
+        .map(|actor| actor.id.clone());
     GeneratedQuest {
         id: def.id.clone(),
         title: def.title.clone(),
         patron_name: def.patron_name.clone(),
-        patron_actor_id: None,
+        patron_actor_id,
         story: def.story.clone(),
         target_floor: def.target_floor.max(1),
         status: QuestStatus::Posted,
