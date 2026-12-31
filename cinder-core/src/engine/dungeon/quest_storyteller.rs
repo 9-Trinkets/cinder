@@ -125,7 +125,7 @@ pub fn build_storyteller_prompt(
     };
     let delivery_line = if has_floor_npc {
         format!(
-            "- \"deliver_parcel\": {} on Floor {} needs a sealed parcel or dispatch picked up from them and carried back to the Guild Hall (fields: target_label, target_description, recipient_name=\"{}\", recipient_role_hint, delivery_note)\n",
+            "- \"deliver_parcel\": {} on Floor {} cannot leave the depths yet and asks you to pick up a letter, keepsake, or bundle from them and carry it up to the Guild Hall to pass along to family, a friend, or the Guild (fields: target_label, target_description, recipient_name=\"{}\", recipient_role_hint, delivery_note)\n",
             npc.name, request.floor_number, npc.name
         )
     } else {
