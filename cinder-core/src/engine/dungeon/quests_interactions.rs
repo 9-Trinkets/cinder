@@ -6,14 +6,16 @@ use super::quests::{
     quest_reward_summary,
 };
 use crate::content::types::{
-    ActorCapability, ActorDefinition, ContentPack, Interaction, RoomFeatureDefinition, WorldEffect,
+    ActorCapability, ActorDefinition, ContentPack, Interaction, PackMessage, RoomFeatureDefinition,
+    WorldEffect,
 };
-use crate::engine::narrative::{NarrativeLine, NarrativeLines};
+use crate::engine::narrative::{NarrativeLine, NarrativeLineKind, NarrativeLines};
 use crate::engine::state::WorldState;
 
 const READ_BOARD_INTERACTION_ID: &str = "read_commission_board";
 const READ_QUEST_PREFIX: &str = "read_quest_";
 const ACCEPT_QUEST_PREFIX: &str = "accept_quest_";
+const COLLECT_QUEST_PREFIX: &str = "collect_quest_";
 const DELIVER_QUEST_PREFIX: &str = "deliver_quest_";
 
 /// Resolves [`WorldEffect::ReadQuestBoard`], rendering either a single posted
@@ -138,17 +140,47 @@ pub(crate) fn dynamic_quest_board_interactions(
     interactions
 }
 
-/// Non-delivery quests complete automatically on objective satisfaction, so
-/// `QuestRegistrar` NPCs no longer expose manual `Turn In` interactions.
+/// Dynamic delivery hand-over interactions exposed by a `QuestRegistrar` NPC
+/// (Elda) once the player has collected a `DeliverParcel` item from a dungeon
+/// NPC and brought it back to the Guild Hall.
 pub(crate) fn dynamic_quest_registrar_interactions(
-    _state: &WorldState,
-    _actor: &ActorDefinition,
+    state: &WorldState,
+    actor: &ActorDefinition,
 ) -> Vec<Interaction> {
-    Vec::new()
+    if !actor.has_capability(ActorCapability::QuestRegistrar) {
+        return Vec::new();
+    }
+    state
+        .generated_world
+        .quests
+        .iter()
+        .filter(|quest| {
+            matches!(quest.objective, QuestObjective::DeliverParcel { .. })
+                && is_quest_ready_to_turn_in(state, quest)
+        })
+        .map(|quest| {
+            let lower = quest.title.to_ascii_lowercase();
+            Interaction {
+                id: format!("{DELIVER_QUEST_PREFIX}{}", quest.id),
+                label: format!("Deliver · {}", quest.title),
+                aliases: vec![
+                    format!("deliver {lower}"),
+                    format!("turn in {lower}"),
+                    "deliver".to_string(),
+                ],
+                when: Vec::new(),
+                lines: Vec::new(),
+                effects: vec![WorldEffect::CompleteQuest {
+                    quest_id: quest.id.clone(),
+                }],
+                repeatable: true,
+            }
+        })
+        .collect()
 }
 
-/// Dynamic hand-over interactions exposed by a dungeon NPC who is the recipient
-/// of an active `DeliverParcel` commission.
+/// Dynamic parcel pick-up interactions exposed by a dungeon NPC who holds an
+/// uncollected `DeliverParcel` item bound for the Guild Hall.
 pub(crate) fn dynamic_quest_delivery_interactions(
     state: &WorldState,
     actor: &ActorDefinition,
@@ -157,24 +189,53 @@ pub(crate) fn dynamic_quest_delivery_interactions(
         .generated_world
         .quests
         .iter()
-        .filter(|quest| {
-            quest.status == QuestStatus::Active
-                && is_delivery_recipient(quest, actor)
-                && is_quest_ready_to_turn_in(state, quest)
-        })
-        .map(|quest| {
-            let lower = quest.title.to_ascii_lowercase();
-            Interaction {
-                id: format!("{DELIVER_QUEST_PREFIX}{}", quest.id),
-                label: format!("Deliver · {}", quest.title),
-                aliases: vec![format!("deliver {lower}"), "deliver".to_string()],
-                when: Vec::new(),
-                lines: Vec::new(),
-                effects: vec![WorldEffect::CompleteQuest {
-                    quest_id: quest.id.clone(),
-                }],
-                repeatable: true,
+        .filter_map(|quest| {
+            if quest.status != QuestStatus::Active || !is_delivery_recipient(quest, actor) {
+                return None;
             }
+            let QuestObjective::DeliverParcel {
+                parcel_item_id,
+                parcel_label,
+                delivery_note,
+                ..
+            } = &quest.objective
+            else {
+                return None;
+            };
+            if state.has_item(parcel_item_id) {
+                return None;
+            }
+            let lower_parcel = parcel_label.to_ascii_lowercase();
+            let mut lines = Vec::new();
+            if !delivery_note.trim().is_empty() {
+                lines.push(PackMessage::styled(
+                    NarrativeLineKind::Narration,
+                    delivery_note.trim(),
+                ));
+            }
+            lines.push(PackMessage::styled(
+                NarrativeLineKind::Narration,
+                format!(
+                    "You collect the {parcel_label} from {} and stow it safely in your pack for the Guild Hall.",
+                    actor.name
+                ),
+            ));
+            Some(Interaction {
+                id: format!("{COLLECT_QUEST_PREFIX}{}", quest.id),
+                label: format!("Collect · {parcel_label}"),
+                aliases: vec![
+                    format!("collect {lower_parcel}"),
+                    "collect parcel".to_string(),
+                    "pick up".to_string(),
+                ],
+                when: Vec::new(),
+                lines,
+                effects: vec![WorldEffect::AcquireItem {
+                    item_id: parcel_item_id.clone(),
+                    from_actor_id: None,
+                }],
+                repeatable: false,
+            })
         })
         .collect()
 }

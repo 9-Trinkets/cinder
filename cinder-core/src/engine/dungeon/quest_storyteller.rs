@@ -125,7 +125,7 @@ pub fn build_storyteller_prompt(
     };
     let delivery_line = if has_floor_npc {
         format!(
-            "- \"deliver_parcel\": a sealed parcel carried down to {} on Floor {} (fields: target_label, target_description, recipient_name=\"{}\", recipient_role_hint, delivery_note)\n",
+            "- \"deliver_parcel\": {} on Floor {} needs a sealed parcel or dispatch picked up from them and carried back to the Guild Hall (fields: target_label, target_description, recipient_name=\"{}\", recipient_role_hint, delivery_note)\n",
             npc.name, request.floor_number, npc.name
         )
     } else {
@@ -264,11 +264,6 @@ pub(crate) fn commit_storyteller_commissions(
             continue;
         }
         quest.status = QuestStatus::Active;
-        if let super::quests::QuestObjective::DeliverParcel { parcel_item_id, .. } =
-            &quest.objective
-        {
-            state.add_item(parcel_item_id);
-        }
         if let Some(resident) = match_surface_resident(&residents, &quest.patron_name) {
             quest.patron_actor_id = Some(resident.actor_id.clone());
         }

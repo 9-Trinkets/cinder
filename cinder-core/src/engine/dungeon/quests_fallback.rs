@@ -236,20 +236,19 @@ pub fn fallback_commission_for_next_floor(
                 },
                 story: if continues_seal {
                     format!(
-                        "Following the seal inscriptions uncovered earlier, Scribe Veyra urgently needs a wax-sealed cipher lens carried to Scout Talia on Floor {target_floor} to read the deeper wards."
+                        "Following the seal inscriptions uncovered earlier, Scout Talia on Floor {target_floor} has a wax-sealed rubbing tube that needs to be picked up and carried back to the Guild Hall."
                     )
                 } else {
                     format!(
-                        "Building on survey reports from {floor_title}, Quartermaster Corin urgently needs a wax-sealed replacement cipher lens carried to Scout Talia on Floor {target_floor}."
+                        "Scout Talia has been charting {floor_title} and needs a wax-sealed survey dispatch picked up on Floor {target_floor} and carried safely back to the Guild Hall."
                     )
                 },
-                target_label: "Wax-Sealed Cipher Lens".to_string(),
-                target_description: "A cushioned brass case stamped with a wax Guild seal."
-                    .to_string(),
+                target_label: "Wax-Sealed Survey Dispatch".to_string(),
+                target_description: "A cushioned brass tube sealed with scout wax.".to_string(),
                 recipient_name: "Scout Talia".to_string(),
                 recipient_role_hint: format!("a Guild scout mapping Floor {target_floor}"),
                 delivery_note:
-                    "Scout Talia breaks the wax seal with quiet relief, checking the glass lens against her lantern."
+                    "Scout Talia presses the wax-sealed brass tube into your hands with quiet relief."
                         .to_string(),
                 lore_fact_id: format!("cipher_lens_floor_{target_floor}"),
                 lore_topics: vec!["Scout Talia".to_string(), "cipher lens".to_string()],

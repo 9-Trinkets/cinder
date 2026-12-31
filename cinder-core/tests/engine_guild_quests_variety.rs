@@ -183,23 +183,24 @@ fn investigate_site_studies_two_lore_sites_with_no_fetch_items_and_turns_in_to_e
 }
 
 #[test]
-fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
+fn deliver_parcel_collects_from_floor_npc_and_delivers_to_elda() {
     let pack = load_lyra_pack();
     let mut state = WorldState::new(&pack);
     let spec = GeneratedCommissionSpec {
         archetype: "deliver_parcel".to_string(),
-        title: "Cipher Lens for Floor 2".to_string(),
-        patron_name: "Quartermaster Corin".to_string(),
-        story: "Corin needs a wax-sealed cipher lens carried down to Floor 2.".to_string(),
-        target_label: "Wax-Sealed Cipher Lens".to_string(),
-        target_description: "A cushioned brass case stamped with the Quartermaster's seal."
+        title: "Survey Dispatch from Floor 2".to_string(),
+        patron_name: "Bram the Tinker".to_string(),
+        story: "Bram needs a wax-sealed cipher tube carried from Floor 2 back to Elda at the Guild Hall."
             .to_string(),
+        target_label: "Wax-Sealed Cipher Tube".to_string(),
+        target_description: "A cushioned brass tube stamped with Bram's wax mark.".to_string(),
         recipient_name: "Bram the Tinker".to_string(),
         recipient_role_hint: "a soot-streaked smith on Floor 2".to_string(),
-        delivery_note: "Bram breaks the wax seal with quiet relief.".to_string(),
+        delivery_note: "Bram presses the wax-sealed tube into your hands with quiet relief."
+            .to_string(),
         lore_fact_id: "corin_cipher_lens".to_string(),
-        lore_topics: vec!["Quartermaster Corin".to_string(), "cipher lens".to_string()],
-        lore_statement: "Surface quartermasters supply Floor 2 delvers with brass cipher lenses."
+        lore_topics: vec!["Bram the Tinker".to_string(), "cipher tube".to_string()],
+        lore_statement: "Floor 2 delvers send wax-sealed brass tubes back to the Guild Hall."
             .to_string(),
         ..Default::default()
     };
@@ -210,7 +211,6 @@ fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
         QuestObjective::DeliverParcel { parcel_item_id, .. } => parcel_item_id.clone(),
         _ => panic!("expected deliver_parcel"),
     };
-    state.add_item(&parcel_id);
     state.generated_world.quests.push(quest);
 
     let prompts = Arc::new(Mutex::new(Vec::new()));
@@ -220,16 +220,18 @@ fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
 
-    let after_accept = runtime.export_state().expect("after accept");
-    assert_eq!(after_accept.item_count(&parcel_id), 1);
-
-    // At the Guild Hall, Elda must NOT offer Turn In, and ready_to_turn_in stays false.
+    // Before picking up the parcel from Floor 2's NPC: player doesn't have it yet,
+    // ready_to_turn_in is false, and Elda does NOT offer Deliver.
+    assert_eq!(
+        runtime.export_state().expect("st").item_count(&parcel_id),
+        0
+    );
     let elda_opts = runtime
         .panel_options(&PanelDataSource::ActorInteractions)
         .expect("elda interactions");
     assert!(
         !elda_opts.iter().any(|opt| opt.id.contains(&quest_id)),
-        "Elda should not accept turn-in for a dungeon delivery: {elda_opts:?}"
+        "Elda must not offer Deliver before parcel is collected: {elda_opts:?}"
     );
     let active = runtime.quest_summaries().expect("active");
     let delivery = active
@@ -239,7 +241,7 @@ fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
     assert_eq!(delivery.kind, "delivery");
     assert!(!delivery.ready_to_turn_in);
 
-    // Generate Floor 2: recipient_actor_id binds to Floor 2's NPC.
+    // Generate Floor 2: sender NPC is bound on Floor 2.
     {
         let mut st = runtime.export_state().expect("st");
         st.pending_floor_generation = Some(2);
@@ -249,7 +251,7 @@ fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
     }
     runtime.generate_pending_floor().expect("generate floor 2");
 
-    let (recipient_id, recipient_room) = {
+    let (sender_id, sender_room) = {
         let exported = runtime.export_state().expect("exported");
         let q = exported
             .generated_world
@@ -262,7 +264,7 @@ fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
                 recipient_actor_id, ..
             } => recipient_actor_id
                 .clone()
-                .expect("recipient_actor_id bound on Floor 2"),
+                .expect("sender actor_id bound on Floor 2"),
             _ => panic!("expected deliver_parcel"),
         };
         let room = exported
@@ -273,45 +275,69 @@ fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
             .actors
             .iter()
             .find(|a| a.id == rid)
-            .expect("recipient actor on floor 2")
+            .expect("sender actor on floor 2")
             .room_id
             .clone();
         (rid, room)
     };
 
-    // Standing in the recipient's room flips ready_to_turn_in true and exposes Deliver on that NPC!
-    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &recipient_room);
-    let in_room_summary = runtime.quest_summaries().expect("in room summary");
-    assert!(
-        in_room_summary
-            .iter()
-            .find(|q| q.quest_id == quest_id)
-            .expect("delivery summary")
-            .ready_to_turn_in
-    );
+    // Visit Floor 2's NPC: they offer Collect · <Parcel>, handing over the parcel!
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &sender_room);
     let npc_opts = runtime
         .panel_options(&PanelDataSource::ActorInteractions)
         .expect("npc interactions");
     assert!(
         npc_opts
             .iter()
-            .any(|opt| opt.id == format!("{recipient_id}:deliver_quest_{quest_id}")),
-        "recipient NPC should offer Deliver interaction: {npc_opts:?}"
+            .any(|opt| opt.id == format!("{sender_id}:collect_quest_{quest_id}")),
+        "floor NPC should offer Collect parcel interaction: {npc_opts:?}"
+    );
+    let collect_outcome = runtime
+        .run_turn(&format!("do {sender_id}:collect_quest_{quest_id}"))
+        .expect("collect parcel");
+    assert!(
+        collect_outcome
+            .lines
+            .iter()
+            .any(|l| l.text.contains("Bram presses the wax-sealed tube"))
+    );
+    assert_eq!(
+        runtime.export_state().expect("st").item_count(&parcel_id),
+        1
+    );
+    let after_collect = runtime.quest_summaries().expect("after collect");
+    assert!(
+        after_collect
+            .iter()
+            .find(|q| q.quest_id == quest_id)
+            .expect("delivery summary")
+            .ready_to_turn_in
     );
 
+    // Return to Guild Hall: Elda now offers Deliver · <Quest>, completing the delivery!
+    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
+    let elda_opts = runtime
+        .panel_options(&PanelDataSource::ActorInteractions)
+        .expect("elda interactions after collect");
+    assert!(
+        elda_opts
+            .iter()
+            .any(|opt| opt.id == format!("elda:deliver_quest_{quest_id}")),
+        "Elda should offer Deliver once parcel is collected: {elda_opts:?}"
+    );
     let gold_before = runtime
         .export_state()
         .expect("st")
         .actor_stat("player", "gold");
     let deliver_outcome = runtime
-        .run_turn(&format!("do {recipient_id}:deliver_quest_{quest_id}"))
-        .expect("deliver parcel");
+        .run_turn(&format!("do elda:deliver_quest_{quest_id}"))
+        .expect("deliver parcel to Elda");
     assert!(
         deliver_outcome
             .lines
             .iter()
-            .any(|l| l.kind == NarrativeLineKind::Speech),
-        "delivering parcel should trigger the recipient NPC's grounded speech reaction"
+            .any(|l| l.kind == NarrativeLineKind::Speech && l.speaker.as_deref() == Some("Elda")),
+        "delivering parcel to Elda should trigger her grounded speech reaction"
     );
 
     let after = runtime.export_state().expect("after");

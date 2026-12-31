@@ -1,8 +1,8 @@
 use super::{CinderRuntime, ObjectiveSummary, QuestSummary};
 use crate::engine::dialogue_grounding::render_story_text;
 use crate::engine::dungeon::quests::{
-    QuestObjective, QuestStatus, is_quest_ready_to_turn_in, quest_kind_str,
-    quest_objective_summary, quest_progress_text, quest_reward_summary,
+    QuestStatus, is_quest_ready_to_turn_in, quest_kind_str, quest_objective_summary,
+    quest_progress_text, quest_reward_summary,
 };
 use std::error::Error;
 
@@ -196,24 +196,7 @@ fn generated_quest_summary(
     quest: &crate::engine::dungeon::GeneratedQuest,
 ) -> QuestSummary {
     let reward_text = quest_reward_summary(content, &quest.reward);
-    let ready = if let QuestObjective::DeliverParcel {
-        recipient_actor_id,
-        recipient_name,
-        ..
-    } = &quest.objective
-    {
-        is_quest_ready_to_turn_in(state, quest)
-            && state.onstage_actors(content).any(|actor| {
-                let matches_recipient = recipient_actor_id.as_deref().map_or_else(
-                    || actor.name.eq_ignore_ascii_case(recipient_name.trim()),
-                    |id| actor.id == id,
-                );
-                matches_recipient
-                    && state.actor_is_in_room(content, &actor.id, &state.current_room_id)
-            })
-    } else {
-        is_quest_ready_to_turn_in(state, quest)
-    };
+    let ready = is_quest_ready_to_turn_in(state, quest);
     QuestSummary {
         quest_id: quest.id.clone(),
         title: quest.title.clone(),

@@ -3,8 +3,7 @@
 use super::chronicle::{ChronicleDelta, StoryArcUpdate};
 use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
 use super::quests::{
-    GeneratedQuest, QuestObjective, QuestStatus, is_delivery_recipient, is_quest_ready_to_turn_in,
-    quest_reward_summary,
+    GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in, quest_reward_summary,
 };
 use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
@@ -195,7 +194,7 @@ pub(crate) fn complete_quest(
     let room_id = state.current_room_id.clone();
     let is_delivery = matches!(quest.objective, QuestObjective::DeliverParcel { .. });
     let turn_in_actor = if is_delivery {
-        find_delivery_recipient_in_room(content, state, &room_id, &quest)
+        find_quest_registrar_in_room(content, state, &room_id)
     } else {
         None
     };
@@ -253,19 +252,23 @@ fn queue_turn_in_memory_and_reaction(
 ) {
     let canonical_id = content.actor_memory_id(actor_id).to_string();
     if is_delivery {
+        let sender = match &quest.objective {
+            QuestObjective::DeliverParcel { recipient_name, .. } => recipient_name.as_str(),
+            _ => quest.patron_name.as_str(),
+        };
         state.generated_world.chronicle.record_personal_memory(
             &canonical_id,
             format!(
-                "This adventurer carried '{}' down from the surface from {} and delivered it to me on Floor {}.",
-                quest.title, quest.patron_name, quest.target_floor
+                "This adventurer carried '{}' up from {} on Floor {} and delivered it to the Guild Hall.",
+                quest.title, sender, quest.target_floor
             ),
         );
         state.pending_actor_reactions.push(PendingActorReaction {
             actor_id: actor_id.to_string(),
             room_id: room_id.to_string(),
             situation_note: format!(
-                "The adventurer standing before you just delivered \"{}\" sent down from {} (Commission: {}). You just handed them {} for their trouble. React warmly in 1 to 2 sentences in your own voice, thanking them for carrying it all the way down to Floor {}.",
-                quest.title, quest.patron_name, quest.story, reward_text, quest.target_floor
+                "The adventurer standing before you just carried \"{}\" up from {} on Floor {} and delivered it to you at the Guild Hall (Context: {}). You just handed them {} for their trouble. React warmly in 1 to 2 sentences in your own voice, thanking them for bringing it back safely.",
+                quest.title, sender, quest.target_floor, quest.story, reward_text
             ),
         });
     } else {
@@ -295,15 +298,7 @@ fn narrate_quest_completion(
     currency_label: &str,
     lines: &mut NarrativeLines,
 ) {
-    if let QuestObjective::DeliverParcel {
-        parcel_label,
-        delivery_note,
-        ..
-    } = &quest.objective
-    {
-        if !delivery_note.trim().is_empty() {
-            lines.narration(delivery_note.trim());
-        }
+    if let QuestObjective::DeliverParcel { parcel_label, .. } = &quest.objective {
         lines.narration(format!(
             "You hand over the {parcel_label} to {npc_name} and receive your reward: {reward_text}."
         ));
@@ -434,22 +429,6 @@ fn find_quest_registrar_in_room(
         .onstage_actors(content)
         .find(|actor| {
             actor.has_capability(ActorCapability::QuestRegistrar)
-                && state.actor_is_in_room(content, &actor.id, room_id)
-        })
-        .map(|actor| (actor.id.clone(), actor.name.clone()))
-}
-
-fn find_delivery_recipient_in_room(
-    content: &ContentPack,
-    state: &WorldState,
-    room_id: &str,
-    quest: &GeneratedQuest,
-) -> Option<(String, String)> {
-    state
-        .onstage_actors(content)
-        .find(|actor| {
-            !content.is_player_actor(&actor.id)
-                && is_delivery_recipient(quest, actor)
                 && state.actor_is_in_room(content, &actor.id, room_id)
         })
         .map(|actor| (actor.id.clone(), actor.name.clone()))

@@ -16,8 +16,7 @@ pub(crate) use super::quests_flow::{
 };
 pub(crate) use super::quests_interactions::{
     dynamic_quest_board_interactions, dynamic_quest_delivery_interactions,
-    dynamic_quest_registrar_interactions, is_delivery_recipient, quest_grounding_notes_for_actor,
-    read_quest_board,
+    dynamic_quest_registrar_interactions, quest_grounding_notes_for_actor, read_quest_board,
 };
 pub use super::quests_materialize::materialize_floor_quests;
 pub use super::quests_spec::{
@@ -276,7 +275,7 @@ pub fn quest_objective_summary(quest: &GeneratedQuest) -> String {
             recipient_name,
             ..
         } => format!(
-            "Deliver {parcel_label} to {recipient_name} on Floor {}.",
+            "Collect {parcel_label} from {recipient_name} on Floor {} and deliver it to the Guild Hall.",
             quest.target_floor
         ),
     }
@@ -333,15 +332,18 @@ pub fn quest_progress_text(state: &WorldState, quest: &GeneratedQuest) -> String
             format!("{count} / {total} sites examined")
         }
         QuestObjective::DeliverParcel {
+            parcel_item_id,
             parcel_label,
             recipient_name,
             ..
         } => {
             if quest.status == QuestStatus::Completed {
-                format!("Delivered to {recipient_name}")
+                format!("{parcel_label} delivered to the Guild Hall")
+            } else if state.has_item(parcel_item_id) {
+                format!("Deliver {parcel_label} to the Guild Hall")
             } else {
                 format!(
-                    "Carry {parcel_label} to {recipient_name} (Floor {})",
+                    "Pick up {parcel_label} from {recipient_name} (Floor {})",
                     quest.target_floor
                 )
             }
