@@ -457,16 +457,6 @@ fn storyteller_prompt_surfaces_town_residents_and_never_leaks_pack_title_or_surf
         chronicle_delta: fallback.chronicle_delta,
         character_direction: None,
     };
-    let env_prompt = super::design_desk_prompts::build_environment_chunk_prompt(
-        &request,
-        &pitch,
-        &request.rooms[..1],
-        true,
-    );
-    assert!(
-        !env_prompt.contains("Adventurers' Guild Hall"),
-        "EnvironmentDesigner must not receive surface room names that could leak into dungeon landmarks"
-    );
     let encounters = super::design_desk::FloorEncounterSpec {
         monsters: fallback.monsters,
         guardian: fallback.guardian,

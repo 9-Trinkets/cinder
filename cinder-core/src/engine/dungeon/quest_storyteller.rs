@@ -131,7 +131,7 @@ Chapter Just Created: Floor {floor} — {floor_title} ({biome})\n\
 - Summary: {summary}\n\
 - Landmarks: {landmarks}\n\
 - Creatures: {creatures}\n\
-- Guardian: {guardian}\n\
+- Guardian: {guardian} (guards the stairs down—by the time an adventurer reaches Floor {next_floor}, {guardian} will already have been defeated)\n\
 - Floor Character: {npc_summary}\n\n\
 Campaign Chronicle & Player Conversations:\n{chronicle_section}\n\n\
 Currently Open / Active on the Guild Commission Board:\n{open_section}\n\n\
