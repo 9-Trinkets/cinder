@@ -1,7 +1,7 @@
 //! Test tier: integration
 
 use cinder_core::content::loader::load_named_pack;
-use cinder_core::content::types::{ContentPack, DropSpec, PanelDataSource};
+use cinder_core::content::types::{ContentPack, DropSpec};
 use cinder_core::engine::dialogue::{
     ConversationMemorySummaryRequest, DialogueGenerator, DialogueRequest, MenuIntentDecision,
     MenuIntentRequest,
@@ -66,8 +66,7 @@ fn move_runtime_to_room(
 }
 
 #[test]
-fn floor_1_storyteller_posts_floor_2_memento_even_when_starter_unclaimed_and_completes_on_floor_2()
-{
+fn floor_2_storyteller_activates_memento_directly_and_auto_completes_on_discovery() {
     let pack = load_lyra_pack();
     let state = WorldState::new(&pack);
     let prompts = Arc::new(Mutex::new(Vec::new()));
@@ -77,47 +76,8 @@ fn floor_1_storyteller_posts_floor_2_memento_even_when_starter_unclaimed_and_com
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
 
-    // Ignore the Floor 1 starter quest and descend straight to Floor 1.
-    runtime.run_turn("move south").expect("move to gate");
-    runtime
-        .run_turn("do descent_gate:descend_floor_1")
-        .expect("queue floor 1");
-    runtime.generate_pending_floor().expect("generate floor 1");
-
-    // Return to Guild Hall: Floor 2 RetrieveMemento commission should be posted
-    // alongside the unclaimed Floor 1 starter quest, listed deepest-floor-first.
-    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
-    let board_options = runtime
-        .panel_options(&PanelDataSource::FeatureInteractions)
-        .expect("board options");
-    let accept_ids: Vec<&str> = board_options
-        .iter()
-        .filter(|opt| opt.id.starts_with("quest_board:accept_quest_"))
-        .map(|opt| opt.id.as_str())
-        .collect();
-    assert_eq!(
-        accept_ids.len(),
-        2,
-        "ignoring Floor 1 starter quest must not block Floor 2 commission: {accept_ids:?}"
-    );
-    assert!(
-        accept_ids[0].contains("quest_f2_"),
-        "deepest-floor commission should appear first on board: {accept_ids:?}"
-    );
-    let f2_accept_cmd = format!("do {}", accept_ids[0]);
-    let f2_quest_id = accept_ids[0]
-        .strip_prefix("quest_board:accept_quest_")
-        .expect("quest id")
-        .to_string();
-
-    runtime.run_turn(&f2_accept_cmd).expect("accept f2 memento");
-    let active = runtime.quest_summaries().expect("active quests");
-    assert_eq!(active.len(), 1);
-    assert_eq!(active[0].kind, "memento");
-    assert_eq!(active[0].target_floor, Some(2));
-    assert!(!active[0].ready_to_turn_in);
-
-    // Generate Floor 2 and verify a searchable memento cache materialized.
+    // Generate Floor 2 directly: Storyteller authors a Floor 2 RetrieveMemento quest,
+    // adds it immediately as Active, and materializes its cache on Floor 2!
     {
         let mut st = runtime.export_state().expect("state");
         st.pending_floor_generation = Some(2);
@@ -126,6 +86,15 @@ fn floor_1_storyteller_posts_floor_2_memento_even_when_starter_unclaimed_and_com
             .expect("rebuild");
     }
     runtime.generate_pending_floor().expect("generate floor 2");
+
+    let active = runtime.quest_summaries().expect("active quests");
+    let f2_quest = active
+        .iter()
+        .find(|q| q.target_floor == Some(2))
+        .expect("Floor 2 memento quest should activate directly on Floor 2 generation");
+    assert_eq!(f2_quest.status, "active");
+    assert_eq!(f2_quest.kind, "memento");
+    let f2_quest_id = f2_quest.quest_id.clone();
 
     let (cache_room, cache_feature, cache_interaction) = {
         let exported = runtime.export_state().expect("export state");
@@ -142,24 +111,16 @@ fn floor_1_storyteller_posts_floor_2_memento_even_when_starter_unclaimed_and_com
             .expect("memento cache should exist on Floor 2")
     };
 
+    let gold_before = runtime
+        .export_state()
+        .expect("st")
+        .actor_stat("player", "gold");
     runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &cache_room);
     runtime
         .run_turn(&format!("do {cache_feature}:{cache_interaction}"))
         .expect("search memento cache");
 
-    let ready = runtime.quest_summaries().expect("ready memento");
-    assert!(ready[0].ready_to_turn_in);
-
-    // Return to Guild Hall and turn in to Elda.
-    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
-    let gold_before = runtime
-        .export_state()
-        .expect("st")
-        .actor_stat("player", "gold");
-    runtime
-        .run_turn(&format!("do elda:complete_quest_{f2_quest_id}"))
-        .expect("complete memento");
-
+    // Searching the cache auto-completes the quest immediately (no Elda turn-in needed!).
     let after = runtime.export_state().expect("after");
     assert!(after.actor_stat("player", "gold") > gold_before);
     assert!(
@@ -169,12 +130,16 @@ fn floor_1_storyteller_posts_floor_2_memento_even_when_starter_unclaimed_and_com
             .player_ledger
             .iter()
             .any(|deed| deed.contains("Floor 2")),
-        "completing a commission should record a chronicle deed"
+        "completing a quest should record a chronicle deed"
     );
     let done = runtime.quest_summaries().expect("done");
-    assert_eq!(done[0].status, "completed");
-    assert_eq!(done[0].kind, "memento");
-    assert!(done[0].lore.is_some());
+    let done_f2 = done
+        .iter()
+        .find(|q| q.quest_id == f2_quest_id)
+        .expect("completed f2 memento");
+    assert_eq!(done_f2.status, "completed");
+    assert_eq!(done_f2.kind, "memento");
+    assert!(done_f2.lore.is_some());
 }
 
 #[test]
@@ -262,16 +227,20 @@ fn avenge_foe_spawns_non_respawning_quarry_with_physical_trophy_proof() {
         "vendetta requires picking up the physical trophy proof"
     );
 
+    // Picking up the trophy auto-completes the vendetta immediately!
     runtime
         .run_turn(&format!("take {trophy_id}"))
         .expect("take trophy");
-    let ready = runtime.quest_summaries().expect("ready");
-    let vendetta_summary = ready
+    let after = runtime.export_state().expect("after");
+    assert_eq!(after.item_count(&trophy_id), 0);
+    let done = runtime.quest_summaries().expect("done");
+    let done_vendetta = done
         .iter()
         .find(|q| q.quest_id == quest_id)
-        .expect("vendetta ready");
-    assert!(vendetta_summary.ready_to_turn_in);
-    assert_eq!(vendetta_summary.kind, "vendetta");
+        .expect("completed vendetta");
+    assert_eq!(done_vendetta.status, "completed");
+    assert_eq!(done_vendetta.kind, "vendetta");
+    assert!(done_vendetta.lore.is_some());
 
     // Returning to Surface Hub triggers respawn_dungeon_floors; quarry must stay dead!
     {
@@ -282,23 +251,5 @@ fn avenge_foe_spawns_non_respawning_quarry_with_physical_trophy_proof() {
             st.actor_is_defeated(&quarry_id, "hp"),
             "slain vendetta quarry must stay defeated across surface respawns"
         );
-        st.current_room_id = "guild_hall".to_string();
-        st.set_actor_room("player", "guild_hall");
-        runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
-            .expect("rebuild");
     }
-
-    // Turn in physical trophy proof to Elda.
-    runtime
-        .run_turn(&format!("do elda:complete_quest_{quest_id}"))
-        .expect("turn in vendetta");
-    let after = runtime.export_state().expect("after");
-    assert_eq!(after.item_count(&trophy_id), 0);
-    let done = runtime.quest_summaries().expect("done");
-    let done_vendetta = done
-        .iter()
-        .find(|q| q.quest_id == quest_id)
-        .expect("completed vendetta");
-    assert_eq!(done_vendetta.status, "completed");
-    assert!(done_vendetta.lore.is_some());
 }

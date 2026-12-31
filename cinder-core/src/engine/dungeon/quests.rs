@@ -11,7 +11,9 @@ use crate::content::types::{ContentPack, DungeonStarterQuestDefinition, ItemDefi
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
-pub(crate) use super::quests_flow::{accept_quest, complete_quest, study_quest_site};
+pub(crate) use super::quests_flow::{
+    accept_quest, auto_complete_satisfied_quests, complete_quest, study_quest_site,
+};
 pub(crate) use super::quests_interactions::{
     dynamic_quest_board_interactions, dynamic_quest_delivery_interactions,
     dynamic_quest_registrar_interactions, is_delivery_recipient, quest_grounding_notes_for_actor,
@@ -219,7 +221,7 @@ fn quest_from_starter_def(
         patron_actor_id,
         story: def.story.clone(),
         target_floor: def.target_floor.max(1),
-        status: QuestStatus::Posted,
+        status: QuestStatus::Active,
         objective: QuestObjective::GatherItems {
             item_id: def.item_id.clone(),
             item_label: def.item_label.clone(),
@@ -336,24 +338,23 @@ pub fn quest_objective_summary(quest: &GeneratedQuest) -> String {
                 GatherSource::MonsterDrop => "from monsters on",
             };
             format!(
-                "Gather {required_count} {item_label} {origin} Floor {} and return to the Guild Hall.",
+                "Gather {required_count} {item_label} {origin} Floor {}.",
                 quest.target_floor
             )
         }
-        QuestObjective::RetrieveMemento { item_label, .. } => format!(
-            "Recover {item_label} on Floor {} and bring it back to the Guild Hall.",
-            quest.target_floor
-        ),
+        QuestObjective::RetrieveMemento { item_label, .. } => {
+            format!("Recover {item_label} on Floor {}.", quest.target_floor)
+        }
         QuestObjective::AvengeFoe {
             quarry_name,
             trophy_label,
             ..
         } => format!(
-            "Slay {quarry_name} on Floor {} and bring {trophy_label} back to the Guild Hall as proof.",
+            "Slay {quarry_name} on Floor {} and claim {trophy_label}.",
             quest.target_floor
         ),
         QuestObjective::InvestigateSite { sites, .. } => format!(
-            "Examine {} marked sites on Floor {} and report your findings to the Guild Hall.",
+            "Examine {} marked sites on Floor {}.",
             sites.len().max(1),
             quest.target_floor
         ),

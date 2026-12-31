@@ -261,7 +261,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             })
             .collect(),
         next_floor_commissions: fallback_commission_for_next_floor(
-            floor,
+            floor.saturating_sub(1),
             &theme.title,
             &request.existing_quests,
         )

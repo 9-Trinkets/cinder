@@ -3,6 +3,7 @@ import { useI18n } from '../i18n'
 
 interface QuestJournalContentProps {
   uiSnapshot: api.UiSnapshot
+  newQuestIds?: Set<string>
 }
 
 function questKindLabel(
@@ -44,7 +45,7 @@ function questKindBadgeClass(kind: string): string {
   return 'bg-pine/15 text-pine border-pine/30'
 }
 
-export function QuestJournalContent({ uiSnapshot }: QuestJournalContentProps) {
+export function QuestJournalContent({ uiSnapshot, newQuestIds }: QuestJournalContentProps) {
   const { t } = useI18n()
   const uiText = uiSnapshot.ui_text
   const quests = uiSnapshot.quests ?? []
@@ -69,7 +70,11 @@ export function QuestJournalContent({ uiSnapshot }: QuestJournalContentProps) {
           />
           <div className="space-y-4">
             {activeQuests.map(quest => (
-              <ActiveQuestCard key={quest.quest_id} quest={quest} />
+              <ActiveQuestCard
+                key={quest.quest_id}
+                quest={quest}
+                isNew={Boolean(newQuestIds?.has(quest.quest_id))}
+              />
             ))}
           </div>
         </section>
@@ -135,14 +140,14 @@ function SectionDivider({
   )
 }
 
-function ActiveQuestCard({ quest }: { quest: api.QuestItem }) {
+function ActiveQuestCard({ quest, isNew = false }: { quest: api.QuestItem; isNew?: boolean }) {
   const { t } = useI18n()
   const isReady = Boolean(quest.ready_to_turn_in)
 
   return (
     <article
       className={`rounded-xl border p-4 sm:p-5 transition-colors ${
-        isReady
+        isReady || isNew
           ? 'border-gold/45 bg-gold/[0.06]'
           : 'border-subtle/75 bg-canvas/45'
       }`}
@@ -166,6 +171,11 @@ function ActiveQuestCard({ quest }: { quest: api.QuestItem }) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+          {isNew && (
+            <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.12em] px-2 py-0.5 rounded-full bg-gold/20 text-gold border border-gold/45">
+              {t('hud.newBadge')}
+            </span>
+          )}
           {isReady && (
             <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.12em] px-2 py-0.5 rounded-full bg-gold/20 text-gold border border-gold/40">
               {t('hud.readyToTurnIn')}

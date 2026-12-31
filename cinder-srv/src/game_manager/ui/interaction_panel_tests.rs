@@ -62,36 +62,25 @@ fn lyra_healer_is_a_normal_actor_interaction() {
 }
 
 #[test]
-fn lyra_quest_board_lists_each_commission_with_read_and_accept_submenu() {
+fn lyra_starter_quest_is_active_in_snapshot_without_physical_board() {
     let pack = load_named_pack("lyra", Some("en")).expect("Lyra pack");
     let state = WorldState::new(&pack);
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
 
     let snapshot = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
-    let board = snapshot.panel_options["interact"]
-        .iter()
-        .find(|option| option.id == "feature:quest_board")
-        .expect("Commission Board target");
-    let board_panel = board.panel.as_deref().expect("board panel");
-    let quest_entry = snapshot.panel_options[board_panel]
-        .iter()
-        .find(|option| option.title == "Luminous Moss for the Exchange")
-        .expect("starter commission option");
-    assert_eq!(quest_entry.subtitle.as_deref(), Some("Floor 1 · Gathering"));
-
-    let quest_submenu = quest_entry.panel.as_deref().expect("per-quest submenu");
-    let submenu_options = &snapshot.panel_options[quest_submenu];
-    assert_eq!(submenu_options.len(), 2);
-    assert_eq!(submenu_options[0].title, "Read Notice");
-    assert_eq!(
-        submenu_options[0].command.as_deref(),
-        Some("do quest_board:read_quest_starter_luminous_moss")
+    assert!(
+        !snapshot.panel_options["interact"]
+            .iter()
+            .any(|option| option.id == "feature:quest_board"),
+        "Guild Hall should no longer expose a physical Commission Board"
     );
-    assert_eq!(submenu_options[1].title, "Accept Commission");
-    assert_eq!(
-        submenu_options[1].command.as_deref(),
-        Some("do quest_board:accept_quest_starter_luminous_moss")
-    );
+    let starter = snapshot
+        .quests
+        .iter()
+        .find(|q| q.quest_id == "starter_luminous_moss")
+        .expect("starter quest active in snapshot");
+    assert_eq!(starter.title, "Luminous Moss for the Exchange");
+    assert_eq!(starter.status, "active");
 }
 
 #[test]
@@ -127,7 +116,7 @@ fn interact_panel_organizes_people_companions_foes_features_and_ground_items_int
     assert_eq!(group_of("actor:elda"), Some("people"));
     assert_eq!(group_of("actor:seraphine"), Some("party"));
     assert_eq!(group_of("actor:test_foe"), Some("foes"));
-    assert_eq!(group_of("feature:quest_board"), Some("features"));
+    assert_eq!(group_of("feature:adventurer_ledger"), Some("features"));
     assert_eq!(group_of("ground:magic_stone"), Some("ground"));
 
     let mut group_order: Vec<&str> = interact.iter().filter_map(|o| o.group.as_deref()).collect();

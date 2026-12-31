@@ -10,7 +10,6 @@ use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, QuestSiteDraft,
     build_quest_history_digest, commission_from_spec_with_history, fallback_floor_spec,
 };
-use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use std::sync::{Arc, Mutex};
@@ -86,8 +85,10 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
         arc_title: "The Sealed Archive".to_string(),
         ..Default::default()
     };
-    let ch1 = commission_from_spec_with_history(&ch1_spec, 2, &pack, &state.generated_world.quests)
-        .expect("build ch1");
+    let mut ch1 =
+        commission_from_spec_with_history(&ch1_spec, 2, &pack, &state.generated_world.quests)
+            .expect("build ch1");
+    ch1.status = cinder_core::engine::dungeon::QuestStatus::Active;
     assert_eq!(ch1.arc_title.as_deref(), Some("The Sealed Archive"));
     assert_eq!(ch1.chain_step, Some(1));
     let ch1_id = ch1.id.clone();
@@ -101,10 +102,7 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
         CinderRuntime::with_dialogue_generator(pack.clone(), state, Arc::clone(&dialogue))
             .expect("build runtime");
 
-    // Accept Chapter 1, generate Floor 2, study the site, and turn in to Elda.
-    runtime
-        .run_turn(&format!("do quest_board:accept_quest_{ch1_id}"))
-        .expect("accept ch1");
+    // Generate Floor 2 and study the site -> auto-completes Chapter 1!
     {
         let mut st = runtime.export_state().expect("st");
         st.pending_floor_generation = Some(2);
@@ -130,10 +128,6 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
     runtime
         .run_turn(&format!("do {site_feat}:{site_act}"))
         .expect("study site");
-    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
-    runtime
-        .run_turn(&format!("do elda:complete_quest_{ch1_id}"))
-        .expect("complete ch1");
 
     // Completing Chapter 1 advances WorldChronicle.arcs with the uncovered lore clue!
     let mut after_ch1 = runtime.export_state().expect("after ch1");
@@ -179,9 +173,10 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
         follows_quest_id: ch1_id.clone(),
         ..Default::default()
     };
-    let ch2 =
+    let mut ch2 =
         commission_from_spec_with_history(&ch2_spec, 3, &pack, &after_ch1.generated_world.quests)
             .expect("build ch2");
+    ch2.status = cinder_core::engine::dungeon::QuestStatus::Active;
     assert_eq!(ch2.arc_id.as_deref(), Some("sealed_archive"));
     assert_eq!(ch2.arc_title.as_deref(), Some("The Sealed Archive"));
     assert_eq!(ch2.follows_quest_id.as_deref(), Some(ch1_id.as_str()));
@@ -220,19 +215,7 @@ fn multi_stage_quest_chain_links_arc_steps_and_advances_world_chronicle() {
     runtime = CinderRuntime::with_dialogue_generator(content, after_ch1, Arc::clone(&dialogue))
         .expect("rebuild");
 
-    // Reading Chapter 2 on the board displays its Story Arc banner.
-    let read_ch2 = runtime
-        .run_turn(&format!("do quest_board:read_quest_{ch2_id}"))
-        .expect("read ch2");
-    assert!(read_ch2.lines.iter().any(|l| {
-        l.kind == NarrativeLineKind::Note
-            && l.text.contains("Story Arc: The Sealed Archive (Part 2)")
-    }));
-
-    // Accepting Chapter 2 surfaces arc_title & chain_step in quest_summaries().
-    runtime
-        .run_turn(&format!("do quest_board:accept_quest_{ch2_id}"))
-        .expect("accept ch2");
+    // Active Chapter 2 surfaces arc_title & chain_step directly in quest_summaries().
     let summaries = runtime.quest_summaries().expect("summaries");
     let ch2_summary = summaries
         .iter()
@@ -253,31 +236,10 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
 
-    // Before accepting: Elda sees the posted commission on the board.
+    // Elda (QuestRegistrar) knows the adventurer holds the active starter quest + progress.
     runtime
-        .run_turn("talk to elda What is posted on the board?")
-        .expect("ask Elda before accept");
-    {
-        let captured = requests.lock().expect("lock");
-        let elda_req = captured.last().expect("elda request");
-        assert!(
-            elda_req.subtext_notes.iter().any(|n| n
-                .contains("Currently posted on the Guild Commission Board")
-                && n.contains("Luminous Moss for the Exchange")),
-            "Elda should know posted board commissions: {:?}",
-            elda_req.subtext_notes
-        );
-    }
-
-    // Accept the starter commission.
-    runtime
-        .run_turn("do quest_board:accept_quest_starter_luminous_moss")
-        .expect("accept starter");
-
-    // Elda (QuestRegistrar) knows the adventurer holds the active commission + progress.
-    runtime
-        .run_turn("talk to elda How is my commission looking?")
-        .expect("ask Elda after accept");
+        .run_turn("talk to elda How is my quest looking?")
+        .expect("ask Elda");
     {
         let captured = requests.lock().expect("lock");
         let elda_req = captured.last().expect("elda request");
@@ -287,15 +249,16 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
                 .iter()
                 .any(|n| n.contains("Guild commissions currently logged")
                     && n.contains("0 / 2 Luminous Moss Cap")),
-            "Elda should know the adventurer's active commission progress: {:?}",
+            "Elda should know the adventurer's active quest progress: {:?}",
             elda_req.subtext_notes
         );
     }
 
-    // Maren (PublicRumorListener, NOT QuestRegistrar) does NOT see the player's private active log!
+    // Maren (patron of the starter quest, NOT QuestRegistrar) knows she posted it
+    // but does NOT see Elda's private active-progress log!
     runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_exchange");
     runtime
-        .run_turn("talk to maren Any news from the board?")
+        .run_turn("talk to maren Any news from the Guild?")
         .expect("ask Maren");
     {
         let captured = requests.lock().expect("lock");
@@ -305,48 +268,7 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
                 .subtext_notes
                 .iter()
                 .any(|n| n.contains("Guild commissions currently logged")),
-            "Maren must not automatically see private active commissions: {:?}",
-            maren_req.subtext_notes
-        );
-    }
-
-    // Generate Floor 1 so Stage 4 posts a Floor 2 commission, then ask Maren:
-    // she sees publicly posted board commissions and knows when one is hers!
-    {
-        let mut st = runtime.export_state().expect("st");
-        st.pending_floor_generation = Some(1);
-        let content = (*runtime.content()).clone();
-        runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
-            .expect("rebuild");
-    }
-    runtime.generate_pending_floor().expect("gen floor 1");
-    {
-        let mut st = runtime.export_state().expect("st");
-        if let Some(q) = st
-            .generated_world
-            .quests
-            .iter_mut()
-            .find(|q| q.target_floor == 2)
-        {
-            q.patron_name = "Maren".to_string();
-            q.patron_actor_id = Some("maren".to_string());
-        }
-        let content = (*runtime.content()).clone();
-        runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
-            .expect("rebuild");
-    }
-    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_exchange");
-    runtime
-        .run_turn("talk to maren Heard of any new commissions?")
-        .expect("ask Maren after f1");
-    {
-        let captured = requests.lock().expect("lock");
-        let maren_req = captured.last().expect("maren request");
-        assert!(
-            maren_req.subtext_notes.iter().any(|n| n
-                .contains("Currently posted on the Guild Commission Board")
-                && n.contains("Floor 2")),
-            "Maren (PublicRumorListener) should know publicly posted board commissions: {:?}",
+            "Maren must not automatically see private active quest progress: {:?}",
             maren_req.subtext_notes
         );
         assert!(
@@ -354,7 +276,7 @@ fn surface_npcs_are_grounded_in_guild_commissions_with_epistemic_privacy() {
                 .subtext_notes
                 .iter()
                 .any(|n| n.contains("Guild commissions YOU personally posted on the board")),
-            "Maren should know when a commission on the board was posted by her: {:?}",
+            "Maren should know about the starter quest she personally posted: {:?}",
             maren_req.subtext_notes
         );
     }

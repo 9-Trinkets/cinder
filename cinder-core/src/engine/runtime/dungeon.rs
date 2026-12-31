@@ -187,19 +187,18 @@ impl CinderRuntime {
                 .state
                 .lock()
                 .map_err(|_| "failed to lock runtime state to commit generated floor")?;
+            commit_storyteller_commissions(
+                &mut state,
+                self.content.as_ref(),
+                target_floor,
+                &spec.next_floor_commissions,
+            );
             materialize_floor_quests(
                 &mut floor,
                 &mut state.generated_world.quests,
                 self.content.as_ref(),
                 &spec.quest_quarries,
                 &req.tactical_profile.unlocked_damage_kinds,
-            );
-            let next_floor = target_floor.saturating_add(1);
-            commit_storyteller_commissions(
-                &mut state,
-                self.content.as_ref(),
-                next_floor,
-                &spec.next_floor_commissions,
             );
             let mut chronicle = state.generated_world.chronicle.clone();
             chronicle.distill_from_state(self.content.as_ref(), &state);

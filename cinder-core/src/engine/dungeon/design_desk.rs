@@ -207,7 +207,7 @@ where
         GeneratedNpcFlavor::default()
     };
 
-    // Stage 4: Storyteller ponders the chapter and freely authors 0..=2 commissions for Floor F + 1.
+    // Stage 4: Storyteller ponders the chapter and freely authors 0..=2 quests for Floor F.
     let draft = run_storyteller_stage(request, &pitch, &rooms, &encounters, &npc, run_role);
     log_design_desk_outcome(request.floor_number, &npc, &draft);
 
@@ -227,7 +227,7 @@ fn run_storyteller_stage<F>(
 where
     F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
 {
-    let next_floor = request.floor_number.saturating_add(1);
+    let floor = request.floor_number;
     let prompt = build_storyteller_prompt(request, pitch, rooms, encounters, npc);
     match run_validated_specialist(
         DesignDeskRole::QuestDesigner,
@@ -238,7 +238,7 @@ where
     ) {
         Ok(draft) => draft,
         Err(error) => {
-            eprintln!("[cinder] floor {next_floor} storyteller skipped: {error}");
+            eprintln!("[cinder] floor {floor} storyteller skipped: {error}");
             StorytellerQuestDraft::default()
         }
     }

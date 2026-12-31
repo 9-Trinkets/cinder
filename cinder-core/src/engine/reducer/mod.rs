@@ -94,6 +94,7 @@ pub fn apply_events(
     transformations::apply_pending_transformations(state, content, &mut lines);
     lines.extend_lines(crate::engine::waves::step_wave_controllers(state, content));
     lines.extend_lines(tick::advance_story_var_objectives(state, content));
+    crate::engine::dungeon::quests::auto_complete_satisfied_quests(state, content, &mut lines);
     combat::defeat_player_if_dead(state, content, &mut lines);
     ReducerOutput {
         lines,

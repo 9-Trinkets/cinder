@@ -262,10 +262,10 @@ fn format_known_npcs_section(request: &DungeonFloorRequest) -> String {
 
 pub(super) fn format_surface_setting(request: &DungeonFloorRequest) -> String {
     if request.surface_locations.is_empty() {
-        "Surface Town (above the dungeon): Surface settlement above the dungeon".to_string()
+        "The Guild (surface): Adventurers' Guild above the dungeon".to_string()
     } else {
         format!(
-            "Surface Town (above the dungeon): {}",
+            "The Guild (surface): {}",
             request.surface_locations.join(", ")
         )
     }

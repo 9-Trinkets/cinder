@@ -3,7 +3,7 @@
 mod support;
 
 use cinder_core::content::loader::load_named_pack;
-use cinder_core::content::types::{ContentPack, DropSpec, PanelDataSource};
+use cinder_core::content::types::{ContentPack, DropSpec};
 use cinder_core::engine::dialogue::{
     ConversationMemorySummaryRequest, DialogueGenerator, DialogueRequest, MenuIntentDecision,
     MenuIntentRequest,
@@ -13,7 +13,6 @@ use cinder_core::engine::dungeon::{
     QuestReward, QuestStatus, WorldFactVisibility, build_floor_skeleton, fallback_floor_spec,
     materialize_floor, materialize_floor_quests,
 };
-use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use std::sync::{Arc, Mutex};
@@ -81,54 +80,11 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
 
-    // Starter quest is seeded as Posted: visible on board, not yet in active journal.
-    assert!(
-        runtime
-            .quest_summaries()
-            .expect("quest summaries")
-            .is_empty()
-    );
-    let board_options = runtime
-        .panel_options(&PanelDataSource::FeatureInteractions)
-        .expect("feature interactions");
-    assert!(
-        board_options
-            .iter()
-            .any(|opt| opt.id == "quest_board:read_quest_starter_luminous_moss")
-    );
-    assert!(
-        board_options
-            .iter()
-            .any(|opt| opt.id == "quest_board:accept_quest_starter_luminous_moss")
-    );
-
-    // Reading an individual commission emits a focused single-quest Note card.
-    let read_outcome = runtime
-        .run_turn("do quest_board:read_quest_starter_luminous_moss")
-        .expect("read quest slip");
-    assert!(read_outcome.lines.iter().any(|line| {
-        line.kind == NarrativeLineKind::Note
-            && line.speaker.as_deref() == Some("Luminous Moss for the Exchange")
-            && line.text.contains("Maren")
-    }));
-
-    // Accepting on the board activates the quest silently (no spontaneous Elda speech).
-    let accept_outcome = runtime
-        .run_turn("do quest_board:accept_quest_starter_luminous_moss")
-        .expect("accept quest");
-    assert!(
-        !accept_outcome
-            .lines
-            .iter()
-            .any(|line| line.kind == NarrativeLineKind::Speech),
-        "accepting a commission on the board should not trigger spontaneous NPC speech: {:?}",
-        accept_outcome.lines
-    );
-    assert!(prompts.lock().expect("lock prompts").is_empty());
-
+    // Starter quest is seeded directly as Active in the player's Quest Journal.
     let active_quests = runtime.quest_summaries().expect("active quests");
     assert_eq!(active_quests.len(), 1);
     assert_eq!(active_quests[0].status, "active");
+    assert_eq!(active_quests[0].title, "Luminous Moss for the Exchange");
     assert_eq!(active_quests[0].patron.as_deref(), Some("Maren"));
     assert_eq!(active_quests[0].target_floor, Some(1));
     assert_eq!(
@@ -169,7 +125,11 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
         "Floor 1 should materialize 2 harvestable flora clusters"
     );
 
-    // Harvest both clusters.
+    let before_state = runtime.export_state().expect("state before harvest");
+    let gold_before = before_state.actor_stat("player", "gold");
+    let draught_before = before_state.item_count("herb_draught");
+
+    // Harvest both clusters -> quest completes automatically on the second cluster!
     for (room_id, feature_id, interaction_id) in flora_rooms {
         runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &room_id);
         runtime
@@ -177,40 +137,7 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
             .expect("harvest flora");
     }
 
-    let ready_quests = runtime.quest_summaries().expect("ready quests");
-    assert_eq!(
-        ready_quests[0].progress.as_deref(),
-        Some("2 / 2 Luminous Moss Cap")
-    );
-    assert!(ready_quests[0].ready_to_turn_in);
-
-    // Return to Guild Hall and turn in to Elda.
-    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
-    let elda_options = runtime
-        .panel_options(&PanelDataSource::ActorInteractions)
-        .expect("actor interactions");
-    assert!(
-        elda_options
-            .iter()
-            .any(|opt| opt.id == "elda:complete_quest_starter_luminous_moss"),
-        "Elda should offer Turn In interaction once items are gathered: {elda_options:?}"
-    );
-
-    let before_state = runtime.export_state().expect("state before turn-in");
-    let gold_before = before_state.actor_stat("player", "gold");
-    let draught_before = before_state.item_count("herb_draught");
-
-    let turn_in_outcome = runtime
-        .run_turn("do elda:complete_quest_starter_luminous_moss")
-        .expect("turn in quest");
-    assert!(
-        turn_in_outcome.lines.iter().any(|line| {
-            line.kind == NarrativeLineKind::Speech && line.speaker.as_deref() == Some("Elda")
-        }),
-        "turning in a commission should trigger Elda's grounded thank-you speech"
-    );
-
-    let after_state = runtime.export_state().expect("state after turn-in");
+    let after_state = runtime.export_state().expect("state after auto-complete");
     assert_eq!(after_state.item_count("quest_luminous_moss_cap"), 0);
     assert_eq!(after_state.actor_stat("player", "gold"), gold_before + 45);
     assert_eq!(after_state.item_count("herb_draught"), draught_before + 1);
@@ -224,7 +151,7 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
                 fact.id == "maren_luminous_draughts"
                     && fact.visibility == WorldFactVisibility::Public
             }),
-        "completing the commission should record its public WorldFact"
+        "completing the quest should record its public WorldFact"
     );
     assert!(
         after_state
@@ -235,7 +162,7 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
             .any(
                 |rumor| rumor.contains("Luminous Moss for the Exchange") && !rumor.contains("Lyra")
             ),
-        "rumor should celebrate the completed commission without leaking the player's name"
+        "rumor should celebrate the completed quest without leaking the player's name"
     );
 
     let completed_quests = runtime.quest_summaries().expect("completed quests");
@@ -243,6 +170,7 @@ fn starter_gathering_quest_flows_from_board_through_floor_1_to_elda_turn_in() {
     assert_eq!(completed_quests[0].status, "completed");
     assert!(!completed_quests[0].ready_to_turn_in);
     assert!(completed_quests[0].lore.is_some());
+    assert!(prompts.lock().expect("lock prompts").is_empty());
 }
 
 #[test]

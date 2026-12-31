@@ -5,6 +5,7 @@ interface GameHeaderProps {
   uiSnapshot: api.UiSnapshot | null
   busy: boolean
   showSidebar: boolean
+  unreadQuestCount?: number
   onBack: () => void
   onOpenMenu: () => void
   onOpenFolio: () => void
@@ -17,6 +18,7 @@ export default function GameHeader({
   uiSnapshot,
   busy,
   showSidebar,
+  unreadQuestCount = 0,
   onBack,
   onOpenMenu,
   onOpenFolio,
@@ -26,6 +28,7 @@ export default function GameHeader({
 }: GameHeaderProps) {
   const { t, locale } = useI18n()
   const showQuests = Boolean(uiSnapshot?.sidebar_sections.includes('quests'))
+  const hasUnreadQuests = unreadQuestCount > 0
   const hasReadyQuest = Boolean(
     uiSnapshot?.quests.some(q => q.status === 'active' && q.ready_to_turn_in),
   )
@@ -57,13 +60,18 @@ export default function GameHeader({
                   type="button"
                   onClick={onOpenQuests}
                   className={`hidden lg:inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider px-2.5 py-1 rounded border transition-colors cursor-pointer ${
-                    hasReadyQuest
-                      ? 'border-gold/50 text-gold bg-gold/10 hover:border-gold'
+                    hasUnreadQuests || hasReadyQuest
+                      ? 'border-gold/55 text-gold bg-gold/10 hover:border-gold'
                       : 'border-subtle text-muted hover:text-text hover:border-muted'
                   }`}
                   title={t('hud.questsShortcut')}
                 >
                   {t('hud.quests')}
+                  {hasUnreadQuests && (
+                    <span className="inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-gold text-canvas text-[10px] font-bold leading-none tabular-nums">
+                      {unreadQuestCount}
+                    </span>
+                  )}
                 </button>
               )}
               <button
@@ -150,14 +158,19 @@ export default function GameHeader({
             <button
               type="button"
               onClick={onOpenQuests}
-              className={`shrink-0 px-3.5 py-2.5 border-l border-subtle/60 text-xs font-mono uppercase tracking-widest transition-colors cursor-pointer ${
-                hasReadyQuest
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 border-l border-subtle/60 text-xs font-mono uppercase tracking-widest transition-colors cursor-pointer ${
+                hasUnreadQuests || hasReadyQuest
                   ? 'text-gold bg-gold/10 hover:bg-gold/15'
                   : 'text-muted/80 hover:text-text hover:bg-overlay/40'
               }`}
               aria-label={t('hud.questJournal')}
             >
               {t('hud.quests')}
+              {hasUnreadQuests && (
+                <span className="inline-flex items-center justify-center min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-gold text-canvas text-[10px] font-bold leading-none tabular-nums">
+                  {unreadQuestCount}
+                </span>
+              )}
             </button>
           )}
         </div>

@@ -1,7 +1,8 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import * as api from '../api'
+import { useToast } from '../components/Toast'
 import ShellMenu from '../components/ShellMenu'
 import Modal from '../components/Modal'
 import TranscriptPane from '../components/TranscriptPane'
@@ -114,6 +115,53 @@ export default function GamePage() {
   const [showQuests, setShowQuests] = useState(false)
   const [showSidebar, setShowSidebar] = useState(true)
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(0)
+  const [unreadQuestIds, setUnreadQuestIds] = useState<string[]>([])
+  const [highlightedQuestIds, setHighlightedQuestIds] = useState<Set<string>>(new Set())
+  const seenQuestIdsRef = useRef<Set<string> | null>(null)
+  const { showToast } = useToast()
+
+  useEffect(() => {
+    const quests = uiSnapshot?.quests
+    if (!quests) return
+    if (seenQuestIdsRef.current === null) {
+      seenQuestIdsRef.current = new Set(quests.map(q => q.quest_id))
+      return
+    }
+    const newlyArrived = quests.filter(
+      q => q.status === 'active' && !seenQuestIdsRef.current!.has(q.quest_id),
+    )
+    for (const q of quests) {
+      seenQuestIdsRef.current.add(q.quest_id)
+    }
+    if (newlyArrived.length === 0) return
+    if (!showQuests) {
+      setUnreadQuestIds(prev => {
+        const merged = new Set(prev)
+        for (const q of newlyArrived) merged.add(q.quest_id)
+        return Array.from(merged)
+      })
+    } else {
+      setHighlightedQuestIds(prev => {
+        const next = new Set(prev)
+        for (const q of newlyArrived) next.add(q.quest_id)
+        return next
+      })
+    }
+    const toastMsg =
+      newlyArrived.length === 1
+        ? t('hud.newQuestToast', { title: newlyArrived[0].title })
+        : t('hud.newQuestsToast', { count: newlyArrived.length })
+    showToast(toastMsg, 'info')
+  }, [uiSnapshot?.quests, showQuests, showToast, t])
+
+  useEffect(() => {
+    if (showQuests && unreadQuestIds.length > 0) {
+      setHighlightedQuestIds(new Set(unreadQuestIds))
+      setUnreadQuestIds([])
+    } else if (!showQuests && highlightedQuestIds.size > 0) {
+      setHighlightedQuestIds(new Set())
+    }
+  }, [showQuests, unreadQuestIds, highlightedQuestIds.size])
 
   const clearAtSuggestions = useCallback(() => {
     setAtSuggestions(null)
@@ -251,6 +299,7 @@ export default function GamePage() {
         uiSnapshot={uiSnapshot}
         busy={busy}
         showSidebar={showSidebar}
+        unreadQuestCount={unreadQuestIds.length}
         onBack={() => navigate(`/games/pack/${uiSnapshot?.pack_id}`)}
         onOpenMenu={openMenu}
         onOpenFolio={() => {
@@ -424,7 +473,7 @@ export default function GamePage() {
           size="wide"
           onClose={() => setShowQuests(false)}
         >
-          <QuestJournalContent uiSnapshot={uiSnapshot} />
+          <QuestJournalContent uiSnapshot={uiSnapshot} newQuestIds={highlightedQuestIds} />
         </Modal>
       )}
 

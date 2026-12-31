@@ -117,7 +117,7 @@ pub(crate) fn study_quest_site(
             content
                 .render_message("quest.sites_complete", &[])
                 .unwrap_or_else(|| {
-                    "You sketch the final details into your field notes. The full picture is clear now—ready to bring back to the Guild Hall."
+                    "You sketch the final details into your field notes as the full picture comes into focus."
                         .to_string()
                 })
         } else if total.saturating_sub(done) == 1 {
@@ -139,8 +139,31 @@ pub(crate) fn study_quest_site(
     }
 }
 
-/// Resolves [`WorldEffect::CompleteQuest`]: consumes required items, grants
-/// rewards, records lore, deeds, and rumors, and cues the turn-in NPC's line.
+/// Automatically completes any active non-delivery quest whose objective is
+/// now satisfied (no Guild Hall turn-in required).
+pub(crate) fn auto_complete_satisfied_quests(
+    state: &mut WorldState,
+    content: &ContentPack,
+    lines: &mut NarrativeLines,
+) {
+    let ready_ids: Vec<String> = state
+        .generated_world
+        .quests
+        .iter()
+        .filter(|q| {
+            !matches!(q.objective, QuestObjective::DeliverParcel { .. })
+                && is_quest_ready_to_turn_in(state, q)
+        })
+        .map(|q| q.id.clone())
+        .collect();
+    for quest_id in ready_ids {
+        complete_quest(state, content, &quest_id, Some(lines));
+    }
+}
+
+/// Resolves [`WorldEffect::CompleteQuest`] (or automatic completion): consumes
+/// required items, grants rewards, records lore, deeds, and rumors, and cues
+/// the floor recipient NPC's line on `DeliverParcel`.
 pub(crate) fn complete_quest(
     state: &mut WorldState,
     content: &ContentPack,
@@ -174,7 +197,7 @@ pub(crate) fn complete_quest(
     let turn_in_actor = if is_delivery {
         find_delivery_recipient_in_room(content, state, &room_id, &quest)
     } else {
-        find_quest_registrar_in_room(content, state, &room_id)
+        None
     };
     let npc_name = turn_in_actor
         .as_ref()
@@ -296,10 +319,10 @@ fn narrate_quest_completion(
         ("currency", currency_label),
     ];
     let text = content
-        .render_message("quest.completed", &vars)
+        .render_message("quest.auto_completed", &vars)
         .unwrap_or_else(|| {
             format!(
-                "{npc_name} stamps \"{}\" complete in the Guild ledger and hands over your reward: {reward_text}.",
+                "Quest complete: \"{}\" — {reward_text} earned.",
                 quest.title
             )
         });

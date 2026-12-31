@@ -94,7 +94,8 @@ fn investigate_site_studies_two_lore_sites_with_no_fetch_items_and_turns_in_to_e
                 .to_string(),
         ..Default::default()
     };
-    let quest = commission_from_spec(&spec, 2, &pack).expect("build investigation quest");
+    let mut quest = commission_from_spec(&spec, 2, &pack).expect("build investigation quest");
+    quest.status = cinder_core::engine::dungeon::QuestStatus::Active;
     let quest_id = quest.id.clone();
     state.generated_world.quests.push(quest);
 
@@ -105,10 +106,6 @@ fn investigate_site_studies_two_lore_sites_with_no_fetch_items_and_turns_in_to_e
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
 
-    // Accept from Commission Board.
-    runtime
-        .run_turn(&format!("do quest_board:accept_quest_{quest_id}"))
-        .expect("accept investigation");
     let active = runtime.quest_summaries().expect("active");
     let inv_quest = active
         .iter()
@@ -166,24 +163,11 @@ fn investigate_site_studies_two_lore_sites_with_no_fetch_items_and_turns_in_to_e
     assert_eq!(mid_inv.progress.as_deref(), Some("1 / 2 sites examined"));
     assert!(!mid_inv.ready_to_turn_in);
 
-    // Study second site -> flips ready_to_turn_in true with zero items carried.
+    // Study second site -> auto-completes immediately with zero items carried!
     runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &site_targets[1].0);
     runtime
         .run_turn(&format!("do {}:{}", site_targets[1].1, site_targets[1].2))
         .expect("study site 2");
-    let ready = runtime.quest_summaries().expect("ready");
-    let ready_inv = ready
-        .iter()
-        .find(|q| q.quest_id == quest_id)
-        .expect("ready inv");
-    assert_eq!(ready_inv.progress.as_deref(), Some("2 / 2 sites examined"));
-    assert!(ready_inv.ready_to_turn_in);
-
-    // Turn in to Elda at Guild Hall.
-    runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), "guild_hall");
-    runtime
-        .run_turn(&format!("do elda:complete_quest_{quest_id}"))
-        .expect("turn in investigation");
 
     let after = runtime.export_state().expect("after");
     assert!(after.generated_world.chronicle.facts.iter().any(|fact| {
@@ -219,12 +203,14 @@ fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
             .to_string(),
         ..Default::default()
     };
-    let quest = commission_from_spec(&spec, 2, &pack).expect("build delivery quest");
+    let mut quest = commission_from_spec(&spec, 2, &pack).expect("build delivery quest");
+    quest.status = cinder_core::engine::dungeon::QuestStatus::Active;
     let quest_id = quest.id.clone();
     let parcel_id = match &quest.objective {
         QuestObjective::DeliverParcel { parcel_item_id, .. } => parcel_item_id.clone(),
         _ => panic!("expected deliver_parcel"),
     };
+    state.add_item(&parcel_id);
     state.generated_world.quests.push(quest);
 
     let prompts = Arc::new(Mutex::new(Vec::new()));
@@ -234,10 +220,6 @@ fn deliver_parcel_gives_sealed_parcel_and_completes_with_floor_recipient_npc() {
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
 
-    // Accepting on the Commission Board grants the sealed parcel right away.
-    runtime
-        .run_turn(&format!("do quest_board:accept_quest_{quest_id}"))
-        .expect("accept delivery");
     let after_accept = runtime.export_state().expect("after accept");
     assert_eq!(after_accept.item_count(&parcel_id), 1);
 

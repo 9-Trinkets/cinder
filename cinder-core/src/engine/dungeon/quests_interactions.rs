@@ -14,7 +14,6 @@ use crate::engine::state::WorldState;
 const READ_BOARD_INTERACTION_ID: &str = "read_commission_board";
 const READ_QUEST_PREFIX: &str = "read_quest_";
 const ACCEPT_QUEST_PREFIX: &str = "accept_quest_";
-const COMPLETE_QUEST_PREFIX: &str = "complete_quest_";
 const DELIVER_QUEST_PREFIX: &str = "deliver_quest_";
 
 /// Resolves [`WorldEffect::ReadQuestBoard`], rendering either a single posted
@@ -139,42 +138,13 @@ pub(crate) fn dynamic_quest_board_interactions(
     interactions
 }
 
-/// Dynamic turn-in interactions exposed by any `QuestRegistrar` NPC when the
-/// player has fulfilled a Guild-return commission (excludes direct dungeon deliveries).
+/// Non-delivery quests complete automatically on objective satisfaction, so
+/// `QuestRegistrar` NPCs no longer expose manual `Turn In` interactions.
 pub(crate) fn dynamic_quest_registrar_interactions(
-    state: &WorldState,
-    actor: &ActorDefinition,
+    _state: &WorldState,
+    _actor: &ActorDefinition,
 ) -> Vec<Interaction> {
-    if !actor.has_capability(ActorCapability::QuestRegistrar) {
-        return Vec::new();
-    }
-    state
-        .generated_world
-        .quests
-        .iter()
-        .filter(|quest| {
-            !matches!(quest.objective, QuestObjective::DeliverParcel { .. })
-                && is_quest_ready_to_turn_in(state, quest)
-        })
-        .map(|quest| {
-            let lower = quest.title.to_ascii_lowercase();
-            Interaction {
-                id: format!("{COMPLETE_QUEST_PREFIX}{}", quest.id),
-                label: format!("Turn In · {}", quest.title),
-                aliases: vec![
-                    format!("turn in {lower}"),
-                    format!("complete {lower}"),
-                    "turn in".to_string(),
-                ],
-                when: Vec::new(),
-                lines: Vec::new(),
-                effects: vec![WorldEffect::CompleteQuest {
-                    quest_id: quest.id.clone(),
-                }],
-                repeatable: true,
-            }
-        })
-        .collect()
+    Vec::new()
 }
 
 /// Dynamic hand-over interactions exposed by a dungeon NPC who is the recipient

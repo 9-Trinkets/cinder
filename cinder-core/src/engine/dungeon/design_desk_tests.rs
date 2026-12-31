@@ -442,7 +442,8 @@ fn storyteller_prompt_surfaces_town_residents_and_never_leaks_pack_title_or_surf
     );
 
     let lead_prompt = super::design_desk_prompts::build_lead_pitch_prompt(&request);
-    assert!(lead_prompt.contains("Surface Town (above the dungeon): Adventurers' Guild Hall"));
+    assert!(lead_prompt.contains("The Guild (surface): Adventurers' Guild Hall"));
+    assert!(!lead_prompt.contains("Surface Town"));
     assert!(!lead_prompt.contains("Surface Landmarks:"));
     assert!(!lead_prompt.contains("World: Lyra"));
     assert!(!lead_prompt.contains("beneath the Surface Hub"));
