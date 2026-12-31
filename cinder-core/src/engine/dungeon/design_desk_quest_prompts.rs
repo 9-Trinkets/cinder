@@ -3,7 +3,10 @@
 
 use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
-use super::design_desk_direction::{CharacterDirectionBrief, QuestDirectionBrief};
+use super::design_desk_direction::{
+    CharacterDirectionBrief, QuestDirectionBrief, normalize_quest_archetype,
+    sanitize_quest_direction,
+};
 use super::design_desk_prompts::format_surface_setting;
 use super::quests::{QuestHistoryBrief, QuestObligation};
 use super::spec::{DungeonFloorRequest, GeneratedNpcFlavor, GeneratedRoomFlavor};
@@ -17,14 +20,15 @@ Patrons should come from across the living world: surface artisans, archivists, 
 Guild factions, surface Guild figures (like provisioners or shrine keepers), or occasionally a
 recurring delver—follow the Lead Designer's patron_guidance rather than defaulting to the current
 floor's NPC.
-Keep patron_name concise: a personal name with an optional short title or craft (for example,
-\"Archivist Talien\", \"Apothecary Vesper\", or \"Bellwright Orin\")—never attach an affiliation
-clause like \"of the ... Guild\". Refer to the guild simply as \"the Guild\" or \"the Adventurers'
-Guild\"; never invent a new proper name for the guild or use meta terms like \"Surface Hub\".
+Keep patron_name concise: a fresh personal name with an optional short title or craft (<Role> <Name>)
+—never attach an affiliation clause like \"of the ... Guild\". Refer to the guild simply as \"the Guild\"
+or \"the Adventurers' Guild\"; never invent a new proper name for the guild or use meta terms like
+\"Surface Hub\".
 When continuing a prior completed commission (follows_quest_id non-empty), the new contract MUST
 directly continue that exact storyline—keep the exact arc_title, keep the same patron or explicitly
 reference them and their prior discovery in the story, and never attach a sequel id to an unrelated
-monster or mystery.
+monster or mystery. For standalone commissions, invent a brand-new patron and fresh title/premise
+distinct from all Existing Commissions.
 Support all five quest styles cleanly: lore investigations (2 sites to examine, no fetch items),
 surface-to-dungeon parcel deliveries (carried down to a named recipient NPC on Floor N+1),
 lost mementos, vendettas against named creatures (dropping a physical trophy proof), and gathering
@@ -40,6 +44,57 @@ pub(super) fn format_lead_quest_context(request: &DungeonFloorRequest) -> String
     let mut parts = Vec::new();
     let history = format_quest_history(request);
     parts.push(format!("Existing Commissions So Far:\n{history}"));
+
+    let completed: Vec<String> = request
+        .existing_quests
+        .iter()
+        .filter(|q| q.status == "completed")
+        .map(|q| {
+            let arc = q
+                .arc_title
+                .as_deref()
+                .map(|a| format!(" · Arc: \"{a}\""))
+                .unwrap_or_default();
+            let lore = q
+                .lore_statement
+                .as_deref()
+                .map(|l| format!(" — Discovered: {l}"))
+                .unwrap_or_default();
+            format!(
+                "- id=\"{}\" — \"{}\" (Patron: {}, Floor {}{arc}){lore}",
+                q.quest_id, q.title, q.patron_name, q.target_floor
+            )
+        })
+        .collect();
+    if completed.is_empty() {
+        parts.push(
+            "Eligible Completed Sequel Candidates: NONE (no commission has been completed yet — you MUST leave continues_quest_id empty and author a standalone commission with a brand-new patron and a different archetype)."
+                .to_string(),
+        );
+    } else {
+        parts.push(format!(
+            "Eligible Completed Sequel Candidates (ONLY these ids may be used in continues_quest_id):\n{}",
+            completed.join("\n")
+        ));
+    }
+
+    if let Some(latest) = request
+        .existing_quests
+        .iter()
+        .max_by_key(|q| q.target_floor)
+    {
+        let used_patrons: Vec<&str> = request
+            .existing_quests
+            .iter()
+            .map(|q| q.patron_name.as_str())
+            .collect();
+        parts.push(format!(
+            "Variety Guardrails for Standalone Commissions: Most recent archetype was \"{}\"—choose a DIFFERENT archetype for Floor {}. Do NOT reuse these patrons on a standalone commission: {}.",
+            latest.archetype,
+            request.floor_number.saturating_add(1),
+            used_patrons.join(", ")
+        ));
+    }
 
     let delivery_reqs: Vec<String> = request
         .quest_obligations
@@ -196,8 +251,16 @@ pub fn build_quest_designer_prompt(
     let next_floor = request.floor_number.saturating_add(1);
     let chronicle_section = format_chronicle_section(request);
     let history_section = format_quest_history(request);
+    let sanitized_direction = sanitize_quest_direction(request, pitch.quest_direction.as_ref());
     let direction_section =
-        format_quest_direction(pitch.quest_direction.as_ref(), &request.existing_quests);
+        format_quest_direction(Some(&sanitized_direction), &request.existing_quests);
+    let standalone_rule = if sanitized_direction.continues_quest_id.trim().is_empty()
+        && !request.existing_quests.is_empty()
+    {
+        "\nStandalone Variety Rule: This is NOT a sequel. Invent a BRAND-NEW patron (never reuse any patron listed in Existing Commissions) and a completely distinct title and storyline."
+    } else {
+        ""
+    };
     let landmarks: Vec<String> = rooms
         .iter()
         .filter(|r| !r.landmark_name.trim().is_empty())
@@ -221,7 +284,7 @@ pub fn build_quest_designer_prompt(
     };
 
     let setting_line = format_surface_setting(request);
-    let requested_archetype = normalized_requested_archetype(pitch.quest_direction.as_ref());
+    let requested_archetype = normalize_quest_archetype(&sanitized_direction.archetype);
     let (archetype_rule, commission_schema) =
         archetype_prompt_and_schema(requested_archetype, next_floor);
 
@@ -232,7 +295,7 @@ Current Floor Highlights:\n- Summary: {summary}\n- Landmarks: {landmarks}\n- Cre
 Campaign Chronicle & Player Conversations:\n{chronicle_section}\n\n\
 Existing Commissions (avoid repeating patrons or titles):\n{history_section}\n\n\
 Author ONE Guild Commission Board contract targeting Floor {next_floor}, OR return {{\"commission\": null}} if none fits.\n\
-{archetype_rule}\n\
+{archetype_rule}{standalone_rule}\n\
 Always include a durable lore_fact_id, lore_topics, and lore_statement (1 objective world-lore sentence revealed when completed).\n\n\
 Return ONLY a valid JSON object matching this exact schema:\n\
 {{\n\
@@ -257,24 +320,11 @@ Return ONLY a valid JSON object matching this exact schema:\n\
     )
 }
 
-fn normalized_requested_archetype(direction: Option<&QuestDirectionBrief>) -> Option<&'static str> {
-    let raw = direction?.archetype.trim().to_ascii_lowercase();
-    match raw.as_str() {
-        "investigate_site" | "investigation" => Some("investigate_site"),
-        "deliver_parcel" | "delivery" => Some("deliver_parcel"),
-        "retrieve_memento" | "memento" => Some("retrieve_memento"),
-        "avenge_foe" | "vendetta" => Some("avenge_foe"),
-        "gather_flora" | "gathering" => Some("gather_flora"),
-        "gather_monster_drop" => Some("gather_monster_drop"),
-        _ => None,
-    }
-}
-
 fn archetype_prompt_and_schema(
     archetype: Option<&'static str>,
     next_floor: u32,
 ) -> (String, String) {
-    let common = r#""title": "Short evocative commission title", "patron_name": "Concise personal name + optional short title (e.g. 'Archivist Talien', no 'of the ... Guild' suffix)", "story": "2 sentences explaining why this matters in the living world", "arc_title": "Optional storyline arc title if starting or continuing a multi-floor chain (empty string for standalone)", "follows_quest_id": "Optional prior quest_id this directly continues (empty string if standalone)""#;
+    let common = r#""title": "Short evocative commission title", "patron_name": "Concise personal name + optional short craft/title (<Role> <Name>; invent an original name; no 'of the ... Guild' suffix)", "story": "2 sentences explaining why this matters in the living world", "arc_title": "Optional storyline arc title if starting or continuing a multi-floor chain (empty string for standalone)", "follows_quest_id": "Optional prior quest_id this directly continues (empty string if standalone)""#;
     let lore = r#""lore_fact_id": "stable_snake_case_id", "lore_topics": ["topic 1", "topic 2"], "lore_statement": "One durable world-lore fact established when completed.""#;
     match archetype {
         Some("investigate_site") => (
