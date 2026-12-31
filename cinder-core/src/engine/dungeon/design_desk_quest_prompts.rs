@@ -42,18 +42,13 @@ pub(super) fn format_environment_quest_obligations(obligations: &[QuestObligatio
                 "gather_flora" | "retrieve_memento" | "investigate_site"
             )
         })
-        .map(|ob| {
-            format!(
-                "- [{}] \"{}\" (Patron: {}): {} — Target: {} ({})",
-                ob.archetype, ob.title, ob.patron_name, ob.story, ob.target_name, ob.target_detail
-            )
-        })
+        .map(|ob| format!("- {}: {}", ob.target_name, ob.target_detail))
         .collect();
     if env_items.is_empty() {
         return String::new();
     }
     format!(
-        "\n\nQuest Environmental Obligations (subtly weave atmospheric signs of these into room imagery; the engine places the interactive features deterministically):\n{}",
+        "\n\nEnvironmental Details Present on This Floor (you may echo these subtly in room atmosphere; the engine places the interactive features separately):\n{}",
         env_items.join("\n")
     )
 }
@@ -68,14 +63,8 @@ pub(super) fn format_encounter_quest_obligations(
         .filter(|ob| ob.archetype == "avenge_foe")
         .map(|ob| {
             format!(
-                "- [{}] quest_id=\"{}\" | \"{}\" (Patron: {}): {} — Target: {} ({})",
-                ob.archetype,
-                ob.quest_id,
-                ob.title,
-                ob.patron_name,
-                ob.story,
-                ob.target_name,
-                ob.target_detail
+                "- quest_id=\"{}\" | Quarry: {} ({})",
+                ob.quest_id, ob.target_name, ob.target_detail
             )
         })
         .collect();
