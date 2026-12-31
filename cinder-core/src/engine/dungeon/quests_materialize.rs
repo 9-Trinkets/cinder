@@ -120,7 +120,7 @@ fn materialize_single_quest(
             recipient_role_hint,
             ..
         } => {
-            let bound_id = bind_or_spawn_delivery_recipient(
+            let (bound_id, bound_name) = bind_or_spawn_delivery_recipient(
                 floor,
                 &quest_id,
                 recipient_name,
@@ -128,6 +128,7 @@ fn materialize_single_quest(
                 content,
             );
             *recipient_actor_id = Some(bound_id);
+            *recipient_name = bound_name;
         }
     }
 }

@@ -159,8 +159,8 @@ Return ONLY a valid JSON object matching this schema:\n\
       \"quarry_name\": \"\",\n\
       \"quarry_inspect\": \"\",\n\
       \"sites\": [],\n\
-      \"recipient_name\": \"\",\n\
-      \"recipient_role_hint\": \"\",\n\
+      \"sender_name\": \"\",\n\
+      \"sender_role_hint\": \"\",\n\
       \"delivery_note\": \"\",\n\
       \"required_count\": 0,\n\
       \"lore_fact_id\": \"stable_snake_case_id\",\n\
@@ -234,7 +234,7 @@ fn format_assigned_primitives(
                     "\"investigate_site\": 2 marked sites on Floor {floor} to examine for lore (fields: sites: [{{label, inspect_text, clue}} x2])"
                 ),
                 "deliver_parcel" => format!(
-                    "\"deliver_parcel\": a sealed item collected from a floor character ({npc_names}) on Floor {floor} and carried to the Guild Hall (fields: target_label, target_description, recipient_name, recipient_role_hint, delivery_note)"
+                    "\"deliver_parcel\": a sealed parcel picked up FROM one of the Floor {floor} characters ({npc_names}) and carried UP to the Guild Hall (set sender_name to the exact Floor {floor} character name from [{npc_names}], NEVER a surface Guild NPC; fields: target_label, target_description, sender_name, sender_role_hint, delivery_note)"
                 ),
                 "retrieve_memento" => format!(
                     "\"retrieve_memento\": a personal keepsake hidden in a cache/pack on Floor {floor} (fields: target_label, target_description, location_label, location_inspect, discovery_note)"

@@ -99,9 +99,9 @@ pub struct GeneratedCommissionSpec {
     pub quarry_inspect: String,
     #[serde(default)]
     pub sites: Vec<QuestSiteDraft>,
-    #[serde(default)]
+    #[serde(default, alias = "sender_name")]
     pub recipient_name: String,
-    #[serde(default)]
+    #[serde(default, alias = "sender_role_hint")]
     pub recipient_role_hint: String,
     #[serde(default)]
     pub delivery_note: String,
@@ -298,7 +298,7 @@ fn build_objective_from_spec(
                 parcel_description: non_empty(
                     &spec.target_description,
                     &format!(
-                        "A wax-sealed dispatch addressed to {recipient_name} on Floor {target_floor}."
+                        "A wax-sealed parcel entrusted by {recipient_name} on Floor {target_floor} for delivery to the Guild Hall."
                     ),
                 ),
                 recipient_name,
