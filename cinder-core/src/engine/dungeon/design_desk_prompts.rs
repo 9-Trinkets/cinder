@@ -1,6 +1,7 @@
 //! Focused prompts for the four collaborating Design Desk specialists:
 //! Lead Designer, Environment Designer, Encounter Designer, and Character Writer.
 
+use super::cast_context::KnownDungeonNpc;
 use super::chronicle_grounding::{
     format_chronicle_section, format_chronicle_section_with_scope, format_telemetry_section,
 };
@@ -47,28 +48,38 @@ persona_notes; reserve choices for tangible exchanges, rewards, or recruitment. 
 mechanical jargon (HP, MP, damage, level) in dialogue or prose.
 Respond ONLY with a single valid JSON object matching the exact schema requested.";
 
-/// Stage 1: Lead Designer pitch prompt (floor theme, tactical doctrine, chronicle updates).
-pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest) -> String {
+/// Stage 1: Lead Designer pitch prompt (floor theme, tactical doctrine,
+/// chronicle updates, optional new-NPC direction, and existing-NPC lifecycle).
+pub fn build_lead_pitch_prompt(request: &DungeonFloorRequest, introduce_new_npc: bool) -> String {
     let prior = format_previous_floors(request);
     let chronicle_section = format_chronicle_section(request);
     let telemetry_section = format_telemetry_section(request);
     let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);
     let quest_context = format_lead_quest_context(request);
-    let (quest_block, npc_rule_suffix) = if quest_context.is_empty() {
-        (String::new(), "")
+    let quest_block = if quest_context.is_empty() {
+        String::new()
     } else {
-        (
-            format!("\n\nFloor Quest Obligations:\n{quest_context}"),
-            " unless a delivery recipient is required",
+        format!("\n\nFloor Quest Obligations:\n{quest_context}")
+    };
+    let char_rule = if introduce_new_npc {
+        format!(
+            "New NPC Direction: A brand-new dungeon NPC WILL be introduced on Floor {}. Set character_direction.include_npc to true and write 1 sentence in guidance describing what fresh newcomer fits this floor. Never schedule a Current Party Companion.",
+            request.floor_number
+        )
+    } else {
+        format!(
+            "New NPC Direction: No brand-new NPC is being introduced on Floor {} (existing NPCs may still descend onto it below). Set character_direction.include_npc to false and guidance to \"\".",
+            request.floor_number
         )
     };
+    let (existing_npcs_block, movements_schema) = format_existing_npc_lifecycle_block(request);
 
     format!(
         "Floor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT underground biome and mood):\n{prior}\n\n\
-Campaign Chronicle & Player History (continue active arcs and react to player deeds & conversations):\n{chronicle_section}{quest_block}\n\n\
+Campaign Chronicle & Player History (continue active arcs and react to player deeds & conversations):\n{chronicle_section}{quest_block}{existing_npcs_block}\n\n\
 World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
-Character Direction Rule: Decide whether Floor {floor} should host a dungeon NPC (include_npc: true/false; leave occasional floors solitary for atmosphere{npc_rule_suffix}). When true, guide what kind of fresh character—or occasionally an existing non-party delver—fits the narrative right now. Never schedule a Current Party Companion as a floor NPC.\n\n\
+{char_rule}\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
 Tactical Motif Catalog:\n{catalog_section}\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -78,12 +89,69 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"summary\": \"1-2 sentence atmospheric overview of this floor\",\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
   \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
-  \"character_direction\": {{\"include_npc\": true, \"guidance\": \"1 sentence describing who fits this floor and why\"}}\n\
+  \"character_direction\": {{\"include_npc\": {include_npc}, \"guidance\": \"...\"}}{movements_schema}\n\
 }}",
         floor = request.floor_number,
         level = request.hero_level,
         locale = request.locale,
+        include_npc = introduce_new_npc,
     )
+}
+
+fn format_existing_npc_lifecycle_block(request: &DungeonFloorRequest) -> (String, &'static str) {
+    if request.known_npcs.is_empty() {
+        return (String::new(), "");
+    }
+    let lines: Vec<String> = request
+        .known_npcs
+        .iter()
+        .map(|npc| {
+            let display = npc_display_with_title(npc);
+            let profiles = if npc.profiles.is_empty() {
+                "none".to_string()
+            } else {
+                npc.profiles.join(", ")
+            };
+            let interactions = npc
+                .interaction_summary
+                .as_deref()
+                .unwrap_or(if npc.interacted {
+                    "Spoke with player"
+                } else {
+                    "None yet"
+                });
+            let quests = if npc.related_quests.is_empty() {
+                "None".to_string()
+            } else {
+                npc.related_quests.join("; ")
+            };
+            format!(
+                "- [{}] {} — currently on Floor {} (profiles: {})\n  Story: {}\n  Player interactions: {}\n  Related quests: {}",
+                npc.actor_id, display, npc.last_floor, profiles, npc.summary, interactions, quests
+            )
+        })
+        .collect();
+    let block = format!(
+        "\n\nExisting Dungeon NPCs (alive, unrecruited, still in the dungeon — decide ONE action per listed actor_id based on their character story, player interactions, and related quests):\n\
+- \"stay\": remain on their current floor (prefer this if they still have unfinished business or hold an uncollected parcel for the player).\n\
+- \"descend\": move down one level (from current floor N to Floor N+1).\n\
+- \"leave\": finish their delve and leave the dungeon for the surface (never pick \"leave\" if holding an uncollected parcel).\n{}",
+        lines.join("\n")
+    );
+    let schema = ",\n  \"npc_movements\": [{\"actor_id\": \"exact_actor_id\", \"action\": \"stay|descend|leave\", \"reason\": \"1 concise sentence grounded in story/interactions/quests\"}]";
+    (block, schema)
+}
+
+fn npc_display_with_title(npc: &KnownDungeonNpc) -> String {
+    match npc
+        .title
+        .as_deref()
+        .map(str::trim)
+        .filter(|title| !title.is_empty())
+    {
+        Some(title) => format!("{}, {}", npc.name, title),
+        None => npc.name.clone(),
+    }
 }
 
 /// Stage 2a: Environment Designer prompt for one chunk of room slots (plus floor props on chunk 0).
@@ -158,6 +226,7 @@ pub fn build_character_writer_prompt(
     pitch: &FloorPitchSpec,
     rooms: &[GeneratedRoomFlavor],
     encounters: &FloorEncounterSpec,
+    descending_here: &[(&KnownDungeonNpc, &str)],
 ) -> String {
     let brief = format_pitch_brief(pitch);
     let chronicle_section = format_chronicle_section_with_scope(request, false);
@@ -179,7 +248,7 @@ pub fn build_character_writer_prompt(
     let profile_section = format_actor_profile_section(&noncombat_profiles);
     let map_digest = format_rooms_digest(rooms);
     let bestiary_digest = format_encounters_digest(encounters);
-    let known_npcs_section = format_known_npcs_section(request);
+    let known_npcs_section = format_known_npcs_section(request, descending_here);
     let available_items_section = format_available_items_section(request);
     let quest_section = format_character_quest_obligations(
         &request.quest_obligations,
@@ -191,9 +260,9 @@ pub fn build_character_writer_prompt(
 Floor Brief:\n{brief}{quest_section}\n\n\
 Finished Floor Geography & Landmarks (reference real room titles and landmarks naturally):\n{map_digest}\n\n\
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
-Known Labyrinth Characters (usually introduce a fresh character with actor_id: null and a distinct original name; only set actor_id to relocate an existing character below when the story genuinely calls for a recurring encounter):\n{known_npcs_section}\n\n\
+Existing Labyrinth Characters (movement of existing NPCs is handled separately — introduce a FRESH original character with actor_id: null and a distinct name not listed below):\n{known_npcs_section}\n\n\
 Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
-Available Non-Combat Actor Profiles (for a NEW character, select optional profiles from this catalog; if relocating an existing actor_id, their established profile is preserved automatically; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory|healing_tonic|mana_tonic; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
+Available Non-Combat Actor Profiles (select optional profiles from this catalog; if selecting a merchant profile, provide 2-3 merchant_stock entries using template weapon|armor|accessory|healing_tonic|mana_tonic; otherwise merchant_stock must be empty):\n{profile_section}\n\n\
 Available Supply Item IDs (ONLY use these exact ids for choice cost_item or reward_item; to gift a custom item instead, leave reward_item null and provide reward_blueprint):\n{available_items_section}\n\n\
 NPC Authoring Rules: Put only the character's short given name in `name` (never include commas or epithets in `name`); put any optional epithet or role in `title` (or `null` if none). Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, join_as_ally: true, or reveal_floor_map: true (which uncovers the full floor minimap). If a choice charges currency, set cost_gold to a positive integer (and never write a label or response about trading or paying currency unless cost_gold is set). Never create a cost_item or cost_gold trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom item or tonic, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good|healing_tonic|mana_tonic\"}}.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
@@ -226,7 +295,10 @@ fn format_available_items_section(request: &DungeonFloorRequest) -> String {
         .join("\n")
 }
 
-fn format_known_npcs_section(request: &DungeonFloorRequest) -> String {
+fn format_known_npcs_section(
+    request: &DungeonFloorRequest,
+    descending_here: &[(&KnownDungeonNpc, &str)],
+) -> String {
     if request.known_npcs.is_empty() {
         return "- None yet — introduce the first persistent delver or trader on this floor."
             .to_string();
@@ -240,23 +312,24 @@ fn format_known_npcs_section(request: &DungeonFloorRequest) -> String {
             } else {
                 npc.profiles.join(", ")
             };
-            let met = if npc.interacted {
+            let arriving = descending_here
+                .iter()
+                .any(|(d, _)| d.actor_id == npc.actor_id);
+            let status = if arriving {
+                ", also descending onto this floor"
+            } else if npc.interacted {
                 ", spoke with player"
             } else {
                 ""
             };
-            let display = match npc
-                .title
-                .as_deref()
-                .map(str::trim)
-                .filter(|title| !title.is_empty())
-            {
-                Some(title) => format!("{}, {}", npc.name, title),
-                None => npc.name.clone(),
-            };
             format!(
-                "- [{}] {} (profiles: {}, last Floor {}{}): {}",
-                npc.actor_id, display, profiles, npc.last_floor, met, npc.summary
+                "- [{}] {} (profiles: {}, Floor {}{}): {}",
+                npc.actor_id,
+                npc_display_with_title(npc),
+                profiles,
+                npc.last_floor,
+                status,
+                npc.summary
             )
         })
         .collect::<Vec<_>>()

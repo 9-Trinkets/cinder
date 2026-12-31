@@ -59,6 +59,26 @@ impl ContentValidator for DungeonFallbackValidator {
                 diagnostics.push("settings.dungeon.fallback_aid_choice item_label cannot be empty");
             }
         }
+        validate_generation_config(&dungeon.generation, diagnostics);
+    }
+}
+
+fn validate_generation_config(
+    generation: &crate::content::types::DungeonGenerationConfig,
+    diagnostics: &mut Diagnostics,
+) {
+    if generation.new_npc_chance_denominator == 0 {
+        diagnostics.push("settings.dungeon.generation.new_npc_chance_denominator must be > 0");
+    } else if generation.new_npc_chance_numerator > generation.new_npc_chance_denominator {
+        diagnostics
+            .push("settings.dungeon.generation.new_npc_chance_numerator cannot exceed denominator");
+    }
+    for archetype in generation.quest_archetype_weights.keys() {
+        if !crate::content::types::QUEST_ARCHETYPES.contains(&archetype.as_str()) {
+            diagnostics.push(format!(
+                "settings.dungeon.generation.quest_archetype_weights references unknown archetype '{archetype}'"
+            ));
+        }
     }
 }
 

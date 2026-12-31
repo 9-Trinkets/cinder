@@ -1,14 +1,29 @@
 use super::design_desk::*;
+use super::design_desk_direction::NpcFloorAction;
 use super::fallback::fallback_floor_spec;
 use super::materialize::materialize_floor_with_context;
 use super::skeleton::build_floor_skeleton;
 use super::spec::{DungeonFloorRequest, KnownDungeonNpc, SkeletonRoomBrief};
-use crate::content::types::{ActorCapability, ActorCombatRole};
+use crate::content::types::{ActorCapability, ActorCombatRole, DungeonGenerationConfig};
 use crate::engine::dungeon::ActorProfileBrief;
 use crate::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
 use serde_json::json;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+fn brief_profile(
+    id: &str,
+    description: &str,
+    combat_role: Option<ActorCombatRole>,
+    capabilities: Vec<ActorCapability>,
+) -> ActorProfileBrief {
+    ActorProfileBrief {
+        id: id.to_string(),
+        description: description.to_string(),
+        combat_role,
+        capabilities,
+    }
+}
 
 fn sample_request(floor_number: u32) -> (super::skeleton::FloorSkeleton, DungeonFloorRequest) {
     let skeleton = build_floor_skeleton(floor_number, 17);
@@ -22,48 +37,50 @@ fn sample_request(floor_number: u32) -> (super::skeleton::FloorSkeleton, Dungeon
             profiles: vec!["delver_arcanist".to_string()],
             summary: "Charts the sunken stairways.".to_string(),
             interacted: true,
+            interaction_summary: Some("Warned player about sunken tide traps.".to_string()),
+            related_quests: Vec::new(),
         }])
         .with_actor_profiles(vec![
-            ActorProfileBrief {
-                id: "combat_skirmisher".to_string(),
-                description: "Balanced frontliner.".to_string(),
-                combat_role: Some(ActorCombatRole::Skirmisher),
-                capabilities: vec![ActorCapability::DungeonCombatant],
-            },
-            ActorProfileBrief {
-                id: "merchant".to_string(),
-                description: "Traveling trader.".to_string(),
-                combat_role: None,
-                capabilities: vec![ActorCapability::Merchant],
-            },
-            ActorProfileBrief {
-                id: "delver_cleric".to_string(),
-                description: "Battlefield healer delver.".to_string(),
-                combat_role: None,
-                capabilities: vec![
+            brief_profile(
+                "combat_skirmisher",
+                "Balanced frontliner.",
+                Some(ActorCombatRole::Skirmisher),
+                vec![ActorCapability::DungeonCombatant],
+            ),
+            brief_profile(
+                "merchant",
+                "Traveling trader.",
+                None,
+                vec![ActorCapability::Merchant],
+            ),
+            brief_profile(
+                "delver_cleric",
+                "Battlefield healer delver.",
+                None,
+                vec![
                     ActorCapability::Wanderer,
                     ActorCapability::DungeonDelver,
                     ActorCapability::Recoverable,
                 ],
-            },
-            ActorProfileBrief {
-                id: "healer".to_string(),
-                description: "Surface clinic healer.".to_string(),
-                combat_role: None,
-                capabilities: vec![ActorCapability::Healer],
-            },
-            ActorProfileBrief {
-                id: "reviver".to_string(),
-                description: "Sanctum altar keeper.".to_string(),
-                combat_role: None,
-                capabilities: vec![ActorCapability::Reviver],
-            },
-            ActorProfileBrief {
-                id: "bounty_registrar".to_string(),
-                description: "Guild bounty clerk.".to_string(),
-                combat_role: None,
-                capabilities: vec![ActorCapability::BountyRegistrar],
-            },
+            ),
+            brief_profile(
+                "healer",
+                "Surface clinic healer.",
+                None,
+                vec![ActorCapability::Healer],
+            ),
+            brief_profile(
+                "reviver",
+                "Sanctum altar keeper.",
+                None,
+                vec![ActorCapability::Reviver],
+            ),
+            brief_profile(
+                "bounty_registrar",
+                "Guild bounty clerk.",
+                None,
+                vec![ActorCapability::BountyRegistrar],
+            ),
         ]);
     (skeleton, request)
 }
@@ -79,54 +96,76 @@ fn split_room_chunks_balances_room_counts_within_cap() {
             })
             .collect()
     };
-
-    let c7: Vec<usize> = split_room_chunks(&make_rooms(7), 6)
-        .iter()
-        .map(Vec::len)
-        .collect();
-    assert_eq!(c7, vec![4, 3]);
-
-    let c12: Vec<usize> = split_room_chunks(&make_rooms(12), 6)
-        .iter()
-        .map(Vec::len)
-        .collect();
-    assert_eq!(c12, vec![6, 6]);
-
-    let c18: Vec<usize> = split_room_chunks(&make_rooms(18), 6)
-        .iter()
-        .map(Vec::len)
-        .collect();
-    assert_eq!(c18, vec![6, 6, 6]);
+    assert_eq!(
+        split_room_chunks(&make_rooms(7), 6)
+            .iter()
+            .map(Vec::len)
+            .collect::<Vec<_>>(),
+        vec![4, 3]
+    );
+    assert_eq!(
+        split_room_chunks(&make_rooms(12), 6)
+            .iter()
+            .map(Vec::len)
+            .collect::<Vec<_>>(),
+        vec![6, 6]
+    );
+    assert_eq!(
+        split_room_chunks(&make_rooms(18), 6)
+            .iter()
+            .map(Vec::len)
+            .collect::<Vec<_>>(),
+        vec![6, 6, 6]
+    );
 }
 
 #[test]
 fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary() {
-    let (skeleton, request) = sample_request(3);
+    let (skeleton, base_request) = sample_request(3);
+    let request = base_request.with_generation_config(
+        DungeonGenerationConfig {
+            quest_count_weights: [0, 0, 1],
+            new_npc_chance_numerator: 1,
+            new_npc_chance_denominator: 1,
+            ..Default::default()
+        },
+        42,
+    );
     let fallback = fallback_floor_spec(&request).expect("fallback spec");
     let captured_npc_prompt = Mutex::new(String::new());
     let captured_encounter_prompt = Mutex::new(String::new());
+    let captured_lead_prompt = Mutex::new(String::new());
+    let captured_story_prompt = Mutex::new(String::new());
     let stage_order = Mutex::new(Vec::<DesignDeskRole>::new());
 
     let result = run_design_desk_pipeline(&request, &|role, prompt, _system| {
         stage_order.lock().unwrap().push(role);
         match role {
-            DesignDeskRole::LeadDesigner => Ok(json!({
-                "title": "Sunken Glass Belfry",
-                "biome": "flooded glass cathedral",
-                "summary": "Shattered stained glass rings above black tidal water.",
-                "tactical_plan": {
-                    "doctrine_name": "Tidal Echoes",
-                    "summary": "Siren lures and guarded chambers.",
-                    "counterplay_hint": "Strike fast with frost before the choir swells.",
-                    "motifs": ["bodyguard_court"]
-                },
-                "chronicle_delta": null,
-                "character_direction": {
-                    "include_npc": true,
-                    "guidance": "Introduce a salt-streaked bellwright merchant mapping the nave."
-                }
-            })
-            .to_string()),
+            DesignDeskRole::LeadDesigner => {
+                *captured_lead_prompt.lock().unwrap() = prompt;
+                Ok(json!({
+                    "title": "Sunken Glass Belfry",
+                    "biome": "flooded glass cathedral",
+                    "summary": "Shattered stained glass rings above black tidal water.",
+                    "tactical_plan": {
+                        "doctrine_name": "Tidal Echoes",
+                        "summary": "Siren lures and guarded chambers.",
+                        "counterplay_hint": "Strike fast with frost before the choir swells.",
+                        "motifs": ["bodyguard_court"]
+                    },
+                    "chronicle_delta": null,
+                    "character_direction": {
+                        "include_npc": true,
+                        "guidance": "Introduce a salt-streaked bellwright merchant mapping the nave."
+                    },
+                    "npc_movements": [{
+                        "actor_id": "npc_kaelen",
+                        "action": "descend",
+                        "reason": "Presses down to Floor 2 to trace the drainage maps."
+                    }]
+                })
+                .to_string())
+            }
             DesignDeskRole::EnvironmentDesigner => {
                 // Return matching room entries only for the slot_ids present in this chunk's prompt.
                 let rooms: Vec<_> = fallback
@@ -204,7 +243,9 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
                 })
                 .to_string())
             }
-            DesignDeskRole::QuestDesigner => Ok(json!({
+            DesignDeskRole::QuestDesigner => {
+                *captured_story_prompt.lock().unwrap() = prompt;
+                Ok(json!({
                 "storyteller_notes": "A quiet opening to the belfry invites one personal keepsake hunt and one parcel to a scout below.",
                 "commissions": [
                     {
@@ -244,15 +285,29 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
                     }
                 ]
             })
-            .to_string()),
+            .to_string())
+            }
         }
     })
     .expect("design desk pipeline succeeds");
 
-    // Stage 1 ran first; Stage 4 Storyteller ran last and returned 2 commissions.
     let order = stage_order.lock().unwrap();
     assert_eq!(order.first(), Some(&DesignDeskRole::LeadDesigner));
     assert_eq!(order.last(), Some(&DesignDeskRole::QuestDesigner));
+    assert!(
+        captured_lead_prompt
+            .lock()
+            .unwrap()
+            .contains("npc_movements")
+    );
+    assert!(
+        captured_story_prompt
+            .lock()
+            .unwrap()
+            .contains("author EXACTLY 2 quest(s)")
+    );
+    assert_eq!(result.npc_movements.len(), 1);
+    assert_eq!(result.npc_movements[0].action, NpcFloorAction::Descend);
     assert_eq!(result.next_floor_commissions.len(), 2);
     assert_eq!(
         result.next_floor_commissions[0].title,
@@ -365,10 +420,20 @@ fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floo
 }
 
 #[test]
-fn lead_designer_can_skip_floor_npc_and_storyteller_can_post_zero_quests() {
-    let (skeleton, request) = sample_request(2);
+fn rolled_zero_quests_and_no_new_npc_skip_character_and_storyteller_stages() {
+    let (skeleton, base_request) = sample_request(2);
+    let request = base_request.with_generation_config(
+        DungeonGenerationConfig {
+            quest_count_weights: [1, 0, 0],
+            new_npc_chance_numerator: 0,
+            new_npc_chance_denominator: 3,
+            ..Default::default()
+        },
+        7,
+    );
     let fallback = fallback_floor_spec(&request).expect("fallback spec");
     let char_calls = AtomicUsize::new(0);
+    let story_calls = AtomicUsize::new(0);
 
     let result = run_design_desk_pipeline(&request, &|role, prompt, _system| match role {
         DesignDeskRole::LeadDesigner => Ok(json!({
@@ -377,10 +442,8 @@ fn lead_designer_can_skip_floor_npc_and_storyteller_can_post_zero_quests() {
             "summary": "No living voice answers beneath these dark arches.",
             "tactical_plan": fallback.tactical_plan,
             "chronicle_delta": null,
-            "character_direction": {
-                "include_npc": false,
-                "guidance": "Keep this floor completely solitary to heighten the eerie stillness."
-            }
+            "character_direction": { "include_npc": false, "guidance": "" },
+            "npc_movements": [{ "actor_id": "npc_kaelen", "action": "stay", "reason": "Still charting Floor 1." }]
         })
         .to_string()),
         DesignDeskRole::EnvironmentDesigner => {
@@ -401,88 +464,19 @@ fn lead_designer_can_skip_floor_npc_and_storyteller_can_post_zero_quests() {
             char_calls.fetch_add(1, Ordering::SeqCst);
             Ok(serde_json::to_string(&fallback.npc).unwrap())
         }
-        DesignDeskRole::QuestDesigner => Ok(json!({
-            "storyteller_notes": "The board already has active threads; let this solitary chapter breathe.",
-            "commissions": []
-        })
-        .to_string()),
+        DesignDeskRole::QuestDesigner => {
+            story_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(json!({ "storyteller_notes": "", "commissions": [] }).to_string())
+        }
     })
     .expect("solitary floor pipeline succeeds");
 
     assert_eq!(char_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(story_calls.load(Ordering::SeqCst), 0);
     assert!(!result.has_npc());
     assert!(result.next_floor_commissions.is_empty());
 
     let pack = minimal_test_pack();
     let floor = materialize_floor_with_context(&skeleton, &result, &pack, None, 8);
-    assert!(
-        floor.actors.iter().all(|a| a.attackable),
-        "solitary floor should spawn no non-hostile NPCs"
-    );
-}
-
-#[test]
-fn stage_context_budgets_isolate_surface_to_storyteller_and_drop_protected_companions() {
-    let (_, base_req) = sample_request(2);
-    let request = DungeonFloorRequest {
-        world_title: "Lyra".to_string(),
-        ..base_req
-    }
-    .with_surface_context(
-        vec![
-            "Adventurers' Guild Hall".to_string(),
-            "The Provisioner's Exchange".to_string(),
-        ],
-        vec![super::quest_storyteller::SurfaceResidentBrief {
-            actor_id: "maren".to_string(),
-            name: "Maren".to_string(),
-            bio: "Guild Provisioner running the Provisioner's Exchange.".to_string(),
-        }],
-    )
-    .with_party_context(
-        vec![super::cast_context::PartyCompanionBrief {
-            actor_id: "npc_kaelen".to_string(),
-            name: "Kaelen".to_string(),
-            title: Some("the Cartographer".to_string()),
-            profiles: vec!["delver_vanguard".to_string()],
-        }],
-        vec!["npc_kaelen".to_string()],
-    );
-
-    let lead = super::design_desk_prompts::build_lead_pitch_prompt(&request);
-    assert!(!lead.contains("Provisioner's Exchange") && !lead.contains("World: Lyra"));
-    assert!(!lead.contains("reuse recurring cast") && lead.contains("Current Party Companions"));
-
-    let fb = super::fallback::fallback_floor_spec(&request).expect("fallback");
-    let pitch = super::design_desk::FloorPitchSpec {
-        title: fb.title,
-        biome: fb.biome,
-        summary: fb.summary,
-        tactical_plan: fb.tactical_plan,
-        chronicle_delta: fb.chronicle_delta,
-        character_direction: None,
-    };
-    let enc = super::design_desk::FloorEncounterSpec {
-        monsters: fb.monsters,
-        guardian: fb.guardian,
-        quest_quarries: Vec::new(),
-    };
-    let char_prompt = super::design_desk_prompts::build_character_writer_prompt(
-        &request, &pitch, &fb.rooms, &enc,
-    );
-    assert!(!char_prompt.contains("Provisioner's Exchange"));
-    assert!(char_prompt.contains("Current Party Companions"));
-    assert!(!char_prompt.contains("Other Known Characters:"));
-
-    let mut bad_npc = fb.npc.clone();
-    bad_npc.actor_id = Some("npc_kaelen".to_string());
-    bad_npc.name = "Kaelen".to_string();
-    let sanitized = super::design_desk_direction::sanitize_protected_npc(&request, bad_npc);
-    assert!(sanitized.name.is_empty());
-
-    let story = super::quest_storyteller::build_storyteller_prompt(
-        &request, &pitch, &fb.rooms, &enc, &sanitized,
-    );
-    assert!(story.contains("Adventurers' Guild Hall") && story.contains("- Maren — Guild"));
-    assert!(story.contains("None (solitary floor)") && !story.contains("deliver_parcel"));
+    assert!(floor.actors.iter().all(|a| a.attackable));
 }

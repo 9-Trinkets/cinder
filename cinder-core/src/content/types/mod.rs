@@ -9,6 +9,7 @@ mod messages;
 pub use messages::PackMessage;
 
 mod dungeon_settings;
+pub use dungeon_settings::{DungeonGenerationConfig, QUEST_ARCHETYPES};
 mod settings;
 pub use settings::{
     ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, CurrencySettingsDefinition,

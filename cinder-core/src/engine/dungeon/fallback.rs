@@ -267,6 +267,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
         )
         .into_iter()
         .collect(),
+        npc_movements: Vec::new(),
     })
 }
 

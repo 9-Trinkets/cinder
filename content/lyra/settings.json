@@ -96,6 +96,19 @@
       "xp_base": 20,
       "xp_per_floor": 12
     },
+    "generation": {
+      "quest_count_weights": [1, 1, 1],
+      "quest_archetype_weights": {
+        "investigate_site": 100,
+        "deliver_parcel": 100,
+        "retrieve_memento": 100,
+        "avenge_foe": 100,
+        "gather_flora": 100,
+        "gather_monster_drop": 100
+      },
+      "new_npc_chance_numerator": 1,
+      "new_npc_chance_denominator": 3
+    },
     "fallback_themes": [
       {
         "title": "Whispering Moss Catacombs",

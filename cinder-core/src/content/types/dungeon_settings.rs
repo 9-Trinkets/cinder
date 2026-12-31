@@ -1,4 +1,15 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// All supported dynamic quest archetype identifiers for dungeon floor rolls.
+pub const QUEST_ARCHETYPES: &[&str] = &[
+    "investigate_site",
+    "deliver_parcel",
+    "retrieve_memento",
+    "avenge_foe",
+    "gather_flora",
+    "gather_monster_drop",
+];
 
 /// Declarative dungeon configuration for packs with AI-generated vertical floors.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,6 +47,80 @@ pub struct DungeonSettingsDefinition {
     /// dungeon delvers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_bounty: Option<DungeonRecoveryBountyDefinition>,
+    /// Configurable randomization weights for floor quest counts, quest
+    /// archetypes, and new NPC introductions.
+    #[serde(default)]
+    pub generation: DungeonGenerationConfig,
+}
+
+/// Configurable randomization weights for dungeon floor quests and NPCs.
+/// Quest archetype weights are keyed by archetype id so they can be tuned
+/// per pack or dynamically adjusted over time based on player selections.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DungeonGenerationConfig {
+    /// Relative weights for rolling 0, 1, or 2 quests on a newly generated floor.
+    /// Defaults to `[1, 1, 1]` (uniform 1/3 chance for 0, 1, or 2).
+    #[serde(default = "default_quest_count_weights")]
+    pub quest_count_weights: [u32; 3],
+    /// Relative weights per quest archetype id (`investigate_site`,
+    /// `deliver_parcel`, `retrieve_memento`, `avenge_foe`, `gather_flora`,
+    /// `gather_monster_drop`). Omitted archetypes default to `100`; setting `0`
+    /// disables an archetype.
+    #[serde(default = "default_quest_archetype_weights")]
+    pub quest_archetype_weights: BTreeMap<String, u32>,
+    /// Numerator of the probability of introducing a brand-new NPC on a floor
+    /// (default `1` out of `3`).
+    #[serde(default = "default_one")]
+    pub new_npc_chance_numerator: u32,
+    /// Denominator of the probability of introducing a brand-new NPC on a floor
+    /// (default `3`).
+    #[serde(default = "default_three")]
+    pub new_npc_chance_denominator: u32,
+}
+
+impl Default for DungeonGenerationConfig {
+    fn default() -> Self {
+        Self {
+            quest_count_weights: default_quest_count_weights(),
+            quest_archetype_weights: default_quest_archetype_weights(),
+            new_npc_chance_numerator: default_one(),
+            new_npc_chance_denominator: default_three(),
+        }
+    }
+}
+
+impl DungeonGenerationConfig {
+    pub const DEFAULT_ARCHETYPE_WEIGHT: u32 = 100;
+
+    /// Effective relative weight for `archetype`, falling back to
+    /// [`Self::DEFAULT_ARCHETYPE_WEIGHT`] when omitted from the map.
+    pub fn weight_for_archetype(&self, archetype: &str) -> u32 {
+        self.quest_archetype_weights
+            .get(archetype)
+            .copied()
+            .unwrap_or(Self::DEFAULT_ARCHETYPE_WEIGHT)
+    }
+}
+
+const fn default_quest_count_weights() -> [u32; 3] {
+    [1, 1, 1]
+}
+
+fn default_quest_archetype_weights() -> BTreeMap<String, u32> {
+    QUEST_ARCHETYPES
+        .iter()
+        .map(|&id| {
+            (
+                id.to_string(),
+                DungeonGenerationConfig::DEFAULT_ARCHETYPE_WEIGHT,
+            )
+        })
+        .collect()
+}
+
+const fn default_three() -> u32 {
+    3
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

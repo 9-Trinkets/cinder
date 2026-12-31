@@ -2,11 +2,11 @@ use cinder_core::content::loader::load_named_pack;
 use cinder_core::content::types::ItemKind;
 use cinder_core::engine::dungeon::{
     ActorProfileBrief, AvailableItemBrief, DesignDeskRole, DungeonFloorRequest, FloorEncounterSpec,
-    FloorPitchSpec, KnownDungeonNpc, PartyCompanionBrief, PreviousFloorSummary, ROOM_CHUNK_SIZE,
-    RecurringCharacter, WorldChronicle, build_character_writer_prompt, build_encounter_prompt,
-    build_environment_chunk_prompt, build_floor_skeleton, build_lead_pitch_prompt,
-    build_storyteller_prompt, collect_surface_residents, fallback_floor_spec, floor_threat_budget,
-    split_room_chunks,
+    FloorNpcBrief, FloorPitchSpec, KnownDungeonNpc, PartyCompanionBrief, PreviousFloorSummary,
+    ROOM_CHUNK_SIZE, RecurringCharacter, WorldChronicle, build_character_writer_prompt,
+    build_encounter_prompt, build_environment_chunk_prompt, build_floor_skeleton,
+    build_lead_pitch_prompt, build_storyteller_prompt, collect_surface_residents,
+    fallback_floor_spec, floor_threat_budget, split_room_chunks,
 };
 use cinder_core::engine::state::WorldState;
 use std::error::Error;
@@ -25,6 +25,7 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
         tactical_plan: fallback.tactical_plan.clone(),
         chronicle_delta: fallback.chronicle_delta.clone(),
         character_direction: None,
+        npc_movements: Vec::new(),
     };
     let encounters = FloorEncounterSpec {
         monsters: fallback.monsters.clone(),
@@ -36,7 +37,7 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
     print_stage(
         DesignDeskRole::LeadDesigner,
         with_system,
-        &build_lead_pitch_prompt(&request),
+        &build_lead_pitch_prompt(&request, true),
     );
     if let Some(chunk0) = chunks.first() {
         print_stage(
@@ -53,8 +54,12 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
     print_stage(
         DesignDeskRole::CharacterWriter,
         with_system,
-        &build_character_writer_prompt(&request, &pitch, &fallback.rooms, &encounters),
+        &build_character_writer_prompt(&request, &pitch, &fallback.rooms, &encounters, &[]),
     );
+    let floor_npcs: Vec<FloorNpcBrief> = FloorNpcBrief::from_generated(&fallback.npc)
+        .into_iter()
+        .collect();
+    let sample_archetypes = vec!["retrieve_memento".to_string(), "avenge_foe".to_string()];
     print_stage(
         DesignDeskRole::QuestDesigner,
         with_system,
@@ -63,7 +68,8 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
             &pitch,
             &fallback.rooms,
             &encounters,
-            &fallback.npc,
+            &floor_npcs,
+            &sample_archetypes,
         ),
     );
     Ok(())
@@ -116,6 +122,8 @@ fn build_sample_request(
             profiles: vec!["delver_arcanist".to_string()],
             summary: "Charting the old drainage locks.".to_string(),
             interacted: true,
+            interaction_summary: Some("Warned player about the rusted floodgates.".to_string()),
+            related_quests: Vec::new(),
         });
         companions.push(PartyCompanionBrief {
             actor_id: "npc_bren".to_string(),

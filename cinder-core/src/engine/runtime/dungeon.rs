@@ -2,12 +2,12 @@ use super::CinderRuntime;
 use crate::content::types::ItemKind;
 use crate::engine::dungeon::{
     ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, PreviousFloorSummary,
-    WorldFactKind, WorldFactUpdate, WorldFactVisibility, build_floor_skeleton,
+    WorldFactKind, WorldFactUpdate, WorldFactVisibility, apply_npc_movements, build_floor_skeleton,
     build_quest_history_digest, build_quest_obligations, collect_conversation_digests,
     collect_known_dungeon_npcs, collect_party_companions, collect_protected_actor_ids,
     collect_surface_residents, commit_storyteller_commissions, enter_existing_floor,
     floor_threat_budget, materialize_floor_quests, materialize_floor_with_context,
-    register_generated_floor, strip_protected_actors_from_floor,
+    register_generated_floor, runtime_entropy_seed, strip_protected_actors_from_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -55,7 +55,19 @@ impl CinderRuntime {
                 chronicle.distill_from_state(self.content.as_ref(), &state);
                 let recent_conversations =
                     collect_conversation_digests(self.content.as_ref(), &state);
-                let known_npcs = collect_known_dungeon_npcs(self.content.as_ref(), &state, 8);
+                let known_npcs = collect_known_dungeon_npcs(self.content.as_ref(), &state, 16);
+                let generation_config = self
+                    .content
+                    .settings
+                    .dungeon
+                    .as_ref()
+                    .map(|dungeon| dungeon.generation.clone())
+                    .unwrap_or_default();
+                let roll_seed = runtime_entropy_seed(
+                    floor_number,
+                    state.clock.turn_number,
+                    state.clock.current_time_minutes,
+                );
                 let party_companions = collect_party_companions(self.content.as_ref(), &state);
                 let protected_actor_ids =
                     collect_protected_actor_ids(self.content.as_ref(), &state);
@@ -107,6 +119,7 @@ impl CinderRuntime {
                     threat_budget,
                 )
                 .with_known_npcs(known_npcs)
+                .with_generation_config(generation_config, roll_seed)
                 .with_party_context(party_companions, protected_actor_ids)
                 .with_quest_context(quest_obligations, existing_quests)
                 .with_surface_context(
@@ -193,6 +206,12 @@ impl CinderRuntime {
                 .lock()
                 .map_err(|_| "failed to lock runtime state to commit generated floor")?;
             strip_protected_actors_from_floor(&mut floor, &state, self.content.as_ref());
+            apply_npc_movements(
+                &mut state,
+                self.content.as_ref(),
+                &mut floor,
+                &spec.npc_movements,
+            );
             commit_storyteller_commissions(
                 &mut state,
                 self.content.as_ref(),

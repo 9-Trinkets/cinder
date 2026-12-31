@@ -10,6 +10,7 @@ mod design_desk_quest_prompts;
 #[path = "design_desk_tests.rs"]
 mod design_desk_tests;
 pub mod fallback;
+pub mod generation_rolls;
 mod item_blueprints;
 pub mod materialize;
 mod materialize_actors;
@@ -20,6 +21,7 @@ mod materialize_npcs;
 mod materialize_rooms;
 mod materialize_tactics;
 mod materialize_tactics_builders;
+pub mod npc_lifecycle;
 mod profile_catalog;
 pub mod quest_storyteller;
 pub mod quests;
@@ -53,14 +55,20 @@ pub use design_desk::{
     DesignDeskRole, FloorEncounterSpec, FloorPitchSpec, FloorPropsSpec, FloorRoomsChunkSpec,
     ROOM_CHUNK_SIZE, assemble_floor_spec, run_design_desk_pipeline, split_room_chunks,
 };
-pub use design_desk_direction::CharacterDirectionBrief;
+pub use design_desk_direction::{
+    CharacterDirectionBrief, FloorNpcBrief, NpcFloorAction, NpcMovementDecision,
+};
 pub use design_desk_prompts::{
     build_character_writer_prompt, build_encounter_prompt, build_environment_chunk_prompt,
     build_lead_pitch_prompt,
 };
 pub use fallback::fallback_floor_spec;
+pub use generation_rolls::{
+    roll_introduce_new_npc, roll_quest_archetypes, roll_quest_count, runtime_entropy_seed,
+};
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
+pub use npc_lifecycle::apply_npc_movements;
 pub use profile_catalog::ActorProfileBrief;
 pub(crate) use quest_storyteller::commit_storyteller_commissions;
 pub use quest_storyteller::{
@@ -347,6 +355,9 @@ fn seed_generated_actor(
     content: &ContentPack,
     actor: &crate::content::types::ActorDefinition,
 ) {
+    if actor.is_offstage() {
+        return;
+    }
     let is_existing = state.combat.actor_stats.contains_key(&actor.id);
     let mut stats = content
         .stats
@@ -375,8 +386,6 @@ fn seed_generated_actor(
         state.grant_actor_skill(&actor.id, skill.id());
     }
     if is_existing {
-        // Relocate persistent dungeon NPCs cleanly onto their new floor while
-        // preserving established relationships, conversations, and memories.
         state.set_actor_room(&actor.id, &actor.room_id);
     } else if let Some(rel) = actor.initial_relationship {
         state.set_relationship(&actor.id, rel);

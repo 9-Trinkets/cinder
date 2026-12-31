@@ -5,11 +5,10 @@
 
 use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
+use super::design_desk_direction::FloorNpcBrief;
 use super::design_desk_prompts::format_surface_setting;
 use super::quests::{GeneratedCommissionSpec, QuestStatus, commission_from_spec_with_history};
-use super::spec::{
-    DungeonFloorRequest, GeneratedNpcFlavor, GeneratedRoomFlavor, extract_json_object,
-};
+use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, extract_json_object};
 use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
@@ -37,13 +36,12 @@ pub struct StorytellerQuestDraft {
 
 pub(super) const STORYTELLER_SYSTEM_PROMPT: &str = "\
 You are the Storyteller and Quest Writer for an atmospheric fantasy dungeon-crawler RPG.
-Each dungeon floor is a new chapter in an unfolding world. Read the Guild, its people, the
-campaign chronicle, recent conversations, past quests, and the newly created floor—then ponder
-as a storyteller whether 0, 1, or 2 quests naturally belong on this floor.
-Leave the chapter with no new quests when the story wants quiet space. Introduce fresh threads
-grounded in this floor's real biome, landmarks, creatures, or character—or continue a completed
-quest into its next chapter, keeping that thread's voice, patron (or a connected figure), and
-arc intact.
+Each dungeon floor is a new chapter in an unfolding world. You are given the Guild, its people,
+the campaign chronicle, recent conversations, past quests, the newly created floor, and the exact
+quest archetype(s) rolled for this chapter.
+Author compelling quests matching each assigned archetype in order, grounded in this floor's real
+biome, landmarks, creatures, or characters—or continuing a completed quest into its next chapter
+with its voice, patron (or a connected figure), and arc intact.
 Draw patrons naturally from the real people at the Guild, recurring dungeon characters, or
 occasionally a new figure when the story genuinely calls for one.
 Keep all prose literary and grounded in the living world: never mention game numbers or mechanical
@@ -93,14 +91,16 @@ pub fn collect_surface_residents(
         .collect()
 }
 
-/// Builds the Stage 4 Storyteller prompt for Floor `F`, inviting 0, 1, or 2
-/// quests taking place directly on Floor `F`.
+/// Builds the Stage 4 Storyteller prompt for Floor `F`, instructing the writer
+/// to author exactly `assigned_archetypes.len()` quest(s) matching the rolled
+/// archetypes in order.
 pub fn build_storyteller_prompt(
     request: &DungeonFloorRequest,
     pitch: &FloorPitchSpec,
     rooms: &[GeneratedRoomFlavor],
     encounters: &FloorEncounterSpec,
-    npc: &GeneratedNpcFlavor,
+    floor_npcs: &[FloorNpcBrief],
+    assigned_archetypes: &[String],
 ) -> String {
     let setting_line = format_surface_setting(request);
     let residents_section = format_surface_residents(&request.surface_residents);
@@ -117,30 +117,12 @@ pub fn build_storyteller_prompt(
         .iter()
         .map(|m| m.name.as_str())
         .collect::<Vec<_>>();
-    let has_floor_npc = !npc.name.trim().is_empty();
-    let npc_summary = if !has_floor_npc {
-        "None (solitary floor)".to_string()
-    } else {
-        format!(
-            "{} — {} ({})",
-            npc.name,
-            npc.inspect_text,
-            npc.persona_notes.join(" ")
-        )
-    };
-    let delivery_line = if has_floor_npc {
-        format!(
-            "- \"deliver_parcel\": {} on Floor {} cannot leave the depths yet and asks you to pick up a letter, keepsake, or bundle from them and carry it up to the Guild Hall to pass along to family, a friend, or the Guild (fields: target_label, target_description, recipient_name=\"{}\", recipient_role_hint, delivery_note)\n",
-            npc.name, request.floor_number, npc.name
-        )
-    } else {
-        String::new()
-    };
-    let archetype_enum = if has_floor_npc {
-        "investigate_site|deliver_parcel|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop"
-    } else {
-        "investigate_site|retrieve_memento|avenge_foe|gather_flora|gather_monster_drop"
-    };
+    let npc_summary = format_floor_npcs_summary(floor_npcs);
+    let primitive_specs =
+        format_assigned_primitives(request.floor_number, floor_npcs, assigned_archetypes);
+    let archetype_list = assigned_archetypes.join(", ");
+    let archetype_enum = assigned_archetypes.join("|");
+    let count = assigned_archetypes.len();
 
     format!(
         "{setting_line}\n\
@@ -150,21 +132,17 @@ Current Chapter (Floor {floor} — {floor_title}, {biome}):\n\
 - Landmarks: {landmarks}\n\
 - Creatures: {creatures}\n\
 - Guardian: {guardian}\n\
-- Floor Character: {npc_summary}\n\n\
+- Floor Character(s): {npc_summary}\n\n\
 Campaign Chronicle & Player Conversations:\n{chronicle_section}\n\n\
 Currently Active Quests:\n{open_section}\n\n\
 Completed Quests (available to continue into a next chapter if a story naturally calls for it):\n{completed_section}\n\n\
-Available Quest Primitives the engine can place directly on Floor {floor}:\n\
-- \"investigate_site\": 2 marked sites on Floor {floor} to examine for lore (fields: sites: [{{label, inspect_text, clue}} x2])\n\
-{delivery_line}- \"retrieve_memento\": a personal keepsake hidden in a cache/pack on Floor {floor} (fields: target_label, target_description, location_label, location_inspect, discovery_note)\n\
-- \"avenge_foe\": a named elite creature prowling Floor {floor} that drops a trophy proof (fields: quarry_name, quarry_inspect, target_label, target_description)\n\
-- \"gather_flora\" / \"gather_monster_drop\": 2-3 harvestable plants or monster drops on Floor {floor} (fields: target_label, target_description, required_count; plus location_label, location_inspect for gather_flora)\n\n\
+Assigned Quest Slot(s) for Floor {floor} (author EXACTLY {count} quest(s) using these exact archetypes in order: [{archetype_list}]):\n\
+{primitive_specs}\n\n\
 Locale: {locale}\n\
-Ponder the story so far and Floor {floor}, and decide whether 0, 1, or 2 new quests on Floor {floor} feel earned right now.\n\
 If continuing a completed quest above, set follows_quest_id to its id and arc_title to the shared story arc title (keeping its existing arc title if it already has one). For a standalone quest, leave follows_quest_id and arc_title empty.\n\n\
 Return ONLY a valid JSON object matching this schema:\n\
 {{\n\
-  \"storyteller_notes\": \"2-3 sentences reflecting on open threads, pacing, and why 0, 1, or 2 quests fit Floor {floor} right now\",\n\
+  \"storyteller_notes\": \"1-2 sentences reflecting on how these quest(s) connect to Floor {floor} and open threads\",\n\
   \"commissions\": [\n\
     {{\n\
       \"archetype\": \"{archetype_enum}\",\n\
@@ -208,6 +186,74 @@ Return ONLY a valid JSON object matching this schema:\n\
         guardian = encounters.guardian.name,
         locale = request.locale,
     )
+}
+
+fn format_floor_npcs_summary(floor_npcs: &[FloorNpcBrief]) -> String {
+    if floor_npcs.is_empty() {
+        return "None (solitary floor)".to_string();
+    }
+    floor_npcs
+        .iter()
+        .map(|npc| {
+            let display = match npc
+                .title
+                .as_deref()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+            {
+                Some(title) => format!("{}, {}", npc.name, title),
+                None => npc.name.clone(),
+            };
+            if npc.notes.is_empty() {
+                format!("{display} — {}", npc.inspect_text)
+            } else {
+                format!("{display} — {} ({})", npc.inspect_text, npc.notes.join(" "))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" | ")
+}
+
+fn format_assigned_primitives(
+    floor: u32,
+    floor_npcs: &[FloorNpcBrief],
+    assigned_archetypes: &[String],
+) -> String {
+    let npc_names = floor_npcs
+        .iter()
+        .map(|n| n.name.as_str())
+        .collect::<Vec<_>>()
+        .join(" or ");
+    assigned_archetypes
+        .iter()
+        .enumerate()
+        .map(|(idx, arch)| {
+            let slot = idx + 1;
+            let spec = match arch.as_str() {
+                "investigate_site" => format!(
+                    "\"investigate_site\": 2 marked sites on Floor {floor} to examine for lore (fields: sites: [{{label, inspect_text, clue}} x2])"
+                ),
+                "deliver_parcel" => format!(
+                    "\"deliver_parcel\": a sealed item collected from a floor character ({npc_names}) on Floor {floor} and carried to the Guild Hall (fields: target_label, target_description, recipient_name, recipient_role_hint, delivery_note)"
+                ),
+                "retrieve_memento" => format!(
+                    "\"retrieve_memento\": a personal keepsake hidden in a cache/pack on Floor {floor} (fields: target_label, target_description, location_label, location_inspect, discovery_note)"
+                ),
+                "avenge_foe" => format!(
+                    "\"avenge_foe\": a named elite creature prowling Floor {floor} that drops a trophy proof (fields: quarry_name, quarry_inspect, target_label, target_description)"
+                ),
+                "gather_flora" => format!(
+                    "\"gather_flora\": 2-3 harvestable plants/nodes on Floor {floor} (fields: target_label, target_description, required_count, location_label, location_inspect)"
+                ),
+                "gather_monster_drop" => format!(
+                    "\"gather_monster_drop\": 2-3 drops collected from creatures on Floor {floor} (fields: target_label, target_description, required_count)"
+                ),
+                other => format!("\"{other}\": floor quest on Floor {floor}"),
+            };
+            format!("{slot}. {spec}")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Parses Stage 4's JSON into `StorytellerQuestDraft` (0..=2 commissions).

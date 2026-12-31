@@ -12,7 +12,8 @@
 use super::chronicle::ChronicleDelta;
 pub use super::design_desk_direction::DesignDeskRole;
 use super::design_desk_direction::{
-    CharacterDirectionBrief, log_design_desk_outcome, sanitize_protected_npc,
+    CharacterDirectionBrief, FloorNpcBrief, NpcMovementDecision, descending_npcs_for_floor,
+    log_design_desk_outcome, sanitize_protected_npc, should_introduce_new_npc,
     should_run_character_writer,
 };
 use super::design_desk_prompts::{
@@ -20,6 +21,7 @@ use super::design_desk_prompts::{
     ENVIRONMENT_DESIGNER_SYSTEM_PROMPT, LEAD_DESIGNER_SYSTEM_PROMPT, build_character_writer_prompt,
     build_encounter_prompt, build_environment_chunk_prompt, build_lead_pitch_prompt,
 };
+use super::generation_rolls::{roll_quest_archetypes, roll_quest_count};
 use super::quest_storyteller::{
     STORYTELLER_SYSTEM_PROMPT, StorytellerQuestDraft, build_storyteller_prompt,
     parse_storyteller_response,
@@ -50,6 +52,8 @@ pub struct FloorPitchSpec {
     pub chronicle_delta: Option<ChronicleDelta>,
     #[serde(default)]
     pub character_direction: Option<CharacterDirectionBrief>,
+    #[serde(default)]
+    pub npc_movements: Vec<NpcMovementDecision>,
 }
 
 /// Floor-wide key, treasure, and spring flavor authored by the primary room chunk.
@@ -150,8 +154,10 @@ pub fn run_design_desk_pipeline<F>(
 where
     F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
 {
-    // Stage 1: Lead Designer sets the floor pitch, doctrine, and chronicle updates.
-    let pitch_prompt = build_lead_pitch_prompt(request);
+    // Stage 1: Lead Designer sets the floor pitch, doctrine, chronicle updates,
+    // and existing-NPC lifecycle movements (stay / descend / leave).
+    let introduce_new_npc = should_introduce_new_npc(request);
+    let pitch_prompt = build_lead_pitch_prompt(request, introduce_new_npc);
     let pitch = run_validated_specialist(
         DesignDeskRole::LeadDesigner,
         pitch_prompt,
@@ -163,9 +169,11 @@ where
     // Stage 2: Environment Designer chunk(s) and Encounter Designer run in parallel.
     let (rooms, props, encounters) = run_stage_2_parallel(request, &pitch, run_role)?;
 
-    // Stage 3: Character Writer runs when Lead Designer includes an NPC (or a delivery requires one).
-    let raw_npc = if should_run_character_writer(request, &pitch) {
-        let npc_prompt = build_character_writer_prompt(request, &pitch, &rooms, &encounters);
+    // Stage 3: Character Writer runs only when the new-NPC roll succeeds (or a delivery requires one).
+    let descending_here = descending_npcs_for_floor(request, &pitch.npc_movements);
+    let raw_npc = if should_run_character_writer(request, &pitch, introduce_new_npc) {
+        let npc_prompt =
+            build_character_writer_prompt(request, &pitch, &rooms, &encounters, &descending_here);
         run_validated_specialist(
             DesignDeskRole::CharacterWriter,
             npc_prompt,
@@ -178,8 +186,32 @@ where
     };
     let npc = sanitize_protected_npc(request, raw_npc);
 
-    // Stage 4: Storyteller ponders the chapter and freely authors 0..=2 quests for Floor F.
-    let draft = run_storyteller_stage(request, &pitch, &rooms, &encounters, &npc, run_role);
+    // Stage 4: Engine rolls quest count (0..=2) and weighted archetypes; Storyteller authors them.
+    let mut floor_npcs: Vec<FloorNpcBrief> =
+        FloorNpcBrief::from_generated(&npc).into_iter().collect();
+    for (known, reason) in &descending_here {
+        floor_npcs.push(FloorNpcBrief::from_descending(known, reason));
+    }
+    let quest_count = roll_quest_count(&request.generation_config, request.roll_seed);
+    let assigned_archetypes = roll_quest_archetypes(
+        &request.generation_config,
+        request.roll_seed,
+        quest_count,
+        !floor_npcs.is_empty(),
+    );
+    let draft = if assigned_archetypes.is_empty() {
+        StorytellerQuestDraft::default()
+    } else {
+        run_storyteller_stage(
+            request,
+            &pitch,
+            &rooms,
+            &encounters,
+            &floor_npcs,
+            &assigned_archetypes,
+            run_role,
+        )
+    };
     log_design_desk_outcome(request.floor_number, &npc, &draft);
 
     let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
@@ -192,14 +224,22 @@ fn run_storyteller_stage<F>(
     pitch: &FloorPitchSpec,
     rooms: &[GeneratedRoomFlavor],
     encounters: &FloorEncounterSpec,
-    npc: &GeneratedNpcFlavor,
+    floor_npcs: &[FloorNpcBrief],
+    assigned_archetypes: &[String],
     run_role: &F,
 ) -> StorytellerQuestDraft
 where
     F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
 {
     let floor = request.floor_number;
-    let prompt = build_storyteller_prompt(request, pitch, rooms, encounters, npc);
+    let prompt = build_storyteller_prompt(
+        request,
+        pitch,
+        rooms,
+        encounters,
+        floor_npcs,
+        assigned_archetypes,
+    );
     match run_validated_specialist(
         DesignDeskRole::QuestDesigner,
         prompt,
@@ -207,7 +247,10 @@ where
         parse_storyteller_response,
         run_role,
     ) {
-        Ok(draft) => draft,
+        Ok(mut draft) => {
+            draft.commissions.truncate(assigned_archetypes.len());
+            draft
+        }
         Err(error) => {
             eprintln!("[cinder] floor {floor} storyteller skipped: {error}");
             StorytellerQuestDraft::default()
@@ -308,56 +351,23 @@ where
     Err(last_error)
 }
 
+fn apply_non_empty(source: &Option<String>, target: &mut String) {
+    if let Some(v) = source.as_deref().filter(|s| !s.trim().is_empty()) {
+        *target = v.to_string();
+    }
+}
+
 fn apply_chunk_props(chunk: &FloorRoomsChunkSpec, props: &mut FloorPropsSpec) {
-    if let Some(v) = chunk
-        .vault_key_name
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-    {
-        props.vault_key_name = v.to_string();
-    }
-    if let Some(v) = chunk
-        .vault_key_inspect
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-    {
-        props.vault_key_inspect = v.to_string();
-    }
-    if let Some(v) = chunk
-        .vault_treasure_name
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-    {
-        props.vault_treasure_name = v.to_string();
-    }
-    if let Some(v) = chunk
-        .vault_treasure_inspect
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-    {
-        props.vault_treasure_inspect = v.to_string();
-    }
-    if let Some(v) = chunk
-        .vault_treasure_slot
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-    {
-        props.vault_treasure_slot = v.to_string();
-    }
-    if let Some(v) = chunk
-        .spring_name
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-    {
-        props.spring_name = v.to_string();
-    }
-    if let Some(v) = chunk
-        .spring_inspect
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-    {
-        props.spring_inspect = v.to_string();
-    }
+    apply_non_empty(&chunk.vault_key_name, &mut props.vault_key_name);
+    apply_non_empty(&chunk.vault_key_inspect, &mut props.vault_key_inspect);
+    apply_non_empty(&chunk.vault_treasure_name, &mut props.vault_treasure_name);
+    apply_non_empty(
+        &chunk.vault_treasure_inspect,
+        &mut props.vault_treasure_inspect,
+    );
+    apply_non_empty(&chunk.vault_treasure_slot, &mut props.vault_treasure_slot);
+    apply_non_empty(&chunk.spring_name, &mut props.spring_name);
+    apply_non_empty(&chunk.spring_inspect, &mut props.spring_inspect);
 }
 
 fn order_rooms_by_skeleton(
@@ -405,6 +415,7 @@ pub fn assemble_floor_spec(
         chronicle_delta: pitch.chronicle_delta,
         quest_quarries: encounters.quest_quarries,
         next_floor_commissions: Vec::new(),
+        npc_movements: pitch.npc_movements,
     }
 }
 

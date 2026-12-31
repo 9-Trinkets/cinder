@@ -1,6 +1,7 @@
 pub use super::cast_context::{KnownDungeonNpc, PartyCompanionBrief};
 use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
 use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
+use super::design_desk_direction::NpcMovementDecision;
 use super::item_blueprints::GeneratedItemBlueprint;
 use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
 use super::quest_storyteller::SurfaceResidentBrief;
@@ -10,11 +11,12 @@ use super::quests::{
 use super::skeleton::FloorSkeleton;
 use super::tactics::{FloorTacticalPlan, tactical_catalog_prompt};
 use super::telemetry::PlayerTacticalProfile;
-use crate::content::types::{DungeonAidChoiceDefinition, DungeonFallbackThemeDefinition};
+use crate::content::types::{
+    DungeonAidChoiceDefinition, DungeonFallbackThemeDefinition, DungeonGenerationConfig,
+};
 use serde::{Deserialize, Serialize};
 
-/// Brief summary of an already-discovered floor passed to the AI GM so each
-/// new floor picks a distinct environment and continues the dungeon's lore.
+/// Brief summary of an already-discovered floor passed to the AI GM.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PreviousFloorSummary {
     pub floor_number: u32,
@@ -23,7 +25,6 @@ pub struct PreviousFloorSummary {
     pub summary: String,
 }
 
-/// Compact description of one skeleton room slot for the AI GM prompt.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SkeletonRoomBrief {
     pub slot_id: String,
@@ -31,8 +32,6 @@ pub struct SkeletonRoomBrief {
     pub exits: Vec<String>,
 }
 
-/// Compact description of a pack-authored item id that the Character Writer
-/// may legally reference in `cost_item` or `reward_item`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AvailableItemBrief {
     pub id: String,
@@ -91,6 +90,10 @@ pub struct DungeonFloorRequest {
     pub party_companions: Vec<PartyCompanionBrief>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub protected_actor_ids: Vec<String>,
+    #[serde(default)]
+    pub generation_config: DungeonGenerationConfig,
+    #[serde(default)]
+    pub roll_seed: u64,
 }
 
 impl DungeonFloorRequest {
@@ -137,6 +140,8 @@ impl DungeonFloorRequest {
             surface_residents: Vec::new(),
             party_companions: Vec::new(),
             protected_actor_ids: Vec::new(),
+            generation_config: DungeonGenerationConfig::default(),
+            roll_seed: u64::from(skeleton.floor_number).wrapping_mul(0x517C_C1B7_2722_0A95),
         }
     }
 
@@ -175,12 +180,10 @@ impl DungeonFloorRequest {
         self.actor_profiles = actor_profiles;
         self
     }
-
     pub fn with_known_npcs(mut self, known_npcs: Vec<KnownDungeonNpc>) -> Self {
         self.known_npcs = known_npcs;
         self
     }
-
     pub fn with_available_items(mut self, available_items: Vec<AvailableItemBrief>) -> Self {
         self.available_items = available_items;
         self
@@ -213,6 +216,16 @@ impl DungeonFloorRequest {
     ) -> Self {
         self.party_companions = party_companions;
         self.protected_actor_ids = protected_actor_ids;
+        self
+    }
+
+    pub fn with_generation_config(
+        mut self,
+        config: DungeonGenerationConfig,
+        roll_seed: u64,
+    ) -> Self {
+        self.generation_config = config;
+        self.roll_seed = roll_seed;
         self
     }
 }
@@ -250,6 +263,8 @@ pub struct GeneratedFloorSpec {
     /// 0..=2 commissions freely authored by the Stage 4 Storyteller for Floor `F + 1`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub next_floor_commissions: Vec<GeneratedCommissionSpec>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub npc_movements: Vec<NpcMovementDecision>,
 }
 
 impl GeneratedFloorSpec {
