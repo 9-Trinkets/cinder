@@ -273,6 +273,7 @@ mod tests {
                 vec![SurfaceResidentBrief {
                     actor_id: "maren".to_string(),
                     name: "Maren".to_string(),
+                    room_title: "The Provisioner's Exchange".to_string(),
                     bio: "Guild Provisioner running the Provisioner's Exchange.".to_string(),
                 }],
             )
@@ -336,7 +337,10 @@ mod tests {
             &floor_npcs,
             &["avenge_foe".to_string()],
         );
-        assert!(story.contains("Adventurers' Guild Hall") && story.contains("- Maren — Guild"));
+        assert!(
+            story.contains("Adventurers' Guild Hall")
+                && story.contains("[maren] Maren at The Provisioner's Exchange")
+        );
         assert!(story.contains("None (solitary floor)") && !story.contains("deliver_parcel"));
         assert!(story.contains("avenge_foe") && !story.contains("investigate_site"));
     }

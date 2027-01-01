@@ -7,10 +7,14 @@
 //! recipient for `DeliverParcel`) awards currency/XP/items, writes a permanent
 //! `WorldFact` into `WorldChronicle`, and cues a grounded thank-you reaction.
 
+use super::item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
+use super::materialize_items::materialize_equipment;
+use super::quests_delivery::destination_label;
 use crate::content::types::{ContentPack, ItemDefinition, ItemKind};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
+pub use super::quests_delivery::DeliveryDestination;
 pub(crate) use super::quests_flow::{
     accept_quest, auto_complete_satisfied_quests, complete_quest, study_quest_site,
 };
@@ -83,6 +87,8 @@ pub enum QuestObjective {
         cache_inspect: String,
         #[serde(default)]
         discovery_note: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        equipment_template: Option<GeneratedItemTemplate>,
     },
     AvengeFoe {
         quarry_actor_id: String,
@@ -108,6 +114,8 @@ pub enum QuestObjective {
         recipient_role_hint: String,
         #[serde(default)]
         delivery_note: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        destination: Option<DeliveryDestination>,
     },
 }
 
@@ -156,11 +164,20 @@ pub struct GeneratedQuest {
 
 /// Builds item definitions for all posted/active/completed quest items so they
 /// hydrate onto `ContentPack` idempotently.
-pub(super) fn quest_item_definitions(quests: &[GeneratedQuest]) -> Vec<ItemDefinition> {
-    quests.iter().filter_map(quest_item_definition).collect()
+pub(super) fn quest_item_definitions(
+    quests: &[GeneratedQuest],
+    content: &ContentPack,
+) -> Vec<ItemDefinition> {
+    quests
+        .iter()
+        .filter_map(|quest| quest_item_definition(quest, content))
+        .collect()
 }
 
-pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> Option<ItemDefinition> {
+pub(super) fn quest_item_definition(
+    quest: &GeneratedQuest,
+    content: &ContentPack,
+) -> Option<ItemDefinition> {
     let (item_id, item_label, item_description) = match &quest.objective {
         QuestObjective::GatherItems {
             item_id,
@@ -195,7 +212,7 @@ pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> Option<ItemDefini
     {
         aliases.push(first.to_string());
     }
-    Some(ItemDefinition {
+    let mut item = ItemDefinition {
         id: item_id.clone(),
         label: item_label.clone(),
         aliases,
@@ -204,7 +221,24 @@ pub(super) fn quest_item_definition(quest: &GeneratedQuest) -> Option<ItemDefini
         tags: vec![QUEST_ITEM_TAG.to_string()],
         value: None,
         ..Default::default()
-    })
+    };
+    if let QuestObjective::RetrieveMemento {
+        equipment_template: Some(template),
+        ..
+    } = quest.objective
+    {
+        let blueprint = GeneratedItemBlueprint {
+            name: item_label.clone(),
+            description: item_description.clone(),
+            template,
+        };
+        let mut gear =
+            materialize_equipment(item_id, &blueprint, quest.target_floor, false, content);
+        gear.aliases = item.aliases;
+        gear.tags.push(QUEST_ITEM_TAG.to_string());
+        item = gear;
+    }
+    Some(item)
 }
 
 pub fn quest_kind_str(quest: &GeneratedQuest) -> &'static str {
@@ -273,10 +307,12 @@ pub fn quest_objective_summary(quest: &GeneratedQuest) -> String {
         QuestObjective::DeliverParcel {
             parcel_label,
             recipient_name,
+            destination,
             ..
         } => format!(
-            "Collect {parcel_label} from {recipient_name} on Floor {} and deliver it to the Guild Hall.",
-            quest.target_floor
+            "Collect {parcel_label} from {recipient_name} on Floor {} and deliver it to {}.",
+            quest.target_floor,
+            destination_label(destination.as_ref())
         ),
     }
 }
@@ -335,12 +371,14 @@ pub fn quest_progress_text(state: &WorldState, quest: &GeneratedQuest) -> String
             parcel_item_id,
             parcel_label,
             recipient_name,
+            destination,
             ..
         } => {
+            let destination = destination_label(destination.as_ref());
             if quest.status == QuestStatus::Completed {
-                format!("{parcel_label} delivered to the Guild Hall")
+                format!("{parcel_label} delivered to {destination}")
             } else if state.has_item(parcel_item_id) {
-                format!("Deliver {parcel_label} to the Guild Hall")
+                format!("Deliver {parcel_label} to {destination}")
             } else {
                 format!(
                     "Pick up {parcel_label} from {recipient_name} (Floor {})",

@@ -2,6 +2,7 @@
 //! diverse surface patrons and all 5 quest archetypes.
 
 use super::quests::{GatherSource, GeneratedQuest, QuestObjective, QuestStatus, quest_kind_str};
+use super::quests_delivery::destination_label;
 use super::quests_spec::{
     GeneratedCommissionSpec, QuestHistoryBrief, QuestObligation, QuestSiteDraft,
 };
@@ -108,6 +109,7 @@ fn obligation_from_quest(quest: &GeneratedQuest) -> QuestObligation {
             parcel_label,
             recipient_name,
             recipient_role_hint,
+            destination,
             ..
         } => QuestObligation {
             quest_id: quest.id.clone(),
@@ -117,7 +119,8 @@ fn obligation_from_quest(quest: &GeneratedQuest) -> QuestObligation {
             story: quest.story.clone(),
             target_name: recipient_name.clone(),
             target_detail: format!(
-                "Recipient for {parcel_label}: {recipient_name} ({recipient_role_hint})."
+                "Sender of {parcel_label}: {recipient_name} ({recipient_role_hint}). Destination: {}.",
+                destination_label(destination.as_ref())
             ),
             count: 1,
         },
@@ -141,8 +144,55 @@ pub fn build_quest_history_digest(quests: &[GeneratedQuest]) -> Vec<QuestHistory
             lore_statement: (q.status == QuestStatus::Completed)
                 .then(|| q.lore.as_ref().map(|l| l.statement.clone()))
                 .flatten(),
+            completion_outcome: (q.status == QuestStatus::Completed).then(|| completion_outcome(q)),
         })
         .collect()
+}
+
+fn completion_outcome(quest: &GeneratedQuest) -> String {
+    let floor = quest.target_floor;
+    match &quest.objective {
+        QuestObjective::GatherItems {
+            item_label,
+            required_count,
+            ..
+        } => {
+            format!("The adventurer gathered {required_count} {item_label} on Floor {floor}.")
+        }
+        QuestObjective::RetrieveMemento { item_label, .. } => {
+            format!(
+                "The adventurer recovered {item_label} on Floor {floor}. It is no longer missing."
+            )
+        }
+        QuestObjective::AvengeFoe {
+            quarry_name,
+            trophy_label,
+            ..
+        } => {
+            format!(
+                "The adventurer defeated {quarry_name} on Floor {floor} and claimed {trophy_label}."
+            )
+        }
+        QuestObjective::InvestigateSite { sites, .. } => {
+            let names = sites
+                .iter()
+                .map(|site| site.label.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("The adventurer investigated the sites on Floor {floor}: {names}.")
+        }
+        QuestObjective::DeliverParcel {
+            parcel_label,
+            recipient_name,
+            destination,
+            ..
+        } => {
+            format!(
+                "The adventurer collected {parcel_label} from {recipient_name} on Floor {floor} and delivered it to {}.",
+                destination_label(destination.as_ref())
+            )
+        }
+    }
 }
 
 /// Deterministic offline fallback commission targeting `floor_number + 1`,
@@ -243,8 +293,8 @@ pub fn fallback_commission_for_next_floor(
                         "Scout Talia has been charting {floor_title} and needs a wax-sealed survey dispatch picked up on Floor {target_floor} and carried safely back to the Guild Hall."
                     )
                 },
-                target_label: "Wax-Sealed Survey Dispatch".to_string(),
-                target_description: "A cushioned brass tube sealed with scout wax.".to_string(),
+                parcel_label: "Wax-Sealed Survey Dispatch".to_string(),
+                parcel_description: "A cushioned brass tube sealed with scout wax.".to_string(),
                 recipient_name: "Scout Talia".to_string(),
                 recipient_role_hint: format!("a Guild scout mapping Floor {target_floor}"),
                 delivery_note:

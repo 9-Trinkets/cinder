@@ -7,7 +7,9 @@ use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
 use super::design_desk_direction::FloorNpcBrief;
 use super::design_desk_prompts::format_surface_setting;
-use super::quests::{GeneratedCommissionSpec, QuestStatus, commission_from_spec_with_history};
+use super::quests::{
+    GeneratedCommissionSpec, QuestObjective, QuestStatus, commission_from_spec_with_history,
+};
 use super::quests_spec::deserialize_null_default;
 use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, extract_json_object};
 use crate::content::types::{ActorCapability, ContentPack};
@@ -22,6 +24,8 @@ pub const MAX_COMMISSIONS_PER_CHAPTER: usize = 2;
 pub struct SurfaceResidentBrief {
     pub actor_id: String,
     pub name: String,
+    #[serde(default)]
+    pub room_title: String,
     #[serde(default)]
     pub bio: String,
 }
@@ -43,6 +47,8 @@ quest archetype(s) rolled for this chapter.
 Author compelling quests matching each assigned archetype in order, grounded in this floor's real
 biome, landmarks, creatures, or characters—or continuing a completed quest into its next chapter
 with its voice, patron (or a connected figure), and arc intact.
+Treat completed outcomes as settled facts: advance their consequences or reveal a new objective,
+never ask the player to recover the same object or imply the original task remains undone.
 Draw patrons naturally from the real people at the Guild, recurring dungeon characters, or
 occasionally a new figure when the story genuinely calls for one.
 Keep all prose literary and grounded in the living world: never mention game numbers or mechanical
@@ -86,6 +92,9 @@ pub fn collect_surface_residents(
             SurfaceResidentBrief {
                 actor_id: actor.id.clone(),
                 name: actor.name.clone(),
+                room_title: content
+                    .room(&actor.room_id)
+                    .map_or_else(String::new, |room| room.title.clone()),
                 bio,
             }
         })
@@ -154,6 +163,10 @@ Return ONLY a valid JSON object matching this schema:\n\
       \"arc_title\": \"\",\n\
       \"target_label\": \"\",\n\
       \"target_description\": \"\",\n\
+      \"memento_equipment\": null,\n\
+      \"parcel_label\": \"\",\n\
+      \"parcel_description\": \"\",\n\
+      \"delivery_destination_actor_id\": \"\",\n\
       \"location_label\": \"\",\n\
       \"location_inspect\": \"\",\n\
       \"discovery_note\": \"\",\n\
@@ -235,10 +248,10 @@ fn format_assigned_primitives(
                     "\"investigate_site\": 2 marked sites on Floor {floor} to examine for lore (fields: sites: [{{label, inspect_text, clue}} x2])"
                 ),
                 "deliver_parcel" => format!(
-                    "\"deliver_parcel\": a sealed parcel picked up FROM one of the Floor {floor} characters ({npc_names}) and carried UP to the Guild Hall (set sender_name to the exact Floor {floor} character name from [{npc_names}], NEVER a surface Guild NPC; fields: target_label, target_description, sender_name, sender_role_hint, delivery_note)"
+                    "\"deliver_parcel\": collect a physical object from a Floor {floor} NPC and deliver it to the surface. Set sender_name to an exact name from [{npc_names}]. Use parcel_label and parcel_description for the object carried, never a place or person; leave target_label empty. Use delivery_destination_actor_id for an exact Guild resident id listed above (its location is fixed), or leave empty for the Guild Hall registrar. Make story and delivery_note agree with that route."
                 ),
                 "retrieve_memento" => format!(
-                    "\"retrieve_memento\": a personal keepsake hidden in a cache/pack on Floor {floor} (fields: target_label, target_description, location_label, location_inspect, discovery_note)"
+                    "\"retrieve_memento\": recover a personal keepsake from a cache on Floor {floor} (fields: target_label, target_description, location_label, location_inspect, discovery_note). If the keepsake is usable and the adventurer may keep it, set memento_equipment to weapon, armor, or accessory; otherwise use null. Never make a previously recovered memento the target again."
                 ),
                 "avenge_foe" => format!(
                     "\"avenge_foe\": a named elite creature prowling Floor {floor} that drops a trophy proof (fields: quarry_name, quarry_inspect, target_label, target_description)"
@@ -314,8 +327,7 @@ pub(super) fn align_storyteller_archetypes(
 }
 
 /// Commits 0..=2 Storyteller quests targeting `target_floor` directly as
-/// `Active` onto `WorldState`, placing any `DeliverParcel` item into the
-/// player's satchel, auto-binding `patron_actor_id` when a patron matches a
+/// `Active` onto `WorldState`, auto-binding `patron_actor_id` when a patron matches a
 /// real Guild NPC, and keeping linked Part 1 / Part 2 arc titles consistent.
 pub(crate) fn commit_storyteller_commissions(
     state: &mut WorldState,
@@ -340,6 +352,16 @@ pub(crate) fn commit_storyteller_commissions(
             );
             continue;
         };
+        if let QuestObjective::DeliverParcel {
+            destination: Some(destination),
+            ..
+        } = &quest.objective
+            && !residents
+                .iter()
+                .any(|actor| actor.actor_id == destination.actor_id)
+        {
+            continue;
+        }
         if state
             .generated_world
             .quests
@@ -401,11 +423,12 @@ fn format_surface_residents(residents: &[SurfaceResidentBrief]) -> String {
     residents
         .iter()
         .map(|r| {
-            if r.bio.is_empty() {
-                format!("- {}", r.name)
-            } else {
-                format!("- {} — {}", r.name, r.bio)
+            let mut line = format!("- [{}] {} at {}", r.actor_id, r.name, r.room_title);
+            if !r.bio.is_empty() {
+                line.push_str(" — ");
+                line.push_str(&r.bio);
             }
+            line
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -423,24 +446,26 @@ fn format_quest_board_sections(request: &DungeonFloorRequest) -> (String, String
                 None => format!(" [Arc: {arc}]"),
             })
             .unwrap_or_default();
-        let story_part = if q.story.trim().is_empty() {
-            String::new()
-        } else {
-            format!(" — {}", q.story.trim())
-        };
+        let brief = (!q.story.trim().is_empty())
+            .then(|| format!(" Original brief: {}", q.story.trim()))
+            .unwrap_or_default();
         if q.status == QuestStatus::Completed.as_str() {
+            let outcome = q
+                .completion_outcome
+                .as_deref()
+                .unwrap_or("Commission fulfilled.");
             let lore_part = q
                 .lore_statement
                 .as_deref()
                 .map(|l| format!(" Discovered: {l}"))
                 .unwrap_or_default();
             completed.push(format!(
-                "- id=\"{}\" (Floor {} · {}){arc_part}: \"{}\" (Patron: {}){story_part}{lore_part}",
+                "- id=\"{}\" (Floor {} · {}){arc_part}: \"{}\" (Patron: {}). Outcome: {outcome}{lore_part}{brief}",
                 q.quest_id, q.target_floor, q.archetype, q.title, q.patron_name
             ));
         } else {
             open.push(format!(
-                "- Floor {} ({} · {}){arc_part}: \"{}\" (Patron: {}){story_part}",
+                "- Floor {} ({} · {}){arc_part}: \"{}\" (Patron: {}).{brief}",
                 q.target_floor, q.archetype, q.status, q.title, q.patron_name
             ));
         }

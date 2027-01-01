@@ -5,6 +5,7 @@ use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility
 use super::quests::{
     GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in, quest_reward_summary,
 };
+use super::quests_delivery::{actor_accepts_delivery, destination_label};
 use crate::content::types::{ActorCapability, ContentPack};
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::{PendingActorReaction, WorldState};
@@ -178,6 +179,17 @@ pub(crate) fn complete_quest(
         return;
     };
     let quest = state.generated_world.quests[quest_idx].clone();
+    let room_id = state.current_room_id.clone();
+    let mut turn_in_actor = None;
+    if matches!(quest.objective, QuestObjective::DeliverParcel { .. }) {
+        let Some(actor) = state.onstage_actors(content).find(|actor| {
+            actor_accepts_delivery(&quest.objective, actor)
+                && state.actor_is_in_room(content, &actor.id, &room_id)
+        }) else {
+            return;
+        };
+        turn_in_actor = Some((actor.id.clone(), actor.name.clone()));
+    }
     consume_quest_items(state, &quest);
     state.generated_world.quests[quest_idx].status = QuestStatus::Completed;
 
@@ -191,13 +203,6 @@ pub(crate) fn complete_quest(
     grant_quest_rewards(state, content, &player_id, currency_stat, &quest);
     record_quest_chronicle_effects(state, &quest);
 
-    let room_id = state.current_room_id.clone();
-    let is_delivery = matches!(quest.objective, QuestObjective::DeliverParcel { .. });
-    let turn_in_actor = if is_delivery {
-        find_quest_registrar_in_room(content, state, &room_id)
-    } else {
-        None
-    };
     let npc_name = turn_in_actor
         .as_ref()
         .map(|(_, name)| name.clone())
@@ -212,7 +217,6 @@ pub(crate) fn complete_quest(
             &room_id,
             &quest,
             &reward_text,
-            is_delivery,
         );
     }
 
@@ -248,46 +252,33 @@ fn queue_turn_in_memory_and_reaction(
     room_id: &str,
     quest: &GeneratedQuest,
     reward_text: &str,
-    is_delivery: bool,
 ) {
+    let QuestObjective::DeliverParcel {
+        recipient_name,
+        parcel_label,
+        destination,
+        ..
+    } = &quest.objective
+    else {
+        return;
+    };
     let canonical_id = content.actor_memory_id(actor_id).to_string();
-    if is_delivery {
-        let sender = match &quest.objective {
-            QuestObjective::DeliverParcel { recipient_name, .. } => recipient_name.as_str(),
-            _ => quest.patron_name.as_str(),
-        };
-        state.generated_world.chronicle.record_personal_memory(
-            &canonical_id,
-            format!(
-                "This adventurer carried '{}' up from {} on Floor {} and delivered it to the Guild Hall.",
-                quest.title, sender, quest.target_floor
-            ),
-        );
-        state.pending_actor_reactions.push(PendingActorReaction {
-            actor_id: actor_id.to_string(),
-            room_id: room_id.to_string(),
-            situation_note: format!(
-                "The adventurer standing before you just carried \"{}\" up from {} on Floor {} and delivered it to you at the Guild Hall (Context: {}). You just handed them {} for their trouble. React warmly in 1 to 2 sentences in your own voice, thanking them for bringing it back safely.",
-                quest.title, sender, quest.target_floor, quest.story, reward_text
-            ),
-        });
-    } else {
-        state.generated_world.chronicle.record_personal_memory(
-            &canonical_id,
-            format!(
-                "This adventurer completed the Guild commission '{}' for {}.",
-                quest.title, quest.patron_name
-            ),
-        );
-        state.pending_actor_reactions.push(PendingActorReaction {
-            actor_id: actor_id.to_string(),
-            room_id: room_id.to_string(),
-            situation_note: format!(
-                "The adventurer standing before you just turned in the completed Guild commission \"{}\" for {} and received {}. Speak warmly in 1 to 2 sentences in your own voice, thanking them and noting how glad {} will be.",
-                quest.title, quest.patron_name, reward_text, quest.patron_name
-            ),
-        });
-    }
+    let destination = destination_label(destination.as_ref());
+    let delivery = format!(
+        "The adventurer carried {parcel_label} up from {recipient_name} on Floor {} and delivered it to you at {destination}.",
+        quest.target_floor
+    );
+    state
+        .generated_world
+        .chronicle
+        .record_personal_memory(&canonical_id, delivery.clone());
+    state.pending_actor_reactions.push(PendingActorReaction {
+        actor_id: actor_id.to_string(),
+        room_id: room_id.to_string(),
+        situation_note: format!(
+            "{delivery} You just handed them {reward_text} for their trouble. Thank them for bringing it back safely in 1 to 2 sentences in your own voice."
+        ),
+    });
 }
 
 fn narrate_quest_completion(
@@ -330,7 +321,11 @@ fn consume_quest_items(state: &mut WorldState, quest: &GeneratedQuest) {
                 state.remove_item(item_id);
             }
         }
-        QuestObjective::RetrieveMemento { item_id, .. } => {
+        QuestObjective::RetrieveMemento {
+            item_id,
+            equipment_template: None,
+            ..
+        } => {
             state.remove_item(item_id);
         }
         QuestObjective::AvengeFoe { trophy_item_id, .. } => {
@@ -339,7 +334,7 @@ fn consume_quest_items(state: &mut WorldState, quest: &GeneratedQuest) {
         QuestObjective::DeliverParcel { parcel_item_id, .. } => {
             state.remove_item(parcel_item_id);
         }
-        QuestObjective::InvestigateSite { .. } => {}
+        QuestObjective::InvestigateSite { .. } | QuestObjective::RetrieveMemento { .. } => {}
     }
 }
 

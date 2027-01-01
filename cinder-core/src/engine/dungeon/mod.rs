@@ -25,6 +25,7 @@ pub mod npc_lifecycle;
 mod profile_catalog;
 pub mod quest_storyteller;
 pub mod quests;
+mod quests_delivery;
 mod quests_fallback;
 mod quests_flow;
 mod quests_interactions;

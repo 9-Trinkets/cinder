@@ -249,6 +249,7 @@ fn deliver_parcel_collects_from_floor_npc_and_delivers_to_elda() {
         runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
             .expect("rebuild");
     }
+
     runtime.generate_pending_floor().expect("generate floor 2");
 
     let (sender_id, sender_room) = {
@@ -364,4 +365,81 @@ fn deliver_parcel_collects_from_floor_npc_and_delivers_to_elda() {
             .iter()
             .any(|f| f.id == "corin_cipher_lens" && f.visibility == WorldFactVisibility::Public)
     );
+}
+
+#[test]
+fn delivery_keeps_the_parcel_separate_from_its_exchange_destination() {
+    let pack = load_lyra_pack();
+    let mut state = WorldState::new(&pack);
+    let spec = GeneratedCommissionSpec {
+        archetype: "deliver_parcel".to_string(),
+        title: "A Relic for the Exchange".to_string(),
+        story: "Berelith needs a relic carried up to Maren at the Provisioner's Exchange."
+            .to_string(),
+        target_label: "Provisioner's Exchange".to_string(),
+        parcel_label: "Silver Survey Relic".to_string(),
+        recipient_name: "Berelith".to_string(),
+        delivery_destination_actor_id: "maren".to_string(),
+        ..Default::default()
+    };
+    let mislabeled_spec = GeneratedCommissionSpec {
+        parcel_label: "the Provisioner’s Exchange".to_string(),
+        ..spec.clone()
+    };
+    let repaired =
+        commission_from_spec(&mislabeled_spec, 7, &pack).expect("build repaired delivery");
+    assert!(
+        matches!(repaired.objective, QuestObjective::DeliverParcel { parcel_label, .. }
+        if parcel_label == "Sealed Guild Dispatch")
+    );
+
+    let mut quest = commission_from_spec(&spec, 7, &pack).expect("build delivery");
+    quest.status = QuestStatus::Active;
+    let parcel_id = format!("parcel_{}", quest.id);
+    let quest_id = quest.id.clone();
+    state.generated_world.quests.push(quest);
+    state.add_item(&parcel_id);
+    state.current_room_id = "guild_hall".to_string();
+    let dialogue: Arc<dyn DialogueGenerator> = Arc::new(RecordingDialogue {
+        prompts: Arc::new(Mutex::new(Vec::new())),
+    });
+    let runtime =
+        CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue)).unwrap();
+    let journal = runtime.quest_summaries().unwrap();
+    assert!(
+        journal[0]
+            .summary
+            .contains("Collect Silver Survey Relic from Berelith on Floor 7")
+    );
+    assert!(
+        journal[0]
+            .summary
+            .contains("deliver it to The Provisioner's Exchange")
+    );
+    assert_eq!(
+        runtime.content().item(&parcel_id).unwrap().label,
+        "Silver Survey Relic"
+    );
+    assert!(
+        !runtime
+            .panel_options(&PanelDataSource::ActorInteractions)
+            .unwrap()
+            .iter()
+            .any(|opt| opt.id == format!("elda:deliver_quest_{quest_id}"))
+    );
+
+    let runtime = move_runtime_to_room(runtime, dialogue, "guild_exchange");
+    let command = format!("maren:deliver_quest_{quest_id}");
+    assert!(
+        runtime
+            .panel_options(&PanelDataSource::ActorInteractions)
+            .unwrap()
+            .iter()
+            .any(|opt| opt.id == command)
+    );
+    runtime
+        .run_turn(&format!("do {command}"))
+        .expect("deliver to Maren");
+    assert_eq!(runtime.quest_summaries().unwrap()[0].status, "completed");
+    assert_eq!(runtime.export_state().unwrap().item_count(&parcel_id), 0);
 }

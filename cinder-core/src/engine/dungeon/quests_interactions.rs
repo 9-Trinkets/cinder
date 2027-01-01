@@ -140,22 +140,17 @@ pub(crate) fn dynamic_quest_board_interactions(
     interactions
 }
 
-/// Dynamic delivery hand-over interactions exposed by a `QuestRegistrar` NPC
-/// (Elda) once the player has collected a `DeliverParcel` item from a dungeon
-/// NPC and brought it back to the Guild Hall.
+/// Dynamic hand-over interactions offered by the delivery recipient.
 pub(crate) fn dynamic_quest_registrar_interactions(
     state: &WorldState,
     actor: &ActorDefinition,
 ) -> Vec<Interaction> {
-    if !actor.has_capability(ActorCapability::QuestRegistrar) {
-        return Vec::new();
-    }
     state
         .generated_world
         .quests
         .iter()
         .filter(|quest| {
-            matches!(quest.objective, QuestObjective::DeliverParcel { .. })
+            super::quests_delivery::actor_accepts_delivery(&quest.objective, actor)
                 && is_quest_ready_to_turn_in(state, quest)
         })
         .map(|quest| {
@@ -197,6 +192,7 @@ pub(crate) fn dynamic_quest_delivery_interactions(
                 parcel_item_id,
                 parcel_label,
                 delivery_note,
+                destination,
                 ..
             } = &quest.objective
             else {
@@ -216,8 +212,8 @@ pub(crate) fn dynamic_quest_delivery_interactions(
             lines.push(PackMessage::styled(
                 NarrativeLineKind::Narration,
                 format!(
-                    "You collect the {parcel_label} from {} and stow it safely in your pack for the Guild Hall.",
-                    actor.name
+                    "You collect the {parcel_label} from {} and stow it safely in your pack for delivery to {}.",
+                    actor.name, super::quests_delivery::destination_label(destination.as_ref())
                 ),
             ));
             Some(Interaction {

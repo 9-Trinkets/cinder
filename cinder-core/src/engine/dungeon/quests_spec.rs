@@ -1,11 +1,13 @@
-//! Quest Designer JSON specifications, multi-floor obligations, and offline
-//! fallback commission generation.
+//! Quest Designer specifications and deterministic commission construction.
 
+use super::item_blueprints::GeneratedItemTemplate;
 use super::materialize::humanize_label;
+use super::materialize_items::equipment_template_slot;
 use super::quests::{
     GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestSiteSpec,
     QuestStatus,
 };
+use super::quests_delivery::{build_delivery_objective, normalized_name};
 use crate::content::types::{ContentPack, ItemKind};
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -54,6 +56,8 @@ pub struct QuestHistoryBrief {
     pub chain_step: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lore_statement: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completion_outcome: Option<String>,
 }
 
 /// Optional biome-matched flavor returned by Stage 2b (`EncounterDesigner`) for
@@ -98,6 +102,14 @@ pub struct GeneratedCommissionSpec {
     pub target_label: String,
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub target_description: String,
+    #[serde(default)]
+    pub memento_equipment: Option<GeneratedItemTemplate>,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub parcel_label: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub parcel_description: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub delivery_destination_actor_id: String,
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub location_label: String,
     #[serde(default, deserialize_with = "deserialize_null_default")]
@@ -182,7 +194,7 @@ pub fn commission_from_spec_with_history(
         raw_slug
     };
     let quest_id = format!("quest_f{target_floor}_{slug}");
-    let objective = build_objective_from_spec(&quest_id, spec, target_floor)?;
+    let objective = build_objective_from_spec(&quest_id, spec, target_floor, content)?;
     let reward = compute_floor_reward(target_floor, &objective, content);
     let lore = (!spec.lore_statement.trim().is_empty()).then(|| QuestLorePayoff {
         fact_id: if spec.lore_fact_id.trim().is_empty() {
@@ -199,6 +211,14 @@ pub fn commission_from_spec_with_history(
     });
     let (arc_id, arc_title, follows_quest_id, chain_step) =
         resolve_chain_metadata(spec, existing_quests);
+    if repeats_recovered_memento(
+        &objective,
+        existing_quests,
+        follows_quest_id.as_deref(),
+        arc_id.as_deref(),
+    ) {
+        return None;
+    }
 
     Some(GeneratedQuest {
         id: quest_id,
@@ -215,6 +235,23 @@ pub fn commission_from_spec_with_history(
         arc_title,
         follows_quest_id,
         chain_step,
+    })
+}
+
+fn repeats_recovered_memento(
+    objective: &QuestObjective,
+    quests: &[GeneratedQuest],
+    parent: Option<&str>,
+    arc: Option<&str>,
+) -> bool {
+    let QuestObjective::RetrieveMemento { item_label, .. } = objective else {
+        return false;
+    };
+    let label = normalized_name(item_label);
+    quests.iter().any(|quest| {
+        quest.status == QuestStatus::Completed
+            && (parent == Some(quest.id.as_str()) || arc.is_some_and(|arc| quest.arc_id.as_deref() == Some(arc)))
+            && matches!(&quest.objective, QuestObjective::RetrieveMemento { item_label, .. } if label == normalized_name(item_label))
     })
 }
 
@@ -282,6 +319,7 @@ fn build_objective_from_spec(
     quest_id: &str,
     spec: &GeneratedCommissionSpec,
     target_floor: u32,
+    content: &ContentPack,
 ) -> Option<QuestObjective> {
     let item_label = humanize_label(&spec.target_label, "Labyrinth Relic");
     let item_desc = non_empty(
@@ -291,7 +329,7 @@ fn build_objective_from_spec(
     match spec.archetype.trim().to_ascii_lowercase().as_str() {
         "retrieve_memento" | "memento" => Some(QuestObjective::RetrieveMemento {
             item_id: format!("item_{quest_id}"),
-            item_label: item_label.clone(),
+            item_label,
             item_description: item_desc,
             cache_label: humanize_label(&spec.location_label, "Fallen Delver's Pack"),
             cache_inspect: non_empty(
@@ -299,6 +337,10 @@ fn build_objective_from_spec(
                 "A weathered leather pack wedged beside the cold stone, half-buried in dust.",
             ),
             discovery_note: spec.discovery_note.trim().to_string(),
+            equipment_template: spec.memento_equipment.filter(|template| {
+                equipment_template_slot(*template)
+                    .is_some_and(|slot| content.settings.equipment_slots.contains(slot))
+            }),
         }),
         "avenge_foe" | "vendetta" => {
             let quarry_name = humanize_label(&spec.quarry_name, "Labyrinth Predator");
@@ -319,24 +361,7 @@ fn build_objective_from_spec(
             Some(build_investigation_objective(quest_id, spec, target_floor))
         }
         "deliver_parcel" | "delivery" => {
-            let recipient_name = humanize_label(&spec.recipient_name, "Guild Scout");
-            Some(QuestObjective::DeliverParcel {
-                parcel_item_id: format!("parcel_{quest_id}"),
-                parcel_label: humanize_label(&spec.target_label, "Sealed Guild Dispatch"),
-                parcel_description: non_empty(
-                    &spec.target_description,
-                    &format!(
-                        "A wax-sealed parcel entrusted by {recipient_name} on Floor {target_floor} for delivery to the Guild Hall."
-                    ),
-                ),
-                recipient_name,
-                recipient_actor_id: None,
-                recipient_role_hint: non_empty(
-                    &spec.recipient_role_hint,
-                    "a delver camping on the floor",
-                ),
-                delivery_note: spec.delivery_note.trim().to_string(),
-            })
+            build_delivery_objective(quest_id, spec, target_floor, content)
         }
         "gather_monster_drop" => Some(QuestObjective::GatherItems {
             item_id: format!("item_{quest_id}"),

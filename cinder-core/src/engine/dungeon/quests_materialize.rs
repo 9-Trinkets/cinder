@@ -32,7 +32,8 @@ pub fn materialize_floor_quests(
         {
             continue;
         }
-        if let Some(item_def) = quest_item_definition(quest)
+        materialize_single_quest(floor, quest, content, quarry_flavors, unlocked_damage_kinds);
+        if let Some(item_def) = quest_item_definition(quest, content)
             && !floor
                 .items
                 .iter()
@@ -40,7 +41,6 @@ pub fn materialize_floor_quests(
         {
             floor.items.push(item_def);
         }
-        materialize_single_quest(floor, quest, content, quarry_flavors, unlocked_damage_kinds);
     }
 }
 

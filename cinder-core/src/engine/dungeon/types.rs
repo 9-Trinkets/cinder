@@ -88,7 +88,7 @@ impl GeneratedWorld {
         for floor in self.floors.values() {
             apply_floor_to_pack(floor, content);
         }
-        for item in quest_item_definitions(&self.quests) {
+        for item in quest_item_definitions(&self.quests, content) {
             if !content.items.iter().any(|existing| existing.id == item.id) {
                 content.items.push(item);
             }

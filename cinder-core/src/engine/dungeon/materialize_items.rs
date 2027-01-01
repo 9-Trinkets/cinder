@@ -315,6 +315,16 @@ fn materialize_blueprint(
     if blueprint.template.is_consumable() {
         return materialize_consumable(id, blueprint, floor, content, hooks);
     }
+    materialize_equipment(id, blueprint, floor, premium, content)
+}
+
+pub(super) fn materialize_equipment(
+    id: &str,
+    blueprint: &GeneratedItemBlueprint,
+    floor: u32,
+    premium: bool,
+    content: &ContentPack,
+) -> ItemDefinition {
     let slot = resolve_equipment_slot(blueprint.template, content);
     let bonus_tier = floor as i32 + i32::from(premium);
     let mut stat_bonuses = BTreeMap::new();
@@ -382,18 +392,20 @@ fn resolve_equipment_slot(
     template: GeneratedItemTemplate,
     content: &ContentPack,
 ) -> Option<String> {
-    let requested = match template {
-        GeneratedItemTemplate::Weapon => "weapon",
-        GeneratedItemTemplate::Armor => "armor",
-        GeneratedItemTemplate::Accessory => "accessory",
-        GeneratedItemTemplate::TradeGood
-        | GeneratedItemTemplate::HealingTonic
-        | GeneratedItemTemplate::ManaTonic => return None,
-    };
+    let requested = equipment_template_slot(template)?;
     if content.settings.equipment_slots.contains(requested) {
         return Some(requested.to_string());
     }
     content.settings.equipment_slots.iter().next().cloned()
+}
+
+pub(super) fn equipment_template_slot(template: GeneratedItemTemplate) -> Option<&'static str> {
+    match template {
+        GeneratedItemTemplate::Weapon => Some("weapon"),
+        GeneratedItemTemplate::Armor => Some("armor"),
+        GeneratedItemTemplate::Accessory => Some("accessory"),
+        _ => None,
+    }
 }
 
 fn insert_if_declared(

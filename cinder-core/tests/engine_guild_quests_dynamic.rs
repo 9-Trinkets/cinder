@@ -7,8 +7,8 @@ use cinder_core::engine::dialogue::{
     MenuIntentRequest,
 };
 use cinder_core::engine::dungeon::{
-    DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, QuestObjective, QuestStatus,
-    commission_from_spec, fallback_floor_spec, return_to_surface_hub,
+    DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, GeneratedItemTemplate,
+    QuestObjective, QuestStatus, commission_from_spec, fallback_floor_spec, return_to_surface_hub,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 
 struct RecordingDialogue {
     prompts: Arc<Mutex<Vec<(String, Vec<String>)>>>,
+    quest_requests: Mutex<Vec<DungeonFloorRequest>>,
 }
 
 impl DialogueGenerator for RecordingDialogue {
@@ -45,7 +46,29 @@ impl DialogueGenerator for RecordingDialogue {
         &self,
         request: &DungeonFloorRequest,
     ) -> Result<GeneratedFloorSpec, String> {
-        fallback_floor_spec(request)
+        self.quest_requests.lock().unwrap().push(request.clone());
+        let mut floor = fallback_floor_spec(request)?;
+        if request.floor_number == 2
+            && let Some(quest) = floor.next_floor_commissions.first_mut()
+        {
+            quest.target_label = "Wayfinder Pendant".to_string();
+            quest.target_description = "A silver compass worn on a leather cord.".to_string();
+            quest.memento_equipment = Some(GeneratedItemTemplate::Accessory);
+        } else if let Some(original) = request
+            .existing_quests
+            .iter()
+            .find(|quest| quest.target_floor == 2)
+        {
+            floor.next_floor_commissions = vec![GeneratedCommissionSpec {
+                title: "The Missing Pendant, Part Two".to_string(),
+                archetype: "retrieve_memento".to_string(),
+                story: "The pendant is still missing.".to_string(),
+                target_label: "the Wayfinder Pendant".to_string(),
+                follows_quest_id: original.quest_id.clone(),
+                ..Default::default()
+            }];
+        }
+        Ok(floor)
     }
 }
 
@@ -70,9 +93,11 @@ fn floor_2_storyteller_activates_memento_directly_and_auto_completes_on_discover
     let pack = load_lyra_pack();
     let state = WorldState::new(&pack);
     let prompts = Arc::new(Mutex::new(Vec::new()));
-    let dialogue: Arc<dyn DialogueGenerator> = Arc::new(RecordingDialogue {
+    let recorder = Arc::new(RecordingDialogue {
         prompts: Arc::clone(&prompts),
+        quest_requests: Mutex::default(),
     });
+    let dialogue: Arc<dyn DialogueGenerator> = recorder.clone();
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
 
@@ -140,6 +165,44 @@ fn floor_2_storyteller_activates_memento_directly_and_auto_completes_on_discover
     assert_eq!(done_f2.status, "completed");
     assert_eq!(done_f2.kind, "memento");
     assert!(done_f2.lore.is_some());
+
+    let item_id = format!("item_{f2_quest_id}");
+    assert_eq!(after.item_count(&item_id), 1);
+    assert_eq!(
+        runtime.content().item(&item_id).unwrap().occupied_slots(),
+        ["accessory"]
+    );
+    runtime
+        .run_turn(&format!("equip {item_id}"))
+        .expect("equip recovered memento");
+    let mut state = runtime.export_state().expect("equipped state");
+    assert_eq!(state.equipped_item("accessory"), Some(item_id.as_str()));
+
+    state.pending_floor_generation = Some(3);
+    let mut runtime = CinderRuntime::with_dialogue_generator(load_lyra_pack(), state, dialogue)
+        .expect("reloaded runtime");
+    runtime
+        .generate_pending_floor()
+        .expect("generate next floor");
+    let requests = recorder.quest_requests.lock().unwrap();
+    let previous = requests
+        .last()
+        .unwrap()
+        .existing_quests
+        .iter()
+        .find(|quest| quest.quest_id == f2_quest_id)
+        .expect("completed quest in floor request");
+    assert_eq!(
+        previous.completion_outcome.as_deref(),
+        Some("The adventurer recovered Wayfinder Pendant on Floor 2. It is no longer missing.")
+    );
+    assert!(
+        !runtime
+            .quest_summaries()
+            .unwrap()
+            .iter()
+            .any(|quest| quest.target_floor == Some(3))
+    );
 }
 
 #[test]
@@ -178,6 +241,7 @@ fn avenge_foe_spawns_non_respawning_quarry_with_physical_trophy_proof() {
     let prompts = Arc::new(Mutex::new(Vec::new()));
     let dialogue: Arc<dyn DialogueGenerator> = Arc::new(RecordingDialogue {
         prompts: Arc::clone(&prompts),
+        quest_requests: Mutex::default(),
     });
     let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue))
         .expect("build runtime");
