@@ -18,6 +18,12 @@ export function gameTicksWebSocketUrl(
   return url.toString()
 }
 
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+  }
+}
+
 export async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
@@ -35,7 +41,7 @@ export async function req<T>(path: string, init?: RequestInit): Promise<T> {
         window.location.assign('/login')
       }
     }
-    throw new Error(text || `HTTP ${res.status}`)
+    throw new ApiError(res.status, text || `HTTP ${res.status}`)
   }
   return res.json()
 }

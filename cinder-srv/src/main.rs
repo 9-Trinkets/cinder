@@ -1,3 +1,4 @@
+mod admin_command;
 mod auth;
 mod config;
 mod db;
@@ -94,6 +95,14 @@ async fn main() {
         .init();
 
     let config = Arc::new(Config::from_env());
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if !args.is_empty() {
+        if let Err(error) = admin_command::run(&config, &args).await {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let pool: DbPool = Arc::new(
         db::init_pool(&config)
             .await
@@ -149,6 +158,7 @@ async fn main() {
         .layer(GovernorLayer::new(governor_config));
 
     let app = routes::game::routes(state.clone())
+        .merge(routes::admin::routes(state.clone()))
         .merge(auth_routes)
         .route("/", get(health))
         .route("/api/health", get(health))

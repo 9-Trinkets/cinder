@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { LOCALE_LABELS, quote, useI18n } from '../i18n'
 import * as api from '../api'
@@ -16,6 +16,16 @@ export default function GamesPage() {
   const [plays, setPlays] = useState<api.PlayInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [adminToken, setAdminToken] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!token) return
+    const request = new AbortController()
+    api.getMe(token, request.signal)
+      .then(profile => setAdminToken(profile.is_admin ? token : null))
+      .catch(() => {})
+    return () => request.abort()
+  }, [token])
 
   useEffect(() => {
     if (!token) return
@@ -43,6 +53,11 @@ export default function GamesPage() {
             </span>
           </div>
           <div className="flex items-center gap-4">
+            {adminToken && adminToken === token && (
+              <Link to="/admin/users" className="font-mono text-xs uppercase tracking-wider text-foam hover:underline">
+                {t('admin.link')}
+              </Link>
+            )}
             <LanguagePicker />
             <Button
               variant="ghost"

@@ -96,6 +96,23 @@ to the server.
 
 Display language can be switched in-game from the menu.
 
+### Observatory: user directory
+
+Create an account through normal signup. An operator with deployment access can
+grant or revoke administrator access for that existing username:
+
+```bash
+docker compose exec server cinder-srv admin grant "<username>"
+docker compose exec server cinder-srv admin revoke "<username>"
+```
+
+For a native deployment, run `cargo run -p cinder-srv --bin cinder-srv -- admin
+grant "<username>"` (or `revoke`) with the same `CINDER_DATABASE_URL` as the server.
+After granting access, sign in normally and open **Admin → Users** from the
+library. Revocation takes effect on subsequent API requests, including for
+already-issued tokens. The directory is read-only and covers current saves,
+not deleted plays, transcripts, or world state.
+
 ## API
 
 `CINDER_HOST`/`CINDER_PORT` configure the server. Endpoints:

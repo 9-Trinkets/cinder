@@ -124,6 +124,7 @@ fn pack_locale_options(pack_id: &str) -> Vec<LocaleItem> {
 pub struct PlayerProfile {
     pub player_id: String,
     pub username: String,
+    pub is_admin: bool,
     /// The account-level display-language preference, or null when unset.
     pub preferred_locale: Option<String>,
     /// Union of every locale shipped by any pack, for the account picker.
@@ -147,6 +148,7 @@ pub async fn get_me(
     Ok(Json(PlayerProfile {
         player_id: auth.id,
         username: row.0,
+        is_admin: auth.is_admin,
         preferred_locale: row.1.filter(|locale| !locale.trim().is_empty()),
         locale_options: account_locale_options(),
     }))

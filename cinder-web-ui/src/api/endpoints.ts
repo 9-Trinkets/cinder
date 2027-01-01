@@ -111,12 +111,13 @@ export function listPacks(token: string, locale?: string | null) {
 export interface PlayerProfile {
   player_id: string
   username: string
+  is_admin: boolean
   preferred_locale: string | null
   locale_options: LocaleItem[]
 }
 
-export function getMe(token: string) {
-  return reqAuth<PlayerProfile>('/me', token)
+export function getMe(token: string, signal?: AbortSignal) {
+  return reqAuth<PlayerProfile>('/me', token, { signal, cache: 'no-store' })
 }
 
 export function updateMe(token: string, preferredLocale: string | null) {

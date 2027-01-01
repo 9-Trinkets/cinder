@@ -47,6 +47,21 @@ pub fn validate_token(token: &str, secret: &[u8]) -> Result<Claims, jsonwebtoken
 #[derive(Debug, Clone)]
 pub struct AuthPlayer {
     pub id: String,
+    pub is_admin: bool,
+}
+
+pub struct RequireAdmin;
+
+impl<S: Sync> FromRequestParts<S> for RequireAdmin {
+    type Rejection = (StatusCode, &'static str);
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let player = AuthPlayer::from_request_parts(parts, state).await?;
+        if !player.is_admin {
+            return Err((StatusCode::FORBIDDEN, "administrator access required"));
+        }
+        Ok(Self)
+    }
 }
 
 impl<S: Sync> FromRequestParts<S> for AuthPlayer {
@@ -98,17 +113,20 @@ pub async fn auth_middleware(
         )
     })?;
 
-    let exists = sqlx::query_scalar::<_, i64>("SELECT COUNT(*)::bigint FROM players WHERE id = $1")
+    let is_admin = sqlx::query_scalar::<_, bool>("SELECT is_admin FROM players WHERE id = $1")
         .bind(player_id)
-        .fetch_one(&*state.pool)
+        .fetch_optional(&*state.pool)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    if exists == 0 {
+    let Some(is_admin) = is_admin else {
         return Err((StatusCode::UNAUTHORIZED, "player not found".to_string()));
-    }
+    };
 
-    req.extensions_mut().insert(AuthPlayer { id: claims.sub });
+    req.extensions_mut().insert(AuthPlayer {
+        id: claims.sub,
+        is_admin,
+    });
 
     Ok(next.run(req).await)
 }
