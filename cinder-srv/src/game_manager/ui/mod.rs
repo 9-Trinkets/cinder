@@ -228,6 +228,7 @@ pub(super) fn build_ui_snapshot(
 
     Ok(UiSnapshot {
         pack_id: pack_id.to_string(),
+        turn_number: state.clock.turn_number,
         title: content.opening.title.clone(),
         time_label,
         npc_tick_interval_ms: content.settings.npc_tick_interval_ms,

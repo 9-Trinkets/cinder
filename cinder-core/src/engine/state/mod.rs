@@ -1,6 +1,7 @@
 use rand::Rng;
 
 use crate::content::types::{ActorDefinition, ContentPack, RoomDefinition};
+use crate::engine::opportunities::choices::ChoiceLedger;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -187,6 +188,8 @@ pub struct WorldState {
         skip_serializing_if = "crate::engine::opportunities::OpportunityLedger::is_empty"
     )]
     pub opportunities: crate::engine::opportunities::OpportunityLedger,
+    #[serde(default, skip_serializing_if = "ChoiceLedger::is_empty")]
+    pub choices: ChoiceLedger,
     #[serde(
         default,
         skip_serializing_if = "crate::engine::opportunities::UsageLedger::is_empty"
@@ -373,6 +376,7 @@ impl WorldState {
             wave_controllers: BTreeMap::new(),
             generated_world: crate::engine::dungeon::GeneratedWorld::default(),
             opportunities: Default::default(),
+            choices: Default::default(),
             skill_usage: Default::default(),
             pending_floor_generation: None,
             pending_actor_reactions: Vec::new(),

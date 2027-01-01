@@ -5,6 +5,7 @@ use super::super::handlers::{
     handle_feature_observed, handle_interaction_used, handle_item_observed,
 };
 use crate::engine::events::WorldEvent;
+use crate::engine::opportunities::{choice_options, choices::Decision};
 use crate::engine::state::GamePhase;
 
 pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
@@ -80,6 +81,17 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             interaction_id,
         } => {
             handle_interaction_used(ctx, owner, interaction_id);
+            true
+        }
+        WorldEvent::PlayerSkillChosen {
+            skill_id,
+            decision_turn,
+        } => {
+            if let Some(skill) = ctx.content.skill(skill_id) {
+                ctx.state
+                    .choices
+                    .choose(choice_options::skill(skill), Decision::Turn(*decision_turn));
+            }
             true
         }
         _ => false,

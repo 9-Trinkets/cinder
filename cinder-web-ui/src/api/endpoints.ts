@@ -64,10 +64,11 @@ export function generateFloor(token: string, playId: string, operationId: string
   })
 }
 
-export function recordOpportunityPresentation(token: string, playId: string, surface: string, ids: string[]) {
+export function recordOpportunityPresentation(token: string, playId: string, surface: string, ids: string[], context?: { panel: string; turn: number }, signal?: AbortSignal) {
   return reqAuth<null>(`/games/${encodeURIComponent(playId)}/opportunities/presentation`, token, {
     method: 'POST',
-    body: JSON.stringify({ surface, ids }),
+    body: JSON.stringify({ surface, ids, ...context }),
+    signal,
     redirectOnUnauthorized: false,
   })
 }

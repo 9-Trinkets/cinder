@@ -46,3 +46,16 @@ export function userPlays(token: string, id: string, offset: number, bookmarkOff
 export function playedPacks(token: string, signal: AbortSignal) {
   return reqAuth<string[]>('/admin/packs', token, { signal })
 }
+
+export interface PlayerChoiceRow {
+  kind: 'quest' | 'skill' | 'recruitment'
+  group_id: string
+  label: string
+  offered: number
+  chosen: number
+  matched: number
+}
+
+export function playerChoices(token: string, pack: string, signal: AbortSignal) {
+  return reqAuth<PlayerChoiceRow[]>(`/admin/choices?${new URLSearchParams({ pack })}`, token, { signal })
+}

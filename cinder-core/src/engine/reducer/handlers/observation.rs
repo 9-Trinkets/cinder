@@ -1,10 +1,11 @@
 use crate::content::types::ContentPack;
 use crate::content::types::WorldEffect;
+use crate::engine::dungeon::quests::QuestStatus;
 use crate::engine::effects::apply_stage_effects;
 use crate::engine::events::ObservationMode;
 use crate::engine::interactions::{RoomInteraction, find_interaction, interaction_used_var};
 use crate::engine::narrative::NarrativeLines;
-use crate::engine::opportunities::Milestone;
+use crate::engine::opportunities::{Milestone, choice_options, choices::Decision};
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::context::ReduceCtx;
 use crate::engine::reducer::observation::{
@@ -321,7 +322,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
             (effect, _) => effect,
         })
         .collect();
-    apply_stage_effects(state, content, &effects, lines);
+    apply_interaction_effects(state, content, &effects, lines);
     record_recruitment(state, content, &found, inviting);
     lines.extend_lines(advance_objective_for_signal(
         state,
@@ -353,6 +354,11 @@ fn record_recruitment(
     if !inviting || !state.is_party_member(content, found.owner_id()) {
         return;
     }
+    if let Some(actor) = state.actor(content, found.owner_id()).cloned() {
+        state
+            .choices
+            .choose(choice_options::recruit(content, &actor), Decision::Once);
+    }
     for milestone in [
         Milestone::Selected("invited"),
         Milestone::Outcome("recruited"),
@@ -365,6 +371,41 @@ fn record_recruitment(
             milestone,
             state.clock.turn_number,
         );
+    }
+}
+
+fn apply_interaction_effects(
+    state: &mut WorldState,
+    content: &ContentPack,
+    effects: &[WorldEffect],
+    lines: &mut NarrativeLines,
+) {
+    let pending: Vec<_> = effects
+        .iter()
+        .filter_map(|effect| match effect {
+            WorldEffect::AcceptQuest { quest_id } => Some(quest_id),
+            _ => None,
+        })
+        .filter(|id| {
+            state
+                .generated_world
+                .quests
+                .iter()
+                .any(|q| &q.id == *id && q.status == QuestStatus::Posted)
+        })
+        .collect();
+    apply_stage_effects(state, content, effects, lines);
+    for id in pending {
+        if let Some(quest) = state
+            .generated_world
+            .quests
+            .iter()
+            .find(|q| &q.id == id && q.status != QuestStatus::Posted)
+        {
+            state
+                .choices
+                .choose(choice_options::quest(quest), Decision::Once);
+        }
     }
 }
 

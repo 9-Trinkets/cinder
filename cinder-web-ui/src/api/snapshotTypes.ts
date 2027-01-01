@@ -323,6 +323,7 @@ export interface ThemeDefinition {
 
 export interface UiSnapshot {
   pack_id: string
+  turn_number: number
   title: string
   time_label: string
   npc_tick_interval_ms: number

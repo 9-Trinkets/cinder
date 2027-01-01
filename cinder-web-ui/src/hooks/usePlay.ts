@@ -5,6 +5,7 @@ import * as api from '../api'
 import { useToast } from '../components/Toast'
 import { useI18n } from '../i18n'
 import { useNpcTicks } from './useNpcTicks'
+import { useChoiceOffers } from './useChoiceOffers'
 import { toErrorMessage } from '../utils/error'
 import { useFloorTransition } from './useFloorTransition'
 import type { Line } from '../components/TranscriptLine'
@@ -129,6 +130,7 @@ export function usePlay() {
     onSetGameOver: setGameOver,
     refreshSnapshot,
   })
+  const pendingOffers = useChoiceOffers(token, id, documentVisible && !isPacing && !busy ? quickPanel : null, uiSnapshot)
 
   const { doCreateBookmark, doResumeBookmark, doDeleteBookmark } = usePlayBookmarks({
     token,
@@ -192,6 +194,7 @@ export function usePlay() {
     queueScroll('smooth')
     if (cmdLine) setLines(prev => [...prev, cmdLine])
     try {
+      await pendingOffers.current
       const res = await api.runCommand(token, id, cmd, displayCmd)
       applyCommandResponse(res, 'smooth')
     } catch (err: unknown) {

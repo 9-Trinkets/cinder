@@ -91,6 +91,8 @@ pub struct ActorProfileLoadoutTier {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ActorProfileDefinition {
     pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_label: Option<String>,
     #[serde(default)]
     pub description: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

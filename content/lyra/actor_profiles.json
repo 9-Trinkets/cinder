@@ -31,6 +31,7 @@
   },
   {
     "id": "delver_spellblade",
+    "job_label": "Spellblade",
     "description": "An armed Labyrinth spellblade who roams dungeon corridors with steel and fire magic.",
     "tags": ["npc", "delver"],
     "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
@@ -86,6 +87,7 @@
   },
   {
     "id": "delver_vanguard",
+    "job_label": "Vanguard",
     "description": "A heavy frontline Tank who roams dungeon corridors with steel and shields, stepping in front of blows aimed at allies.",
     "tags": ["npc", "delver", "vanguard"],
     "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
@@ -139,6 +141,7 @@
   },
   {
     "id": "delver_cleric",
+    "job_label": "Cleric",
     "description": "A battlefield Healer who roams dungeon corridors weaving restorative light for wounded allies and radiant arcane smites.",
     "tags": ["npc", "delver", "cleric"],
     "capabilities": ["wanderer", "dungeon_delver", "recoverable"],
@@ -195,6 +198,7 @@
   },
   {
     "id": "delver_arcanist",
+    "job_label": "Arcanist",
     "description": "A glass-cannon elemental Caster who roams dungeon corridors hurling fire, frost, and arcane spells at enemy weaknesses.",
     "tags": ["npc", "delver", "arcanist"],
     "capabilities": ["wanderer", "dungeon_delver", "recoverable"],

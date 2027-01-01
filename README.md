@@ -137,19 +137,19 @@ summaries, private NPC memories, public rumors, world facts (public or GM-only),
 and the GM's deed ledger. It shows only what the selected save or bookmark
 retains, not a reconstruction from the transcript.
 
-**Opportunities & choices** shows first presentations, deliberate selections,
-and confirmed outcomes retained in the selected play or bookmark. The initial
-integration records eligible generated commissions displayed in Lyra's Quest
-Journal, explicit actions such as studying an investigation site or turning in
-a commission, and confirmed completions. Lyra's automatic assignments are not
-player choices. Successful explicit party invitations record the NPC recruited,
-without assuming the offer was shown. A separate skill ranking counts each
-executed player cast once, excluding rejected commands and autonomous NPC
-casts. Raw cast counts show use, not necessarily preference. A missing
-milestone means it was not recorded, not that the
-player declined. The journal presentation is reported by the client and
-validated against the saved play; interrupted reports can be missed. There is
-no backfill, cross-play tracking, or generation personalization.
+**Player choices** groups current saved plays by quest type, skill, and NPC
+job within a game pack. It shows offers, choices matched to an offer, and the
+observed selection rate. Skills count once per displayed player turn, and
+quests the player can accept and recruitable NPCs count once per play. Valid choices
+without a recorded offer count toward the total, not the rate. Auto-assigned
+quests, incidental completions, automatic joins, and autonomous NPC skills do
+not count. Offers are reported by the client and validated against the saved
+play; interrupted reports can be missed. Bookmark copies are not counted, and
+earlier activity is not backfilled. These observations do not affect generation.
+
+The saved-play inspector's **Opportunities & choices** section keeps the
+individual milestones, including quest completion and NPC joins. A missing
+milestone means it was not recorded, not that the player declined.
 
 Successful requests for inspection sections (including transcript pages) add
 an entry to `observatory_inspection_audit` before returning data. Each entry

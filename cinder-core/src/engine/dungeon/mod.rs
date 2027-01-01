@@ -71,6 +71,7 @@ pub use generation_rolls::{
 };
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
+pub use materialize_npcs::has_recruitment_offer;
 pub(crate) use materialize_npcs::{
     RECRUIT_INTERACTION_ID, dynamic_recruitment_interactions_for_actor,
 };
