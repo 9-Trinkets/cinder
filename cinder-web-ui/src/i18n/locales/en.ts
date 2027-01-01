@@ -131,7 +131,7 @@ export const en = {
   'choices.chosen': 'Chosen from offers',
   'choices.rate': '% chosen when offered',
   'choices.total': '{count} total',
-  'choices.method': 'Counts come from saved plays. The rate is choices matched to an offer divided by offers shown. Choice totals can include typed commands without a recorded offer. Earlier choices are not backfilled.',
+  'choices.method': 'Counts come from saved plays and bookmarks. The rate is choices matched to an offer divided by offers shown. Choice totals can include typed commands without a recorded offer. Unrecorded choices are not backfilled.',
   'choices.noData': 'No offers or choices recorded.',
   'choices.questTypes': 'Quest types',
   'choices.questType': 'Quest type',

@@ -137,7 +137,7 @@ summaries, private NPC memories, public rumors, world facts (public or GM-only),
 and the GM's deed ledger. It shows only what the selected save or bookmark
 retains, not a reconstruction from the transcript.
 
-**Player choices** groups current saved plays by the selected pack's recorded
+**Player choices** groups saves and bookmarks by the selected pack's recorded
 choice categories. Packs can define headings, empty states, and option labels
 in `settings.json` under `choice_sections`; unlisted categories appear when
 recorded. Quest rows count offered and completed commissions by type from
@@ -147,7 +147,11 @@ completion. Bookmarks without a linked play count as separate sessions.
 Posted but unassigned commissions do not count.
 
 Skill and NPC job rows show offers, matched choices, and the observed
-selection rate. Skills count once per displayed player turn and recruitable
+selection rate. For each skill or recruit in a play, the dashboard uses the
+highest saved value for each counter across the current save and its linked
+bookmarks, rather than adding overlapping counts. Distinct choices made on
+divergent branches cannot always be recovered from cumulative counters.
+Skills count once per displayed player turn and recruitable
 NPCs count once per play. Valid choices without a recorded offer count toward
 the total, not the rate. Automatic joins and autonomous NPC skills do not
 count. Offers are reported by the client and validated against the saved

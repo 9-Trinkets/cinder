@@ -79,18 +79,30 @@ async fn dashboard(
     State(state): State<Arc<AppState>>,
     Query(filters): Query<Filters>,
 ) -> Result<Json<Dashboard>, ApiError> {
+    // Saved ledgers contain cumulative counts, not individual events.
     let rows = sqlx::query_as::<_, ChoiceRow>(
-        "WITH totals AS (
-         SELECT groups.key AS kind, option.value->>'group_id' AS group_id,
-            MIN(option.value->>'label') AS label,
-            SUM((option.value->>'offered')::bigint)::bigint AS offered,
-            SUM((option.value->>'chosen')::bigint)::bigint AS chosen,
-            SUM((option.value->>'matched')::bigint)::bigint AS matched
-         FROM game_plays
-         CROSS JOIN LATERAL jsonb_each(state_json->'choices') AS groups
-         CROSS JOIN LATERAL jsonb_each(groups.value) AS option
-         WHERE pack_id = $1 AND groups.key <> 'quest'
-         GROUP BY groups.key, option.value->>'group_id')
+        "WITH saves AS (
+            SELECT id AS session_id, false AS standalone_bookmark, state_json
+            FROM game_plays WHERE pack_id = $1
+            UNION ALL
+            SELECT COALESCE(play_id, id), play_id IS NULL, state_json
+            FROM bookmarks WHERE pack_id = $1
+         ), instances AS (
+            SELECT groups.key AS kind, option.value->>'group_id' AS group_id,
+                MIN(option.value->>'label') AS label,
+                MAX((option.value->>'offered')::bigint) AS offered,
+                MAX((option.value->>'chosen')::bigint) AS chosen,
+                MAX((option.value->>'matched')::bigint) AS matched
+            FROM saves
+            CROSS JOIN LATERAL jsonb_each(state_json->'choices') AS groups
+            CROSS JOIN LATERAL jsonb_each(groups.value) AS option
+            WHERE groups.key <> 'quest'
+            GROUP BY saves.standalone_bookmark, saves.session_id, groups.key, option.key, option.value->>'group_id'
+         ), totals AS (
+            SELECT kind, group_id, MIN(label) AS label,
+                SUM(offered)::bigint AS offered, SUM(chosen)::bigint AS chosen, SUM(matched)::bigint AS matched
+            FROM instances GROUP BY kind, group_id
+         )
          SELECT * FROM totals
          ORDER BY kind, matched::numeric / NULLIF(offered, 0) DESC NULLS LAST, offered DESC, group_id",
     )

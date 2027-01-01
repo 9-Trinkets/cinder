@@ -118,6 +118,52 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
         ])
     );
 
+    sqlx::query(
+        "INSERT INTO bookmarks (player_id, pack_id, play_id, state_json)
+         SELECT player_id, pack_id, id, state_json FROM game_plays
+         CROSS JOIN generate_series(1, 2) WHERE id = $1",
+    )
+    .bind(play)
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        &ok(&app, dashboard, &admin_token, None).await["sections"],
+        sections
+    );
+    sqlx::query("UPDATE game_plays SET state_json = state_json - 'choices' WHERE id = $1")
+        .bind(play)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        &ok(&app, dashboard, &admin_token, None).await["sections"],
+        sections
+    );
+    sqlx::query(
+        "INSERT INTO bookmarks (player_id, pack_id, state_json)
+         SELECT player_id, 'bookmark-only', state_json FROM bookmarks WHERE play_id = $1 LIMIT 1",
+    )
+    .bind(play)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let archived = ok(
+        &app,
+        "/api/admin/choices?pack=bookmark-only",
+        &admin_token,
+        None,
+    )
+    .await;
+    assert_eq!(
+        archived["sections"][0]["options"],
+        json!([{"group_id":"delver_cleric","label":"Cleric","offered":1,"chosen":1,"matched":1}])
+    );
+    assert_eq!(
+        archived["sections"][1]["options"],
+        json!([{"group_id":"mend","label":"Mend","offered":1,"chosen":2,"matched":1}])
+    );
+
     let other_pack = "/api/admin/choices?pack=isla";
     assert_eq!(
         ok(&app, other_pack, &admin_token, None).await,

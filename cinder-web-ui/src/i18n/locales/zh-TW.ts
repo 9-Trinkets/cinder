@@ -128,7 +128,7 @@ export const zhTW: Record<MessageKey, string> = {
   'choices.chosen': '提供後選擇次數',
   'choices.rate': '提供後選擇率',
   'choices.total': '共 {count} 次',
-  'choices.method': '次數來自現有存檔。選擇率為可對應至已呈現選項的選擇次數除以提供次數。選擇總數也可能包含未記錄選項呈現的文字指令。不回填過往的選擇紀錄。',
+  'choices.method': '次數來自存檔與書籤。選擇率為可對應至已呈現選項的選擇次數除以提供次數。選擇總數也可能包含未記錄選項呈現的文字指令。不回填未記錄的選擇。',
   'choices.noData': '尚未記錄任何選項的提供或選擇。',
   'choices.questTypes': '任務類型',
   'choices.questType': '任務類型',
