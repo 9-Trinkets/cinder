@@ -12,15 +12,14 @@
   "default_language": "en",
   "choice_sections": [
     {
-      "id": "quest",
+      "id": "quest_completions",
       "label": "Quest types",
-      "empty": "Not measured. Auto-assigned quests don’t count as offers or choices.",
       "option_labels": {
-        "investigation": "Investigation",
-        "vendetta": "Bounty",
-        "gathering": "Gathering",
-        "memento": "Memento",
-        "delivery": "Delivery"
+        "investigate_site": "Investigation",
+        "avenge_foe": "Bounty",
+        "gather_items": "Gathering",
+        "retrieve_memento": "Memento",
+        "deliver_parcel": "Delivery"
       }
     },
     { "id": "skill", "label": "Skills" },

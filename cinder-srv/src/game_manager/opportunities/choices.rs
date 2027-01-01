@@ -3,7 +3,6 @@ use std::collections::BTreeSet;
 use cinder_core::{
     content::types::{ContentPack, SkillDefinition},
     engine::{
-        dungeon::quests::QuestStatus,
         opportunities::{
             choice_options,
             choices::{ChoiceOption, Decision},
@@ -44,7 +43,7 @@ pub(super) fn record(
         .iter()
         .filter(|option| !option.disabled && ids.contains(option.id.as_str()))
     {
-        if let Some((choice, decision)) = resolve(state, runtime.content(), &ui, option, turn) {
+        if let Some((choice, decision)) = resolve(state, runtime.content(), option, turn) {
             recorded |= ledger.offer(choice, decision);
         }
     }
@@ -86,7 +85,6 @@ fn reachable(ui: &UiSnapshot, target: &str) -> bool {
 fn resolve<'a>(
     state: &'a WorldState,
     content: &'a ContentPack,
-    ui: &UiSnapshot,
     option: &PanelOptionData,
     turn: u32,
 ) -> Option<(ChoiceOption<'a>, Decision)> {
@@ -94,34 +92,10 @@ fn resolve<'a>(
         return Some((choice_options::skill(skill), Decision::Turn(turn)));
     }
 
-    if let Some(actor_id) = option.id.strip_suffix(":recruit_to_party") {
-        let actor = state.actor(content, actor_id)?;
-        if !cinder_core::engine::dungeon::has_recruitment_offer(content, state, actor) {
-            return None;
-        }
-        return Some((choice_options::recruit(content, actor), Decision::Once));
-    }
-    let id = if let Some((_, id)) = option.id.split_once(":accept_quest_") {
-        id
-    } else {
-        let (feature, id) = option.id.strip_prefix("quest:")?.split_once(':')?;
-        let accept = format!("{feature}:accept_quest_{id}");
-        if !ui
-            .panel_options
-            .get(option.panel.as_deref()?)?
-            .iter()
-            .any(|child| child.id == accept && !child.disabled)
-        {
-            return None;
-        }
-        id
-    };
-    let quest = state
-        .generated_world
-        .quests
-        .iter()
-        .find(|quest| quest.id == id && quest.status == QuestStatus::Posted)?;
-    Some((choice_options::quest(quest), Decision::Once))
+    let actor_id = option.id.strip_suffix(":recruit_to_party")?;
+    let actor = state.actor(content, actor_id)?;
+    cinder_core::engine::dungeon::has_recruitment_offer(content, state, actor)
+        .then(|| (choice_options::recruit(content, actor), Decision::Once))
 }
 
 fn offered_skill<'a>(

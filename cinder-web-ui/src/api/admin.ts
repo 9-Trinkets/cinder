@@ -62,6 +62,14 @@ export interface PlayerChoiceSection {
   options: PlayerChoiceRow[]
 }
 
+export interface PlayerChoicesDashboard {
+  sections: PlayerChoiceSection[]
+  quests: {
+    label: string | null
+    rows: { id: string; label: string; offered: number; completed: number }[]
+  } | null
+}
+
 export function playerChoices(token: string, pack: string, locale: string, signal: AbortSignal) {
-  return reqAuth<PlayerChoiceSection[]>(`/admin/choices?${new URLSearchParams({ pack, locale })}`, token, { signal })
+  return reqAuth<PlayerChoicesDashboard>(`/admin/choices?${new URLSearchParams({ pack, locale })}`, token, { signal })
 }

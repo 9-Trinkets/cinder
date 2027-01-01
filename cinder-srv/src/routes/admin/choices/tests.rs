@@ -4,7 +4,7 @@ use axum::{
     http::{Request, StatusCode},
 };
 use cinder_core::{
-    content::{loader, types::RoomFeatureDefinition},
+    content::loader,
     engine::{
         dungeon::{
             DungeonFloorRequest, build_floor_skeleton, fallback_floor_spec, materialize_floor,
@@ -46,32 +46,8 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
         StatusCode::FORBIDDEN
     );
     let initial = ok(&app, dashboard, &admin_token, None).await;
-    assert_eq!(initial[0]["label"], "Quest types");
-    assert!(
-        initial
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|section| section["options"] == json!([]))
-    );
-
-    let board = json!(["quest:fixture-board:seams", "quest:fixture-board:stones"]);
-    offer(
-        &app,
-        play,
-        &player_token,
-        "interact-feature:fixture-board",
-        42,
-        board,
-    )
-    .await;
-    command(
-        &app,
-        play,
-        &player_token,
-        "do fixture-board:accept_quest_seams",
-    )
-    .await;
+    assert_eq!(initial["quests"], json!({"label":"Quest types","rows":[]}));
+    assert_eq!(initial["sections"][0]["options"], json!([]));
     let path = format!("/api/games/{play}/ui");
     let turn = ok(&app, &path, &player_token, None).await["turn_number"]
         .as_u64()
@@ -101,7 +77,7 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
     )
     .await;
     assert_eq!(
-        ok(&app, dashboard, &admin_token, None).await[1]["options"],
+        ok(&app, dashboard, &admin_token, None).await["sections"][0]["options"],
         json!([])
     );
     offer(&app, play, &player_token, "skills", turn, skills.clone()).await;
@@ -126,29 +102,27 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
     )
     .await;
 
-    let sections = ok(&app, dashboard, &admin_token, None).await;
+    let result = ok(&app, dashboard, &admin_token, None).await;
+    let sections = &result["sections"];
     assert_eq!(
         sections[0]["options"],
-        json!([
-            {"group_id":"investigation","label":"Investigation","offered":2,"chosen":1,"matched":1}
-        ])
-    );
-    assert_eq!(
-        sections[1]["options"],
         json!([
             {"group_id":"mend","label":"Mend","offered":1,"chosen":2,"matched":1},
             {"group_id":"strike","label":"Blade Strike","offered":1,"chosen":1,"matched":1}
         ])
     );
     assert_eq!(
-        sections[2]["options"],
+        sections[1]["options"],
         json!([
             {"group_id":"delver_cleric","label":"Cleric","offered":2,"chosen":1,"matched":1}
         ])
     );
 
     let other_pack = "/api/admin/choices?pack=isla";
-    assert_eq!(ok(&app, other_pack, &admin_token, None).await, json!([]));
+    assert_eq!(
+        ok(&app, other_pack, &admin_token, None).await,
+        json!({"quests":null,"sections":[]})
+    );
     sqlx::query("INSERT INTO game_plays (player_id, pack_id, state_json) VALUES ($1, 'isla', $2)")
         .bind(player)
         .bind(json!({"choices":{"exploration_style":{"quiet":{
@@ -158,12 +132,66 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(
-        ok(&app, other_pack, &admin_token, None).await,
+        ok(&app, other_pack, &admin_token, None).await["sections"],
         json!([{
             "id":"exploration_style","label":"exploration_style","empty":null,"options":[
                 {"group_id":"quiet","label":"Quiet approach","offered":3,"chosen":1,"matched":1}
             ]
         }])
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "requires PostgreSQL DATABASE_URL with CREATE DATABASE access"]
+async fn counts_assigned_and_completed_quests_from_existing_plays(pool: PgPool) {
+    let mut config = Config::from_env();
+    config.jwt_secret = "quest-count-test-key".into();
+    let admin = account(&pool, "observer", true).await;
+    let first = account(&pool, "first", false).await;
+    let second = account(&pool, "second", false).await;
+    let token = create_token(&admin.to_string(), config.jwt_secret.as_bytes()).unwrap();
+    let saved = |quests: Vec<Value>| json!({"generated_world":{"quests":quests}});
+    let quest = |id, status, kind| json!({"id":id,"status":status,"objective":{"kind":kind}});
+    let completed = quest("shared", "completed", "investigate_site");
+    let first_save = saved(vec![
+        completed.clone(),
+        completed.clone(),
+        quest("active", "active", "investigate_site"),
+        quest("failed", "failed", "investigate_site"),
+        quest("posted", "posted", "investigate_site"),
+        quest("bounty", "completed", "avenge_foe"),
+        quest("posted-only", "posted", "gather_items"),
+    ]);
+    for (owner, pack, state) in [
+        (first, "lyra", first_save.clone()),
+        (second, "lyra", saved(vec![completed.clone()])),
+        (first, "isla", saved(vec![completed])),
+    ] {
+        sqlx::query("INSERT INTO game_plays (player_id, pack_id, state_json) VALUES ($1, $2, $3)")
+            .bind(owner)
+            .bind(pack)
+            .bind(state)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    sqlx::query("INSERT INTO bookmarks (player_id, pack_id, state_json) VALUES ($1, 'lyra', $2)")
+        .bind(first)
+        .bind(first_save)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let state = Arc::new(AppState {
+        pool: Arc::new(pool),
+        config: Arc::new(config),
+    });
+    let app = super::super::routes(state.clone()).with_state(state);
+    assert_eq!(
+        ok(&app, "/api/admin/choices?pack=lyra", &token, None).await["quests"]["rows"],
+        json!([
+            {"id":"investigate_site","label":"Investigation","offered":4,"completed":2},
+            {"id":"avenge_foe","label":"Bounty","offered":1,"completed":1}
+        ])
     );
 }
 
@@ -205,17 +233,6 @@ async fn fixture(
         foe.room_id.clone_from(&actor.room_id);
         foe.id.clone()
     });
-    let room = floor
-        .rooms
-        .iter_mut()
-        .find(|room| room.id == actor.room_id)
-        .unwrap();
-    room.features.push(RoomFeatureDefinition {
-        id: "fixture-board".into(),
-        label: "Commission board".into(),
-        quest_board: true,
-        ..Default::default()
-    });
     let mut state = WorldState::new(&pack);
     register_generated_floor(&mut state, &pack, floor);
     state.current_room_id = actor.room_id.clone();
@@ -225,16 +242,6 @@ async fn fixture(
     state.grant_actor_skill(player, "sanctuary_mend");
     state.adjust_actor_stat(&pack, player, "mp", 100).unwrap();
     state.clock.turn_number = 42;
-    for (id, status) in [
-        ("seams", "posted"),
-        ("stones", "posted"),
-        ("assigned", "active"),
-    ] {
-        state.generated_world.quests.push(serde_json::from_value(json!({
-            "id":id, "title":id, "patron_name":"Guild", "story":"Inspect the stone.", "target_floor":2,
-            "status":status, "objective":{"kind":"investigate_site","sites":[]}
-        })).unwrap());
-    }
     let play = sqlx::query_scalar("INSERT INTO game_plays (player_id, pack_id, state_json) VALUES ($1, 'lyra', $2) RETURNING id")
         .bind(owner).bind(serde_json::to_value(state).unwrap()).fetch_one(pool).await.unwrap();
     (play, actor.id, foe)

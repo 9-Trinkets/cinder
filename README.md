@@ -140,14 +140,18 @@ retains, not a reconstruction from the transcript.
 **Player choices** groups current saved plays by the selected pack's recorded
 choice categories. Packs can define headings, empty states, and option labels
 in `settings.json` under `choice_sections`; unlisted categories appear when
-recorded. Lyra uses quest types, skills, and NPC jobs. The table shows offers,
-choices matched to an offer, and the observed selection rate. Skills count once
-per displayed player turn; optional quests and recruitable NPCs count once per play. Valid choices
-without a recorded offer count toward the total, not the rate. Auto-assigned
-quests, incidental completions, automatic joins, and autonomous NPC skills do
-not count. Offers are reported by the client and validated against the saved
-play; interrupted reports can be missed. Bookmark copies are not counted, and
-earlier activity is not backfilled. These observations do not affect generation.
+recorded. Lyra's quest table uses existing saved commissions to show offered
+and completed counts by type. Offered includes every assigned commission,
+even if the Journal was never opened. Posted but unassigned commissions and
+bookmark copies are not counted.
+
+Skill and NPC job rows show offers, matched choices, and the observed
+selection rate. Skills count once per displayed player turn and recruitable
+NPCs count once per play. Valid choices without a recorded offer count toward
+the total, not the rate. Automatic joins and autonomous NPC skills do not
+count. Offers are reported by the client and validated against the saved
+play; interrupted reports can be missed and earlier offers are not backfilled.
+These observations do not affect generation.
 
 Player Choices is separate from the user, save, and bookmark inspectors.
 Previously recorded individual milestones remain in saved data.

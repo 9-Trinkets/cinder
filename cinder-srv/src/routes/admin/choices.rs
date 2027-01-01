@@ -5,13 +5,14 @@ use axum::{
     extract::{Query, State},
     routing::get,
 };
-use cinder_core::content::loader;
+use cinder_core::content::{loader, types::ChoiceSectionDefinition};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
 use super::{ApiError, AppState, database_error};
 use crate::auth::RequireAdmin;
 
+mod quests;
 #[cfg(test)]
 mod tests;
 
@@ -52,11 +53,17 @@ struct ChoiceOption {
     matched: i64,
 }
 
+#[derive(Serialize)]
+struct Dashboard {
+    quests: Option<quests::QuestCompletions>,
+    sections: Vec<ChoiceSection>,
+}
+
 async fn dashboard(
     _: RequireAdmin,
     State(state): State<Arc<AppState>>,
     Query(filters): Query<Filters>,
-) -> Result<Json<Vec<ChoiceSection>>, ApiError> {
+) -> Result<Json<Dashboard>, ApiError> {
     let rows = sqlx::query_as::<_, ChoiceRow>(
         "WITH totals AS (
          SELECT groups.key AS kind, option.value->>'group_id' AS group_id,
@@ -67,7 +74,7 @@ async fn dashboard(
          FROM game_plays
          CROSS JOIN LATERAL jsonb_each(state_json->'choices') AS groups
          CROSS JOIN LATERAL jsonb_each(groups.value) AS option
-         WHERE pack_id = $1
+         WHERE pack_id = $1 AND groups.key <> 'quest'
          GROUP BY groups.key, option.value->>'group_id')
          SELECT * FROM totals
          ORDER BY kind, matched::numeric / NULLIF(offered, 0) DESC NULLS LAST, offered DESC, group_id",
@@ -86,20 +93,23 @@ async fn dashboard(
             matched: row.matched,
         });
     }
-    let mut sections = configured_sections(&filters, &mut recorded);
+    let mut definitions = section_definitions(&filters);
+    let quest_definition = definitions
+        .iter()
+        .position(|section| section.id == "quest_completions")
+        .map(|index| definitions.remove(index));
+    let quests = quests::load(&state.pool, &filters.pack, quest_definition).await?;
+    let mut sections = configured_sections(definitions, &mut recorded);
     sections.extend(recorded.into_iter().map(|(id, options)| ChoiceSection {
         label: id.clone(),
         id,
         empty: None,
         options,
     }));
-    Ok(Json(sections))
+    Ok(Json(Dashboard { quests, sections }))
 }
 
-fn configured_sections(
-    filters: &Filters,
-    recorded: &mut BTreeMap<String, Vec<ChoiceOption>>,
-) -> Vec<ChoiceSection> {
+fn section_definitions(filters: &Filters) -> Vec<ChoiceSectionDefinition> {
     if !loader::available_packs().contains(&filters.pack) {
         return Vec::new();
     }
@@ -114,9 +124,16 @@ fn configured_sections(
             return Vec::new();
         }
     };
-    settings
-        .choice_sections
+    settings.choice_sections
+}
+
+fn configured_sections(
+    definitions: Vec<ChoiceSectionDefinition>,
+    recorded: &mut BTreeMap<String, Vec<ChoiceOption>>,
+) -> Vec<ChoiceSection> {
+    definitions
         .into_iter()
+        .filter(|section| section.id != "quest")
         .map(|section| {
             let mut options = recorded.remove(&section.id).unwrap_or_default();
             for option in &mut options {

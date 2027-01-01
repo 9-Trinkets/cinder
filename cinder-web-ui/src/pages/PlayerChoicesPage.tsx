@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { playedPacks, playerChoices, type PlayerChoiceSection } from '../api/admin'
+import { playedPacks, playerChoices, type PlayerChoicesDashboard } from '../api/admin'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth'
 import Button from '../components/Button'
@@ -77,11 +77,8 @@ function ChoicesError({ denied, retry }: { denied?: boolean; retry: () => void }
 
 function ChoiceTable({ token, pack }: { token: string; pack: string }) {
   const { locale, t } = useI18n()
-  const [result, setResult] = useState<PlayerChoiceSection[] | 'error' | 'denied' | null>(null)
+  const [result, setResult] = useState<PlayerChoicesDashboard | 'error' | 'denied' | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const count = new Intl.NumberFormat(locale)
-  const percentage = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
-
   useEffect(() => {
     const request = new AbortController()
     playerChoices(token, pack, locale, request.signal)
@@ -94,8 +91,20 @@ function ChoiceTable({ token, pack }: { token: string; pack: string }) {
 
   if (!result) return <ChoicesLoading />
   if (typeof result === 'string') return <ChoicesError denied={result === 'denied'} retry={() => { setResult(null); setAttempt(value => value + 1) }} />
-  if (!result.length) return <p className="text-sm text-muted">{t('choices.noData')}</p>
+  if (!result.quests && !result.sections.length) return <p className="text-sm text-muted">{t('choices.noData')}</p>
 
+  return (
+    <div className="space-y-6">
+      {result.quests && <QuestCounts quests={result.quests} />}
+      {result.sections.length > 0 && <ChoiceSections sections={result.sections} />}
+    </div>
+  )
+}
+
+function ChoiceSections({ sections }: { sections: PlayerChoicesDashboard['sections'] }) {
+  const { locale, t } = useI18n()
+  const count = new Intl.NumberFormat(locale)
+  const percentage = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm tabular-nums" aria-describedby="choice-measurement">
@@ -110,7 +119,7 @@ function ChoiceTable({ token, pack }: { token: string; pack: string }) {
             <th scope="col" className="px-3 py-3 text-right">{t('choices.rate')}</th>
           </tr>
         </thead>
-        {result.map(section => (
+        {sections.map(section => (
           <tbody key={section.id} className="divide-y divide-subtle">
             <tr className="bg-overlay/50">
               <th scope="rowgroup" colSpan={4} className="px-3 py-2.5 font-semibold text-foam">
@@ -136,6 +145,38 @@ function ChoiceTable({ token, pack }: { token: string; pack: string }) {
           </tbody>
         ))}
       </table>
+    </div>
+  )
+}
+
+function QuestCounts({ quests }: { quests: NonNullable<PlayerChoicesDashboard['quests']> }) {
+  const { locale, t } = useI18n()
+  const count = new Intl.NumberFormat(locale)
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm tabular-nums" aria-describedby="quest-count-method">
+        <caption className="border-b border-subtle bg-overlay/50 px-3 py-2.5 text-left font-semibold text-foam">
+          {quests.label ?? t('choices.questTypes')}
+        </caption>
+        <thead className="border-b border-subtle text-xs text-muted">
+          <tr>
+            <th scope="col" className="px-3 py-3">{t('choices.questType')}</th>
+            <th scope="col" className="px-3 py-3 text-right">{t('choices.offered')}</th>
+            <th scope="col" className="px-3 py-3 text-right">{t('choices.completed')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-subtle">
+          {quests.rows.length === 0 && <tr><td colSpan={3} className="px-3 py-3 text-muted">{t('choices.noQuests')}</td></tr>}
+          {quests.rows.map(row => (
+            <tr key={row.id}>
+              <th scope="row" className="px-3 py-3 font-medium">{row.label === row.id ? titleize(row.id) : row.label}</th>
+              <td className="px-3 py-3 text-right">{count.format(row.offered)}</td>
+              <td className="px-3 py-3 text-right">{count.format(row.completed)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p id="quest-count-method" className="mt-2 text-xs text-muted">{t('choices.questMethod')}</p>
     </div>
   )
 }

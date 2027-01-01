@@ -7,8 +7,7 @@ export function useChoiceOffers(token: string | null, playId: string | undefined
   const skillsPanel = ui && [...ui.action_bar_actions, ...ui.overflow_actions].some(action =>
     action.panel === panel && ['skills', 'castable_skills'].includes(action.panel_config?.data_source ?? ''))
   const ids = JSON.stringify(options ? options
-    .filter(option => !option.disabled && (skillsPanel || option.id.endsWith(':recruit_to_party')
-      || option.id.includes(':accept_quest_') || option.id.startsWith('quest:')))
+    .filter(option => !option.disabled && (skillsPanel || option.id.endsWith(':recruit_to_party')))
     .map(option => option.id) : [])
   const turn = ui?.turn_number
 

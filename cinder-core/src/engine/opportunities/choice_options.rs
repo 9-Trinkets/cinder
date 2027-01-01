@@ -1,5 +1,4 @@
 use crate::content::types::{ActorCapability, ActorDefinition, ContentPack, SkillDefinition};
-use crate::engine::dungeon::quests::{GeneratedQuest, quest_kind_str};
 
 use super::choices::ChoiceOption;
 
@@ -9,16 +8,6 @@ pub fn skill(skill: &SkillDefinition) -> ChoiceOption<'_> {
         instance_id: &skill.id,
         group_id: &skill.id,
         label: &skill.label,
-    }
-}
-
-pub fn quest(quest: &GeneratedQuest) -> ChoiceOption<'_> {
-    let category = quest_kind_str(quest);
-    ChoiceOption {
-        kind: "quest",
-        instance_id: &quest.id,
-        group_id: category,
-        label: category,
     }
 }
 
