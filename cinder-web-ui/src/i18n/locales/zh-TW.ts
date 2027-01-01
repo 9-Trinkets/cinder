@@ -431,6 +431,7 @@ export const zhTW: Record<MessageKey, string> = {
   'hud.failedReturnBookmark': '返回書籤失敗',
   'hud.failedDeleteBookmark': '刪除書籤失敗',
   'hud.requestFailed': '請求失敗',
+  'hud.questArcPlanningFailed': '無法規劃下一段任務故事。請重試以繼續。',
   'hud.failedToLoad': '載入失敗',
   'hud.companion': '同伴',
   'hud.deployDestination': '部署目的地 — {label}',

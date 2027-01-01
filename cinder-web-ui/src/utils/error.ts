@@ -8,7 +8,8 @@ const SERVER_MESSAGES: [RegExp, MessageKey][] = [
   [/^username: letters/i, 'error.usernameChars'],
   [/^password must be/i, 'error.passwordLength'],
   [/^A running chronicle already exists/i, 'error.runningPlayExists'],
-  [/^(failed to create runtime: )?campaign generation failed$/i, 'pack.openingFailed'],
+  [/^(failed to create runtime: )?(campaign generation|quest arc planning) failed$/i, 'pack.openingFailed'],
+  [/^floor generation error: quest arc planning failed$/i, 'hud.questArcPlanningFailed'],
   [
     /^(invalid or expired token|not authenticated|missing Authorization header|invalid Authorization format|invalid token subject)$/i,
     'error.sessionExpired',

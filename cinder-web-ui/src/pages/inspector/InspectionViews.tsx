@@ -40,7 +40,7 @@ export function QuestsView({ data }: { data: Extract<InspectionData, { kind: 'qu
       <section className="mt-6" aria-labelledby="planned-quests">
         <h3 id="planned-quests" className={subheading}>{t('admin.plannedQuests')}</h3>
         {data.planned_arc ? <PlannedQuests arc={data.planned_arc} />
-          : <p className="text-sm text-muted">{t('admin.noPlannedQuests')}</p>}
+          : <QuestEmptyState>{t('admin.noPlannedQuests')}</QuestEmptyState>}
       </section>
       <section className="mt-6" aria-labelledby="completed-quests">
         <h3 id="completed-quests" className={subheading}>{t('admin.completedQuests')}</h3>
@@ -83,12 +83,16 @@ function PlannedQuests({ arc }: { arc: PlannedArc }) {
   )
 }
 
+function QuestEmptyState({ children }: { children: ReactNode }) {
+  return <p className="border-t border-subtle py-4 text-sm text-muted">{children}</p>
+}
+
 function CompletedQuests({ data }: { data: Extract<InspectionData, { kind: 'quests' }> }) {
   const { t } = useI18n()
   return (
     <>
       {!data.authored_available && <p className="mt-2 text-muted">{t('admin.missingPack')}</p>}
-      {!data.rows.length ? <p className="mt-4">{t(data.authored_available ? 'admin.noCompletedQuests' : 'admin.questHistoryUnavailable')}</p> : (
+      {!data.rows.length ? <QuestEmptyState>{t(data.authored_available ? 'admin.noCompletedQuests' : 'admin.questHistoryUnavailable')}</QuestEmptyState> : (
         <ul className="mt-3 border-t border-subtle">
           {data.rows.map(quest => (
             <li key={quest.id} className={rowStyle}>

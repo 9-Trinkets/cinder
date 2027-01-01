@@ -437,6 +437,7 @@ export const en = {
   'hud.failedReturnBookmark': 'failed to return to bookmark',
   'hud.failedDeleteBookmark': 'failed to delete bookmark',
   'hud.requestFailed': 'request failed',
+  'hud.questArcPlanningFailed': 'The next quest arc could not be planned. Try again to continue.',
   'hud.failedToLoad': 'failed to load',
   'hud.companion': 'Companion',
   'hud.deployDestination': 'Deploy Destination — {label}',

@@ -6,7 +6,7 @@ use super::quests::{
 };
 use super::types::GeneratedFloor;
 use crate::content::types::{Condition, ContentPack, RoomDefinition, RoomExitDefinition};
-use crate::engine::campaign::{CampaignCharacter, CampaignLore};
+use crate::engine::campaign::{CampaignCharacter, CampaignCharter, CampaignLore};
 use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::gameplay_events::GameplayEventKind;
 use crate::engine::generation::structured::{self, DraftError, GenerationError, ProviderRetry};
@@ -15,6 +15,8 @@ use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
 mod inspection;
+#[cfg(test)]
+mod tests;
 mod validation;
 pub use inspection::PlannedArcSnapshot;
 
@@ -109,38 +111,51 @@ impl ArcPlanningRequest {
             Some(arc) => arc.ordinal.checked_add(1)?,
             None => 1,
         };
-        Some(Self {
+        let mut request = Self::from_charter(content, state, charter, &world.chronicle.facts);
+        request.ordinal = ordinal;
+        request.recent_deeds = world.chronicle.player_ledger.clone();
+        request.recent_arcs = world
+            .quests
+            .iter()
+            .rev()
+            .filter(|quest| {
+                quest
+                    .arc_id
+                    .as_deref()
+                    .is_some_and(|id| id.starts_with("planned_arc_"))
+            })
+            .filter_map(|quest| quest.arc_title.clone())
+            .fold(Vec::new(), |mut titles, title| {
+                if titles.len() < 5 && !titles.contains(&title) {
+                    titles.push(title);
+                }
+                titles
+            });
+        Some(request)
+    }
+
+    pub(crate) fn from_charter(
+        content: &ContentPack,
+        state: &WorldState,
+        charter: &CampaignCharter,
+        facts: &[WorldFact],
+    ) -> Self {
+        Self {
             locale: content.locale.clone(),
-            ordinal,
+            ordinal: 1,
             lore: charter.lore.clone(),
             cast: charter.cast.clone(),
             surface_residents: collect_surface_residents(content, state),
-            facts: world.chronicle.facts.clone(),
-            recent_deeds: world.chronicle.player_ledger.clone(),
-            recent_arcs: world
-                .quests
-                .iter()
-                .rev()
-                .filter(|quest| {
-                    quest
-                        .arc_id
-                        .as_deref()
-                        .is_some_and(|id| id.starts_with("planned_arc_"))
-                })
-                .filter_map(|quest| quest.arc_title.clone())
-                .fold(Vec::new(), |mut titles, title| {
-                    if titles.len() < 5 && !titles.contains(&title) {
-                        titles.push(title);
-                    }
-                    titles
-                }),
-        })
+            facts: facts.to_vec(),
+            recent_deeds: Vec::new(),
+            recent_arcs: Vec::new(),
+        }
     }
 
     pub(crate) fn parse_plan(raw: &str) -> Result<ArcPlan, String> {
         let object = super::spec::extract_json_object(raw, "quest arc planner")
             .map_err(|_| "invalid quest arc JSON: expected an object".to_string())?;
-        serde_json::from_str(object).map_err(|error| {
+        serde_json::from_str::<PlannerDraft>(object).map(PlannerDraft::into_plan).map_err(|error| {
             format!(
                 "invalid quest arc JSON at line {}, column {}; check the schema and enum values",
                 error.line(),
@@ -163,11 +178,66 @@ impl ArcPlanningRequest {
 
     pub(crate) fn prompt(&self) -> String {
         format!(
-            "Plan one complete arc before any of its floors exist. Cite at least one dungeon lore ID; you may also cite other lore or established facts below. Build toward a discovery that reinterprets earlier clues. Continue from settled deeds, but do not repeat a recent arc or undo a completed discovery. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Each beat advances the story with a distinct concrete discovery; the last beat investigates a threshold and reveals a hidden location. Express its final discovery in the revelation. For deliver_parcel, target must exactly match an available surface resident's name; for other types it names the object, site, plant, or quarry. Never expose the finale in the title, objective, or target. Return only JSON:\n\
-            {{\"title\":\"...\",\"lore_ids\":[\"existing_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"kind\":\"unlock_location\",\"room_title\":\"...\",\"room_description\":\"...\",\"anticipation\":\"one short paragraph before the revelation\",\"revelation\":\"one short paragraph revealing the location and why it matters\"}}}}\n\
-            Supply 3–5 beats, ending in investigate_site. Copy IDs verbatim. Use 1–4 lore IDs. Titles, targets, and room_title: 100 characters max. Objective, discovery, and anticipation: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
+            "Plan one complete arc before any of its floors exist. Cite at least one dungeon lore ID; you may also cite other lore or established facts below. Build toward a discovery that reinterprets earlier clues. Continue from settled deeds, but do not repeat a recent arc or undo a completed discovery. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. For deliver_parcel, target must exactly match an available surface resident's name; for other types it names the object, site, plant, or quarry. Never expose the finale in the title, objective, or target. Return only JSON:\n\
+            {{\"title\":\"...\",\"lore_ids\":[\"existing_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"...\",\"anticipation\":\"one short paragraph before the revelation\",\"revelation\":\"one short paragraph revealing the location and why it matters\"}}}}\n\
+            Copy IDs verbatim. Use 1–4 lore IDs. Titles, targets, and room_title: 100 characters max. Objective, discovery, and anticipation: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
             serde_json::to_string(self).expect("arc planning context is serializable")
         )
+    }
+}
+
+#[derive(Deserialize)]
+struct PlannerDraft {
+    title: String,
+    lore_ids: Vec<String>,
+    beats: Vec<ArcBeat>,
+    finale: PlannerFinale,
+}
+
+#[derive(Deserialize)]
+struct PlannerFinale {
+    threshold: ThresholdDraft,
+    room_title: String,
+    room_description: String,
+    anticipation: String,
+    revelation: String,
+}
+
+#[derive(Deserialize)]
+struct ThresholdDraft {
+    title: String,
+    target: String,
+    objective: String,
+    discovery: String,
+}
+
+impl PlannerDraft {
+    fn into_plan(self) -> ArcPlan {
+        let mut beats = self.beats;
+        let ThresholdDraft {
+            title,
+            target,
+            objective,
+            discovery,
+        } = self.finale.threshold;
+        beats.push(ArcBeat {
+            quest_type: ArcQuestType::InvestigateSite,
+            title,
+            target,
+            objective,
+            discovery,
+        });
+        ArcPlan {
+            title: self.title,
+            lore_ids: self.lore_ids,
+            beats,
+            finale: ArcFinale::UnlockLocation {
+                room_title: self.finale.room_title,
+                room_description: self.finale.room_description,
+                anticipation: self.finale.anticipation,
+                revelation: self.finale.revelation,
+            },
+        }
     }
 }
 

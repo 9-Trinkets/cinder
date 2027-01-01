@@ -381,13 +381,10 @@ impl CinderRuntime {
             };
             (floor, request)
         };
-        let arc = match request.generate(self.dialogue.as_ref()) {
-            Ok(arc) => arc,
-            Err(error) => {
-                eprintln!("[cinder] quest arc planning deferred on Floor {floor}: {error}");
-                return Ok(());
-            }
-        };
+        let arc = request.generate(self.dialogue.as_ref()).map_err(|error| {
+            eprintln!("[cinder] quest arc planning failed on Floor {floor}: {error}");
+            "quest arc planning failed"
+        })?;
         let mut state = self
             .state
             .lock()

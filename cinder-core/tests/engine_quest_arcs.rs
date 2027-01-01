@@ -26,6 +26,7 @@ fn load_lyra_pack() -> ContentPack {
 struct ArcDialogue {
     plans: Mutex<Vec<u32>>,
     fail_floor: Mutex<Option<u32>>,
+    fail_opening: Mutex<bool>,
 }
 
 impl DialogueGenerator for ArcDialogue {
@@ -92,6 +93,9 @@ impl DialogueGenerator for ArcDialogue {
         let mut plans = self.plans.lock().unwrap();
         let follow_up_attempt = plans.iter().filter(|ordinal| **ordinal == 2).count();
         plans.push(request.ordinal);
+        if request.ordinal == 1 && *self.fail_opening.lock().unwrap() {
+            return Err(DraftError::InvalidResponse("invalid opening draft".into()));
+        }
         if request.ordinal == 2 {
             assert!(
                 request
@@ -278,12 +282,13 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
         runtime.export_state().unwrap().current_room_id,
         "planned_arc_1_beat_3_chamber"
     );
-    descend(&mut runtime, 5).unwrap();
+    assert!(descend(&mut runtime, 5).is_err());
     assert_eq!(*recorder.plans.lock().unwrap(), [1, 2, 2]);
-    let deferred = runtime.export_state().unwrap();
-    assert!(deferred.generated_world.floors.contains_key(&5));
-    assert_eq!(deferred.generated_world.quests.len(), 3);
-    descend(&mut runtime, 6).unwrap();
+    let pending = runtime.export_state().unwrap();
+    assert!(!pending.generated_world.floors.contains_key(&5));
+    assert_eq!(pending.pending_floor_generation, Some(5));
+    assert_eq!(pending.generated_world.quests.len(), 3);
+    runtime.generate_pending_floor().unwrap();
     assert_eq!(*recorder.plans.lock().unwrap(), [1, 2, 2, 2, 2]);
     let after = runtime.export_state().unwrap();
     assert_eq!(
@@ -296,4 +301,27 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
             .resolve_exit_for(&after, &threshold.id, "The Lost Square")
             .is_some()
     );
+}
+
+#[test]
+fn a_new_campaign_requires_a_saved_arc_before_any_descent() {
+    let designer = Arc::new(ArcDialogue {
+        fail_opening: Mutex::new(true),
+        ..Default::default()
+    });
+    let start =
+        || CinderRuntime::new_game_with_dialogue_generator(load_lyra_pack(), designer.clone(), 1);
+    assert_eq!(
+        start().err().unwrap().to_string(),
+        "quest arc planning failed"
+    );
+    assert_eq!(*designer.plans.lock().unwrap(), [1, 1]);
+    *designer.fail_opening.lock().unwrap() = false;
+    let world = start().unwrap().export_state().unwrap().generated_world;
+    assert!(world.floors.is_empty());
+    let snapshot = world.active_arc.unwrap().inspection_snapshot(&world.quests);
+    let snapshot = serde_json::to_value(snapshot).unwrap();
+    assert_eq!(snapshot["title"], "The Survey");
+    assert_eq!(snapshot["beats"].as_array().unwrap().len(), 3);
+    assert_eq!(snapshot["beats"][0]["status"], "planned");
 }

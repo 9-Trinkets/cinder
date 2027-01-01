@@ -294,7 +294,8 @@ fn opening_charter_survives_reload_and_grounds_independent_floor_designers() {
 
 #[test]
 fn failed_campaign_opening_returns_an_error_and_can_be_retried() {
-    let pack = load_named_pack("lyra", Some("en")).unwrap();
+    let mut pack = load_named_pack("lyra", Some("en")).unwrap();
+    pack.settings.dungeon.as_mut().unwrap().planned_quest_arcs = false;
     let drafted = drafted_charter();
     let mut invalid = drafted.clone();
     invalid.lore.clear();
