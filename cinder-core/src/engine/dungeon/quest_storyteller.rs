@@ -254,7 +254,7 @@ fn format_assigned_primitives(
                     "\"retrieve_memento\": recover a personal keepsake from a cache on Floor {floor} (fields: target_label, target_description, location_label, location_inspect, discovery_note). If the keepsake is usable and the adventurer may keep it, set memento_equipment to weapon, armor, or accessory; otherwise use null. Never make a previously recovered memento the target again."
                 ),
                 "avenge_foe" => format!(
-                    "\"avenge_foe\": a named elite creature prowling Floor {floor} that drops a trophy proof (fields: quarry_name, quarry_inspect, target_label, target_description)"
+                    "\"avenge_foe\": an elite creature prowling Floor {floor}. Use quarry_name and quarry_inspect for the creature. Use target_label and target_description for a distinct physical trophy dropped by that creature, never its name alone. For example: quarry_name \"Ash Wyrm\", target_label \"Ash Wyrm Scale\". Name that same trophy as proof in the story."
                 ),
                 "gather_flora" => format!(
                     "\"gather_flora\": 2-3 harvestable plants/nodes on Floor {floor} (fields: target_label, target_description, required_count, location_label, location_inspect)"

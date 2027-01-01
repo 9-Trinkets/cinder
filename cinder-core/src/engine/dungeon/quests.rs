@@ -8,8 +8,10 @@
 //! `WorldFact` into `WorldChronicle`, and cues a grounded thank-you reaction.
 
 use super::item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
+use super::materialize::humanize_label;
 use super::materialize_items::materialize_equipment;
-use super::quests_delivery::destination_label;
+use super::quests_delivery::{destination_label, normalized_name};
+use super::types::GeneratedWorld;
 use crate::content::types::{ContentPack, ItemDefinition, ItemKind};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
@@ -172,6 +174,55 @@ pub(super) fn quest_item_definitions(
         .iter()
         .filter_map(|quest| quest_item_definition(quest, content))
         .collect()
+}
+
+pub(super) fn bounty_trophy_label(quarry: &str, label: &str) -> String {
+    let label = humanize_label(label, "");
+    let key = normalized_name(&label);
+    if !key.is_empty() && key != normalized_name(quarry) {
+        return label;
+    }
+    let quarry = quarry.trim();
+    let name = match quarry.get(..4) {
+        Some(prefix) if prefix.eq_ignore_ascii_case("the ") => quarry[4..].trim(),
+        _ => quarry,
+    };
+    format!("{name} Trophy")
+}
+
+impl GeneratedWorld {
+    pub(crate) fn repair_bounty_trophies(&mut self, content: &mut ContentPack) {
+        for quest in &mut self.quests {
+            let QuestObjective::AvengeFoe {
+                quarry_name,
+                trophy_label,
+                ..
+            } = &mut quest.objective
+            else {
+                continue;
+            };
+            let label = bounty_trophy_label(quarry_name, trophy_label);
+            if label == *trophy_label {
+                continue;
+            }
+            *trophy_label = label;
+            let Some(trophy) = quest_item_definition(quest, content) else {
+                continue;
+            };
+            let floor_items = self
+                .floors
+                .get_mut(&quest.target_floor)
+                .into_iter()
+                .flat_map(|floor| &mut floor.items);
+            for item in floor_items
+                .chain(&mut content.items)
+                .filter(|item| item.id == trophy.id)
+            {
+                item.label.clone_from(&trophy.label);
+                item.aliases.clone_from(&trophy.aliases);
+            }
+        }
+    }
 }
 
 pub(super) fn quest_item_definition(

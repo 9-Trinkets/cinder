@@ -225,6 +225,10 @@ fn avenge_foe_spawns_non_respawning_quarry_with_physical_trophy_proof() {
         ..Default::default()
     };
     let mut vendetta = commission_from_spec(&spec, 2, &pack).expect("build vendetta");
+    assert!(
+        matches!(&vendetta.objective, QuestObjective::AvengeFoe { trophy_label, .. }
+        if trophy_label == "Pale Jaw Fang")
+    );
     vendetta.status = QuestStatus::Active;
     let quest_id = vendetta.id.clone();
     let (quarry_id, trophy_id) = match &vendetta.objective {
@@ -277,6 +281,7 @@ fn avenge_foe_spawns_non_respawning_quarry_with_physical_trophy_proof() {
         runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
             .expect("rebuild");
     }
+
     runtime
         .run_turn(&format!("attack {quarry_id}"))
         .expect("slay quarry");
@@ -316,4 +321,71 @@ fn avenge_foe_spawns_non_respawning_quarry_with_physical_trophy_proof() {
             "slain vendetta quarry must stay defeated across surface respawns"
         );
     }
+}
+
+#[test]
+fn bounty_trophy_has_a_distinct_label_in_new_and_existing_quests() {
+    let pack = load_lyra_pack();
+    let spec = GeneratedCommissionSpec {
+        archetype: "avenge_foe".into(),
+        title: "The Prism Lord".into(),
+        story: "Bring back a fragment of its crystalline crown.".into(),
+        quarry_name: "Prism Lord".into(),
+        target_label: "the_prism_lord".into(),
+        target_description: "A fragment of a crystalline crown.".into(),
+        ..Default::default()
+    };
+    let mut quest = commission_from_spec(&spec, 2, &pack).unwrap();
+    let QuestObjective::AvengeFoe {
+        trophy_label,
+        trophy_item_id,
+        ..
+    } = &mut quest.objective
+    else {
+        panic!("expected a bounty");
+    };
+    assert_eq!(trophy_label, "Prism Lord Trophy");
+    let item_id = trophy_item_id.clone();
+    quest.status = QuestStatus::Active;
+    let mut state = WorldState::new(&pack);
+    state.generated_world.quests.push(quest);
+    state.pending_floor_generation = Some(2);
+    let dialogue = Arc::new(RecordingDialogue {
+        prompts: Arc::default(),
+        quest_requests: Mutex::default(),
+    });
+    let mut runtime =
+        CinderRuntime::with_dialogue_generator(pack.clone(), state, dialogue.clone()).unwrap();
+    runtime.generate_pending_floor().unwrap();
+
+    let mut saved = runtime.export_state().unwrap();
+    let QuestObjective::AvengeFoe { trophy_label, .. } =
+        &mut saved.generated_world.quests[0].objective
+    else {
+        panic!("expected a bounty");
+    };
+    *trophy_label = "The Prism Lord".into();
+    let item = saved
+        .generated_world
+        .floors
+        .get_mut(&2)
+        .unwrap()
+        .items
+        .iter_mut()
+        .find(|item| item.id == item_id)
+        .unwrap();
+    item.label.clone_from(trophy_label);
+    item.aliases = vec!["the prism lord".into()];
+    let loaded = CinderRuntime::with_dialogue_generator(pack, saved, dialogue).unwrap();
+    let item = loaded.content().item(&item_id).unwrap();
+    assert_eq!(item.label, "Prism Lord Trophy");
+    assert_eq!(item.description, spec.target_description);
+    assert!(item.aliases.contains(&"prism lord trophy".to_string()));
+    assert!(
+        loaded
+            .quest_summaries()
+            .unwrap()
+            .iter()
+            .any(|quest| quest.summary.contains("claim Prism Lord Trophy"))
+    );
 }

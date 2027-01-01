@@ -5,7 +5,7 @@ use super::materialize::humanize_label;
 use super::materialize_items::equipment_template_slot;
 use super::quests::{
     GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestSiteSpec,
-    QuestStatus,
+    QuestStatus, bounty_trophy_label,
 };
 use super::quests_delivery::{build_delivery_objective, normalized_name};
 use crate::content::types::{ContentPack, ItemKind};
@@ -350,10 +350,10 @@ fn build_objective_from_spec(
             );
             Some(QuestObjective::AvengeFoe {
                 quarry_actor_id: format!("quest_quarry_{quest_id}"),
+                trophy_label: bounty_trophy_label(&quarry_name, &spec.target_label),
                 quarry_name,
                 quarry_inspect,
                 trophy_item_id: format!("trophy_{quest_id}"),
-                trophy_label: item_label,
                 trophy_description: item_desc,
             })
         }

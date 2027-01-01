@@ -225,6 +225,7 @@ impl CinderRuntime {
         actor_tick_workflow: WorkflowDefinition,
         trace_dir: PathBuf,
     ) -> Result<Self, Box<dyn Error>> {
+        state.generated_world.repair_bounty_trophies(&mut content);
         state.generated_world.apply_to(&mut content);
         state.combat.actor_stat_defs = content.stats.actor.clone();
         state.combat.pair_stat_defs = content.stats.pair.clone();
