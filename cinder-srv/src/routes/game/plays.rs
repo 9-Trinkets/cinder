@@ -41,6 +41,8 @@ pub struct CreatePlayRequest {
     /// account preference is used, then the pack's own default language.
     #[serde(default)]
     pub locale: Option<String>,
+    #[serde(default)]
+    pub operation_id: Option<Uuid>,
 }
 
 pub async fn create_play(
@@ -65,10 +67,15 @@ pub async fn create_play(
         ));
     }
 
-    let (play_id, title, intro_text, intro_lines, intro_paced) =
-        game_manager::create_play(&state.pool, &auth.id, &req.pack_id, req.locale.as_deref())
-            .await
-            .map_err(internal)?;
+    let (play_id, title, intro_text, intro_lines, intro_paced) = game_manager::create_play(
+        &state.pool,
+        &auth.id,
+        &req.pack_id,
+        req.locale.as_deref(),
+        req.operation_id,
+    )
+    .await
+    .map_err(internal)?;
 
     Ok(Json(PlayInfo {
         play_id,
@@ -243,12 +250,18 @@ pub async fn run_tick(
     Ok(Json(resp))
 }
 
+#[derive(Deserialize)]
+pub struct GenerationQuery {
+    operation_id: Option<Uuid>,
+}
+
 pub async fn generate_floor_handler(
     State(state): State<Arc<AppState>>,
     auth: AuthPlayer,
     Path(play_id): Path<String>,
+    Query(query): Query<GenerationQuery>,
 ) -> Result<Json<game_manager::CommandResponse>, (StatusCode, String)> {
-    let resp = game_manager::generate_floor(&state.pool, &play_id, &auth.id)
+    let resp = game_manager::generate_floor(&state.pool, &play_id, &auth.id, query.operation_id)
         .await
         .map_err(internal)?;
     Ok(Json(resp))

@@ -9,6 +9,7 @@ import PackDetailPage from './pages/PackDetailPage'
 import GamePage from './pages/GamePage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AdminHomePage from './pages/AdminHomePage'
+import GenerationHealthPage from './pages/GenerationHealthPage'
 import PlayInspectorPage from './pages/PlayInspectorPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -45,6 +46,7 @@ export default function App() {
               <Route path="/games/:id" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
               <Route path="/admin" element={<AdminSignIn />}>
                 <Route index element={<AdminHomePage />} />
+                <Route path="generation" element={<GenerationHealthPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="users/:id" element={<AdminUsersPage />} />
                 <Route path="users/:id/plays/:snapshotId" element={<PlayInspectorPage source="plays" />} />

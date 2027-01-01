@@ -1,7 +1,9 @@
+#[cfg(test)]
+mod generation_tests;
 mod turns;
 pub use turns::{cancel_floor_generation, generate_floor, run_command, run_realtime_tick};
 
-use cinder_core::content::loader;
+use cinder_core::content::{loader, types::ContentPack};
 use cinder_core::engine::narrative::NarrativeLine;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{GamePhase, TurnOutcome};
@@ -32,12 +34,38 @@ pub async fn load_player_preferred_locale(
         .filter(|locale| !locale.trim().is_empty()))
 }
 
+type CreatedPlay = (String, String, String, Vec<NarrativeLine>, bool);
+
 pub async fn create_play(
     pool: &PgPool,
     player_id: &str,
     pack_id: &str,
     locale: Option<&str>,
-) -> Result<(String, String, String, Vec<NarrativeLine>, bool), String> {
+    operation_id: Option<Uuid>,
+) -> Result<CreatedPlay, String> {
+    create_play_with(
+        pool,
+        player_id,
+        pack_id,
+        locale,
+        operation_id,
+        |content, seed| {
+            CinderRuntime::new_game(content, seed)
+                .map_err(|error| format!("failed to create runtime: {error}"))
+        },
+    )
+    .await
+}
+
+async fn create_play_with(
+    pool: &PgPool,
+    player_id: &str,
+    pack_id: &str,
+    locale: Option<&str>,
+    operation_id: Option<Uuid>,
+    build: impl FnOnce(ContentPack, u64) -> Result<CinderRuntime, String> + Send + 'static,
+) -> Result<CreatedPlay, String> {
+    use super::generation::{Disposition, record};
     let player_id = parse_uuid(player_id, "player id")?;
     let requested = locale
         .map(str::trim)
@@ -57,90 +85,111 @@ pub async fn create_play(
 
     let play_id = Uuid::new_v4();
     let seed = (play_id.as_u128() >> 64) as u64;
-    let runtime = tokio::task::spawn_blocking(move || {
-        CinderRuntime::new_game(content, seed).map_err(|e| format!("failed to create runtime: {e}"))
+    let (runtime, attempts) = tokio::task::spawn_blocking(move || {
+        cinder_core::engine::generation::collect(|| build(content, seed))
     })
     .await
-    .map_err(|e| format!("opening generation task failed: {e}"))??;
+    .map_err(|e| format!("opening generation task failed: {e}"))?;
 
-    let intro_text = runtime
-        .current_intro_text()
-        .map_err(|e| format!("intro text error: {e}"))?;
-    let intro_lines = runtime
-        .current_intro_lines()
-        .map_err(|e| format!("intro lines error: {e}"))?;
-    for line in &intro_lines {
-        let _ = runtime.push_transcript_line(&line.text);
-    }
-    for system_line in &system_lines {
-        let _ = runtime.push_transcript_line(system_line);
-    }
-    let scripted_lines = runtime
-        .drain_scripted_sequences()
-        .map_err(|e| format!("opening sequence error: {e}"))?;
-    for line in scripted_lines.iter() {
-        let _ = runtime.push_transcript_line(&line.text);
-    }
-    let initial_state_json = serde_json::to_string(
-        &runtime
-            .export_state()
-            .map_err(|e| format!("state export error: {e}"))?,
+    let persisted =
+        async {
+            let runtime = runtime?;
+            let intro_text = runtime
+                .current_intro_text()
+                .map_err(|e| format!("intro text error: {e}"))?;
+            let intro_lines = runtime
+                .current_intro_lines()
+                .map_err(|e| format!("intro lines error: {e}"))?;
+            for line in &intro_lines {
+                let _ = runtime.push_transcript_line(&line.text);
+            }
+
+            for system_line in &system_lines {
+                let _ = runtime.push_transcript_line(system_line);
+            }
+            let scripted_lines = runtime
+                .drain_scripted_sequences()
+                .map_err(|e| format!("opening sequence error: {e}"))?;
+            for line in scripted_lines.iter() {
+                let _ = runtime.push_transcript_line(&line.text);
+            }
+            let initial_state_json = serde_json::to_string(
+                &runtime
+                    .export_state()
+                    .map_err(|e| format!("state export error: {e}"))?,
+            )
+            .map_err(|e| format!("serialization error: {e}"))?;
+
+            let mut tx = pool
+                .begin()
+                .await
+                .map_err(|e| format!("db begin error: {e}"))?;
+
+            sqlx::query(
+                "INSERT INTO game_plays (id, player_id, pack_id, locale, state_json)
+         VALUES ($1, $2, $3, $4, $5::jsonb)",
+            )
+            .bind(play_id)
+            .bind(player_id)
+            .bind(pack_id)
+            .bind(&locale)
+            .bind(&initial_state_json)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| format!("db insert error: {e}"))?;
+            let mut transcript_entries: Vec<PendingTranscriptEntry> = intro_lines
+                .iter()
+                .map(|line| PendingTranscriptEntry {
+                    role: narrative_role(&line.kind).to_string(),
+                    text: line.text.clone(),
+                    speaker: line.speaker.clone(),
+                    target: line.target.clone(),
+                })
+                .collect();
+            transcript_entries.extend(system_lines.iter().map(|system_line| {
+                PendingTranscriptEntry {
+                    role: "system".to_string(),
+                    text: system_line.clone(),
+                    speaker: None,
+                    target: None,
+                }
+            }));
+            transcript_entries.extend(scripted_lines.iter().map(|line| PendingTranscriptEntry {
+                role: narrative_role(&line.kind).to_string(),
+                text: line.text.clone(),
+                speaker: line.speaker.clone(),
+                target: line.target.clone(),
+            }));
+            insert_transcript_entries(&mut tx, &play_id, 0, &transcript_entries).await?;
+            tx.commit()
+                .await
+                .map_err(|e| format!("db commit error: {e}"))?;
+
+            Ok::<_, String>((
+                play_id.to_string(),
+                title,
+                intro_text,
+                intro_lines,
+                intro_paced,
+            ))
+        }
+        .await;
+    let committed = persisted.is_ok();
+    record(
+        pool,
+        player_id,
+        pack_id,
+        committed.then_some(play_id),
+        operation_id.unwrap_or(play_id),
+        attempts,
+        if committed {
+            Disposition::Committed
+        } else {
+            Disposition::NotCommitted
+        },
     )
-    .map_err(|e| format!("serialization error: {e}"))?;
-
-    let mut tx = pool
-        .begin()
-        .await
-        .map_err(|e| format!("db begin error: {e}"))?;
-
-    sqlx::query(
-        "INSERT INTO game_plays (id, player_id, pack_id, locale, state_json) VALUES ($1, $2, $3, $4, $5::jsonb)",
-    )
-    .bind(play_id)
-    .bind(player_id)
-    .bind(pack_id)
-    .bind(&locale)
-    .bind(&initial_state_json)
-    .execute(&mut *tx)
-    .await
-    .map_err(|e| format!("db insert error: {e}"))?;
-    let mut transcript_entries: Vec<PendingTranscriptEntry> = intro_lines
-        .iter()
-        .map(|line| PendingTranscriptEntry {
-            role: narrative_role(&line.kind).to_string(),
-            text: line.text.clone(),
-            speaker: line.speaker.clone(),
-            target: line.target.clone(),
-        })
-        .collect();
-    transcript_entries.extend(
-        system_lines
-            .iter()
-            .map(|system_line| PendingTranscriptEntry {
-                role: "system".to_string(),
-                text: system_line.clone(),
-                speaker: None,
-                target: None,
-            }),
-    );
-    transcript_entries.extend(scripted_lines.iter().map(|line| PendingTranscriptEntry {
-        role: narrative_role(&line.kind).to_string(),
-        text: line.text.clone(),
-        speaker: line.speaker.clone(),
-        target: line.target.clone(),
-    }));
-    insert_transcript_entries(&mut tx, &play_id, 0, &transcript_entries).await?;
-    tx.commit()
-        .await
-        .map_err(|e| format!("db commit error: {e}"))?;
-
-    Ok((
-        play_id.to_string(),
-        title,
-        intro_text,
-        intro_lines,
-        intro_paced,
-    ))
+    .await;
+    persisted
 }
 
 pub async fn set_locale(

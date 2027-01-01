@@ -202,13 +202,15 @@ pub async fn generate_floor(
     pool: &PgPool,
     play_id: &str,
     player_id: &str,
+    operation_id: Option<uuid::Uuid>,
 ) -> Result<CommandResponse, String> {
     let play_id = parse_uuid(play_id, "play id")?;
     let player_id = parse_uuid(player_id, "player id")?;
-    with_runtime(
+    crate::game_manager::with_runtime_group(
         pool,
         &play_id,
         &player_id,
+        operation_id,
         move |runtime, pack_id, transcript_lines| {
             let outcome = runtime
                 .generate_pending_floor()

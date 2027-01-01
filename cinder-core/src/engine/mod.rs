@@ -14,6 +14,7 @@ pub mod dialogue_grounding;
 pub mod dungeon;
 pub(crate) mod effects;
 pub mod events;
+pub mod generation;
 pub mod hook_ids;
 pub mod hooks;
 pub mod hostile_actions;

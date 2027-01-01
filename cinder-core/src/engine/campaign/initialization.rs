@@ -1,0 +1,63 @@
+use super::CampaignRequest;
+use crate::content::types::ContentPack;
+use crate::engine::dialogue::DialogueGenerator;
+use crate::engine::generation::{Failure, Operation, observe};
+use crate::engine::state::WorldState;
+
+const STAGE: &str = "campaign_designer";
+
+pub(crate) fn initialize(
+    content: &ContentPack,
+    state: &mut WorldState,
+    designer: &dyn DialogueGenerator,
+    seed: u64,
+) -> Result<(), String> {
+    let Some(config) = content
+        .settings
+        .dungeon
+        .as_ref()
+        .filter(|config| config.generates_campaign())
+    else {
+        return Ok(());
+    };
+    let request = CampaignRequest::new(content, seed, config.campaign_template.clone());
+    let charter = observe(
+        Operation::Campaign,
+        || {
+            let charter = designer.generate_campaign(&request).map_err(|error| {
+                let failure = if error.starts_with("invalid Campaign Designer draft:") {
+                    Failure::new("invalid_response", "campaign.invalid_draft", STAGE)
+                } else {
+                    Failure::provider(&error, STAGE)
+                };
+                (error, failure)
+            })?;
+            charter.validate(content).map_err(|error| {
+                let failure = validation_failure(&error);
+                (error, failure)
+            })?;
+            Ok(charter)
+        },
+        |result| result.as_ref().err().map(|(_, failure)| *failure),
+    )
+    .map_err(|(error, _)| {
+        eprintln!("[cinder] Campaign Designer failed: {error}");
+        "campaign generation failed".to_string()
+    })?;
+    state.generated_world.chronicle = charter.seed_chronicle();
+    state.generated_world.campaign = Some(charter);
+    Ok(())
+}
+
+fn validation_failure(error: &str) -> Failure {
+    let reason = if error.starts_with("campaign character") || error.starts_with("campaign cast") {
+        "campaign.invalid_cast"
+    } else if error.starts_with("campaign lore") || error.contains("dungeon lore") {
+        "campaign.invalid_lore"
+    } else if error.starts_with("campaign title") || error.starts_with("campaign opening") {
+        "campaign.invalid_opening"
+    } else {
+        "campaign.invalid_charter"
+    };
+    Failure::new("validation", reason, STAGE)
+}

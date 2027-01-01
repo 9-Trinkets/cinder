@@ -157,10 +157,32 @@ impl DialogueGenerator for SynapseDialogueGenerator {
     }
 
     fn generate(&self, request: &DialogueRequest) -> Result<String, String> {
-        self.run_text_role(
-            ACTOR_DIALOGUE_ROLE,
-            self.build_prompt(request),
-            dialogue_system_prompt(request).to_string(),
+        use crate::engine::generation::{Failure, Operation, observe};
+        observe(
+            Operation::Dialogue,
+            || {
+                self.run_text_role(
+                    ACTOR_DIALOGUE_ROLE,
+                    self.build_prompt(request),
+                    dialogue_system_prompt(request).to_string(),
+                )
+            },
+            |result| match result {
+                Ok(text) if text.trim().is_empty() => Some(Failure::new(
+                    "invalid_response",
+                    "dialogue.empty_response",
+                    ACTOR_DIALOGUE_ROLE,
+                )),
+                Ok(_) => None,
+                Err(error) if error.contains("does not define role 'actor_dialogue'") => {
+                    Some(Failure::new(
+                        "configuration",
+                        "dialogue.missing_role",
+                        ACTOR_DIALOGUE_ROLE,
+                    ))
+                }
+                Err(error) => Some(Failure::provider(error, ACTOR_DIALOGUE_ROLE)),
+            },
         )
     }
 

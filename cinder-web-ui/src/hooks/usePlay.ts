@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast'
 import { useI18n } from '../i18n'
 import { useNpcTicks } from './useNpcTicks'
 import { toErrorMessage } from '../utils/error'
+import { useFloorTransition } from './useFloorTransition'
 import type { Line } from '../components/TranscriptLine'
 import {
   type MenuView,
@@ -42,12 +43,10 @@ export function usePlay() {
   const [atSuggestions, setAtSuggestions] = useState<api.MenuOptionItem[] | null>(null)
   const [documentVisible, setDocumentVisible] = useState(document.visibilityState === 'visible')
   const [showExitConfirm, setShowExitConfirm] = useState(false)
-  const [transitionError, setTransitionError] = useState<string | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const refreshInFlightRef = useRef(false)
   const refreshQueuedRef = useRef(false)
-  const transitionInFlightRef = useRef<number | null>(null)
   const commandHistoryRef = useRef<string[]>([])
   const historyIndexRef = useRef<number | null>(null)
   const draftInputRef = useRef('')
@@ -377,50 +376,9 @@ export function usePlay() {
     setTickSpeaker(generating && actorName ? actorName : null)
   }, [])
 
-  const runFloorGeneration = useCallback(
-    async (floorNumber: number) => {
-      if (!token || !id) return
-      if (transitionInFlightRef.current === floorNumber) return
-      transitionInFlightRef.current = floorNumber
-      setTransitionError(null)
-      try {
-        const res = await api.generateFloor(token, id)
-        applyCommandResponse(res, 'smooth')
-      } catch (err: unknown) {
-        setTransitionError(toErrorMessage(err, t('hud.requestFailed')))
-      } finally {
-        transitionInFlightRef.current = null
-      }
-    },
-    [token, id, applyCommandResponse, t],
+  const { transitionError, retryTransition, cancelPendingTransition } = useFloorTransition(
+    token, id, pendingTransition?.floor_number, applyCommandResponse,
   )
-
-  const retryTransition = useCallback(() => {
-    if (!pendingTransition) return
-    void runFloorGeneration(pendingTransition.floor_number)
-  }, [pendingTransition, runFloorGeneration])
-
-  const cancelPendingTransition = useCallback(async () => {
-    if (!token || !id) return
-    setTransitionError(null)
-    transitionInFlightRef.current = null
-    try {
-      const res = await api.cancelTransition(token, id)
-      applyCommandResponse(res, 'smooth')
-    } catch (err: unknown) {
-      showToast(toErrorMessage(err, t('hud.requestFailed')), 'error')
-    }
-  }, [token, id, applyCommandResponse, showToast, t])
-
-  useEffect(() => {
-    if (!pendingTransition) {
-      setTransitionError(null)
-      transitionInFlightRef.current = null
-      return
-    }
-    if (transitionError !== null) return
-    void runFloorGeneration(pendingTransition.floor_number)
-  }, [pendingTransition?.floor_number, transitionError, runFloorGeneration])
 
   useNpcTicks({
     token,

@@ -19,6 +19,7 @@ use crate::engine::conversation_memory::refresh_conversation_summaries;
 use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::dialogue_grounding::build_grounded_dialogue_request;
 use crate::engine::events::{TimestampedWorldEvent, WorldEvent};
+use crate::engine::generation::Collector;
 use crate::engine::menus::{PendingMenuDialogue, menu_to_offer_for_pending_dialogue};
 use crate::engine::messaging::ChannelMessage;
 use crate::engine::neuron::{
@@ -49,6 +50,7 @@ pub(crate) fn run_turn(
         state,
         tracer: Arc::new(Mutex::new(None)),
         workflow: workflow.clone(),
+        generation: Collector::current(),
     };
     let output = run_workflow(
         &workflow,
@@ -67,6 +69,7 @@ struct CinderRoleRunner {
     state: Arc<Mutex<WorldState>>,
     tracer: Arc<Mutex<Option<WorkflowTraceContext>>>,
     workflow: WorkflowDefinition,
+    generation: Collector,
 }
 
 impl LocalWorkflowRunner for CinderRoleRunner {
@@ -82,23 +85,25 @@ impl LocalWorkflowRunner for CinderRoleRunner {
             .as_deref()
             .and_then(RoleHandler::parse)
             .ok_or_else(|| format!("role '{role_name}' is missing a valid Cinder handler"))?;
-        let route = match handler {
-            RoleHandler::Dispatch => Ok(RouteEnvelope {
-                next: self.next_non_complete_role(role_name)?,
-                message: inbound,
-            }),
-            RoleHandler::CommandParser => self.handle_command_parser(role_name, &inbound),
-            RoleHandler::StateReader => self.handle_state_reader(role_name),
-            RoleHandler::Planner => self.handle_turn_planner(role_name, &inbound),
-            RoleHandler::MenuIntentClarifier => {
-                self.handle_menu_intent_clarifier(role_name, &inbound)
-            }
-            RoleHandler::DialogueGrounder => self.handle_dialogue_grounder(role_name, &inbound),
-            RoleHandler::ActorDialogue => self.handle_actor_dialogue(role_name, &inbound),
-            RoleHandler::Reducer => self.handle_turn_reducer(role_name, &inbound),
-            RoleHandler::Narrator => self.handle_turn_narrator(&inbound),
-        }
-        .map_err(|error| format!("role {role_name}: {error}"))?;
+        let route = self
+            .generation
+            .enter(|| match handler {
+                RoleHandler::Dispatch => Ok(RouteEnvelope {
+                    next: self.next_non_complete_role(role_name)?,
+                    message: inbound,
+                }),
+                RoleHandler::CommandParser => self.handle_command_parser(role_name, &inbound),
+                RoleHandler::StateReader => self.handle_state_reader(role_name),
+                RoleHandler::Planner => self.handle_turn_planner(role_name, &inbound),
+                RoleHandler::MenuIntentClarifier => {
+                    self.handle_menu_intent_clarifier(role_name, &inbound)
+                }
+                RoleHandler::DialogueGrounder => self.handle_dialogue_grounder(role_name, &inbound),
+                RoleHandler::ActorDialogue => self.handle_actor_dialogue(role_name, &inbound),
+                RoleHandler::Reducer => self.handle_turn_reducer(role_name, &inbound),
+                RoleHandler::Narrator => self.handle_turn_narrator(&inbound),
+            })
+            .map_err(|error| format!("role {role_name}: {error}"))?;
         serde_json::to_string(&route).map_err(|error| error.to_string())
     }
 

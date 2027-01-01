@@ -8,6 +8,7 @@ use uuid::Uuid;
 mod actions;
 mod bookmarks;
 mod db;
+mod generation;
 mod response;
 mod ui;
 
@@ -67,6 +68,25 @@ where
         + 'static,
     R: Send + 'static,
 {
+    with_runtime_group(pool, play_id, player_id, None, f).await
+}
+
+async fn with_runtime_group<F, R>(
+    pool: &PgPool,
+    play_id: &Uuid,
+    player_id: &Uuid,
+    operation_id: Option<Uuid>,
+    f: F,
+) -> Result<R, String>
+where
+    F: Fn(&mut CinderRuntime, &str, &[String]) -> Result<(R, Vec<PendingTranscriptEntry>), String>
+        + Send
+        + Sync
+        + 'static,
+    R: Send + 'static,
+{
+    use generation::{Disposition, record};
+    let operation_id = operation_id.unwrap_or_else(Uuid::new_v4);
     let f = Arc::new(f);
 
     for _attempt in 0..MAX_PLAY_WRITE_RETRIES {
@@ -78,8 +98,8 @@ where
         let base_pack_id = pack_id.clone();
         let base_locale = locale.clone();
         let base_state_json = state_json.clone();
-        let (result, transcript_entries, persisted_locale, new_state_json, turn_number) =
-            tokio::task::spawn_blocking(move || {
+        let (generated, attempts) = tokio::task::spawn_blocking(move || {
+            cinder_core::engine::generation::collect(|| {
                 let content = get_cached_pack(&pack_id, &locale)?;
 
                 let mut runtime = build_runtime_impl(content, &state_json)?;
@@ -103,41 +123,66 @@ where
                     turn_number,
                 ))
             })
-            .await
-            .map_err(|e| format!("blocking task panicked: {e:?}"))??;
-
-        let mut tx = pool
-            .begin()
-            .await
-            .map_err(|e| format!("db begin error: {e}"))?;
-        let (current_pack_id, current_locale, current_state_json) =
-            load_play_row(&mut tx, play_id, player_id, true).await?;
-        if current_pack_id != base_pack_id
-            || current_locale != base_locale
-            || current_state_json != base_state_json
-        {
-            tx.rollback()
-                .await
-                .map_err(|e| format!("db rollback error: {e}"))?;
-            continue;
-        }
-
-        sqlx::query(
-            "UPDATE game_plays SET locale = $1, state_json = $2::jsonb, updated_at = NOW() WHERE id = $3 AND player_id = $4",
-        )
-        .bind(&persisted_locale)
-        .bind(&new_state_json)
-        .bind(play_id)
-        .bind(player_id)
-        .execute(&mut *tx)
+        })
         .await
-        .map_err(|e| format!("db update error: {e}"))?;
-        insert_transcript_entries(&mut tx, play_id, turn_number, &transcript_entries).await?;
-        tx.commit()
-            .await
-            .map_err(|e| format!("db commit error: {e}"))?;
+        .map_err(|e| format!("blocking task panicked: {e:?}"))?;
 
-        return Ok(result);
+        let persisted = async {
+            let (result, transcript_entries, persisted_locale, new_state_json, turn_number) =
+                generated?;
+            let mut tx = pool
+                .begin()
+                .await
+                .map_err(|e| format!("db begin error: {e}"))?;
+            let (current_pack_id, current_locale, current_state_json) =
+                load_play_row(&mut tx, play_id, player_id, true).await?;
+            if current_pack_id != base_pack_id
+                || current_locale != base_locale
+                || current_state_json != base_state_json
+            {
+                tx.rollback()
+                    .await
+                    .map_err(|e| format!("db rollback error: {e}"))?;
+                return Ok::<_, String>(None);
+            }
+
+            sqlx::query(
+                "UPDATE game_plays SET locale = $1, state_json = $2::jsonb, updated_at = NOW()
+             WHERE id = $3 AND player_id = $4",
+            )
+            .bind(&persisted_locale)
+            .bind(&new_state_json)
+            .bind(play_id)
+            .bind(player_id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| format!("db update error: {e}"))?;
+            insert_transcript_entries(&mut tx, play_id, turn_number, &transcript_entries).await?;
+            tx.commit()
+                .await
+                .map_err(|e| format!("db commit error: {e}"))?;
+
+            Ok(Some(result))
+        }
+        .await;
+        let disposition = match &persisted {
+            Ok(Some(_)) => Disposition::Committed,
+            Ok(None) => Disposition::Superseded,
+            Err(_) => Disposition::NotCommitted,
+        };
+        record(
+            pool,
+            *player_id,
+            &base_pack_id,
+            Some(*play_id),
+            operation_id,
+            attempts,
+            disposition,
+        )
+        .await;
+        if let Some(result) = persisted? {
+            return Ok(result);
+        }
     }
 
     Err("play changed too frequently; please retry".to_string())

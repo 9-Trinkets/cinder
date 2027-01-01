@@ -11,6 +11,7 @@ use cinder_core::engine::dungeon::{
     GeneratedFloor, descend_to_floor, register_generated_floor, respawn_dungeon_floors,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
+use cinder_core::engine::generation::collect;
 use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, GamePhase, WorldState};
@@ -433,7 +434,11 @@ fn runtime_generates_floor_1_via_scripted_gm_and_descends_to_floor_2() {
     assert_eq!(pending.as_ref().map(|p| p.floor_number), Some(1));
 
     // 2. Generate Floor 1 via scripted AI GM
-    let outcome = runtime.generate_pending_floor().expect("gen floor 1");
+    let (outcome, attempts) = collect(|| runtime.generate_pending_floor());
+    let outcome = outcome.expect("gen floor 1");
+    assert_eq!(attempts.len(), 1);
+    assert_eq!(attempts[0].operation.code(), "floor");
+    assert!(attempts[0].failure.is_none());
     assert!(!outcome.lines.is_empty());
     assert_eq!(runtime.current_room_id().unwrap(), "floor_1_entrance");
     assert!(runtime.pending_transition_info().unwrap().is_none());
@@ -446,8 +451,9 @@ fn runtime_generates_floor_1_via_scripted_gm_and_descends_to_floor_2() {
     assert_eq!(f1.spring_feature_keys.len(), 1);
 
     // 3. Idempotent no-op when nothing is pending
-    let noop = runtime.generate_pending_floor().expect("noop");
-    assert!(noop.lines.is_empty());
+    let (noop, attempts) = collect(|| runtime.generate_pending_floor());
+    assert!(noop.expect("noop").lines.is_empty());
+    assert!(attempts.is_empty());
 
     // 4. Simulate defeating Floor 1 Guardian and descending to Floor 2
     let guardian_id = f1.guardian_actor_id.clone().expect("guardian id");

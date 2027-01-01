@@ -9,6 +9,7 @@ import Skeleton from '../components/Skeleton'
 import TransitionOverlay from '../components/TransitionOverlay'
 import { useToast } from '../components/Toast'
 import { toErrorMessage } from '../utils/error'
+import { newOperationId } from '../utils/operationId'
 import { themeVars } from '../utils/theme'
 
 function fmtTime(s: string, locale: string): string {
@@ -34,6 +35,7 @@ export default function PackDetailPage() {
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const createInFlight = useRef(false)
+  const openingOperation = useRef<{ packId: string; locale: string; id: string } | null>(null)
   const [openingError, setOpeningError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [deletingBookmark, setDeletingBookmark] = useState<string | null>(null)
@@ -114,7 +116,11 @@ export default function PackDetailPage() {
     setOpeningError(null)
     setCreating(true)
     try {
-      const play = await api.createPlay(token, packId, locale)
+      if (pack?.generates_campaign && (openingOperation.current?.packId !== packId || openingOperation.current.locale !== locale)) {
+        openingOperation.current = { packId, locale, id: newOperationId() }
+      }
+      const play = await api.createPlay(token, packId, locale, pack?.generates_campaign ? openingOperation.current?.id : undefined)
+      openingOperation.current = null
       navigate(`/games/${play.play_id}`, {
         state: {
           intro_text: play.intro_text,
@@ -404,7 +410,7 @@ export default function PackDetailPage() {
           retryLabel={t('pack.openingRetry')}
           cancelLabel={t('pack.openingBack')}
           onRetry={() => void create()}
-          onCancel={() => setOpeningError(null)}
+          onCancel={() => { openingOperation.current = null; setOpeningError(null) }}
         />
       )}
     </div>

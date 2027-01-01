@@ -9,10 +9,37 @@ use crate::engine::dungeon::{
     floor_threat_budget, materialize_floor_quests, materialize_floor_with_context,
     register_generated_floor, runtime_entropy_seed, strip_protected_actors_from_floor,
 };
+use crate::engine::generation::Failure;
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
 use std::error::Error;
 use std::sync::Arc;
+
+fn floor_failure(error: &str) -> Failure {
+    use crate::engine::dungeon::DesignDeskRole;
+    for role in DesignDeskRole::ALL {
+        if let Some(detail) = error.strip_prefix(role.label()) {
+            if detail.starts_with(" invalid JSON") {
+                return Failure::new("invalid_response", "floor.invalid_draft", role.role_name());
+            }
+            if detail.starts_with(" failed (attempt") {
+                return Failure::provider(detail, role.role_name());
+            }
+        }
+    }
+    if error.starts_with("missing required Design Desk")
+        || error.starts_with("Design Desk workflow role")
+    {
+        Failure::new("configuration", "floor.workflow", "workflow")
+    } else {
+        let failure = Failure::provider(error, "floor_generation");
+        if failure.category == "timeout" {
+            failure
+        } else {
+            Failure::new("unclassified", "floor.unclassified", "floor_generation")
+        }
+    }
+}
 
 impl CinderRuntime {
     /// Generates the pending uncharted dungeon floor (if any), hydrates it onto
@@ -195,10 +222,12 @@ impl CinderRuntime {
         // Run AI GM generation completely outside the state mutex!
         let req = request.expect("request present for uncharted floor");
         let skel = skeleton.expect("skeleton present for uncharted floor");
-        let spec = self
-            .dialogue
-            .generate_dungeon_floor(&req)
-            .map_err(|e| format!("failed to generate dungeon floor {target_floor}: {e}"))?;
+        let spec = crate::engine::generation::observe(
+            crate::engine::generation::Operation::Floor,
+            || self.dialogue.generate_dungeon_floor(&req),
+            |result| result.as_ref().err().map(|error| floor_failure(error)),
+        )
+        .map_err(|e| format!("failed to generate dungeon floor {target_floor}: {e}"))?;
         let mut floor = materialize_floor_with_context(
             &skel,
             &spec,
@@ -300,5 +329,25 @@ impl CinderRuntime {
             .map_err(|_| "failed to lock runtime state to cancel transition")?;
         state.pending_floor_generation = None;
         Ok(state.phase.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::floor_failure;
+
+    #[test]
+    fn floor_failure_distinguishes_specialist_timeout_from_rejected_draft() {
+        let timeout = floor_failure("lead designer failed (attempt 4): role timed out after 45s");
+        assert_eq!(
+            (timeout.category, timeout.stage),
+            ("timeout", "dungeon_lead_designer")
+        );
+
+        let draft = floor_failure("encounter designer invalid JSON (attempt 4): invalid enemy");
+        assert_eq!(
+            (draft.reason, draft.stage),
+            ("floor.invalid_draft", "dungeon_encounter_designer")
+        );
     }
 }

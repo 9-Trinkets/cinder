@@ -1,11 +1,12 @@
 use crate::content::types::ContentPack;
-use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::dungeon::{
     ChronicleDelta, StoryArc, WorldChronicle, WorldFact, WorldFactKind, WorldFactVisibility,
 };
-use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+
+mod initialization;
+pub(crate) use initialization::initialize;
 
 const MAX_TITLE_CHARS: usize = 100;
 const MAX_OPENING_CHARS: usize = 650;
@@ -112,36 +113,6 @@ impl CampaignRequest {
                 .collect(),
         }
     }
-}
-
-pub(crate) fn initialize(
-    content: &ContentPack,
-    state: &mut WorldState,
-    designer: &dyn DialogueGenerator,
-    seed: u64,
-) -> Result<(), String> {
-    let Some(config) = content
-        .settings
-        .dungeon
-        .as_ref()
-        .filter(|config| config.generates_campaign())
-    else {
-        return Ok(());
-    };
-    let request = CampaignRequest::new(content, seed, config.campaign_template.clone());
-    let charter = designer
-        .generate_campaign(&request)
-        .and_then(|charter| {
-            charter.validate(content)?;
-            Ok(charter)
-        })
-        .map_err(|error| {
-            eprintln!("[cinder] Campaign Designer failed: {error}");
-            "campaign generation failed".to_string()
-        })?;
-    state.generated_world.chronicle = charter.seed_chronicle();
-    state.generated_world.campaign = Some(charter);
-    Ok(())
 }
 
 pub(crate) fn build_prompt(request: &CampaignRequest) -> String {

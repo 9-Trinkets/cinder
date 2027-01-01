@@ -4,14 +4,33 @@
 //! for shared items, recurring dungeon features, and discovered floors.
 
 use cinder_core::content::loader::load_named_pack;
-use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
+use cinder_core::engine::dialogue::{ScriptedDialogueGenerator, SynapseDialogueGenerator};
 use cinder_core::engine::dungeon::{
     DungeonFloorRequest, WorldFactKind, WorldFactUpdate, WorldFactVisibility, build_floor_skeleton,
     fallback_floor_spec,
 };
+use cinder_core::engine::generation::collect;
+use cinder_core::engine::neuron::load_workflow;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
+use cinder_core::engine::workflows::cinder_npc_tick_workflow_path;
 use std::sync::Arc;
+
+#[test]
+fn actor_dialogue_records_a_failed_generation_in_a_non_dungeon_pack() {
+    let pack = load_named_pack("ella", Some("en")).unwrap();
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "kitchen".into();
+    // This workflow has no actor_dialogue role, so the real provider path fails locally.
+    let workflow = load_workflow(&cinder_npc_tick_workflow_path()).unwrap();
+    assert!(workflow.role("actor_dialogue").is_none());
+    let dialogue = Arc::new(SynapseDialogueGenerator::new(workflow).unwrap());
+    let runtime = CinderRuntime::with_dialogue_generator(pack, state, dialogue).unwrap();
+    let (_, attempts) = collect(|| runtime.run_turn("talk to dad How are you?").unwrap());
+    assert_eq!(attempts.len(), 1);
+    assert_eq!(attempts[0].operation.code(), "dialogue");
+    assert_eq!(attempts[0].failure.unwrap().reason, "dialogue.missing_role");
+}
 
 #[test]
 fn different_npcs_receive_the_same_magic_stone_fact() {

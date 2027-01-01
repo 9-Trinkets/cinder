@@ -39,10 +39,10 @@ export interface PlayInfo {
   current_room_name: string
 }
 
-export function createPlay(token: string, packId: string, locale?: string | null) {
+export function createPlay(token: string, packId: string, locale?: string | null, operationId?: string) {
   return reqAuth<PlayInfo>('/games', token, {
     method: 'POST',
-    body: JSON.stringify({ pack_id: packId, locale: locale ?? undefined }),
+    body: JSON.stringify({ pack_id: packId, locale: locale ?? undefined, operation_id: operationId }),
   })
 }
 
@@ -58,8 +58,8 @@ export function runCommand(token: string, playId: string, input: string, display
   })
 }
 
-export function generateFloor(token: string, playId: string) {
-  return reqAuth<CommandResponse>(`/games/${playId}/generate-floor`, token, {
+export function generateFloor(token: string, playId: string, operationId: string) {
+  return reqAuth<CommandResponse>(`/games/${playId}/generate-floor?operation_id=${encodeURIComponent(operationId)}`, token, {
     method: 'POST',
   })
 }

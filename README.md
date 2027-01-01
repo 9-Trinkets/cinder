@@ -151,6 +151,35 @@ DELETE FROM observatory_inspection_audit WHERE viewed_at < now() - interval '90 
 The inspector does not change the retention of saves or transcripts. Removing
 administrator access also revokes inspection access.
 
+### Observatory: generation health
+
+Open **Generation health** at `/admin/generation` with the administrator
+grant. The dashboard shows the last 30 days of recorded attempts, with
+filters for pack, operation, outcome, and reason code. Open **Related
+attempts** to follow retries of the same operation. A successful campaign
+start links to its saved play; opening that save still requires the separate
+inspection grant.
+
+Initial coverage is campaign openings, new dungeon floors, and shared AI
+actor dialogue. Existing floor visits and scripted dialogue do not count.
+A floor attempt represents the overall result, not retries or optional
+skips inside the Design Desk. Failure rows show bounded categories, reason
+codes, and stages, never prompts, responses, draft text, or provider messages.
+Latency measures generation rather than the whole request. Cancelled rows
+represent successful generation superseded by a concurrent save and are
+excluded from the success rate and success latency.
+
+Attempts are recorded on a best-effort basis after the save outcome is known.
+They do not survive every interrupted request or database outage, and this
+release does not backfill past attempts or track in-progress work. Restrict
+access to the telemetry table because rows contain account and save IDs.
+Schedule a daily database maintenance job to purge rows outside the
+dashboard window, or use your deployment's stricter policy:
+
+```sql
+DELETE FROM observatory_generation_attempts WHERE recorded_at < now() - interval '30 days';
+```
+
 ## API
 
 `CINDER_HOST`/`CINDER_PORT` configure the server. Endpoints:
