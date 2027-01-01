@@ -97,6 +97,7 @@ export interface OpportunitySnapshot {
   presented: number
   selected: number
   resolved: number
+  skill_usage: { id: string; label: string; uses: number }[]
   page: Page<{
     source: string
     id: string

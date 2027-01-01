@@ -340,10 +340,16 @@ async fn presents_only_listed_active_commissions_and_inspects_the_bookmarked_led
     })).into();
     sqlx::query(
         "UPDATE game_plays SET state_json = jsonb_set(state_json, '{generated_world,quests}',
-        (state_json #> '{generated_world,quests}') || $2) WHERE id = $1",
+        (state_json #> '{generated_world,quests}') || $2)
+        || jsonb_build_object('skill_usage', $3::jsonb) WHERE id = $1",
     )
     .bind(play)
     .bind(json!(active))
+    .bind(json!({
+        "ash":{"label":"Ash","uses":1},
+        "mend":{"label":"Mend","uses":3},
+        "bolt":{"label":"Bolt","uses":3}
+    }))
     .execute(&pool)
     .await
     .unwrap();
@@ -389,6 +395,11 @@ async fn presents_only_listed_active_commissions_and_inspects_the_bookmarked_led
         observed["snapshot"],
         json!({
             "presented":1,"selected":0,"resolved":0,
+            "skill_usage":[
+                {"id":"bolt","label":"Bolt","uses":3},
+                {"id":"mend","label":"Mend","uses":3},
+                {"id":"ash","label":"Ash","uses":1}
+            ],
             "page":{"has_more":false,"rows":[{
                 "source":"dungeon_commission","id":"shown","category":"investigate_site","label":"shown",
                 "presented_turn":42,"selection":null,"outcome":null

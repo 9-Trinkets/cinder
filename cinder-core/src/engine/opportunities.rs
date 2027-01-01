@@ -29,6 +29,34 @@ pub enum Milestone<'a> {
     Outcome(&'a str),
 }
 
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct UsageLedger(BTreeMap<String, UsageCount>);
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct UsageCount {
+    pub label: String,
+    pub uses: u32,
+}
+
+impl UsageLedger {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn records(&self) -> impl Iterator<Item = (&str, &UsageCount)> {
+        self.0.iter().map(|(id, usage)| (id.as_str(), usage))
+    }
+
+    pub fn record(&mut self, id: &str, label: &str) {
+        let entry = self.0.entry(id.into()).or_insert_with(|| UsageCount {
+            label: label.into(),
+            uses: 0,
+        });
+        entry.uses = entry.uses.saturating_add(1);
+    }
+}
+
 impl OpportunityLedger {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()

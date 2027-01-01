@@ -142,7 +142,11 @@ and confirmed outcomes retained in the selected play or bookmark. The initial
 integration records eligible generated commissions displayed in Lyra's Quest
 Journal, explicit actions such as studying an investigation site or turning in
 a commission, and confirmed completions. Lyra's automatic assignments are not
-player choices. A missing milestone means it was not recorded, not that the
+player choices. Successful explicit party invitations record the NPC recruited,
+without assuming the offer was shown. A separate skill ranking counts each
+executed player cast once, excluding rejected commands and autonomous NPC
+casts. Raw cast counts show use, not necessarily preference. A missing
+milestone means it was not recorded, not that the
 player declined. The journal presentation is reported by the client and
 validated against the saved play; interrupted reports can be missed. There is
 no backfill, cross-play tracking, or generation personalization.

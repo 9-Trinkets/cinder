@@ -9,7 +9,7 @@ use crate::engine::narrative::NarrativeLineKind;
 use crate::engine::state::{ActorStance, WorldState};
 use std::collections::BTreeMap;
 
-const RECRUIT_INTERACTION_ID: &str = "recruit_to_party";
+pub(crate) const RECRUIT_INTERACTION_ID: &str = "recruit_to_party";
 const RECRUITMENT_LINE_KEY: &str = "recruitment_line";
 
 /// Dynamic `Invite to Party` interaction offered automatically on any living,

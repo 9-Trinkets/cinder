@@ -12,6 +12,7 @@ export default function OpportunityView({ data }: { data: OpportunitySnapshot })
     const code = value.code
     return <>
       {code === 'completed' || code === 'studied_site' || code === 'accepted' || code === 'turned_in'
+        || code === 'invited' || code === 'recruited'
         ? t(`admin.opportunityCode.${code}`) : code}
       <small className="block text-muted">{turn(value.turn)}</small>
     </>
@@ -47,6 +48,33 @@ export default function OpportunityView({ data }: { data: OpportunitySnapshot })
           </table>
         </div>
       )}
+      <section className="mt-8 border-t border-subtle pt-5" aria-labelledby="skill-usage-heading">
+        <h3 id="skill-usage-heading" className="font-semibold">{t('admin.skillUsage')}</h3>
+        <p className="mt-1 text-sm text-muted">{t('admin.skillUsageDescription')}</p>
+        {data.skill_usage.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">{t('admin.skillUsageEmpty')}</p>
+        ) : (
+          <table aria-labelledby="skill-usage-heading" className="mt-3 w-full max-w-lg text-left text-sm">
+            <thead className="bg-overlay text-muted">
+              <tr>
+                <th scope="col" className="px-3 py-2">{t('admin.skillUsageSkill')}</th>
+                <th scope="col" aria-sort="descending" className="px-3 py-2 text-right">{t('admin.skillUsageCasts')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-subtle">
+              {data.skill_usage.map(skill => (
+                <tr key={skill.id}>
+                  <th scope="row" className="px-3 py-2 font-medium">
+                    {skill.label}
+                    <small className="block break-all font-mono text-muted">{skill.id}</small>
+                  </th>
+                  <td className="px-3 py-2 text-right tabular-nums">{number.format(skill.uses)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
     </>
   )
 }

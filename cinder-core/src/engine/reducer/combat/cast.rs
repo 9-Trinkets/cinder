@@ -38,7 +38,7 @@ pub(in crate::engine::reducer) fn apply_skill_cast(
         );
     }
 
-    if skill.cast_is_self_target() {
+    let executed = if skill.cast_is_self_target() {
         apply_self_heal_cast(
             state,
             content,
@@ -49,6 +49,7 @@ pub(in crate::engine::reducer) fn apply_skill_cast(
             cost,
             lines,
         );
+        true
     } else if skill.cast_is_all_enemies() {
         apply_all_enemies_cast(
             state,
@@ -60,7 +61,7 @@ pub(in crate::engine::reducer) fn apply_skill_cast(
             skill_level,
             cost,
             lines,
-        );
+        )
     } else if let Some(target_id) = target_actor_id {
         apply_offensive_cast(
             state,
@@ -73,7 +74,12 @@ pub(in crate::engine::reducer) fn apply_skill_cast(
             skill_level,
             cost,
             lines,
-        );
+        )
+    } else {
+        false
+    };
+    if executed && content.is_player_actor(actor_id) {
+        state.skill_usage.record(&skill.id, &skill.label);
     }
 }
 
@@ -145,7 +151,7 @@ fn apply_all_enemies_cast(
     skill_level: u32,
     cost: i32,
     lines: &mut NarrativeLines,
-) {
+) -> bool {
     let health_stat = &content.settings.combat.health_stat_id;
     let target_ids: Vec<String> = state
         .actors(content)
@@ -161,7 +167,7 @@ fn apply_all_enemies_cast(
         .map(|actor| actor.id.clone())
         .collect();
     if target_ids.is_empty() {
-        return;
+        return false;
     }
     break_cast_invisibility(state, content, actor_id, lines);
     if cast.sp_reward > 0 {
@@ -193,6 +199,7 @@ fn apply_all_enemies_cast(
             restored_once = true;
         }
     }
+    true
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -207,13 +214,13 @@ fn apply_offensive_cast(
     skill_level: u32,
     cost: i32,
     lines: &mut NarrativeLines,
-) {
+) -> bool {
     if state.stance(target_id) == ActorStance::Allied
         || !state
             .actor(content, target_id)
             .is_some_and(|actor| actor.attackable)
     {
-        return;
+        return false;
     }
     break_cast_invisibility(state, content, actor_id, lines);
     if cast.sp_reward > 0 {
@@ -239,6 +246,7 @@ fn apply_offensive_cast(
         true,
         lines,
     );
+    true
 }
 
 fn break_cast_invisibility(

@@ -84,7 +84,15 @@ pub(super) struct OpportunitySnapshot {
     presented: usize,
     selected: usize,
     resolved: usize,
+    skill_usage: Vec<SkillUsage>,
     page: Page<Opportunity>,
+}
+
+#[derive(Serialize)]
+struct SkillUsage {
+    id: String,
+    label: String,
+    uses: u32,
 }
 
 impl OpportunitySnapshot {
@@ -113,10 +121,21 @@ impl OpportunitySnapshot {
             .take(PAGE_SIZE as usize + 1)
             .cloned()
             .collect();
+        let mut skill_usage: Vec<_> = state
+            .skill_usage
+            .records()
+            .map(|(id, usage)| SkillUsage {
+                id: id.into(),
+                label: usage.label.clone(),
+                uses: usage.uses,
+            })
+            .collect();
+        skill_usage.sort_unstable_by(|a, b| b.uses.cmp(&a.uses).then_with(|| a.id.cmp(&b.id)));
         Self {
             presented,
             selected,
             resolved,
+            skill_usage,
             page: Page::new(rows),
         }
     }

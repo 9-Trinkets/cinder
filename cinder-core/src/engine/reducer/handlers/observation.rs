@@ -2,8 +2,9 @@ use crate::content::types::ContentPack;
 use crate::content::types::WorldEffect;
 use crate::engine::effects::apply_stage_effects;
 use crate::engine::events::ObservationMode;
-use crate::engine::interactions::{find_interaction, interaction_used_var};
+use crate::engine::interactions::{RoomInteraction, find_interaction, interaction_used_var};
 use crate::engine::narrative::NarrativeLines;
+use crate::engine::opportunities::Milestone;
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::context::ReduceCtx;
 use crate::engine::reducer::observation::{
@@ -272,6 +273,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     }
 
     let interaction = &found.interaction;
+    let inviting = is_pending_recruitment(state, content, &found);
     if found.is_actor()
         && let Some(actor) = state.actor(content, found.owner_id())
     {
@@ -320,6 +322,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
         })
         .collect();
     apply_stage_effects(state, content, &effects, lines);
+    record_recruitment(state, content, &found, inviting);
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,
@@ -328,6 +331,41 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
             found.owner_id()
         ),
     ));
+}
+
+fn is_pending_recruitment(
+    state: &WorldState,
+    content: &ContentPack,
+    found: &RoomInteraction<'_>,
+) -> bool {
+    found.is_actor()
+        && matches!(found.interaction, std::borrow::Cow::Owned(_))
+        && found.interaction.id == crate::engine::dungeon::RECRUIT_INTERACTION_ID
+        && !state.is_party_member(content, found.owner_id())
+}
+
+fn record_recruitment(
+    state: &mut WorldState,
+    content: &ContentPack,
+    found: &RoomInteraction<'_>,
+    inviting: bool,
+) {
+    if !inviting || !state.is_party_member(content, found.owner_id()) {
+        return;
+    }
+    for milestone in [
+        Milestone::Selected("invited"),
+        Milestone::Outcome("recruited"),
+    ] {
+        state.opportunities.record(
+            "party_recruitment",
+            found.owner_id(),
+            "companion",
+            found.owner_label(),
+            milestone,
+            state.clock.turn_number,
+        );
+    }
 }
 
 fn append_sentence(base: String, addition: String) -> String {

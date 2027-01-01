@@ -187,6 +187,11 @@ pub struct WorldState {
         skip_serializing_if = "crate::engine::opportunities::OpportunityLedger::is_empty"
     )]
     pub opportunities: crate::engine::opportunities::OpportunityLedger,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::engine::opportunities::UsageLedger::is_empty"
+    )]
+    pub skill_usage: crate::engine::opportunities::UsageLedger,
     /// Pending uncharted floor number awaiting AI generation behind the transition window.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_floor_generation: Option<u32>,
@@ -368,6 +373,7 @@ impl WorldState {
             wave_controllers: BTreeMap::new(),
             generated_world: crate::engine::dungeon::GeneratedWorld::default(),
             opportunities: Default::default(),
+            skill_usage: Default::default(),
             pending_floor_generation: None,
             pending_actor_reactions: Vec::new(),
         };
