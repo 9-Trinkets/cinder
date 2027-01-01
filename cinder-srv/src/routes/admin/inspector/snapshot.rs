@@ -4,7 +4,7 @@ use cinder_core::{
     content::{loader, types::ContentPack},
     engine::{
         campaign::CampaignCharter,
-        dungeon::{WorldFact, quests::QuestStatus},
+        dungeon::{WorldFact, arc::PlannedArcSnapshot, quests::QuestStatus},
         runtime::CinderRuntime,
         state::{ActorStance, ConversationMemoryLine, GamePhase, WorldState},
     },
@@ -30,6 +30,7 @@ pub(super) enum SavedSection {
     },
     Quests {
         rows: Vec<CompletedQuest>,
+        planned_arc: Option<PlannedArcSnapshot>,
         authored_available: bool,
     },
     World {
@@ -41,6 +42,15 @@ pub(super) enum SavedSection {
 }
 
 impl SavedState {
+    #[cfg(test)]
+    pub(super) fn from_fixture(state: &WorldState) -> Self {
+        Self {
+            pack_id: "missing-pack".into(),
+            locale: "en".into(),
+            state: serde_json::to_string(state).unwrap(),
+        }
+    }
+
     pub(super) fn project(self, section: Section) -> SavedSection {
         let Ok(state) = serde_json::from_str::<WorldState>(&self.state) else {
             return SavedSection::Unavailable;
@@ -59,6 +69,11 @@ impl SavedState {
         match section {
             Section::Quests => SavedSection::Quests {
                 rows: completed_quests(&state, content.as_ref()),
+                planned_arc: state
+                    .generated_world
+                    .active_arc
+                    .as_ref()
+                    .map(|arc| arc.inspection_snapshot(&state.generated_world.quests)),
                 authored_available: content.is_some(),
             },
             Section::World => SavedSection::World {
@@ -145,7 +160,17 @@ fn completed_quests(state: &WorldState, content: Option<&ContentPack>) -> Vec<Co
                 .lore
                 .as_ref()
                 .map(|lore| lore.statement.clone())
-                .filter(|outcome| !outcome.trim().is_empty()),
+                .filter(|outcome| !outcome.trim().is_empty())
+                .or_else(|| {
+                    let id = format!("{}_discovery", quest.id);
+                    state
+                        .generated_world
+                        .chronicle
+                        .facts
+                        .iter()
+                        .find(|fact| fact.id == id)
+                        .map(|fact| fact.statement.clone())
+                }),
             authored_note: None,
             follows_quest_id: quest.follows_quest_id.clone(),
         })

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type {
-  ActorSnapshot, CampaignCharter, CompletedQuest, TranscriptLine, WorldSnapshot,
+  ActorSnapshot, CampaignCharter, InspectionData, PlannedArc, TranscriptLine, WorldSnapshot,
 } from '../../api/inspector'
 import { useI18n } from '../../i18n'
 
@@ -32,17 +32,67 @@ export function TranscriptView({ rows, offset }: { rows: TranscriptLine[]; offse
   )
 }
 
-export function CompletedQuests({ data }: { data: { rows: CompletedQuest[]; authored_available: boolean } }) {
+export function QuestsView({ data }: { data: Extract<InspectionData, { kind: 'quests' }> }) {
   const { t } = useI18n()
   return (
     <>
       <p className="text-sm text-muted">{t('admin.questScope')}</p>
+      <section className="mt-6" aria-labelledby="planned-quests">
+        <h3 id="planned-quests" className={subheading}>{t('admin.plannedQuests')}</h3>
+        {data.planned_arc ? <PlannedQuests arc={data.planned_arc} />
+          : <p className="text-sm text-muted">{t('admin.noPlannedQuests')}</p>}
+      </section>
+      <section className="mt-6" aria-labelledby="completed-quests">
+        <h3 id="completed-quests" className={subheading}>{t('admin.completedQuests')}</h3>
+        <CompletedQuests data={data} />
+      </section>
+    </>
+  )
+}
+
+function PlannedQuests({ arc }: { arc: PlannedArc }) {
+  const { t } = useI18n()
+  const completed = arc.beats.filter(beat => beat.status === 'completed').length
+  return (
+    <div className="border-t border-subtle pt-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h4 className="text-lg font-semibold break-words">{arc.title}</h4>
+        <p className="font-mono text-xs text-foam">
+          {t('admin.arcProgress', { number: arc.ordinal, completed, total: arc.beats.length })}
+          {arc.resolved && ` · ${t('admin.questStatus.completed')}`}
+        </p>
+      </div>
+      <ol className="mt-2">
+        {arc.beats.map((beat, index) => (
+          <li key={index} className={`${rowStyle} grid grid-cols-[2rem_minmax(0,1fr)] gap-2`}>
+            <span aria-hidden="true" className="font-mono text-sm text-foam tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+            <div className="break-words">
+              <h5 className="font-semibold">{beat.title}</h5>
+              <p className="text-xs font-mono text-muted">
+                {t(`admin.questStatus.${beat.status}`)} · {beat.quest_type}
+                {beat.floor !== null && ` · ${t('admin.arcFloor', { floor: beat.floor })}`}
+              </p>
+              <p className="mt-1">{beat.objective}</p>
+              <Labeled label={t('admin.plannedDiscovery')}>{beat.discovery}</Labeled>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <Labeled label={t('admin.finaleLocation')}>{arc.finale_location}</Labeled>
+    </div>
+  )
+}
+
+function CompletedQuests({ data }: { data: Extract<InspectionData, { kind: 'quests' }> }) {
+  const { t } = useI18n()
+  return (
+    <>
       {!data.authored_available && <p className="mt-2 text-muted">{t('admin.missingPack')}</p>}
       {!data.rows.length ? <p className="mt-4">{t(data.authored_available ? 'admin.noCompletedQuests' : 'admin.questHistoryUnavailable')}</p> : (
         <ul className="mt-3 border-t border-subtle">
           {data.rows.map(quest => (
             <li key={quest.id} className={rowStyle}>
-              <h3 className="text-lg font-semibold break-words">{quest.title}</h3>
+              <h4 className="text-lg font-semibold break-words">{quest.title}</h4>
               <p className="font-mono text-xs text-muted break-all">{quest.id}</p>
               {quest.follows_quest_id && <p className="mt-1 text-sm text-muted break-words">
                 {t('admin.followsQuest', { id: quest.follows_quest_id })}

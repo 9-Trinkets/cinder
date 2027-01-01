@@ -9,6 +9,52 @@ use tower::ServiceExt;
 use super::*;
 use crate::{auth::create_token, config::Config};
 
+#[test]
+fn quests_snapshot_combines_saved_plan_progress_and_completions_without_pack() {
+    let pack = cinder_core::content::loader::load_named_pack("lyra", Some("en")).unwrap();
+    let mut state = WorldState::new(&pack);
+    state.generated_world.active_arc = Some(serde_json::from_value(json!({
+        "ordinal": 2, "resolved": false, "quest_ids": ["placed"],
+        "plan": {
+            "title": "The Survey", "lore_ids": ["old-city"],
+            "beats": [
+                {"quest_type":"investigate_site","title":"A Mark","target":"Marker","objective":"Study it.","discovery":"It names a surveyor."},
+                {"quest_type":"retrieve_memento","title":"A Plate","target":"Plate","objective":"Find it.","discovery":"It aligns with the mark."}
+            ],
+            "finale": {
+                "kind":"unlock_location","room_title":"Lost Square","room_description":"An empty square.",
+                "anticipation":"The plate turns.","revelation":"A wall opens."
+            }
+        }
+    })).unwrap());
+    state.generated_world.quests.push(
+        serde_json::from_value(json!({
+            "id":"placed","title":"A Mark","patron_name":"Guild","story":"Study it.",
+            "target_floor":5,"status":"completed","objective":{"kind":"investigate_site","sites":[]}
+        }))
+        .unwrap(),
+    );
+    state.generated_world.chronicle.facts = serde_json::from_value(json!([
+        {"id":"placed_discovery","statement":"It names a surveyor.","visibility":"public","introduced_on_floor":5}
+    ])).unwrap();
+    let mut projection =
+        serde_json::to_value(snapshot::SavedState::from_fixture(&state).project(Section::Quests))
+            .unwrap();
+    assert_eq!(projection["authored_available"], false);
+    assert_eq!(
+        projection["rows"][0]["recorded_outcome"],
+        "It names a surveyor."
+    );
+    let arc = projection["planned_arc"].take();
+    assert_eq!(arc["ordinal"], 2);
+    assert_eq!(arc["finale_location"], "Lost Square");
+    assert_eq!(arc["beats"][0]["status"], "completed");
+    assert_eq!(arc["beats"][0]["floor"], 5);
+    assert_eq!(arc["beats"][1]["status"], "planned");
+    assert_eq!(arc["beats"][1]["floor"], Value::Null);
+    assert_eq!(arc["beats"][1]["quest_type"], "retrieve_memento");
+}
+
 async fn request(app: &Router, path: &str, token: &str) -> axum::response::Response {
     app.clone()
         .oneshot(

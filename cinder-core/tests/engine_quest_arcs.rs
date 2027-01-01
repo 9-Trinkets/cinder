@@ -81,7 +81,7 @@ impl DialogueGenerator for ArcDialogue {
 
     fn plan_quest_arc(&self, request: &ArcPlanningRequest) -> Result<ArcPlan, String> {
         let mut plans = self.plans.lock().unwrap();
-        let first_follow_up = request.ordinal == 2 && !plans.contains(&2);
+        let follow_up_attempt = plans.iter().filter(|ordinal| **ordinal == 2).count();
         plans.push(request.ordinal);
         if request.ordinal == 2 {
             assert!(
@@ -91,9 +91,17 @@ impl DialogueGenerator for ArcDialogue {
                     .any(|fact| fact.statement == "The marks were street addresses.")
             );
             assert_eq!(request.recent_arcs, ["The Survey"]);
+            assert_eq!(
+                request.revision_feedback.as_deref(),
+                if follow_up_attempt % 2 == 1 {
+                    Some("title repeats a recent arc")
+                } else {
+                    None
+                }
+            );
         }
         serde_json::from_value(json!({
-            "title": if request.ordinal == 1 || first_follow_up { "The Survey" } else { "The Second Road" },
+            "title": if request.ordinal == 1 || follow_up_attempt < 3 { "The Survey" } else { "The Second Road" },
             "lore_ids": ["source_6"],
             "beats": [
                 {"quest_type":"investigate_site","title":"A Survey Mark","target":"Survey Mark",
@@ -261,17 +269,13 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
         runtime.export_state().unwrap().current_room_id,
         "planned_arc_1_beat_3_chamber"
     );
-    assert!(descend(&mut runtime, 5).is_err());
-    assert!(
-        !runtime
-            .export_state()
-            .unwrap()
-            .generated_world
-            .floors
-            .contains_key(&5)
-    );
     descend(&mut runtime, 5).unwrap();
     assert_eq!(*recorder.plans.lock().unwrap(), [1, 2, 2]);
+    let deferred = runtime.export_state().unwrap();
+    assert!(deferred.generated_world.floors.contains_key(&5));
+    assert_eq!(deferred.generated_world.quests.len(), 3);
+    descend(&mut runtime, 6).unwrap();
+    assert_eq!(*recorder.plans.lock().unwrap(), [1, 2, 2, 2, 2]);
     let after = runtime.export_state().unwrap();
     assert_eq!(
         after.generated_world.quests.last().unwrap().id,

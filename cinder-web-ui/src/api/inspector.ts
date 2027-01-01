@@ -26,6 +26,21 @@ export interface CompletedQuest {
   follows_quest_id: string | null
 }
 
+export interface PlannedArc {
+  ordinal: number
+  title: string
+  resolved: boolean
+  finale_location: string
+  beats: {
+    title: string
+    quest_type: string
+    objective: string
+    discovery: string
+    status: 'planned' | 'posted' | 'active' | 'completed' | 'failed'
+    floor: number | null
+  }[]
+}
+
 export interface CampaignCharter {
   title: string
   opening: string
@@ -87,7 +102,7 @@ export interface MemorySnapshot {
 export type InspectionData =
   | Page<TranscriptLine>
   | { kind: 'unavailable' }
-  | { kind: 'quests'; rows: CompletedQuest[]; authored_available: boolean }
+  | { kind: 'quests'; rows: CompletedQuest[]; planned_arc: PlannedArc | null; authored_available: boolean }
   | { kind: 'campaign'; charter: CampaignCharter | null }
   | { kind: 'world'; snapshot: WorldSnapshot }
   | { kind: 'memory'; snapshot: MemorySnapshot }
