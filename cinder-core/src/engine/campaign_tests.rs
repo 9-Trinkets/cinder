@@ -1,0 +1,96 @@
+use super::*;
+use crate::engine::test_fixtures::minimal_test_pack;
+use serde_json::{Value, json};
+
+fn example_draft() -> Value {
+    let pack = minimal_test_pack();
+    let prompt = build_prompt(&CampaignRequest::new(&pack, 1, "Guild".into()));
+    let schema = prompt
+        .lines()
+        .find(|line| line.starts_with(r#"{"title":"#))
+        .unwrap();
+    let mut draft: Value =
+        serde_json::from_str(schema).expect("prompt includes valid example JSON");
+    draft["cast"] = json!(["Saela", "Ilven", "Raeth"].map(|name| json!({
+        "name": name, "role": "delver", "goal": "Find the gate", "connection": "Works for the Guild"
+    })));
+    draft["arcs"] = json!(
+        ["Silent trader", "Old oath", "Buried gate"].map(|title| json!({
+            "title": title, "premise": "A chartered expedition is missing."
+        }))
+    );
+    draft
+}
+
+#[test]
+fn the_prompt_shape_passes_lore_validation_without_extra_entries() {
+    let mut draft = example_draft();
+    draft["lore"]["dungeon_secret"] = json!({
+        "statement": "The gate protects a reservoir.",
+        "topics": ["gate"],
+        "visibility": "public",
+    });
+    let charter = parse_draft(&draft.to_string()).unwrap();
+    charter.validate(&minimal_test_pack()).unwrap();
+    let chronicle = charter.seed_chronicle();
+    assert!(chronicle.facts.iter().any(|fact| {
+        fact.statement == "The gate protects a reservoir."
+            && fact.visibility == WorldFactVisibility::GmOnly
+    }));
+}
+
+#[test]
+fn an_incomplete_draft_reports_the_missing_section() {
+    let mut draft = example_draft();
+    draft["lore"].as_object_mut().unwrap().remove("deity");
+    assert!(
+        parse_draft(&draft.to_string())
+            .unwrap_err()
+            .contains("missing field `deity`")
+    );
+}
+
+#[test]
+fn campaign_looks_to_the_engine_for_identity_even_if_the_designer_invents_ids() {
+    let mut draft = example_draft();
+    for entries in ["cast", "arcs"] {
+        for entry in draft[entries].as_array_mut().unwrap() {
+            entry["id"] = json!("a duplicate INVALID id");
+        }
+    }
+    let charter = parse_draft(&draft.to_string()).unwrap();
+    charter.validate(&minimal_test_pack()).unwrap();
+    assert_eq!(
+        charter
+            .cast
+            .iter()
+            .map(CampaignCharacter::actor_id)
+            .collect::<Vec<_>>(),
+        [
+            "npc_campaign_cast_1",
+            "npc_campaign_cast_2",
+            "npc_campaign_cast_3"
+        ]
+    );
+    assert_eq!(charter.arcs[1].id, "arc_faction");
+}
+
+#[test]
+fn cast_validation_reports_the_slot_and_field_that_need_fixing() {
+    let pack = minimal_test_pack();
+    let mut draft = example_draft();
+    draft["cast"][1]["name"] = json!("  sAeLa  ");
+    let charter = parse_draft(&draft.to_string()).unwrap();
+    assert_eq!(
+        charter.validate(&pack).unwrap_err(),
+        "campaign character 2 uses a duplicate or reserved name: \"sAeLa\""
+    );
+
+    draft["cast"][1]["name"] = json!("Ilven");
+    draft["cast"][1]["connection"] = json!(" ");
+    let charter = parse_draft(&draft.to_string()).unwrap();
+    assert_eq!(
+        charter.validate(&pack).unwrap_err(),
+        "campaign character 2 connection must be nonempty and at most 250 characters"
+    );
+}

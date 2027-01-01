@@ -88,7 +88,7 @@ pub struct CampaignRequest {
     pub locale: String,
     pub guild_template: String,
     pub surface_places: Vec<String>,
-    pub surface_residents: Vec<String>,
+    pub reserved_actor_names: Vec<String>,
 }
 
 impl CampaignRequest {
@@ -102,11 +102,10 @@ impl CampaignRequest {
                 .iter()
                 .map(|room| room.title.clone())
                 .collect(),
-            surface_residents: content
+            reserved_actor_names: content
                 .actors
                 .iter()
-                .filter(|actor| !actor.is_offstage())
-                .map(|actor| actor.name.clone())
+                .map(|actor| actor.name.trim().to_string())
                 .collect(),
         }
     }
@@ -150,32 +149,34 @@ pub(crate) fn initialize(
 
 pub(crate) fn build_prompt(request: &CampaignRequest) -> String {
     let entry = r#"{"statement":"...","topics":["..."]}"#;
+    let actor = r#"{"name":"...","role":"...","goal":"...","connection":"..."}"#;
+    let arc = r#"{"title":"...","premise":"..."}"#;
     format!(
         "Locale: {}\nVariation seed: {}\nGuild template: {}\n\
-        Established places: {}\nEstablished residents: {}\n\n\
+        Established places: {}\nReserved actor names (do not reuse for the new cast): {}\n\n\
         Use this JSON shape:\n\
         {{\"title\":\"...\",\"opening\":\"...\",\"lore\":{{\
         \"peoples\":{entry},\"deity\":{entry},\"faith\":{entry},\"realms\":{entry},\
         \"organization\":{entry},\"history\":{entry},\"dungeon_account\":{entry},\
         \"dungeon_secret\":{entry},\"creature\":{entry}}},\
-        \"cast\":[{{\"id\":\"...\",\"name\":\"...\",\"role\":\"...\",\"goal\":\"...\",\"connection\":\"...\"}}],\
-        \"arcs\":[{{\"id\":\"...\",\"title\":\"...\",\"premise\":\"...\"}}]}}\n\
+        \"cast\":[{actor},{actor},{actor}],\"arcs\":[{arc},{arc},{arc}]}}\n\
         Fill all nine lore keys. Keep schema keys in English; localize the prose. Each entry needs \
         a statement of at most 350 characters and recognizable topics a player might ask about. \
         Do not return a lore array or add kind, id, or visibility to a lore entry. Name at least two \
         peoples and two realms in their respective entries. Give the faith a practice and describe \
         a creature's behavior rather than stats. The dungeon_secret is private; never put it into \
-        the public dungeon_account or the opening. Use unique lower_snake_case ids for cast and \
-        arcs. Write a short public opening paragraph before the existing Guild introduction. \
-        Supply 3-6 recurring delvers, rivals, or traders \
-        discoverable underground, with distinct short given names not used by surface residents. \
-        Give them ties to the world and one another. Supply three unresolved arcs: personal stakes, \
-        a faction conflict, and a deeper mystery. Link each to lore or cast; never prescribe its ending.",
+        the public dungeon_account or the opening. Write a short public opening paragraph before \
+        the existing Guild introduction. Supply exactly three new recurring characters discoverable \
+        underground; give them ties to the world and one another. Each name must be distinct and \
+        unreserved (max 40 characters, given name only, no comma or epithet). Put epithets in \
+        role (max 120 characters); goal and connection each have a 250-character limit. Do not \
+        supply IDs; the engine assigns them. Supply exactly three unresolved arcs in this order: \
+        personal stakes, faction conflict, deeper mystery. Link each to lore or cast; never prescribe its ending.",
         request.locale,
         request.seed,
         request.guild_template,
         request.surface_places.join(", "),
-        request.surface_residents.join(", "),
+        request.reserved_actor_names.join(", "),
     )
 }
 
@@ -184,8 +185,22 @@ struct CampaignDraft {
     title: String,
     opening: String,
     lore: LoreDraft,
-    cast: Vec<CampaignCharacter>,
-    arcs: Vec<CampaignArc>,
+    cast: [CharacterDraft; 3],
+    arcs: [ArcDraft; 3],
+}
+
+#[derive(Deserialize)]
+struct CharacterDraft {
+    name: String,
+    role: String,
+    goal: String,
+    connection: String,
+}
+
+#[derive(Deserialize)]
+struct ArcDraft {
+    title: String,
+    premise: String,
 }
 
 #[derive(Deserialize)]
@@ -215,8 +230,27 @@ pub(crate) fn parse_draft(response: &str) -> Result<CampaignCharter, String> {
     Ok(CampaignCharter {
         title: draft.title,
         opening: draft.opening,
-        cast: draft.cast,
-        arcs: draft.arcs,
+        cast: draft
+            .cast
+            .into_iter()
+            .enumerate()
+            .map(|(index, actor)| CampaignCharacter {
+                id: format!("cast_{}", index + 1),
+                name: actor.name.trim().to_string(),
+                role: actor.role,
+                goal: actor.goal,
+                connection: actor.connection,
+            })
+            .collect(),
+        arcs: ["arc_personal", "arc_faction", "arc_mystery"]
+            .into_iter()
+            .zip(draft.arcs)
+            .map(|(id, arc)| CampaignArc {
+                id: id.into(),
+                title: arc.title,
+                premise: arc.premise,
+            })
+            .collect(),
         lore: [
             ("world_peoples", People, lore.peoples),
             ("world_deity", Deity, lore.deity),
@@ -310,19 +344,42 @@ impl CampaignCharter {
             .iter()
             .map(|actor| actor.name.trim().to_lowercase())
             .collect();
-        if !(3..=6).contains(&self.cast.len())
-            || self.cast.iter().any(|actor| {
-                !insert_id(ids, &actor.id)
-                    || !valid_text(&actor.name, 40)
-                    || actor.name.contains(',')
-                    || !names.insert(actor.name.trim().to_lowercase())
-                    || content.actor(&actor.actor_id()).is_some()
-                    || !valid_text(&actor.role, 120)
-                    || !valid_text(&actor.goal, 250)
-                    || !valid_text(&actor.connection, 250)
-            })
-        {
-            return Err("campaign has invalid or conflicting recurring characters".into());
+        if !(3..=6).contains(&self.cast.len()) {
+            return Err(format!(
+                "campaign cast has {} characters; expected 3 to 6",
+                self.cast.len()
+            ));
+        }
+        for (index, actor) in self.cast.iter().enumerate() {
+            let slot = index + 1;
+            if !insert_id(ids, &actor.id) || content.actor(&actor.actor_id()).is_some() {
+                return Err(format!(
+                    "campaign character {slot} has an invalid or conflicting id"
+                ));
+            }
+            for (field, value, max) in [
+                ("name", &actor.name, 40),
+                ("role", &actor.role, 120),
+                ("goal", &actor.goal, 250),
+                ("connection", &actor.connection, 250),
+            ] {
+                if !valid_text(value, max) {
+                    return Err(format!(
+                        "campaign character {slot} {field} must be nonempty and at most {max} characters"
+                    ));
+                }
+            }
+            if actor.name.contains(',') {
+                return Err(format!(
+                    "campaign character {slot} name contains a comma; put epithets in role"
+                ));
+            }
+            if !names.insert(actor.name.trim().to_lowercase()) {
+                return Err(format!(
+                    "campaign character {slot} uses a duplicate or reserved name: {:?}",
+                    actor.name
+                ));
+            }
         }
         Ok(())
     }
@@ -423,54 +480,5 @@ pub(crate) fn format_debut_cast(cast: &[CampaignCharacter]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::engine::test_fixtures::minimal_test_pack;
-    use serde_json::{Value, json};
-
-    fn example_draft() -> Value {
-        let pack = minimal_test_pack();
-        let prompt = build_prompt(&CampaignRequest::new(&pack, 1, "Guild".into()));
-        let schema = prompt
-            .lines()
-            .find(|line| line.starts_with(r#"{"title":"#))
-            .unwrap();
-        let mut draft: Value =
-            serde_json::from_str(schema).expect("prompt includes valid example JSON");
-        draft["cast"] = json!(["Saela", "Ilven", "Raeth"].map(|name| json!({
-            "id": name.to_lowercase(), "name": name, "role": "delver", "goal": "Find the gate", "connection": "Works for the Guild"
-        })));
-        draft["arcs"] = json!(["trader", "oath", "buried_gate"].map(|id| json!({
-            "id": id, "title": "The buried gate", "premise": "A chartered expedition is missing."
-        })));
-        draft
-    }
-
-    #[test]
-    fn the_prompt_shape_passes_lore_validation_without_extra_entries() {
-        let mut draft = example_draft();
-        draft["lore"]["dungeon_secret"] = json!({
-            "statement": "The gate protects a reservoir.",
-            "topics": ["gate"],
-            "visibility": "public",
-        });
-        let charter = parse_draft(&draft.to_string()).unwrap();
-        charter.validate(&minimal_test_pack()).unwrap();
-        let chronicle = charter.seed_chronicle();
-        assert!(chronicle.facts.iter().any(|fact| {
-            fact.statement == "The gate protects a reservoir."
-                && fact.visibility == WorldFactVisibility::GmOnly
-        }));
-    }
-
-    #[test]
-    fn an_incomplete_draft_reports_the_missing_section() {
-        let mut draft = example_draft();
-        draft["lore"].as_object_mut().unwrap().remove("deity");
-        assert!(
-            parse_draft(&draft.to_string())
-                .unwrap_err()
-                .contains("missing field `deity`")
-        );
-    }
-}
+#[path = "campaign_tests.rs"]
+mod tests;
