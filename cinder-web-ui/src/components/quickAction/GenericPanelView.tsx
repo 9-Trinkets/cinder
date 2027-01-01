@@ -86,18 +86,16 @@ export function GenericPanelView({
 }) {
   const { t } = useI18n()
   const currentOrderLabel = t('hud.currentOrder')
-  const isItemCollectionPanel =
+  const isValueSortedPanel =
     panel === 'items' ||
     panel === 'equipment' ||
-    panel.startsWith('party-items:') ||
-    panel.startsWith('party-equipment:') ||
     panel === 'shop-buy' ||
     panel === 'shop-sell'
-  const optionStateLabel =
-    panel === 'items' ||
-    panel === 'equipment' ||
+  const isPartyInventoryPanel =
     panel.startsWith('party-items:') ||
     panel.startsWith('party-equipment:')
+  const optionStateLabel =
+    panel === 'items' || panel === 'equipment' || isPartyInventoryPanel
       ? t('hud.equipped')
       : currentOrderLabel
   const groupLabel = (group: string) => {
@@ -110,7 +108,7 @@ export function GenericPanelView({
       if (group === 'ground') return t('hud.itemGroupGround')
       return group
     }
-    if (!isItemCollectionPanel) return group
+    if (!isPartyInventoryPanel) return group
     if (group === 'equipped') return t('hud.equipped')
     if (group === 'carried') return t('hud.inPack')
     if (group === 'equipment') return t('hud.itemGroupEquipment')
@@ -122,6 +120,26 @@ export function GenericPanelView({
 
   if (options.length === 0) {
     return <p className="text-muted italic text-sm px-1">{t('hud.nothingAvailable')}</p>
+  }
+
+  if (isValueSortedPanel) {
+    return (
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map(opt => (
+          <OptionCardButton
+            key={opt.id}
+            title={titleize(opt.title)}
+            count={opt.count}
+            subtitle={opt.subtitle}
+            selected={opt.selected}
+            disabled={busy || opt.disabled}
+            hasSubpanel={Boolean(opt.panel)}
+            currentOrderLabel={optionStateLabel}
+            onClick={() => onSelectOption(panel, opt)}
+          />
+        ))}
+      </div>
+    )
   }
 
   if (panelConfig?.layout === 'list') {
@@ -297,9 +315,7 @@ export function GenericPanelView({
                         key={opt.id}
                         title={titleize(opt.title)}
                         count={opt.count}
-                        subtitle={
-                          panel === 'items' && opt.selected ? t('hud.equipped') : opt.subtitle
-                        }
+                        subtitle={opt.subtitle}
                         selected={opt.selected}
                         disabled={busy || opt.disabled}
                         hasSubpanel={Boolean(opt.panel)}

@@ -5,12 +5,13 @@
 mod support;
 
 use cinder_core::content::loader::load_named_pack;
-use cinder_core::content::types::{ActorCapability, ContentPack};
+use cinder_core::content::types::{ActorCapability, ContentPack, PanelDataSource};
 use cinder_core::engine::dungeon::{
     GeneratedItemBlueprint, GeneratedItemTemplate, GeneratedStoryChoice, build_floor_skeleton,
     collect_known_dungeon_npcs, enter_existing_floor, materialize_floor, register_generated_floor,
     return_to_surface_hub,
 };
+use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use support::scripted_dungeon_floor;
@@ -280,13 +281,9 @@ fn recruited_companion_accepts_party_orders_joins_combat_and_follows_across_floo
     let mut state = WorldState::new(&pack);
     let skel1 = build_floor_skeleton(1, 21);
     let mut spec1 = scripted_dungeon_floor(&pack, 1);
-    spec1.npc.choices.push(GeneratedStoryChoice {
-        id: "recruit_delver".to_string(),
-        label: "Invite Kaelen to join your delve".to_string(),
-        response_line: "Kaelen straps his pack tight and falls in beside you.".to_string(),
-        join_as_ally: true,
-        ..Default::default()
-    });
+    spec1.npc.choices.clear();
+    let acceptance = "I'll take the rear. Call out if you see the lanterns go dark.";
+    spec1.npc.recruitment_line = Some(acceptance.to_string());
     let floor1 = materialize_floor(&skel1, &spec1, &pack);
     let npc_id = floor1
         .actors
@@ -303,20 +300,49 @@ fn recruited_companion_accepts_party_orders_joins_combat_and_follows_across_floo
         .clone();
     register_generated_floor(&mut state, &pack, floor1);
 
+    // Floor 2 hosts a pure merchant (non-combat) who must NOT be recruitable.
     let skel2 = build_floor_skeleton(2, 22);
-    let spec2 = scripted_dungeon_floor(&pack, 2);
+    let mut spec2 = scripted_dungeon_floor(&pack, 2);
+    spec2.npc.profiles = vec!["merchant".to_string()];
     let floor2 = materialize_floor(&skel2, &spec2, &pack);
+    let merchant_id = floor2
+        .actors
+        .iter()
+        .find(|a| !a.attackable)
+        .expect("floor 2 merchant")
+        .id
+        .clone();
     register_generated_floor(&mut state, &pack, floor2.clone());
 
     state.current_room_id = "floor_1_npc".to_string();
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
 
-    // 1. Recruit the NPC -> receives "follow" order and is excluded from future NPC relocation.
-    runtime
-        .run_turn(&format!("do {npc_id}:recruit_delver"))
+    let can_recruit = |runtime: &CinderRuntime, actor_id: &str| {
+        runtime
+            .panel_options(&PanelDataSource::ActorInteractions)
+            .expect("actor interactions")
+            .iter()
+            .any(|opt| opt.id == format!("{actor_id}:recruit_to_party"))
+    };
+    assert!(can_recruit(&runtime, &npc_id));
+    let mut merchant_state = runtime.export_state().expect("state");
+    merchant_state.current_room_id = "floor_2_npc".to_string();
+    let merchant_rt =
+        CinderRuntime::from_state(runtime.content().clone(), merchant_state, false).unwrap();
+    assert!(!can_recruit(&merchant_rt, &merchant_id));
+
+    // 1. Recruit the NPC via automatic interaction -> receives "follow" order and hides recruit option.
+    let recruitment = runtime
+        .run_turn(&format!("do {npc_id}:recruit_to_party"))
         .expect("recruit companion");
+    assert!(recruitment.lines.iter().any(|line| {
+        line.kind == NarrativeLineKind::Speech
+            && line.speaker.as_deref() == runtime.content().actor(&npc_id).map(|a| a.name.as_str())
+            && line.text == acceptance
+    }));
     let st = runtime.export_state().expect("state after recruit");
     assert!(st.follows_player(&npc_id));
+    assert!(!can_recruit(&runtime, &npc_id));
     assert_eq!(
         st.party_order(runtime.content(), &npc_id).as_deref(),
         Some("follow")

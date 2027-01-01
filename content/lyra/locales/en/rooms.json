@@ -10,7 +10,7 @@
         "id": "adventurer_ledger",
         "label": "Adventurer Ledger",
         "aliases": ["ledger", "register"],
-        "inspect_text": "A thick leather-bound register records your Spellblade discipline, with Floor {deepest_floor} marked as your deepest descent.",
+        "inspect_text": "A thick, leather-bound register lies open on the Guild desk. Rows of names fill its pages, each beside a discipline and the deepest floor reached.",
         "interactions": [
           {
             "id": "read_ledger",
@@ -89,27 +89,18 @@
         "id": "warm_hearth",
         "label": "Warm Hearth",
         "aliases": ["fireplace", "fire", "hearth", "rest"],
-        "inspect_text": "Steady golden embers radiate comforting warmth. Resting here mends your wounds and restores your mana.",
+        "inspect_text": "Steady golden embers radiate comforting warmth. Resting here mends wounds and restores mana for the whole party.",
         "interactions": [
           {
             "id": "rest_hearth",
             "label": "Rest by the Hearth",
             "aliases": ["rest", "sleep"],
             "lines": [
-              "You sit beside the crackling fire, letting the warmth knit every bruise and refill your mana to full."
+              "You settle beside the crackling fire. By the time the embers burn low, the party's wounds have mended and its mana is restored."
             ],
             "effects": [
               {
-                "kind": "adjust_actor_stat",
-                "actor_id": "player",
-                "stat": "hp",
-                "delta": 9999
-              },
-              {
-                "kind": "adjust_actor_stat",
-                "actor_id": "player",
-                "stat": "mp",
-                "delta": 9999
+                "kind": "restore_player_party_resources"
               }
             ],
             "repeatable": true

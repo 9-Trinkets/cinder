@@ -244,6 +244,9 @@ fn equipment_lives_in_separate_equip_action_and_splits_from_items() {
         .equipment
         .insert("weapon".to_string(), "apprentice_spellblade".to_string());
     state.add_item("guild_tunic");
+    state.add_item("reinforced_coat");
+    state.add_item("greater_magic_stone");
+    state.add_item("aether_vial");
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
     let snapshot = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot");
 
@@ -256,6 +259,11 @@ fn equipment_lives_in_separate_equip_action_and_splits_from_items() {
     assert_eq!(equip_overflow.group, "support");
 
     let equipment = &snapshot.panel_options["equipment"];
+    assert_eq!(
+        equipment.first().map(|option| option.id.as_str()),
+        Some("reinforced_coat"),
+        "higher-value gear should come first even if not equipped"
+    );
     let weapon = equipment
         .iter()
         .find(|option| option.id == "apprentice_spellblade")
@@ -284,6 +292,15 @@ fn equipment_lives_in_separate_equip_action_and_splits_from_items() {
     assert!(tunic_actions.contains(&"Drop"));
 
     let items = &snapshot.panel_options["items"];
+    assert_eq!(
+        items
+            .iter()
+            .take(2)
+            .map(|option| option.id.as_str())
+            .collect::<Vec<_>>(),
+        ["aether_vial", "greater_magic_stone"],
+        "items should be sorted by value across categories"
+    );
     assert!(
         !items
             .iter()

@@ -35,8 +35,7 @@ pub(super) fn build_story_choice_interaction(
     {
         return None;
     }
-    let has_other_reward =
-        validated_reward.is_some() || gold_reward.is_some() || choice.join_as_ally;
+    let has_other_reward = validated_reward.is_some() || gold_reward.is_some();
     if !has_other_reward && !choice.reveal_floor_map {
         return None;
     }
@@ -91,7 +90,6 @@ pub(super) fn build_story_choice_interaction(
     append_choice_rewards(
         floor,
         actor_id,
-        npc_name,
         choice,
         validated_reward,
         gold_reward,
@@ -196,7 +194,6 @@ fn append_choice_costs(
 fn append_choice_rewards(
     floor: u32,
     actor_id: &str,
-    npc_name: &str,
     choice: &GeneratedStoryChoice,
     validated_reward: Option<String>,
     gold_reward: Option<i32>,
@@ -233,17 +230,6 @@ fn append_choice_rewards(
         lines.push(PackMessage::styled(
             NarrativeLineKind::Narration,
             format!("The full layout of Floor {floor} is now charted on your map."),
-        ));
-    }
-    if choice.join_as_ally {
-        effects.push(WorldEffect::ConvertActorToAlly {
-            actor_id: actor_id.to_string(),
-            follows_player: true,
-            messages: Vec::new(),
-        });
-        lines.push(PackMessage::styled(
-            NarrativeLineKind::Narration,
-            format!("{npc_name} joins your party."),
         ));
     }
 }

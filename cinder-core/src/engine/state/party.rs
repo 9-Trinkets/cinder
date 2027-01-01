@@ -1,4 +1,4 @@
-use super::{ActorStance, WorldState};
+use super::{ActorStance, WorldState, stats::is_resource_pool_stat};
 use crate::content::types::{ContentPack, PartyController, PartyOrderKind};
 use crate::engine::orders::{OrderKind, parse_order};
 use serde::{Deserialize, Serialize};
@@ -184,6 +184,35 @@ impl WorldState {
         self.parties
             .values()
             .any(|party| party.is_player_controlled() && party.members.contains(actor_id))
+    }
+
+    pub(crate) fn restore_player_party_resources(&mut self, content: &ContentPack) {
+        let mut targets = BTreeSet::from([self.player_actor_id.clone()]);
+        targets.extend(
+            self.parties
+                .values()
+                .filter(|party| party.is_player_controlled())
+                .flat_map(|party| &party.members)
+                .filter(|id| self.is_party_member(content, id))
+                .cloned(),
+        );
+        let pools: Vec<_> = self
+            .combat
+            .actor_stat_defs
+            .keys()
+            .filter(|stat| is_resource_pool_stat(content, stat))
+            .cloned()
+            .collect();
+        for actor_id in targets {
+            for stat in &pools {
+                let maximum = self.effective_actor_stat_maximum(content, &actor_id, stat);
+                self.combat
+                    .actor_stats
+                    .entry(actor_id.clone())
+                    .or_default()
+                    .insert(stat.clone(), maximum);
+            }
+        }
     }
 
     pub fn party_order(&self, content: &ContentPack, actor_id: &str) -> Option<PartyOrderKind> {

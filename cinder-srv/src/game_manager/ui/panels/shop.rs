@@ -1,5 +1,5 @@
 use super::super::PanelOptionData;
-use super::{item_group, item_group_order};
+use super::item_group;
 use cinder_core::content::types::{ContentPack, ItemDefinition};
 use cinder_core::engine::shop::{
     available_shop_listings, currency_settings, player_currency, room_merchant,
@@ -21,10 +21,11 @@ pub(super) fn build_shop_panels(
         return Vec::new();
     };
     let balance = player_currency(content, state);
-    let listings = available_shop_listings(content, state, merchant);
+    let mut listings = available_shop_listings(content, state, merchant);
+    listings.sort_by_key(|(_, _, price)| *price);
     let sellable = sellable_inventory_items(content, state);
 
-    let mut buy_options: Vec<PanelOptionData> = listings
+    let buy_options: Vec<PanelOptionData> = listings
         .iter()
         .map(|(_, item, price)| {
             let affordable = balance >= *price;
@@ -55,49 +56,56 @@ pub(super) fn build_shop_panels(
             }
         })
         .collect();
-    buy_options.sort_by_key(|option| item_group_order(option.group.as_deref()));
-
     let mut sell_options = Vec::new();
     for (item, count, unit_price) in &sellable {
         let group = Some(item_group(Some(item)).to_string());
         let is_trade_good = item.tags.iter().any(|t| t == "trade_good");
         if *count > 1 && is_trade_good {
             let total = unit_price.saturating_mul(*count);
-            sell_options.push(PanelOptionData {
-                id: format!("all:{}", item.id),
-                title: format!("Sell All {}", item.label),
-                subtitle: Some(format!(
-                    "{count} × {unit_price} {} · {total} {} total",
-                    currency.label, currency.label
-                )),
-                command: Some(format!("sell all {}", item.id)),
+            sell_options.push((
+                total,
+                PanelOptionData {
+                    id: format!("all:{}", item.id),
+                    title: format!("Sell All {}", item.label),
+                    subtitle: Some(format!(
+                        "{count} × {unit_price} {} · {total} {} total",
+                        currency.label, currency.label
+                    )),
+                    command: Some(format!("sell all {}", item.id)),
+                    disabled: false,
+                    selected: false,
+                    group: group.clone(),
+                    panel: None,
+                    prefill: None,
+                    count: Some(*count),
+                },
+            ));
+        }
+        sell_options.push((
+            *unit_price,
+            PanelOptionData {
+                id: item.id.clone(),
+                title: item.label.clone(),
+                subtitle: Some(format!("Sell one · {unit_price} {}", currency.label)),
+                command: Some(format!("sell {}", item.id)),
                 disabled: false,
                 selected: false,
-                group: group.clone(),
+                group,
                 panel: None,
                 prefill: None,
-                count: Some(*count),
-            });
-        }
-        sell_options.push(PanelOptionData {
-            id: item.id.clone(),
-            title: item.label.clone(),
-            subtitle: Some(format!("Sell one · {unit_price} {}", currency.label)),
-            command: Some(format!("sell {}", item.id)),
-            disabled: false,
-            selected: false,
-            group,
-            panel: None,
-            prefill: None,
-            count: (*count > 1).then_some(*count),
-        });
+                count: (*count > 1).then_some(*count),
+            },
+        ));
     }
-    sell_options.sort_by_key(|option| item_group_order(option.group.as_deref()));
+    sell_options.sort_by_key(|(price, _)| *price);
 
     let buy_count = buy_options.len();
     let sell_count: u32 = sellable.iter().map(|(_, count, _)| *count).sum();
     panel_options.insert("shop-buy".to_string(), buy_options);
-    panel_options.insert("shop-sell".to_string(), sell_options);
+    panel_options.insert(
+        "shop-sell".to_string(),
+        sell_options.into_iter().map(|(_, option)| option).collect(),
+    );
 
     vec![
         PanelOptionData {
@@ -194,7 +202,7 @@ mod tests {
             label: "Herb Draught".to_string(),
             kind: ItemKind::Potion,
             use_subtitle: Some("Restore 18 HP".to_string()),
-            value: Some(15),
+            value: Some(120),
             ..Default::default()
         });
         pack.items.push(ItemDefinition {
@@ -240,13 +248,13 @@ mod tests {
             profiles: vec!["merchant".to_string()],
             shop_inventory: vec![
                 ShopListing {
-                    item_id: "tonic".to_string(),
+                    item_id: "expensive_sword".to_string(),
                     price: None,
                     when: Vec::new(),
                 },
                 ShopListing {
-                    item_id: "expensive_sword".to_string(),
-                    price: None,
+                    item_id: "tonic".to_string(),
+                    price: Some(15),
                     when: Vec::new(),
                 },
             ],
@@ -267,34 +275,27 @@ mod tests {
         let buy = &panels["shop-buy"];
         assert_eq!(buy.len(), 2);
         assert!(buy.iter().all(|option| !option.title.contains('(')));
-        assert_eq!(buy[0].id, "expensive_sword");
-        assert_eq!(buy[0].group.as_deref(), Some("equipment"));
-        assert!(buy[0].disabled);
-        assert_eq!(buy[0].command, None);
-        assert_eq!(buy[1].id, "tonic");
-        assert_eq!(buy[1].group.as_deref(), Some("consumables"));
-        assert!(!buy[1].disabled);
-        assert_eq!(buy[1].command.as_deref(), Some("buy tonic"));
+        assert_eq!(buy[0].id, "tonic");
+        assert_eq!(buy[0].group.as_deref(), Some("consumables"));
+        assert!(!buy[0].disabled);
+        assert_eq!(buy[0].command.as_deref(), Some("buy tonic"));
+        assert_eq!(buy[1].id, "expensive_sword");
+        assert_eq!(buy[1].group.as_deref(), Some("equipment"));
+        assert!(buy[1].disabled);
+        assert_eq!(buy[1].command, None);
 
         let sell = &panels["shop-sell"];
         assert!(sell.iter().all(|option| !option.title.contains('(')));
-        let sell_groups: Vec<Option<&str>> = sell.iter().map(|o| o.group.as_deref()).collect();
         assert_eq!(
-            sell_groups,
-            vec![
-                Some("equipment"),
-                Some("consumables"),
-                Some("other"),
-                Some("other"),
+            sell.iter()
+                .filter_map(|o| o.command.as_deref())
+                .collect::<Vec<_>>(),
+            [
+                "sell magic_stone",
+                "sell all magic_stone",
+                "sell expensive_sword",
+                "sell tonic",
             ]
-        );
-        assert!(
-            sell.iter()
-                .any(|o| o.command.as_deref() == Some("sell all magic_stone"))
-        );
-        assert!(
-            sell.iter()
-                .any(|o| o.command.as_deref() == Some("sell magic_stone"))
         );
     }
 

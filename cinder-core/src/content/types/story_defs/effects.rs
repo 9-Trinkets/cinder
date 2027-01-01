@@ -52,6 +52,8 @@ pub enum WorldEffect {
         #[serde(deserialize_with = "deserialize_i32ish")]
         delta: i32,
     },
+    /// Refills the player's and living companions' combat resource pools.
+    RestorePlayerPartyResources,
     AdjustPairStat {
         participant_a_id: String,
         participant_b_id: String,

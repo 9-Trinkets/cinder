@@ -339,6 +339,11 @@ fn deliver_parcel_collects_from_floor_npc_and_delivers_to_elda() {
             .any(|l| l.kind == NarrativeLineKind::Speech && l.speaker.as_deref() == Some("Elda")),
         "delivering parcel to Elda should trigger her grounded speech reaction"
     );
+    assert!(deliver_outcome.lines.iter().any(|line| {
+        line.kind == NarrativeLineKind::Note
+            && line.speaker.as_deref() == Some("Guild Commission Fulfilled")
+            && line.text.contains("Reward issued:")
+    }));
 
     let after = runtime.export_state().expect("after");
     assert_eq!(after.item_count(&parcel_id), 0);

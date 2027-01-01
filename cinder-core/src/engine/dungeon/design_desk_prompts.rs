@@ -44,7 +44,8 @@ You receive the finished floor map, landmarks, bestiary, and Floor Guardian so y
 memorable Floor NPC who feels genuinely situated in this specific realm. Ground their greeting and
 persona_notes in real landmarks, creatures, weaknesses, and the floor's tactical gimmick, while
 honoring the campaign chronicle and prior player conversations. Put conversational lore in
-persona_notes; reserve choices for tangible exchanges, rewards, or recruitment. Never use
+persona_notes; reserve choices for tangible exchanges, rewards, or floor charts (combat-capable
+delvers are automatically recruitable by the engine—never author a recruitment choice). Never use
 mechanical jargon (HP, MP, damage, level) in dialogue or prose.
 Respond ONLY with a single valid JSON object matching the exact schema requested.";
 
@@ -263,7 +264,7 @@ Existing Labyrinth Characters (movement of existing NPCs is handled separately �
 Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
 {profile_header}:\n{profile_section}\n\n\
 Available Supply Item IDs (ONLY use these exact ids for choice cost_item or reward_item; to gift a custom item instead, leave reward_item null and provide reward_blueprint):\n{available_items_section}\n\n\
-NPC Authoring Rules: Put only the character's short given name in `name` (never include commas or epithets in `name`); put any optional epithet or role in `title` (or `null` if none). Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, join_as_ally: true, or reveal_floor_map: true (which uncovers the full floor minimap). If a choice charges currency, set cost_gold to a positive integer (and never write a label or response about trading or paying currency unless cost_gold is set). Never create a cost_item or cost_gold trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom item or tonic, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good|healing_tonic|mana_tonic\"}}.\n\n\
+NPC Authoring Rules: Put only the character's short given name in `name` (never include commas or epithets in `name`); put any optional epithet or role in `title` (or `null` if none). Ground the NPC's greeting in this floor's real landmarks, monsters, and tactical gimmick. Put conversational lore and tips in persona_notes. Use choices ONLY for real mechanical outcomes—every choice MUST set at least one of reward_item, reward_blueprint, reward_gold, or reveal_floor_map: true (which uncovers the full floor minimap). Never author a party-recruitment choice (the engine automatically makes combat-capable delvers recruitable). If a choice charges currency, set cost_gold to a positive integer (and never write a label or response about trading or paying currency unless cost_gold is set). Never create a cost_item or cost_gold trade that only promises lore or directions without setting a real reward field (use reveal_floor_map: true when trading for floor charts/directions). Write response_line as direct first-person spoken dialogue from the NPC (no surrounding quotes or third-person narration). Never invent item ids: cost_item and reward_item MUST be null or an exact id from Available Supply Item IDs. To gift a custom item or tonic, set reward_blueprint to {{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|trade_good|healing_tonic|mana_tonic\"}}.\n\n\
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"actor_id\": null,\n\
@@ -271,10 +272,11 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"title\": \"optional short epithet or role, or null\",\n\
   \"inspect_text\": \"...\",\n\
   \"greeting\": \"... (hint at floor tactic + real landmarks/creatures + story)\",\n\
+  \"recruitment_line\": \"one or two sentences in this delver's own voice accepting an invitation to the party; null if the assigned profile cannot join\",\n\
   \"persona_notes\": [\"...\"],\n\
   \"profiles\": [\"assigned noncombat profile id\"],\n\
   \"merchant_stock\": [{{\"name\": \"...\", \"description\": \"...\", \"template\": \"weapon|armor|accessory|healing_tonic|mana_tonic\"}}],\n\
-  \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"direct spoken dialogue from the NPC\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"cost_gold\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"join_as_ally\": false, \"reveal_floor_map\": false}}]\n\
+  \"choices\": [{{\"id\": \"...\", \"label\": \"...\", \"response_line\": \"direct spoken dialogue from the NPC\", \"story_flag\": \"...\", \"deed_summary\": \"...\", \"cost_item\": null, \"cost_gold\": null, \"reward_item\": null, \"reward_blueprint\": null, \"reward_gold\": null, \"reveal_floor_map\": false}}]\n\
 }}",
         floor = request.floor_number,
         locale = request.locale,

@@ -1,15 +1,77 @@
 //! Test tier: integration
 //! Recurring generated feature identity and persistence across dungeon travel.
 
-use cinder_core::content::types::ContentPack;
+use cinder_core::content::{loader::load_named_pack, types::ContentPack};
 use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GeneratedFloor, build_floor_skeleton, descend_to_floor,
     fallback_floor_spec, materialize_floor, register_generated_floor, return_to_surface_hub,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
+use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::reducer::apply_events;
-use cinder_core::engine::state::WorldState;
+use cinder_core::engine::runtime::CinderRuntime;
+use cinder_core::engine::state::{ActorStance, WorldState};
 use cinder_core::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
+
+#[test]
+fn looking_at_the_guild_ledger_describes_it_and_reading_shows_lyras_entry() {
+    let pack = load_named_pack("lyra", Some("en")).expect("Lyra pack");
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "guild_hall".to_string();
+    state.story_vars.set("deepest_floor", "7").expect("depth");
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let look = runtime.run_turn("look at ledger").expect("look at ledger");
+    assert!(
+        look.lines
+            .iter()
+            .any(|line| line.text.contains("Rows of names"))
+    );
+    assert!(!look.lines.iter().any(|line| line.text.contains("Floor 7")));
+
+    let read = runtime
+        .run_turn("do adventurer_ledger:read_ledger")
+        .expect("check Guild ledger");
+    assert!(read.lines.iter().any(|line| {
+        line.kind == NarrativeLineKind::Note
+            && line.text.contains("Adventurer: Lyra")
+            && line.text.contains("Discipline: Spellblade")
+            && line.text.contains("Deepest Floor Reached: 7")
+    }));
+}
+
+#[test]
+fn hearth_rest_refills_player_and_living_party_members_only() {
+    let pack = load_named_pack("lyra", Some("en")).expect("Lyra pack");
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "hearth".to_string();
+    for (id, stance, hp_delta) in [
+        ("player", ActorStance::Neutral, -10),
+        ("elda", ActorStance::Allied, -10),
+        ("maren", ActorStance::Allied, -999),
+        ("seraphine", ActorStance::Neutral, -10),
+    ] {
+        state.set_actor_stance(&pack, id, stance, false);
+        state.adjust_actor_stat(&pack, id, "hp", hp_delta).unwrap();
+        state.adjust_actor_stat(&pack, id, "mp", -10).unwrap();
+    }
+    let bystander_hp = state.actor_stat("seraphine", "hp");
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    runtime
+        .run_turn("do warm_hearth:rest_hearth")
+        .expect("rest by the Hearth");
+    let rested = runtime.export_state().expect("rested state");
+    for actor in ["player", "elda"] {
+        for stat in ["hp", "mp"] {
+            assert_eq!(
+                rested.actor_stat(actor, stat),
+                rested.effective_actor_stat_maximum(runtime.content(), actor, stat),
+                "{actor}'s {stat} should be restored even if they aren't following"
+            );
+        }
+    }
+    assert_eq!(rested.actor_stat("maren", "hp"), 0);
+    assert_eq!(rested.actor_stat("seraphine", "hp"), bystander_hp);
+}
 
 fn materialized_fallback_floor(pack: &ContentPack, floor_number: u32) -> GeneratedFloor {
     let skeleton = build_floor_skeleton(floor_number, u64::from(floor_number));

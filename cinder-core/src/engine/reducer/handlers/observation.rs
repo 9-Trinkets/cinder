@@ -38,7 +38,8 @@ pub(crate) fn handle_feature_observed(ctx: &mut ReduceCtx<'_>, room_id: &str, fe
     let content = ctx.content;
     let lines = &mut *ctx.lines;
     if let Some(feature) = content.feature(room_id, feature_id) {
-        let mut text = content.feature_inspect_text(state, room_id, feature);
+        let inspect = content.feature_inspect_text(state, room_id, feature);
+        let mut text = render_story_text(&inspect, state);
         if feature.attackable
             || !feature.shared_integrity_feature.is_empty()
             || feature.integrity.is_some()

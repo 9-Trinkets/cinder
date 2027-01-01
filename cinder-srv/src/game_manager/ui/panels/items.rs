@@ -1,11 +1,11 @@
 use super::super::PanelOptionData;
 use super::{
     build_drop_panel_options, build_equipment_panel_options, build_use_panel_options, item_group,
-    item_group_order, title_case,
+    title_case,
 };
 use cinder_core::content::types::ContentPack;
 use cinder_core::engine::state::{WorldState, display_actor_name};
-use std::collections::BTreeMap;
+use std::{cmp::Reverse, collections::BTreeMap};
 
 /// Splits player inventory/gear actions into two separate panels:
 /// - `items`: non-equipment items (`Consumables`, `Other`) with Use / Give / Drop subpanels
@@ -130,13 +130,19 @@ pub(crate) fn build_items_and_equipment_panels(
         }
     }
 
-    items.sort_by_key(|option| {
+    let by_value_descending = |option: &PanelOptionData| {
         (
-            item_group_order(option.group.as_deref()),
+            Reverse(
+                content
+                    .item(&option.id)
+                    .and_then(|item| item.value)
+                    .unwrap_or_default(),
+            ),
             option.title.to_ascii_lowercase(),
         )
-    });
-    equipment.sort_by_key(|option| (!option.selected, option.title.to_ascii_lowercase()));
+    };
+    items.sort_by_key(by_value_descending);
+    equipment.sort_by_key(by_value_descending);
     (items, equipment)
 }
 

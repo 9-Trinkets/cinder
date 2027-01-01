@@ -299,10 +299,7 @@ fn narrate_quest_completion(
     lines: &mut NarrativeLines,
 ) {
     if let QuestObjective::DeliverParcel { parcel_label, .. } = &quest.objective {
-        lines.narration(format!(
-            "You hand over the {parcel_label} to {npc_name} and receive your reward: {reward_text}."
-        ));
-        return;
+        lines.narration(format!("You hand over the {parcel_label} to {npc_name}."));
     }
     let gold_str = quest.reward.gold.to_string();
     let vars = [
@@ -315,13 +312,11 @@ fn narrate_quest_completion(
     ];
     let text = content
         .render_message("quest.auto_completed", &vars)
-        .unwrap_or_else(|| {
-            format!(
-                "Quest complete: \"{}\" — {reward_text} earned.",
-                quest.title
-            )
-        });
-    lines.narration(text);
+        .unwrap_or_else(|| format!("{}\n\nReward issued: {reward_text}", quest.title));
+    let header = content
+        .render_message("quest.completion_note_header", &[])
+        .unwrap_or_else(|| "Quest Completed".to_string());
+    lines.0.push(NarrativeLine::note(Some(header), text));
 }
 
 fn consume_quest_items(state: &mut WorldState, quest: &GeneratedQuest) {

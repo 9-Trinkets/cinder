@@ -1,6 +1,6 @@
 use cinder_core::content::types::ContentPack;
 use cinder_core::engine::state::WorldState;
-use std::collections::BTreeSet;
+use std::{cmp::Reverse, collections::BTreeSet};
 
 use super::{PanelOptionData, msg_fmt, title_case};
 
@@ -21,7 +21,7 @@ pub(crate) fn build_equipment_panel_options(
         let Some(item) = content.item(item_id) else {
             continue;
         };
-        options.push(PanelOptionData {
+        let option = PanelOptionData {
             id: format!("unequip:{item_id}"),
             title: title_case(&item.label),
             subtitle: Some(msg_fmt(
@@ -37,7 +37,8 @@ pub(crate) fn build_equipment_panel_options(
             panel: None,
             prefill: None,
             count: None,
-        });
+        };
+        options.push((item.value.unwrap_or_default(), option));
     }
 
     for (item_id, count) in &state.inventory.player_inventory {
@@ -67,7 +68,7 @@ pub(crate) fn build_equipment_panel_options(
                 &[("labels", &labels)],
             )
         };
-        options.push(PanelOptionData {
+        let option = PanelOptionData {
             id: format!("equip:{item_id}"),
             title: title_case(&item.label),
             subtitle: Some(msg_fmt(
@@ -86,10 +87,12 @@ pub(crate) fn build_equipment_panel_options(
             panel: None,
             prefill: None,
             count: (*count > 1).then_some(*count),
-        });
+        };
+        options.push((item.value.unwrap_or_default(), option));
     }
 
-    options
+    options.sort_by_key(|(value, _)| Reverse(*value));
+    options.into_iter().map(|(_, option)| option).collect()
 }
 
 #[cfg(test)]
@@ -97,6 +100,36 @@ mod tests {
     use super::*;
     use cinder_core::content::types::ItemDefinition;
     use cinder_core::engine::test_fixtures::minimal_test_pack;
+
+    #[test]
+    fn equipment_panel_orders_held_and_equipped_gear_by_descending_value() {
+        let mut content = minimal_test_pack();
+        content
+            .settings
+            .equipment_slots
+            .insert("weapon".to_string());
+        for (id, value) in [("axe", Some(10)), ("dagger", None), ("sword", Some(90))] {
+            content.items.push(ItemDefinition {
+                id: id.to_string(),
+                value,
+                equip_slots: vec!["weapon".to_string()],
+                ..ItemDefinition::default()
+            });
+        }
+        let mut state = WorldState::new(&content);
+        state
+            .inventory
+            .equipment
+            .insert("weapon".to_string(), "axe".to_string());
+        state.add_item("dagger");
+        state.add_item("sword");
+
+        let ids: Vec<_> = build_equipment_panel_options(&content, &state)
+            .into_iter()
+            .map(|option| option.id)
+            .collect();
+        assert_eq!(ids, ["equip:sword", "unequip:axe", "equip:dagger"]);
+    }
 
     #[test]
     fn equipment_panel_lists_each_equipped_item_once_and_held_gear_separately() {

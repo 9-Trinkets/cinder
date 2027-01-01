@@ -113,6 +113,11 @@ pub(crate) fn room_interactions<'a>(
                         state, actor,
                     ),
                 )
+                .chain(
+                    crate::engine::dungeon::dynamic_recruitment_interactions_for_actor(
+                        content, state, actor,
+                    ),
+                )
         {
             let owner_key = format!("actor:{}", actor.id);
             if is_available(content, state, room_id, &owner_key, &interaction) {
@@ -285,6 +290,11 @@ pub(crate) fn find_interaction<'a>(
                 .chain(
                     crate::engine::dungeon::quests::dynamic_quest_delivery_interactions(
                         state, actor,
+                    ),
+                )
+                .chain(
+                    crate::engine::dungeon::dynamic_recruitment_interactions_for_actor(
+                        content, state, actor,
                     ),
                 )
                 .find(|i| i.id == interaction_id)?;

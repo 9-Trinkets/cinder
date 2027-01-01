@@ -139,6 +139,9 @@ pub(crate) fn apply_world_effect(
         WorldEffect::ActorSpeech(speech) => {
             narrative::apply_actor_speech(state, content, speech, lines);
         }
+        WorldEffect::RestorePlayerPartyResources => {
+            state.restore_player_party_resources(content);
+        }
         _ => {}
     }
     Ok(())

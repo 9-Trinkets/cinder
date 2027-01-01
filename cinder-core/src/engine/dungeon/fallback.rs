@@ -141,7 +141,6 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             reward_item: None,
             reward_blueprint: None,
             reward_gold: Some(aid.reward_gold),
-            join_as_ally: false,
             reveal_floor_map: true,
         });
     }
@@ -212,6 +211,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             title: None,
             inspect_text: npc_inspect,
             greeting: npc_greeting,
+            recruitment_line: None,
             persona_notes: vec![
                 format!("A delver camping on Floor {floor} ({}).", theme.title),
                 format!(

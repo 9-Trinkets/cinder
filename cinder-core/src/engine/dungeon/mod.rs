@@ -69,6 +69,7 @@ pub use generation_rolls::{
 };
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
+pub(crate) use materialize_npcs::dynamic_recruitment_interactions_for_actor;
 pub use npc_lifecycle::apply_npc_movements;
 pub use profile_catalog::ActorProfileBrief;
 pub(crate) use quest_storyteller::commit_storyteller_commissions;

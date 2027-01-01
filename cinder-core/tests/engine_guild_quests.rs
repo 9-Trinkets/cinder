@@ -13,6 +13,7 @@ use cinder_core::engine::dungeon::{
     QuestReward, QuestStatus, WorldFactVisibility, build_floor_skeleton, fallback_floor_spec,
     materialize_floor, materialize_floor_quests,
 };
+use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use std::sync::{Arc, Mutex};
@@ -155,11 +156,21 @@ fn flora_gathering_quest_materializes_on_floor_1_and_auto_completes_on_harvest()
     let draught_before = before_state.item_count("herb_draught");
 
     // Harvest both clusters -> quest completes automatically on the second cluster!
-    for (room_id, feature_id, interaction_id) in flora_rooms {
+    for (index, (room_id, feature_id, interaction_id)) in flora_rooms.into_iter().enumerate() {
         runtime = move_runtime_to_room(runtime, Arc::clone(&dialogue), &room_id);
-        runtime
+        let turn = runtime
             .run_turn(&format!("do {feature_id}:{interaction_id}"))
             .expect("harvest flora");
+        assert_eq!(
+            turn.lines.iter().any(|line| {
+                line.kind == NarrativeLineKind::Note
+                    && line.speaker.as_deref() == Some("Guild Commission Fulfilled")
+                    && line.text.contains("Luminous Moss for the Exchange")
+                    && line.text.contains("45 Gold")
+            }),
+            index == 1,
+            "expected the completion note only on the final harvest"
+        );
     }
 
     let after_state = runtime.export_state().expect("state after auto-complete");

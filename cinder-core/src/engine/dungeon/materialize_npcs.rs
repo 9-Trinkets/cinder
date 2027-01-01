@@ -2,9 +2,84 @@ use super::materialize::non_empty;
 use super::materialize_npc_choices::build_story_choice_interaction;
 use super::spec::GeneratedNpcFlavor;
 use crate::content::types::{
-    ActorCapability, ActorDefinition, ActorPromptContext, ContentPack, Interaction, ShopListing,
+    ActorCapability, ActorDefinition, ActorPromptContext, ContentPack, Interaction, PackMessage,
+    ShopListing, WorldEffect,
 };
+use crate::engine::narrative::NarrativeLineKind;
+use crate::engine::state::{ActorStance, WorldState};
 use std::collections::BTreeMap;
+
+const RECRUIT_INTERACTION_ID: &str = "recruit_to_party";
+const RECRUITMENT_LINE_KEY: &str = "recruitment_line";
+
+/// Dynamic `Invite to Party` interaction offered automatically on any living,
+/// non-hostile, unrecruited combat-capable dungeon NPC (`DungeonDelver`).
+pub(crate) fn dynamic_recruitment_interactions_for_actor(
+    content: &ContentPack,
+    state: &WorldState,
+    actor: &ActorDefinition,
+) -> Vec<Interaction> {
+    if content.settings.player_party().is_none()
+        || content.is_player_actor(&actor.id)
+        || actor.attackable
+        || actor.is_offstage()
+        || !actor.has_capability(ActorCapability::DungeonDelver)
+        || state.follows_player(&actor.id)
+        || matches!(
+            state.stance(&actor.id),
+            ActorStance::Allied | ActorStance::Hostile
+        )
+        || state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+        || super::recovery::is_actor_currently_fallen(state, &actor.id)
+    {
+        return Vec::new();
+    }
+    let label = content
+        .render_message("ui.recruit_to_party", &[])
+        .unwrap_or_else(|| "Invite to Party".to_string());
+    let acceptance = actor
+        .game_data
+        .get(RECRUITMENT_LINE_KEY)
+        .cloned()
+        .or_else(|| content.render_message("party.recruit_acceptance", &[]))
+        .unwrap_or_else(|| "I'll join you. We'll watch each other's backs down there.".to_string());
+    let joined_line = content
+        .render_message("party.actor_joined", &[("actor", actor.name.as_str())])
+        .unwrap_or_else(|| format!("{} joins your party.", actor.name));
+    vec![Interaction {
+        id: RECRUIT_INTERACTION_ID.to_string(),
+        label,
+        aliases: vec![
+            "invite".to_string(),
+            "recruit".to_string(),
+            "join party".to_string(),
+            "invite to party".to_string(),
+        ],
+        when: Vec::new(),
+        lines: vec![
+            PackMessage::Styled {
+                kind: NarrativeLineKind::Speech,
+                text: acceptance,
+                speaker: Some(actor.id.clone()),
+                target: None,
+            },
+            PackMessage::styled(NarrativeLineKind::Narration, joined_line),
+        ],
+        effects: vec![
+            WorldEffect::ConvertActorToAlly {
+                actor_id: actor.id.clone(),
+                follows_player: true,
+                messages: Vec::new(),
+            },
+            WorldEffect::SetStoryVar {
+                key: format!("choice_memory:{}:joined_party", actor.id),
+                value: "Joined the adventurer's party to delve deeper together.".to_string(),
+                messages: Vec::new(),
+            },
+        ],
+        repeatable: false,
+    }]
+}
 
 pub(super) fn build_wandering_npc(
     floor: u32,
@@ -95,6 +170,21 @@ pub(super) fn build_wandering_npc(
         interactions,
         ..Default::default()
     };
+    if let Some(line) = npc
+        .recruitment_line
+        .as_deref()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .or_else(|| {
+            existing
+                .and_then(|actor| actor.game_data.get(RECRUITMENT_LINE_KEY))
+                .map(String::as_str)
+        })
+    {
+        actor
+            .game_data
+            .insert(RECRUITMENT_LINE_KEY.to_string(), line.to_string());
+    }
     content.apply_actor_profiles(&mut actor);
     actor
         .initial_stats

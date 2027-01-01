@@ -17,6 +17,7 @@ fn npc_with_choices(choices: Vec<GeneratedStoryChoice>) -> GeneratedNpcFlavor {
         title: None,
         inspect_text: "A soot-streaked tinker.".to_string(),
         greeting: "The seals shift when the guardians wake.".to_string(),
+        recruitment_line: None,
         persona_notes: vec!["Knows the lower tunnels.".to_string()],
         choices,
         profiles: Vec::new(),
@@ -35,9 +36,9 @@ fn generated_npc_keeps_dialogue_in_conversation_and_only_materializes_mechanics(
             ..Default::default()
         },
         GeneratedStoryChoice {
-            id: "join".to_string(),
-            label: "Invite Bram to join".to_string(),
-            join_as_ally: true,
+            id: "chart".to_string(),
+            label: "Share floor charts".to_string(),
+            reveal_floor_map: true,
             ..Default::default()
         },
     ]);
@@ -45,7 +46,7 @@ fn generated_npc_keeps_dialogue_in_conversation_and_only_materializes_mechanics(
     let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
 
     assert_eq!(actor.interactions.len(), 1);
-    assert_eq!(actor.interactions[0].id, "join");
+    assert_eq!(actor.interactions[0].id, "chart");
     assert!(
         actor
             .prompt_context
