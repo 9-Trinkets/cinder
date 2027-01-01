@@ -17,9 +17,6 @@ pub struct DungeonSettingsDefinition {
     /// Nonempty template opts new games into independent opening campaign generation.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub campaign_template: String,
-    /// Pack-authored alternatives used when the Campaign Designer is unavailable.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub fallback_campaigns: Vec<crate::engine::campaign::CampaignCharter>,
     /// Surface hub room id where dungeon return waystones and Floor 1 ascent lead back.
     pub hub_room_id: String,
     /// Optional feature id inside `hub_room_id` that receives fast-travel
@@ -57,6 +54,12 @@ pub struct DungeonSettingsDefinition {
     /// archetypes, and new NPC introductions.
     #[serde(default)]
     pub generation: DungeonGenerationConfig,
+}
+
+impl DungeonSettingsDefinition {
+    pub fn generates_campaign(&self) -> bool {
+        !self.campaign_template.trim().is_empty()
+    }
 }
 
 /// Configurable randomization weights for dungeon floor quests and NPCs.

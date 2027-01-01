@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 struct Designer {
-    charter: Option<CampaignCharter>,
+    charter: Mutex<Option<CampaignCharter>>,
     openings: AtomicUsize,
     floors: Mutex<Vec<DungeonFloorRequest>>,
 }
@@ -25,7 +25,7 @@ struct Designer {
 impl Designer {
     fn new(charter: Option<CampaignCharter>) -> Self {
         Self {
-            charter,
+            charter: Mutex::new(charter),
             openings: AtomicUsize::new(0),
             floors: Mutex::default(),
         }
@@ -57,7 +57,11 @@ impl DialogueGenerator for Designer {
         );
         assert!(request.guild_template.contains("Spellblade"));
         self.openings.fetch_add(1, Ordering::SeqCst);
-        self.charter.clone().ok_or_else(|| "offline".into())
+        self.charter
+            .lock()
+            .unwrap()
+            .clone()
+            .ok_or_else(|| "offline".into())
     }
 
     fn generate_dungeon_floor(
@@ -134,11 +138,88 @@ impl DialogueGenerator for Designer {
     }
 }
 
+fn drafted_charter() -> CampaignCharter {
+    let lore: Vec<_> = [
+        (
+            "reedfolk",
+            "people",
+            "Reedfolk ferry families read the current by touch.",
+        ),
+        (
+            "glassborn",
+            "people",
+            "Glassborn masons work on both sides of the border.",
+        ),
+        (
+            "morveth",
+            "deity",
+            "Morveth keeps promises spoken over water.",
+        ),
+        (
+            "synod",
+            "faith",
+            "The Lantern Synod lights lamps at shuttered wells.",
+        ),
+        (
+            "salt_crown",
+            "realm",
+            "The Salt Crown taxes river crossings.",
+        ),
+        (
+            "surveyors",
+            "organization",
+            "Greyline Survey is buying old flood charts.",
+        ),
+        (
+            "flood_year",
+            "history",
+            "A flood vanished overnight and left salt at the Gate.",
+        ),
+        (
+            "crowned_gate",
+            "dungeon",
+            "Delvers think the floodgate seals the tomb of Morveth.",
+        ),
+        (
+            "buried_towns",
+            "dungeon",
+            "The gate holds water diverted from three towns erased from the map.",
+        ),
+        (
+            "salt_moths",
+            "creature",
+            "Salt-moths gather around discarded survey equipment.",
+        ),
+    ]
+    .into_iter()
+    .map(|(id, kind, statement)| {
+        json!({
+            "id": id, "kind": kind, "statement": statement, "topics": [id],
+            "visibility": if id == "buried_towns" { "gm_only" } else { "public" },
+        })
+    })
+    .collect();
+    serde_json::from_value(json!({
+        "title": "The Salt Below",
+        "opening": "A chartered expedition is missing below the Guild.",
+        "lore": lore,
+        "cast": [
+            {"id": "nesra", "name": "Nesra", "role": "Guild flood scout", "goal": "Find her mentor", "connection": "Her mentor lent Orven a chart."},
+            {"id": "orven", "name": "Orven", "role": "Greyline pathfinder", "goal": "Find a road below", "connection": "He owes Nesra her mentor's chart."},
+            {"id": "tavik", "name": "Tavik", "role": "Lamp trader", "goal": "Find a missing lamp", "connection": "The Lantern Synod taught him to read flood marks."}
+        ],
+        "arcs": [
+            {"id": "scout_lantern", "title": "The Scout's Lantern", "premise": "Nesra seeks traces of her mentor."},
+            {"id": "charts_at_auction", "title": "Charts at Auction", "premise": "The Crown and Greyline want the same survey records."},
+            {"id": "gate_below", "title": "The Gate Below", "premise": "The Guild wants to know what the floodgate protects."}
+        ]
+    })).unwrap()
+}
+
 #[test]
 fn opening_charter_survives_reload_and_grounds_independent_floor_designers() {
     let pack = load_named_pack("lyra", Some("en")).unwrap();
-    let mut drafted = pack.settings.dungeon.as_ref().unwrap().fallback_campaigns[0].clone();
-    drafted.opening = "A chartered expedition is missing below the Guild.".into();
+    let drafted = drafted_charter();
     let designer = Arc::new(Designer::new(Some(drafted.clone())));
     let runtime =
         CinderRuntime::new_game_with_dialogue_generator(pack.clone(), designer.clone(), 1).unwrap();
@@ -195,29 +276,41 @@ fn opening_charter_survives_reload_and_grounds_independent_floor_designers() {
 }
 
 #[test]
-fn invalid_or_offline_campaign_uses_seeded_fallback_without_affecting_old_saves() {
+fn failed_campaign_opening_returns_an_error_and_can_be_retried() {
     let pack = load_named_pack("lyra", Some("en")).unwrap();
-    let old_state = WorldState::new(&pack);
-    let mut invalid = pack.settings.dungeon.as_ref().unwrap().fallback_campaigns[0].clone();
+    let drafted = drafted_charter();
+    let mut invalid = drafted.clone();
     invalid.lore.clear();
-    for (seed, draft, title) in [
-        (0, None, "The Salt Below"),
-        (1, Some(invalid), "The Ashen Orchard"),
-    ] {
-        let designer = Arc::new(Designer::new(draft));
-        let runtime =
-            CinderRuntime::new_game_with_dialogue_generator(pack.clone(), designer, seed).unwrap();
+    let designer = Arc::new(Designer::new(None));
+    for (seed, response) in [None, Some(invalid)].into_iter().enumerate() {
+        *designer.charter.lock().unwrap() = response;
+        let result = CinderRuntime::new_game_with_dialogue_generator(
+            pack.clone(),
+            designer.clone(),
+            seed as u64,
+        );
         assert_eq!(
-            runtime
-                .export_state()
-                .unwrap()
-                .generated_world
-                .campaign
-                .unwrap()
-                .title,
-            title
+            result
+                .err()
+                .expect("no opening runtime on failure")
+                .to_string(),
+            "campaign generation failed"
         );
     }
+    *designer.charter.lock().unwrap() = Some(drafted.clone());
+    let runtime =
+        CinderRuntime::new_game_with_dialogue_generator(pack, designer.clone(), 2).unwrap();
+    assert_eq!(
+        runtime.export_state().unwrap().generated_world.campaign,
+        Some(drafted)
+    );
+    assert_eq!(designer.openings.load(Ordering::SeqCst), 3);
+}
+
+#[test]
+fn old_saves_do_not_trigger_campaign_generation() {
+    let pack = load_named_pack("lyra", Some("en")).unwrap();
+    let old_state = WorldState::new(&pack);
     let designer = Arc::new(Designer::new(None));
     let runtime =
         CinderRuntime::with_dialogue_generator(pack, old_state, designer.clone()).unwrap();

@@ -128,25 +128,21 @@ pub(crate) fn initialize(
         .settings
         .dungeon
         .as_ref()
-        .filter(|config| !config.campaign_template.trim().is_empty())
+        .filter(|config| config.generates_campaign())
     else {
         return Ok(());
     };
     let request = CampaignRequest::new(content, seed, config.campaign_template.clone());
-    let charter = match designer.generate_campaign(&request).and_then(|charter| {
-        charter.validate(content)?;
-        Ok(charter)
-    }) {
-        Ok(charter) => charter,
-        Err(error) => {
-            eprintln!("[cinder] Campaign Designer unavailable: {error}; using authored charter");
-            let count = config.fallback_campaigns.len() as u64;
-            if count == 0 {
-                return Err("campaign generation requires an authored fallback".into());
-            }
-            config.fallback_campaigns[(seed % count) as usize].clone()
-        }
-    };
+    let charter = designer
+        .generate_campaign(&request)
+        .and_then(|charter| {
+            charter.validate(content)?;
+            Ok(charter)
+        })
+        .map_err(|error| {
+            eprintln!("[cinder] Campaign Designer failed: {error}");
+            "campaign generation failed".to_string()
+        })?;
     state.generated_world.chronicle = charter.seed_chronicle();
     state.generated_world.campaign = Some(charter);
     Ok(())

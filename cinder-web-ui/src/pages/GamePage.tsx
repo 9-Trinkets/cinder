@@ -485,10 +485,11 @@ export default function GamePage() {
           onCancel={() => setShowExitConfirm(false)}
         />
       )}
-
       {pendingTransition && (
         <TransitionOverlay
-          transition={pendingTransition}
+          label={`Floor ${pendingTransition.floor_number}`}
+          heading={pendingTransition.heading}
+          subtitle={pendingTransition.subtitle}
           error={transitionError}
           onRetry={retryTransition}
           onCancel={() => void cancelPendingTransition()}

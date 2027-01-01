@@ -22,6 +22,7 @@ pub struct PackInfo {
     pub description: String,
     pub theme: cinder_core::content::types::ThemeDefinition,
     pub tags: Vec<String>,
+    pub generates_campaign: bool,
     /// The pack's own default language when no locale is chosen.
     pub default_language: String,
     /// Every locale this pack ships, for availability-aware UI.
@@ -70,6 +71,10 @@ pub async fn list_packs(
                     description: settings.description,
                     theme: settings.theme,
                     tags: settings.tags,
+                    generates_campaign: settings
+                        .dungeon
+                        .as_ref()
+                        .is_some_and(|dungeon| dungeon.generates_campaign()),
                     default_language,
                     locale_options,
                 }

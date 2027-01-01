@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { LOCALE_LABELS, quote, formatClockLabel, useI18n } from '../i18n'
@@ -6,6 +6,7 @@ import * as api from '../api'
 import Button from '../components/Button'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Skeleton from '../components/Skeleton'
+import TransitionOverlay from '../components/TransitionOverlay'
 import { useToast } from '../components/Toast'
 import { toErrorMessage } from '../utils/error'
 import { themeVars } from '../utils/theme'
@@ -32,6 +33,8 @@ export default function PackDetailPage() {
   const [bookmarks, setBookmarks] = useState<api.BookmarkInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
+  const createInFlight = useRef(false)
+  const [openingError, setOpeningError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [deletingBookmark, setDeletingBookmark] = useState<string | null>(null)
   const [confirmDeleteBookmark, setConfirmDeleteBookmark] = useState<string | null>(null)
@@ -106,7 +109,9 @@ export default function PackDetailPage() {
   }
 
   async function create() {
-    if (!token || !packId) return
+    if (!token || !packId || createInFlight.current) return
+    createInFlight.current = true
+    setOpeningError(null)
     setCreating(true)
     try {
       const play = await api.createPlay(token, packId, locale)
@@ -118,8 +123,11 @@ export default function PackDetailPage() {
         },
       })
     } catch (err: unknown) {
-      showToast(toErrorMessage(err, t('pack.failedCreate')), 'error')
+      const message = toErrorMessage(err, t('pack.failedCreate'))
+      if (pack?.generates_campaign) setOpeningError(message)
+      else showToast(message, 'error')
     } finally {
+      createInFlight.current = false
       setCreating(false)
     }
   }
@@ -383,6 +391,20 @@ export default function PackDetailPage() {
           confirmLabel={t('pack.confirmDelete')}
           onConfirm={() => doDeleteBookmark(confirmDeleteBookmark)}
           onCancel={() => setConfirmDeleteBookmark(null)}
+        />
+      )}
+
+      {pack?.generates_campaign && (creating || openingError !== null) && (
+        <TransitionOverlay
+          label={pack.title}
+          heading={t('pack.opening')}
+          subtitle={t('pack.openingSubtitle')}
+          statusLines={[t('pack.openingStatus')]}
+          error={openingError}
+          retryLabel={t('pack.openingRetry')}
+          cancelLabel={t('pack.openingBack')}
+          onRetry={() => void create()}
+          onCancel={() => setOpeningError(null)}
         />
       )}
     </div>

@@ -98,6 +98,7 @@ export interface PackInfo {
   description: string
   theme: ThemeDefinition
   tags?: string[]
+  generates_campaign?: boolean
   default_language: string
   locale_options: LocaleItem[]
 }

@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
-import * as api from '../api'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 const STATUS_LINES = [
   'Listening for echoes in the dark...',
@@ -14,22 +13,33 @@ const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Full-screen pack-themed transition card shown while the AI GM generates an
- * uncharted dungeon floor. Matches CardMovie aesthetics and offers Retry/Return
- * controls if generation fails.
+ * Pack-themed transition card for campaign and floor generation.
  */
 export default function TransitionOverlay({
-  transition,
+  label,
+  heading,
+  subtitle,
+  statusLines = STATUS_LINES,
+  retryLabel = 'Try Again',
+  cancelLabel = 'Step Back',
   error,
   onRetry,
   onCancel,
 }: {
-  transition: api.PendingTransitionInfo
+  label: string
+  heading: string
+  subtitle: string
+  statusLines?: readonly string[]
+  retryLabel?: string
+  cancelLabel?: string
   error: string | null
   onRetry: () => void
   onCancel: () => void
 }) {
   const [statusIndex, setStatusIndex] = useState(0)
+  const dialog = useRef<HTMLDivElement>(null)
+  const retry = useRef<HTMLButtonElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
   const motion = !reducedMotion()
 
   const motes = useMemo(
@@ -45,20 +55,44 @@ export default function TransitionOverlay({
   )
 
   useEffect(() => {
-    if (error) return
+    if (error || statusLines.length < 2) return
     const timer = setInterval(() => {
-      setStatusIndex(prev => (prev + 1) % STATUS_LINES.length)
+      setStatusIndex(prev => (prev + 1) % statusLines.length)
     }, 2600)
     return () => clearInterval(timer)
-  }, [error, transition.floor_number])
+  }, [error, label, statusLines.length])
+
+  useEffect(() => {
+    const previous = document.activeElement
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
+    }
+  }, [])
+  useEffect(() => {
+    const target = error ? retry.current : dialog.current
+    target?.focus()
+  }, [error])
 
   return (
     <div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
-      aria-live="polite"
-      aria-label={transition.heading}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden"
+      aria-label={heading}
+      tabIndex={-1}
+      onKeyDown={event => {
+        if (event.key !== 'Tab') return
+        if (!error) {
+          event.preventDefault()
+        } else if (event.shiftKey && document.activeElement === retry.current) {
+          event.preventDefault()
+          cancel.current?.focus()
+        } else if (!event.shiftKey && document.activeElement === cancel.current) {
+          event.preventDefault()
+          retry.current?.focus()
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden outline-none"
       style={{
         background: 'var(--color-base)',
         color: 'var(--color-text)',
@@ -108,20 +142,21 @@ export default function TransitionOverlay({
           className="text-xs font-mono uppercase tracking-[0.28em]"
           style={{ color: 'var(--color-gold)' }}
         >
-          Floor {transition.floor_number}
+          {label}
         </div>
-        <h2 className="text-2xl sm:text-3xl tracking-wide font-normal">{transition.heading}</h2>
+        <h2 className="text-2xl sm:text-3xl tracking-wide font-normal">{heading}</h2>
         <p className="text-base sm:text-lg leading-relaxed" style={{ color: 'var(--color-muted)' }}>
-          {transition.subtitle}
+          {subtitle}
         </p>
 
         {error ? (
           <div className="mt-4 flex flex-col items-center gap-4 w-full">
-            <p className="text-sm font-mono" style={{ color: 'var(--color-love)' }}>
+            <p role="alert" className="text-sm font-mono" style={{ color: 'var(--color-love)' }}>
               {error}
             </p>
             <div className="flex items-center gap-3">
               <button
+                ref={retry}
                 type="button"
                 onClick={onRetry}
                 className="px-4 py-1.5 rounded-md text-sm font-medium cursor-pointer transition hover:brightness-110"
@@ -130,9 +165,10 @@ export default function TransitionOverlay({
                   color: 'var(--color-base)',
                 }}
               >
-                Try Again
+                {retryLabel}
               </button>
               <button
+                ref={cancel}
                 type="button"
                 onClick={onCancel}
                 className="px-4 py-1.5 rounded-md text-sm font-medium cursor-pointer border transition hover:brightness-110"
@@ -141,7 +177,7 @@ export default function TransitionOverlay({
                   color: 'var(--color-text)',
                 }}
               >
-                Step Back
+                {cancelLabel}
               </button>
             </div>
           </div>
@@ -151,7 +187,7 @@ export default function TransitionOverlay({
               {[0, 1, 2].map(dot => (
                 <span
                   key={dot}
-                  className="h-1.5 w-1.5 rounded-full animate-pulse"
+                  className="h-1.5 w-1.5 rounded-full motion-safe:animate-pulse"
                   style={{
                     backgroundColor: 'var(--color-gold)',
                     animationDelay: `${dot * 240}ms`,
@@ -164,7 +200,7 @@ export default function TransitionOverlay({
               className="text-sm italic"
               style={{ color: 'var(--color-muted)' }}
             >
-              {STATUS_LINES[statusIndex]}
+              {statusLines[statusIndex % statusLines.length]}
             </p>
           </div>
         )}

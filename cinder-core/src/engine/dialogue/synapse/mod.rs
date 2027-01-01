@@ -8,7 +8,7 @@ use crate::engine::neuron::{
 };
 use serde_json::json;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::DialogueGenerator;
 use super::parsing::parse_menu_intent_label;
@@ -25,7 +25,7 @@ const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarize
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
 const CAMPAIGN_GENERATION_TIMEOUT: Duration = Duration::from_secs(18);
-const DUNGEON_FLOOR_GENERATION_TIMEOUT: Duration = Duration::from_secs(18);
+const DUNGEON_FLOOR_GENERATION_TIMEOUT: Duration = Duration::from_secs(45);
 const VALIDATED_ROLE_MAX_ATTEMPTS: usize = 4;
 
 pub struct SynapseDialogueGenerator {
@@ -260,28 +260,15 @@ impl DialogueGenerator for SynapseDialogueGenerator {
         request: &crate::engine::dungeon::DungeonFloorRequest,
     ) -> Result<crate::engine::dungeon::GeneratedFloorSpec, String> {
         validate_design_desk_roles(&self.workflow)?;
-        let deadline = Instant::now() + DUNGEON_FLOOR_GENERATION_TIMEOUT;
-        let floor = crate::engine::dungeon::run_design_desk_pipeline(
-            request,
-            &|role, prompt, system_prompt| {
-                self.run_text_role_with_timeout(
-                    role.role_name(),
-                    prompt,
-                    system_prompt,
-                    remaining_floor_generation_time(deadline)?,
-                )
-            },
-        );
-        remaining_floor_generation_time(deadline)?;
-        floor
+        crate::engine::dungeon::run_design_desk_pipeline(request, &|role, prompt, system_prompt| {
+            self.run_text_role_with_timeout(
+                role.role_name(),
+                prompt,
+                system_prompt,
+                DUNGEON_FLOOR_GENERATION_TIMEOUT,
+            )
+        })
     }
-}
-
-fn remaining_floor_generation_time(deadline: Instant) -> Result<Duration, String> {
-    deadline
-        .checked_duration_since(Instant::now())
-        .filter(|remaining| !remaining.is_zero())
-        .ok_or_else(|| "dungeon floor generation deadline exceeded".into())
 }
 
 /// Validates that every Design Desk specialist role is explicitly registered in
@@ -311,16 +298,7 @@ pub(crate) fn validate_design_desk_roles(workflow: &WorkflowDefinition) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use super::remaining_floor_generation_time;
     use super::transition::parse_transition_commentary_response;
-    use std::time::{Duration, Instant};
-
-    #[test]
-    fn floor_specialists_get_only_the_remaining_budget() {
-        let deadline = Instant::now() + Duration::from_secs(2);
-        assert!(remaining_floor_generation_time(deadline).unwrap() <= Duration::from_secs(2));
-        assert!(remaining_floor_generation_time(Instant::now()).is_err());
-    }
 
     #[test]
     fn parse_transition_commentary_valid_json_object() {
