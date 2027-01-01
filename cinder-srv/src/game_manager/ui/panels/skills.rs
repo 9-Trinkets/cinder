@@ -20,9 +20,15 @@ pub(crate) fn build_skills_panel(
             let Some(panel_key) = action.ui.panel_key(&action.id) else {
                 continue;
             };
-            if panels.get(panel_key).is_none_or(Vec::is_empty) {
+            let Some(targets) = panels.get(panel_key).filter(|targets| !targets.is_empty()) else {
                 continue;
-            }
+            };
+            let direct_target = match targets.as_slice() {
+                [target] if action.has_effect(CommandEffect::AttackTarget) && !target.disabled => {
+                    target.command.as_ref()
+                }
+                _ => None,
+            };
             let title = content
                 .skill(&action.skill_id)
                 .map(|skill| skill.label.clone())
@@ -33,11 +39,11 @@ pub(crate) fn build_skills_panel(
                     id: action.id.clone(),
                     title,
                     subtitle: None,
-                    command: None,
+                    command: direct_target.cloned(),
                     disabled: false,
                     selected: false,
                     group: None,
-                    panel: Some(panel_key.to_string()),
+                    panel: direct_target.is_none().then(|| panel_key.to_string()),
                     prefill: None,
                     count: None,
                 },

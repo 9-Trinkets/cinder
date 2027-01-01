@@ -65,6 +65,71 @@ fn skills_consolidate_pack_authored_player_abilities() {
 }
 
 #[test]
+fn attacks_execute_directly_for_one_eligible_target_and_offer_a_choice_for_two() {
+    let mut pack = load_named_pack("lyra", None).expect("Lyra pack");
+    let room_id = pack.opening.start_room_id.clone();
+    for id in ["first_foe", "second_foe", "ally"] {
+        pack.actors.push(ActorDefinition {
+            id: id.to_string(),
+            name: id.to_string(),
+            room_id: room_id.clone(),
+            attackable: true,
+            initial_stats: [("hp".to_string(), 100)].into(),
+            ..Default::default()
+        });
+    }
+    rebuild_test_pack_indexes(&mut pack);
+    let mut state = WorldState::new(&pack);
+    state.set_actor_stance(
+        &pack,
+        "ally",
+        cinder_core::engine::state::ActorStance::Allied,
+        false,
+    );
+    state
+        .adjust_actor_stat(&pack, "second_foe", "hp", -100)
+        .unwrap();
+    let runtime = CinderRuntime::from_state(pack.clone(), state, false).expect("runtime");
+    let one = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot with one target");
+    let strike = one.panel_options["skills"]
+        .iter()
+        .find(|o| o.id == "attack")
+        .expect("Strike");
+    assert!(strike.panel.is_none());
+    let flame_edge = one.panel_options["skills"]
+        .iter()
+        .find(|o| o.id == "flame_edge")
+        .expect("Flame Edge");
+    assert_eq!(
+        flame_edge.command.as_deref(),
+        Some("cast flame_edge first_foe")
+    );
+    assert!(flame_edge.panel.is_none());
+    runtime
+        .run_turn(strike.command.as_deref().expect("direct Strike"))
+        .expect("attack");
+    let mut state = runtime.export_state().expect("state after attack");
+    assert!(state.actor_stat("first_foe", "hp") < 100);
+    state
+        .adjust_actor_stat(&pack, "second_foe", "hp", 100)
+        .unwrap();
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let two = build_ui_snapshot(&runtime, "lyra", &[]).expect("snapshot with two targets");
+    for id in ["attack", "flame_edge"] {
+        let option = two.panel_options["skills"]
+            .iter()
+            .find(|o| o.id == id)
+            .expect("attack option");
+        assert!(option.command.is_none());
+        let targets = &two.panel_options[option.panel.as_deref().expect("target picker")];
+        assert_eq!(
+            targets.iter().map(|o| o.id.as_str()).collect::<Vec<_>>(),
+            ["first_foe", "second_foe"]
+        );
+    }
+}
+
+#[test]
 fn items_live_in_overflow_include_ground_items_and_stay_pack_configurable() {
     let pack = load_named_pack("lyra", None).expect("Lyra pack");
     assert_eq!(

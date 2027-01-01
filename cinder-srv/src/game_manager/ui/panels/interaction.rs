@@ -19,9 +19,18 @@ pub(crate) fn build_interaction_panels(
     let feature_interactions = runtime
         .panel_options(&PanelDataSource::FeatureInteractions)
         .map_err(|error| error.to_string())?;
-    let merchant_id =
-        cinder_core::engine::shop::room_merchant(content, state, &state.current_room_id)
-            .map(|actor| actor.id.as_str());
+    let has_shop_panel = content.actions.iter().any(|action| {
+        action.player_enabled
+            && action.ui.panel_key(&action.id) == Some("shop")
+            && action
+                .ui
+                .panel_config
+                .as_ref()
+                .is_some_and(|config| config.data_source == PanelDataSource::Shop)
+    });
+    let merchant = has_shop_panel
+        .then(|| cinder_core::engine::shop::room_merchant(content, state, &state.current_room_id))
+        .flatten();
     let actor_actions: Vec<&ActionDefinition> = content
         .actions
         .iter()
@@ -88,11 +97,17 @@ pub(crate) fn build_interaction_panels(
                                 .id
                                 .split_once(':')
                                 .is_some_and(|(owner_id, _)| owner_id == target_id)
+                                && merchant.is_none_or(|merchant| {
+                                    super::shop::merchant_purchase_price(
+                                        content, merchant, &option.id,
+                                    )
+                                    .is_none()
+                                })
                         })
                         .cloned()
                         .map(PanelOptionData::from),
                 );
-                if merchant_id == Some(target_id) {
+                if merchant.is_some_and(|actor| actor.id == target_id) {
                     options.push(PanelOptionData {
                         id: format!("trade:{target_id}"),
                         title: "Trade".to_string(),

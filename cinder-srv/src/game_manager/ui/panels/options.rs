@@ -7,8 +7,7 @@ use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, WorldState, display_actor_name};
 use std::collections::BTreeMap;
 
-/// Actions whose panel options the UI builds generically instead of from the
-/// authored panel config.
+/// Actions whose panels are built independently of their authored config.
 fn is_generic_item_action(id: &str) -> bool {
     matches!(id, "take" | "give" | "use")
 }
@@ -128,7 +127,14 @@ fn build_authored_panel_options(
             take_options,
             panel_options,
         )?,
-        PanelDataSource::Shop => super::shop::build_shop_panels(content, state, panel_options),
+        PanelDataSource::Shop => super::shop::build_shop_panels(
+            content,
+            state,
+            &runtime
+                .panel_options(&PanelDataSource::ActorInteractions)
+                .map_err(|e| e.to_string())?,
+            panel_options,
+        ),
         data_source => runtime
             .panel_options(data_source)
             .map_err(|error| error.to_string())?
@@ -139,8 +145,7 @@ fn build_authored_panel_options(
     Ok(options)
 }
 
-/// Options for a panel backed by room exits. When the authored exit label differs
-/// from the destination room title, the destination room title becomes the subtitle.
+/// Shows the destination room as a subtitle when it differs from the exit label.
 pub(crate) fn map_exit_panel_options(
     runtime: &CinderRuntime,
 ) -> Result<Vec<PanelOptionData>, String> {
@@ -363,9 +368,7 @@ fn map_teleport_anchor_options(
         .collect())
 }
 
-/// Builds a two-step spell/skill panel: the main `cast` panel lists each known
-/// castable skill once, while single-enemy spells open a `cast-target:<skill>`
-/// subpanel listing the living enemies in the current room.
+/// Lists known castable skills and builds a target picker only when needed.
 fn build_castable_skill_panels(
     content: &ContentPack,
     state: &WorldState,
@@ -439,7 +442,11 @@ fn build_castable_skill_entry(
         Some(details.join(" · "))
     };
 
-    if skill.cast_is_self_target() || skill.cast_is_all_enemies() {
+    if skill.cast_is_self_target() || skill.cast_is_all_enemies() || targets.len() == 1 {
+        let mut command = format!("cast {}", skill.id);
+        if !skill.cast_is_self_target() && !skill.cast_is_all_enemies() {
+            command.push_str(&format!(" {}", targets[0].0));
+        }
         let aoe_tag = if skill.cast_is_all_enemies() && targets.len() > 1 {
             " — All Enemies"
         } else {
@@ -449,7 +456,7 @@ fn build_castable_skill_entry(
             id: skill.id.clone(),
             title: format!("{}{aoe_tag}", skill.label),
             subtitle,
-            command: (!insufficient).then(|| format!("cast {}", skill.id)),
+            command: (!insufficient).then_some(command),
             disabled: insufficient,
             selected: false,
             group: None,

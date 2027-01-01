@@ -125,7 +125,7 @@ export function describePanelPick(
   const title = option.title?.trim()
   if (!title) return undefined
   if (panelName === 'shop-buy') {
-    return t('hud.buyItem', { item: title })
+    return option.command?.startsWith('buy ') ? t('hud.buyItem', { item: title }) : title
   }
   if (panelName === 'shop-sell') {
     return title.startsWith('Sell All') ? title : t('hud.sellItem', { item: title })

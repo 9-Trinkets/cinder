@@ -1,6 +1,7 @@
 use super::super::PanelOptionData;
 use super::item_group;
-use cinder_core::content::types::{ContentPack, ItemDefinition};
+use cinder_core::content::types::{ActorDefinition, ContentPack, ItemDefinition, WorldEffect};
+use cinder_core::engine::runtime::PanelOption;
 use cinder_core::engine::shop::{
     available_shop_listings, currency_settings, player_currency, room_merchant,
     sellable_inventory_items,
@@ -8,10 +9,46 @@ use cinder_core::engine::shop::{
 use cinder_core::engine::state::WorldState;
 use std::collections::BTreeMap;
 
+pub(super) fn merchant_purchase_price(
+    content: &ContentPack,
+    merchant: &ActorDefinition,
+    option_id: &str,
+) -> Option<u32> {
+    let currency = currency_settings(content)?;
+    let (owner, interaction_id) = option_id.split_once(':')?;
+    if owner != merchant.id {
+        return None;
+    }
+    let effects = &merchant
+        .interactions
+        .iter()
+        .find(|i| i.id == interaction_id)?
+        .effects;
+    if !effects.iter().any(|effect| {
+        matches!(
+            effect,
+            WorldEffect::AcquireItem { .. } | WorldEffect::GrantItem { .. }
+        )
+    }) {
+        return None;
+    }
+    effects.iter().find_map(|effect| match effect {
+        WorldEffect::AdjustActorStat {
+            actor_id,
+            stat,
+            delta,
+        } if content.is_player_actor(actor_id) && stat == &currency.stat_id && *delta < 0 => {
+            Some(delta.unsigned_abs())
+        }
+        _ => None,
+    })
+}
+
 /// Builds the two-step merchant panel (`shop` -> `shop-buy` / `shop-sell`).
 pub(super) fn build_shop_panels(
     content: &ContentPack,
     state: &WorldState,
+    actor_options: &[PanelOption],
     panel_options: &mut BTreeMap<String, Vec<PanelOptionData>>,
 ) -> Vec<PanelOptionData> {
     let Some(currency) = currency_settings(content) else {
@@ -21,11 +58,10 @@ pub(super) fn build_shop_panels(
         return Vec::new();
     };
     let balance = player_currency(content, state);
-    let mut listings = available_shop_listings(content, state, merchant);
-    listings.sort_by_key(|(_, _, price)| *price);
+    let listings = available_shop_listings(content, state, merchant);
     let sellable = sellable_inventory_items(content, state);
 
-    let buy_options: Vec<PanelOptionData> = listings
+    let mut buy_options: Vec<_> = listings
         .iter()
         .map(|(_, item, price)| {
             let affordable = balance >= *price;
@@ -42,20 +78,28 @@ pub(super) fn build_shop_panels(
                     format!("{price} {} · {summary}", currency.label)
                 })
             };
-            PanelOptionData {
-                id: item.id.clone(),
-                title: item.label.clone(),
-                subtitle,
-                command: affordable.then(|| format!("buy {}", item.id)),
-                disabled: !affordable,
-                selected: false,
-                group: Some(item_group(Some(item)).to_string()),
-                panel: None,
-                prefill: None,
-                count: None,
-            }
+            (
+                *price,
+                PanelOptionData {
+                    id: item.id.clone(),
+                    title: item.label.clone(),
+                    subtitle,
+                    command: affordable.then(|| format!("buy {}", item.id)),
+                    disabled: !affordable,
+                    selected: false,
+                    group: Some(item_group(Some(item)).to_string()),
+                    panel: None,
+                    prefill: None,
+                    count: None,
+                },
+            )
         })
         .collect();
+    buy_options.extend(actor_options.iter().filter_map(|option| {
+        let price = merchant_purchase_price(content, merchant, &option.id)?;
+        Some((price, option.clone().into()))
+    }));
+    buy_options.sort_by_key(|(price, _)| *price);
     let mut sell_options = Vec::new();
     for (item, count, unit_price) in &sellable {
         let group = Some(item_group(Some(item)).to_string());
@@ -101,7 +145,10 @@ pub(super) fn build_shop_panels(
 
     let buy_count = buy_options.len();
     let sell_count: u32 = sellable.iter().map(|(_, count, _)| *count).sum();
-    panel_options.insert("shop-buy".to_string(), buy_options);
+    panel_options.insert(
+        "shop-buy".to_string(),
+        buy_options.into_iter().map(|(_, option)| option).collect(),
+    );
     panel_options.insert(
         "shop-sell".to_string(),
         sell_options.into_iter().map(|(_, option)| option).collect(),
@@ -266,7 +313,7 @@ mod tests {
 
         let state = WorldState::new(&pack);
         let mut panels = BTreeMap::new();
-        let top = build_shop_panels(&pack, &state, &mut panels);
+        let top = build_shop_panels(&pack, &state, &[], &mut panels);
 
         assert_eq!(top.len(), 2);
         assert_eq!(top[0].panel.as_deref(), Some("shop-buy"));
@@ -320,7 +367,16 @@ mod tests {
                 dungeon.fallback_aid_choice.clone(),
             )
             .with_actor_profiles(profiles);
-        let spec = fallback_floor_spec(&request).expect("fallback floor");
+        let mut spec = fallback_floor_spec(&request).expect("fallback floor");
+        spec.npc
+            .choices
+            .push(cinder_core::engine::dungeon::GeneratedStoryChoice {
+                id: "buy_spare_draught".to_string(),
+                label: "Buy a spare draught".to_string(),
+                cost_gold: Some(1),
+                reward_item: Some("herb_draught".to_string()),
+                ..Default::default()
+            });
         let floor = materialize_floor(&skeleton, &spec, &pack);
         let merchant = floor
             .actors
@@ -335,6 +391,9 @@ mod tests {
         world.apply_to(&mut pack);
         let mut state = WorldState::new(&pack);
         state.current_room_id = merchant_room;
+        state
+            .adjust_actor_stat(&pack, "player", "gold", 10)
+            .expect("fund player");
         let shop_action = pack.action("shop").expect("shop action");
         assert!(cinder_core::engine::turn_policies::action_is_available(
             &pack,
@@ -342,17 +401,6 @@ mod tests {
             shop_action,
             &state.current_room_id,
         ));
-        let mut panels = BTreeMap::new();
-
-        let top = build_shop_panels(&pack, &state, &mut panels);
-
-        assert_eq!(top.len(), 2);
-        assert_eq!(panels["shop-buy"].len(), 2);
-        assert!(
-            panels["shop-buy"]
-                .iter()
-                .all(|option| option.id.starts_with("floor_2_merchant_stock_"))
-        );
         let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
         let snapshot =
             super::super::super::build_ui_snapshot(&runtime, "test", &[]).expect("snapshot");
@@ -368,10 +416,37 @@ mod tests {
             .expect("merchant interaction target");
         assert_eq!(merchant_target.title, merchant_name);
         let merchant_panel = merchant_target.panel.as_deref().expect("merchant panel");
+        let purchase_id = format!("{merchant_id}:buy_spare_draught");
+        assert!(
+            !snapshot.panel_options[merchant_panel]
+                .iter()
+                .any(|option| option.id == purchase_id)
+        );
         assert!(
             snapshot.panel_options[merchant_panel]
                 .iter()
                 .any(|option| option.title == "Trade" && option.panel.as_deref() == Some("shop"))
+        );
+        let buy = &snapshot.panel_options["shop-buy"];
+        assert_eq!(buy.len(), 3);
+        assert_eq!(buy[0].id, purchase_id);
+        assert!(
+            buy[1..]
+                .iter()
+                .all(|o| o.id.starts_with("floor_2_merchant_stock_"))
+        );
+        let before = runtime.export_state().expect("state before purchase");
+        runtime
+            .run_turn(buy[0].command.as_deref().expect("purchase command"))
+            .expect("purchase");
+        let after = runtime.export_state().expect("state after purchase");
+        assert_eq!(
+            after.actor_stat("player", "gold"),
+            before.actor_stat("player", "gold") - 1
+        );
+        assert_eq!(
+            after.item_count("herb_draught"),
+            before.item_count("herb_draught") + 1
         );
     }
 }
