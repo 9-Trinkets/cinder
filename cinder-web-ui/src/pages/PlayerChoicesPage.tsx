@@ -94,40 +94,68 @@ function ChoiceTable({ token, pack }: { token: string; pack: string }) {
   if (!result.quests && !result.sections.length) return <p className="text-sm text-muted">{t('choices.noData')}</p>
 
   return (
-    <div className="space-y-6">
-      {result.quests && <QuestCounts quests={result.quests} />}
-      {result.sections.length > 0 && <ChoiceSections sections={result.sections} />}
-    </div>
+    <ChoiceResults {...result} />
   )
 }
 
-function ChoiceSections({ sections }: { sections: PlayerChoicesDashboard['sections'] }) {
+function ChoiceResults({ quests, sections }: PlayerChoicesDashboard) {
   const { locale, t } = useI18n()
   const count = new Intl.NumberFormat(locale)
   const percentage = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
+  const hasChoices = sections.length > 0
+  const columns = 2 + (quests ? 1 : 0) + (hasChoices ? 2 : 0)
+
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm tabular-nums" aria-describedby="choice-measurement">
-        <caption id="choice-measurement" className="caption-bottom max-w-prose pt-4 text-pretty text-left text-xs leading-relaxed text-muted">
-          {t('choices.method')}
-        </caption>
+      <table className="w-full text-left text-sm tabular-nums">
+        {hasChoices && (
+          <caption className="caption-bottom max-w-prose pt-4 text-pretty text-left text-xs leading-relaxed text-muted">
+            {t('choices.method')}
+          </caption>
+        )}
         <thead className="border-b border-subtle text-xs text-muted">
           <tr>
-            <th scope="col" className="px-3 py-3">{t('choices.option')}</th>
+            <th scope="col" className="px-3 py-3">{t(hasChoices ? 'choices.option' : 'choices.questType')}</th>
             <th scope="col" className="px-3 py-3 text-right">{t('choices.offered')}</th>
-            <th scope="col" className="px-3 py-3 text-right">{t('choices.chosen')}</th>
-            <th scope="col" className="px-3 py-3 text-right">{t('choices.rate')}</th>
+            {quests && <th scope="col" className="px-3 py-3 text-right">{t('choices.completed')}</th>}
+            {hasChoices && <>
+              <th scope="col" className="px-3 py-3 text-right">{t('choices.chosen')}</th>
+              <th scope="col" className="px-3 py-3 text-right">{t('choices.rate')}</th>
+            </>}
           </tr>
         </thead>
+        {quests && (
+          <tbody className="divide-y divide-subtle">
+            <tr className="bg-overlay/50">
+              <th scope="rowgroup" colSpan={columns} className="px-3 py-2.5 font-semibold text-foam">
+                {quests.label ?? t('choices.questTypes')}
+              </th>
+            </tr>
+            {quests.rows.length === 0 && <tr>
+              <td colSpan={columns} className="px-3 py-3 text-muted">{t('choices.noQuests')}</td>
+            </tr>}
+            {quests.rows.map(row => (
+              <tr key={row.id}>
+                <th scope="row" className="px-3 py-3 font-medium">{row.label === row.id ? titleize(row.id) : row.label}</th>
+                <td className="px-3 py-3 text-right">{count.format(row.offered)}</td>
+                <td className="px-3 py-3 text-right">{count.format(row.completed)}</td>
+                {hasChoices && <>
+                  <td className="px-3 py-3 text-right text-muted">—</td>
+                  <td className="px-3 py-3 text-right text-muted">—</td>
+                </>}
+              </tr>
+            ))}
+          </tbody>
+        )}
         {sections.map(section => (
           <tbody key={section.id} className="divide-y divide-subtle">
             <tr className="bg-overlay/50">
-              <th scope="rowgroup" colSpan={4} className="px-3 py-2.5 font-semibold text-foam">
+              <th scope="rowgroup" colSpan={columns} className="px-3 py-2.5 font-semibold text-foam">
                 {section.label === section.id ? titleize(section.id) : section.label}
               </th>
             </tr>
             {section.options.length === 0 && <tr>
-              <td colSpan={4} className="px-3 py-3 text-muted">{section.empty ?? t('choices.noData')}</td>
+              <td colSpan={columns} className="px-3 py-3 text-muted">{section.empty ?? t('choices.noData')}</td>
             </tr>}
             {section.options.map(row => (
               <tr key={row.group_id}>
@@ -135,6 +163,7 @@ function ChoiceSections({ sections }: { sections: PlayerChoicesDashboard['sectio
                   {row.label === row.group_id ? titleize(row.group_id) : row.label}
                 </th>
                 <td className="px-3 py-3 text-right">{count.format(row.offered)}</td>
+                {quests && <td className="px-3 py-3 text-right text-muted">—</td>}
                 <td className="px-3 py-3 text-right">
                   {count.format(row.matched)}
                   {row.chosen !== row.matched && <small className="block text-muted">{t('choices.total', { count: count.format(row.chosen) })}</small>}
@@ -145,38 +174,6 @@ function ChoiceSections({ sections }: { sections: PlayerChoicesDashboard['sectio
           </tbody>
         ))}
       </table>
-    </div>
-  )
-}
-
-function QuestCounts({ quests }: { quests: NonNullable<PlayerChoicesDashboard['quests']> }) {
-  const { locale, t } = useI18n()
-  const count = new Intl.NumberFormat(locale)
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm tabular-nums" aria-describedby="quest-count-method">
-        <caption className="border-b border-subtle bg-overlay/50 px-3 py-2.5 text-left font-semibold text-foam">
-          {quests.label ?? t('choices.questTypes')}
-        </caption>
-        <thead className="border-b border-subtle text-xs text-muted">
-          <tr>
-            <th scope="col" className="px-3 py-3">{t('choices.questType')}</th>
-            <th scope="col" className="px-3 py-3 text-right">{t('choices.offered')}</th>
-            <th scope="col" className="px-3 py-3 text-right">{t('choices.completed')}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-subtle">
-          {quests.rows.length === 0 && <tr><td colSpan={3} className="px-3 py-3 text-muted">{t('choices.noQuests')}</td></tr>}
-          {quests.rows.map(row => (
-            <tr key={row.id}>
-              <th scope="row" className="px-3 py-3 font-medium">{row.label === row.id ? titleize(row.id) : row.label}</th>
-              <td className="px-3 py-3 text-right">{count.format(row.offered)}</td>
-              <td className="px-3 py-3 text-right">{count.format(row.completed)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p id="quest-count-method" className="mt-2 text-xs text-muted">{t('choices.questMethod')}</p>
     </div>
   )
 }
