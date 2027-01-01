@@ -53,6 +53,14 @@ struct PageQuery {
     offset: u32,
 }
 
+#[derive(Deserialize)]
+struct UserDetailQuery {
+    #[serde(default)]
+    offset: u32,
+    #[serde(default)]
+    bookmark_offset: u32,
+}
+
 #[derive(Serialize)]
 struct Page<T> {
     rows: Vec<T>,
@@ -95,6 +103,15 @@ struct PlaySummary {
 struct UserPlays {
     user: UserSummary,
     plays: Page<PlaySummary>,
+    bookmarks: Page<BookmarkSummary>,
+}
+
+#[derive(Serialize, FromRow)]
+struct BookmarkSummary {
+    id: Uuid,
+    pack_id: String,
+    label: String,
+    created_at: i64,
 }
 
 async fn list_packs(
@@ -152,7 +169,7 @@ async fn user_plays(
     _: RequireAdmin,
     State(state): State<Arc<AppState>>,
     Path(id): Path<Uuid>,
-    Query(query): Query<PageQuery>,
+    Query(query): Query<UserDetailQuery>,
 ) -> Result<Json<UserPlays>, ApiError> {
     let user = sqlx::query_as::<_, UserSummary>(
         "SELECT id, username::text AS username, EXTRACT(EPOCH FROM created_at)::bigint AS created_at
@@ -179,9 +196,22 @@ async fn user_plays(
     .fetch_all(&*state.pool)
     .await
     .map_err(database_error)?;
+    let bookmarks = sqlx::query_as::<_, BookmarkSummary>(
+        "SELECT id, pack_id, label, EXTRACT(EPOCH FROM created_at)::bigint AS created_at
+         FROM bookmarks WHERE player_id = $1
+         ORDER BY created_at DESC, id
+         LIMIT $2 OFFSET $3",
+    )
+    .bind(id)
+    .bind(PAGE_SIZE + 1)
+    .bind(i64::from(query.bookmark_offset))
+    .fetch_all(&*state.pool)
+    .await
+    .map_err(database_error)?;
     Ok(Json(UserPlays {
         user,
         plays: Page::new(plays),
+        bookmarks: Page::new(bookmarks),
     }))
 }
 

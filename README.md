@@ -110,8 +110,10 @@ For a native deployment, run `cargo run -p cinder-srv --bin cinder-srv -- admin
 grant "<username>"` (or `revoke`) with the same `CINDER_DATABASE_URL` as the server.
 After granting access, sign in normally and open **Admin → Users** from the
 library. Revocation takes effect on subsequent API requests, including for
-already-issued tokens. The directory is read-only and covers current saves,
-not deleted plays, transcripts, or world state.
+already-issued tokens. The read-only user detail page lists current plays
+and bookmark metadata in separate tables, including bookmarks whose original
+play was deleted. The directory's pack filter and play counts still reflect
+current plays.
 
 ### Observatory: saved play inspector
 

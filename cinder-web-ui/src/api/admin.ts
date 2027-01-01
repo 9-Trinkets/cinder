@@ -20,6 +20,13 @@ export interface PlaySummary {
   status: 'active' | 'act_ended' | 'game_ended' | 'unknown'
 }
 
+export interface BookmarkSummary {
+  id: string
+  pack_id: string
+  label: string
+  created_at: number
+}
+
 export interface Page<T> {
   rows: T[]
   has_more: boolean
@@ -30,9 +37,9 @@ export function directory(token: string, q: string, pack: string, offset: number
   return reqAuth<Page<DirectoryUser>>(`/admin/users?${params}`, token, { signal })
 }
 
-export function userPlays(token: string, id: string, offset: number, signal: AbortSignal) {
-  return reqAuth<{ user: AccountSummary; plays: Page<PlaySummary> }>(
-    `/admin/users/${encodeURIComponent(id)}?offset=${offset}`, token, { signal },
+export function userPlays(token: string, id: string, offset: number, bookmarkOffset: number, signal: AbortSignal) {
+  return reqAuth<{ user: AccountSummary; plays: Page<PlaySummary>; bookmarks: Page<BookmarkSummary> }>(
+    `/admin/users/${encodeURIComponent(id)}?offset=${offset}&bookmark_offset=${bookmarkOffset}`, token, { signal },
   )
 }
 

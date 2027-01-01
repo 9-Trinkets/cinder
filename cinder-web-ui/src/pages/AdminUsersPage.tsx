@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { directory, playedPacks, userPlays, type DirectoryUser, type Page, type PlaySummary } from '../api/admin'
+import { directory, playedPacks, userPlays, type BookmarkSummary, type DirectoryUser, type Page, type PlaySummary } from '../api/admin'
 import { useAuth } from '../auth'
 import Button from '../components/Button'
 import Skeleton from '../components/Skeleton'
@@ -9,12 +9,17 @@ import { useI18n } from '../i18n'
 
 type Result =
   | { kind: 'users'; packs: string[]; page: Page<DirectoryUser> }
-  | { kind: 'plays'; name: string; page: Page<PlaySummary> }
+  | { kind: 'plays'; name: string; page: Page<PlaySummary>; bookmarks: Page<BookmarkSummary> }
   | { kind: 'error'; status: number }
 
 const linkStyle = 'text-foam underline decoration-foam/40 underline-offset-4 hover:decoration-foam'
 const fieldStyle = 'block w-full rounded border border-subtle bg-overlay text-text px-3 py-2'
 const pageSize = 25
+
+function readOffset(value: string | null) {
+  const offset = Number(value)
+  return Number.isInteger(offset) && offset > 0 && offset <= 0xffffffff ? offset : 0
+}
 
 export default function AdminUsersPage() {
   const { token } = useAuth()
@@ -31,17 +36,17 @@ function AdminDirectory({ token }: { token: string }) {
   const [attempt, setAttempt] = useState(0)
   const q = params.get('q') ?? ''
   const pack = params.get('pack') ?? ''
-  const requestedOffset = Number(params.get(id ? 'playOffset' : 'offset') ?? 0)
-  const offset = Number.isInteger(requestedOffset) && requestedOffset > 0 && requestedOffset <= 0xffffffff
-    ? requestedOffset : 0
+  const pageKey = id ? 'playOffset' : 'offset'
+  const offset = readOffset(params.get(pageKey))
+  const bookmarkOffset = id ? readOffset(params.get('bookmarkOffset')) : 0
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
   useEffect(() => {
     const request = new AbortController()
     const { signal } = request
     const data: Promise<Result> = id
-      ? userPlays(token, id, offset, signal)
-          .then(({ user, plays }) => ({ kind: 'plays', name: user.username, page: plays }))
+      ? userPlays(token, id, offset, bookmarkOffset, signal)
+          .then(({ user, plays, bookmarks }) => ({ kind: 'plays', name: user.username, page: plays, bookmarks }))
       : Promise.all([directory(token, q, pack, offset, signal), playedPacks(token, signal)])
           .then(([page, packs]) => ({ kind: 'users', page, packs }))
     data.then(value => {
@@ -50,14 +55,22 @@ function AdminDirectory({ token }: { token: string }) {
       if (!signal.aborted) setResult({ kind: 'error', status: error instanceof ApiError ? error.status : 0 })
     })
     return () => request.abort()
-  }, [token, id, q, pack, offset, attempt])
+  }, [token, id, q, pack, offset, bookmarkOffset, attempt])
 
-  function pageLink(next: number) {
-    const target = new URLSearchParams(params)
-    const key = id ? 'playOffset' : 'offset'
-    if (next) target.set(key, String(next))
-    else target.delete(key)
-    return { pathname, search: target.toString() }
+  function pagination(key: string, start: number, page: Page<unknown>, label: string) {
+    if (!start && !page.has_more) return null
+    function pageLink(next: number) {
+      const target = new URLSearchParams(params)
+      if (next) target.set(key, String(next))
+      else target.delete(key)
+      return { pathname, search: target.toString() }
+    }
+    return (
+      <nav aria-label={label} className="flex gap-5 mt-5 text-sm">
+        {start > 0 && <Link className={linkStyle} to={pageLink(Math.max(0, start - pageSize))}>{t('admin.previous')}</Link>}
+        {page.has_more && <Link className={linkStyle} to={pageLink(start + page.rows.length)}>{t('admin.next')}</Link>}
+      </nav>
+    )
   }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
@@ -73,6 +86,7 @@ function AdminDirectory({ token }: { token: string }) {
 
   const directoryParams = new URLSearchParams(params)
   directoryParams.delete('playOffset')
+  directoryParams.delete('bookmarkOffset')
   const backToUsers = { pathname: '/admin/users', search: directoryParams.toString() }
 
   return (
@@ -136,48 +150,66 @@ function AdminDirectory({ token }: { token: string }) {
                 </tr>
               ))}
             </SummaryTable>
+            {pagination(pageKey, offset, result.page, t('admin.pagination'))}
           </>
         )}
         {result?.kind === 'plays' && (
-          <SummaryTable headings={['admin.pack', 'admin.status', 'admin.started', 'admin.lastActivity']}
-            empty={t('admin.noPlays')}>
-            {result.page.rows.map(play => (
-              <tr key={play.id}>
-                <th scope="row" className="text-left font-normal">
-                  <Link className={linkStyle}
-                    to={{ pathname: `/admin/users/${id}/plays/${play.id}`, search: params.toString() }}>
-                    {play.pack_id}
-                  </Link>
-                  <small className="block text-muted font-mono mt-1">{play.id}</small>
-                </th>
-                <td>{t(`admin.status.${play.status}`)}</td>
-                <td>{dateFormat.format(play.started_at * 1000)}</td>
-                <td>{dateFormat.format(play.last_activity_at * 1000)}</td>
-              </tr>
-            ))}
-          </SummaryTable>
-        )}
-        {result && result.kind !== 'error' && (offset > 0 || result.page.has_more) && (
-          <nav aria-label={t('admin.pagination')} className="flex gap-5 mt-5 text-sm">
-            {offset > 0 && <Link className={linkStyle} to={pageLink(Math.max(0, offset - pageSize))}>{t('admin.previous')}</Link>}
-            {result.page.has_more && <Link className={linkStyle} to={pageLink(offset + result.page.rows.length)}>{t('admin.next')}</Link>}
-          </nav>
+          <>
+            <section aria-labelledby="saved-plays">
+              <h2 id="saved-plays" className="mb-3 text-xl font-semibold">{t('admin.savedPlays')}</h2>
+              <SummaryTable headings={['admin.pack', 'admin.status', 'admin.started', 'admin.lastActivity']}
+                empty={t('admin.noPlays')} labelledBy="saved-plays">
+                {result.page.rows.map(play => (
+                  <tr key={play.id}>
+                    <th scope="row" className="text-left font-normal">
+                      <Link className={linkStyle}
+                        to={{ pathname: `/admin/users/${id}/plays/${play.id}`, search: params.toString() }}>
+                        {play.pack_id}
+                      </Link>
+                      <small className="block text-muted font-mono mt-1">{play.id}</small>
+                    </th>
+                    <td>{t(`admin.status.${play.status}`)}</td>
+                    <td>{dateFormat.format(play.started_at * 1000)}</td>
+                    <td>{dateFormat.format(play.last_activity_at * 1000)}</td>
+                  </tr>
+                ))}
+              </SummaryTable>
+              {pagination(pageKey, offset, result.page, t('admin.playPages'))}
+            </section>
+            <section aria-labelledby="bookmarked-sessions" className="mt-9">
+              <h2 id="bookmarked-sessions" className="mb-3 text-xl font-semibold">{t('admin.bookmarkedSessions')}</h2>
+              <SummaryTable headings={['admin.bookmarkLabel', 'admin.pack', 'admin.bookmarkedAt']}
+                empty={t('admin.noBookmarks')} labelledBy="bookmarked-sessions">
+                {result.bookmarks.rows.map(bookmark => (
+                  <tr key={bookmark.id}>
+                    <th scope="row" className="text-left font-normal whitespace-normal break-words">
+                      {bookmark.label.trim() || t('admin.untitledBookmark')}
+                    </th>
+                    <td>{bookmark.pack_id}</td>
+                    <td>{dateFormat.format(bookmark.created_at * 1000)}</td>
+                  </tr>
+                ))}
+              </SummaryTable>
+              {pagination('bookmarkOffset', bookmarkOffset, result.bookmarks, t('admin.bookmarkPages'))}
+            </section>
+          </>
         )}
       </div>
     </main>
   )
 }
 
-function SummaryTable({ headings, empty, children }: {
+function SummaryTable({ headings, empty, labelledBy, children }: {
   headings: Parameters<ReturnType<typeof useI18n>['t']>[0][]
   empty: string
+  labelledBy?: string
   children: React.ReactNode[]
 }) {
   const { t } = useI18n()
   if (!children.length) return <p className="border-y border-subtle py-5 text-muted">{empty}</p>
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm whitespace-nowrap [&_th]:px-3 [&_td]:px-3 [&_td]:py-3">
+      <table aria-labelledby={labelledBy} className="w-full text-sm whitespace-nowrap [&_th]:px-3 [&_td]:px-3 [&_td]:py-3">
         <thead className="bg-overlay font-mono text-xs text-muted">
           <tr>{headings.map(heading => <th key={heading} scope="col" className="text-left py-3">{t(heading)}</th>)}</tr>
         </thead>
