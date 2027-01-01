@@ -1,7 +1,10 @@
 //! Test tier: integration
 //! Recurring generated feature identity and persistence across dungeon travel.
 
-use cinder_core::content::{loader::load_named_pack, types::ContentPack};
+use cinder_core::content::{
+    loader::load_named_pack,
+    types::{ContentPack, PanelDataSource},
+};
 use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GeneratedFloor, build_floor_skeleton, descend_to_floor,
     fallback_floor_spec, materialize_floor, register_generated_floor, return_to_surface_hub,
@@ -40,10 +43,11 @@ fn looking_at_the_guild_ledger_describes_it_and_reading_shows_lyras_entry() {
 }
 
 #[test]
-fn hearth_rest_refills_player_and_living_party_members_only() {
+fn hearth_rest_charges_once_and_refills_player_and_living_party_members_only() {
     let pack = load_named_pack("lyra", Some("en")).expect("Lyra pack");
     let mut state = WorldState::new(&pack);
     state.current_room_id = "hearth".to_string();
+    state.adjust_actor_stat(&pack, "player", "gold", 5).unwrap();
     for (id, stance, hp_delta) in [
         ("player", ActorStance::Neutral, -10),
         ("elda", ActorStance::Allied, -10),
@@ -56,10 +60,23 @@ fn hearth_rest_refills_player_and_living_party_members_only() {
     }
     let bystander_hp = state.actor_stat("seraphine", "hp");
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
-    runtime
-        .run_turn("do warm_hearth:rest_hearth")
-        .expect("rest by the Hearth");
+    let options = runtime
+        .panel_options(&PanelDataSource::FeatureInteractions)
+        .unwrap();
+    let rest = options
+        .iter()
+        .find(|opt| opt.id == "warm_hearth:rest_hearth")
+        .unwrap();
+    assert_eq!(rest.title, "Rest by the Hearth · 15 Gold");
+    let result = runtime.run_turn(&rest.command).expect("rest by the Hearth");
+    assert!(
+        result
+            .lines
+            .iter()
+            .any(|line| line.text.contains("You pay 15 Gold"))
+    );
     let rested = runtime.export_state().expect("rested state");
+    assert_eq!(rested.actor_stat("player", "gold"), 15);
     for actor in ["player", "elda"] {
         for stat in ["hp", "mp"] {
             assert_eq!(
@@ -71,6 +88,44 @@ fn hearth_rest_refills_player_and_living_party_members_only() {
     }
     assert_eq!(rested.actor_stat("maren", "hp"), 0);
     assert_eq!(rested.actor_stat("seraphine", "hp"), bystander_hp);
+
+    let repeat = runtime.run_turn(&rest.command).expect("try to rest again");
+    assert!(
+        repeat
+            .lines
+            .iter()
+            .any(|line| line.text.contains("already at full strength"))
+    );
+    assert_eq!(
+        runtime.export_state().unwrap().actor_stat("player", "gold"),
+        15
+    );
+}
+
+#[test]
+fn hearth_rest_leaves_resources_unchanged_without_enough_gold() {
+    let pack = load_named_pack("lyra", Some("en")).expect("Lyra pack");
+    let mut state = WorldState::new(&pack);
+    state.current_room_id = "hearth".to_string();
+    state.set_actor_stance(&pack, "elda", ActorStance::Allied, false);
+    state
+        .adjust_actor_stat(&pack, "player", "gold", -11)
+        .unwrap();
+    state.adjust_actor_stat(&pack, "elda", "mp", -10).unwrap();
+    let companion_mana = state.actor_stat("elda", "mp");
+    let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
+    let result = runtime
+        .run_turn("do warm_hearth:rest_hearth")
+        .expect("try lodging");
+    assert!(
+        result
+            .lines
+            .iter()
+            .any(|line| line.text.contains("Lodging costs 15 Gold"))
+    );
+    let after = runtime.export_state().unwrap();
+    assert_eq!(after.actor_stat("player", "gold"), 14);
+    assert_eq!(after.actor_stat("elda", "mp"), companion_mana);
 }
 
 fn materialized_fallback_floor(pack: &ContentPack, floor_number: u32) -> GeneratedFloor {

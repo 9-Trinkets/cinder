@@ -139,10 +139,54 @@ pub(crate) fn apply_world_effect(
         WorldEffect::ActorSpeech(speech) => {
             narrative::apply_actor_speech(state, content, speech, lines);
         }
-        WorldEffect::RestorePlayerPartyResources => {
-            state.restore_player_party_resources(content);
+        WorldEffect::RestorePlayerPartyResources {
+            fee,
+            restored_message,
+            already_full_message,
+            insufficient_funds_message,
+        } => {
+            let message = if *fee == 0 {
+                state.restore_player_party_resources(content);
+                restored_message
+            } else if !state.player_party_needs_restoration(content) {
+                already_full_message
+            } else if try_charge_party_restoration(state, content, *fee)? {
+                state.restore_player_party_resources(content);
+                restored_message
+            } else {
+                insufficient_funds_message
+            };
+            narrative::push_effect_message(content, message, lines);
         }
         _ => {}
     }
     Ok(())
+}
+
+fn try_charge_party_restoration(
+    state: &mut WorldState,
+    content: &ContentPack,
+    fee: u32,
+) -> Result<bool, String> {
+    let currency = crate::engine::shop::currency_settings(content)
+        .ok_or("paid party restoration requires a configured currency")?;
+    let stat = &currency.stat_id;
+    let minimum = content
+        .stats
+        .actor
+        .get(stat)
+        .and_then(|def| def.min)
+        .unwrap_or(0)
+        .max(0);
+    let player = state.player_actor_id.clone();
+    let fee = i32::try_from(fee).map_err(|_| "party restoration fee is too large")?;
+    if !state
+        .actor_stat(&player, stat)
+        .checked_sub(fee)
+        .is_some_and(|balance| balance >= minimum)
+    {
+        return Ok(false);
+    }
+    state.adjust_actor_stat(content, &player, stat, -fee)?;
+    Ok(true)
 }

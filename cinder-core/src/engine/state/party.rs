@@ -186,7 +186,7 @@ impl WorldState {
             .any(|party| party.is_player_controlled() && party.members.contains(actor_id))
     }
 
-    pub(crate) fn restore_player_party_resources(&mut self, content: &ContentPack) {
+    fn player_party_resource_targets(&self, content: &ContentPack) -> BTreeSet<String> {
         let mut targets = BTreeSet::from([self.player_actor_id.clone()]);
         targets.extend(
             self.parties
@@ -196,13 +196,32 @@ impl WorldState {
                 .filter(|id| self.is_party_member(content, id))
                 .cloned(),
         );
-        let pools: Vec<_> = self
-            .combat
+        targets
+    }
+
+    fn resource_pool_stats<'a>(
+        &'a self,
+        content: &'a ContentPack,
+    ) -> impl Iterator<Item = &'a String> {
+        self.combat
             .actor_stat_defs
             .keys()
             .filter(|stat| is_resource_pool_stat(content, stat))
-            .cloned()
-            .collect();
+    }
+
+    pub(crate) fn player_party_needs_restoration(&self, content: &ContentPack) -> bool {
+        self.player_party_resource_targets(content)
+            .iter()
+            .any(|id| {
+                self.resource_pool_stats(content).any(|stat| {
+                    self.actor_stat(id, stat) < self.effective_actor_stat_maximum(content, id, stat)
+                })
+            })
+    }
+
+    pub(crate) fn restore_player_party_resources(&mut self, content: &ContentPack) {
+        let targets = self.player_party_resource_targets(content);
+        let pools: Vec<_> = self.resource_pool_stats(content).cloned().collect();
         for actor_id in targets {
             for stat in &pools {
                 let maximum = self.effective_actor_stat_maximum(content, &actor_id, stat);

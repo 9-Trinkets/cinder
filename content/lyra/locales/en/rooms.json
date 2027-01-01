@@ -89,18 +89,19 @@
         "id": "warm_hearth",
         "label": "Warm Hearth",
         "aliases": ["fireplace", "fire", "hearth", "rest"],
-        "inspect_text": "Steady golden embers radiate comforting warmth. Resting here mends wounds and restores mana for the whole party.",
+        "inspect_text": "Steady golden embers radiate comforting warmth. For 15 Gold, the whole party may rest here to mend wounds and restore mana.",
         "interactions": [
           {
             "id": "rest_hearth",
-            "label": "Rest by the Hearth",
+            "label": "Rest by the Hearth · 15 Gold",
             "aliases": ["rest", "sleep"],
-            "lines": [
-              "You settle beside the crackling fire. By the time the embers burn low, the party's wounds have mended and its mana is restored."
-            ],
             "effects": [
               {
-                "kind": "restore_player_party_resources"
+                "kind": "restore_player_party_resources",
+                "fee": 15,
+                "restored_message": "hearth.rested",
+                "already_full_message": "hearth.already_full",
+                "insufficient_funds_message": "hearth.insufficient_funds"
               }
             ],
             "repeatable": true

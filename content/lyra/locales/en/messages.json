@@ -1,4 +1,7 @@
 {
+  "hearth.rested": "You pay 15 Gold and settle beside the crackling fire. By the time the embers burn low, the party's wounds have mended and its mana is restored.",
+  "hearth.already_full": "Everyone is already at full strength. You keep your coin.",
+  "hearth.insufficient_funds": "Lodging costs 15 Gold. You don't have enough to pay for the party's rest.",
   "combat.attack_hit": "You slash {actor}, landing {impact}.",
   "combat.ally_joins_attack": "{actor} strikes alongside you, landing {impact}!",
   "combat.allies_join_attack": "{actors} strike alongside you, landing {impact}!",
