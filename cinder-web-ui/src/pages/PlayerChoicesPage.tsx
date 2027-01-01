@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { playerChoices, type PlayerChoicesDashboard } from '../api/admin'
 import { ApiError } from '../api/client'
@@ -81,26 +81,34 @@ function PlayerChoices({ token }: { token: string }) {
 }
 
 function ChoiceTable({ dashboard }: { dashboard: PlayerChoicesDashboard }) {
+  const { t } = useI18n()
+  const questCounts = (metric: 'offered' | 'completed') => dashboard.quests
+    .filter(row => row[metric] > 0)
+    .map(row => ({ id: row.id, label: titleize(row.id), count: row[metric] }))
+    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+  const choiceCounts = (rows: PlayerChoicesDashboard['skills']) => rows.map(row => ({
+    ...row,
+    label: row.label ?? (row.id ? titleize(row.id) : t('choices.unknownJob')),
+  }))
+  const groups = [
+    { id: 'quest-offers', title: t('choices.questOffers'), rows: questCounts('offered') },
+    { id: 'quest-completions', title: t('choices.questCompletions'), rows: questCounts('completed') },
+    { id: 'skill-uses', title: t('choices.skillUses'), rows: choiceCounts(dashboard.skills) },
+    { id: 'recruitment', title: t('choices.recruitment'), rows: choiceCounts(dashboard.recruitment) },
+  ]
+  return <EventBreakdown groups={groups} />
+}
+
+interface CountGroup {
+  id: string
+  title: string
+  rows: { id: string; label: string; count: number }[]
+}
+
+function EventBreakdown({ groups }: { groups: CountGroup[] }) {
   const { locale, t } = useI18n()
   const count = new Intl.NumberFormat(locale)
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
-  const hasQuests = dashboard.quests.length > 0
-  const hasChoices = dashboard.skills.length > 0 || dashboard.recruitment.length > 0
-  const columns = 1 + (hasQuests ? 2 : 0) + (hasChoices ? 2 : 0)
-
-  function choiceRows(rows: PlayerChoicesDashboard['skills']) {
-    const total = rows.reduce((sum, row) => sum + row.count, 0)
-    return rows.map(row => (
-      <tr key={row.id}>
-        <th scope="row" className="px-3 py-3 font-medium">
-          {row.label ?? (row.id ? titleize(row.id) : t('choices.unknownJob'))}
-        </th>
-        {hasQuests && <><CountCell value={null} /><CountCell value={null} /></>}
-        <CountCell value={count.format(row.count)} />
-        <CountCell value={total ? percent.format(row.count / total) : null} />
-      </tr>
-    ))
-  }
 
   return (
     <div className="overflow-x-auto">
@@ -109,48 +117,31 @@ function ChoiceTable({ dashboard }: { dashboard: PlayerChoicesDashboard }) {
         <thead className="border-b border-subtle text-xs text-muted">
           <tr>
             <th scope="col" className="px-3 py-3">{t('choices.option')}</th>
-            {hasQuests && <>
-              <th scope="col" className="px-3 py-3 text-right">{t('choices.offered')}</th>
-              <th scope="col" className="px-3 py-3 text-right">{t('choices.completed')}</th>
-            </>}
-            {hasChoices && <>
-              <th scope="col" className="px-3 py-3 text-right">{t('choices.chosen')}</th>
-              <th scope="col" className="px-3 py-3 text-right">{t('choices.share')}</th>
-            </>}
+            <th scope="col" className="px-3 py-3 text-right">{t('choices.count')}</th>
+            <th scope="col" className="px-3 py-3 text-right">{t('choices.share')}</th>
           </tr>
         </thead>
-        {hasQuests && <RowGroup title={t('choices.quests')} columns={columns}>
-          {dashboard.quests.map(row => (
-            <tr key={row.id}>
-              <th scope="row" className="px-3 py-3 font-medium">{titleize(row.id)}</th>
-              <CountCell value={count.format(row.offered)} />
-              <CountCell value={count.format(row.completed)} />
-              {hasChoices && <><CountCell value={null} /><CountCell value={null} /></>}
-            </tr>
-          ))}
-        </RowGroup>}
-        {dashboard.skills.length > 0 && <RowGroup title={t('choices.skills')} columns={columns}>
-          {choiceRows(dashboard.skills)}
-        </RowGroup>}
-        {dashboard.recruitment.length > 0 && <RowGroup title={t('choices.recruitment')} columns={columns}>
-          {choiceRows(dashboard.recruitment)}
-        </RowGroup>}
+        {groups.map(({ id, title, rows }) => {
+          const total = rows.reduce((sum, row) => sum + row.count, 0)
+          if (!total) return null
+          return (
+            <tbody key={id} className="divide-y divide-subtle">
+              <tr className="bg-overlay/50">
+                <th scope="rowgroup" colSpan={3} className="px-3 py-2.5 font-semibold text-foam">{title}</th>
+              </tr>
+              {rows.map(row => (
+                <tr key={row.id}>
+                  <th scope="row" className="px-3 py-3 font-medium">{row.label}</th>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {t('choices.countOfTotal', { count: count.format(row.count), total: count.format(total) })}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">{percent.format(row.count / total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          )
+        })}
       </table>
     </div>
   )
-}
-
-function RowGroup({ title, columns, children }: { title: string; columns: number; children: ReactNode }) {
-  return (
-    <tbody className="divide-y divide-subtle">
-      <tr className="bg-overlay/50">
-        <th scope="rowgroup" colSpan={columns} className="px-3 py-2.5 font-semibold text-foam">{title}</th>
-      </tr>
-      {children}
-    </tbody>
-  )
-}
-
-function CountCell({ value }: { value: string | null }) {
-  return <td className="px-3 py-3 text-right tabular-nums">{value ?? <span className="text-muted">&mdash;</span>}</td>
 }

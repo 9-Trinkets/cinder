@@ -147,9 +147,9 @@ new events. Legacy save counters are not backfilled.
 
 At `/admin/choices`, select a game pack to compare quest assignments (Offered)
 and completions by type, uses by skill, and recruitments by NPC job profile.
-The report counts recorded events only, not save or bookmark snapshots. Each
-skill's share is its uses divided by all skill uses in the selected pack. Each
-NPC job's share is its recruitments divided by all recruitments in that pack.
+The report counts recorded events only, not save or bookmark snapshots. All
+groups use the same Option, Count, and Share columns. Share is the row's count
+divided by its group's total in the selected pack, not a quest completion rate.
 The report is read-only and does not affect generation.
 
 ### Observatory: inspection audit
