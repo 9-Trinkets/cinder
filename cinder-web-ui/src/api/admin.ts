@@ -47,8 +47,7 @@ export function playedPacks(token: string, signal: AbortSignal) {
   return reqAuth<string[]>('/admin/packs', token, { signal })
 }
 
-export interface PlayerChoiceRow {
-  kind: 'quest' | 'skill' | 'recruitment'
+interface PlayerChoiceRow {
   group_id: string
   label: string
   offered: number
@@ -56,6 +55,13 @@ export interface PlayerChoiceRow {
   matched: number
 }
 
-export function playerChoices(token: string, pack: string, signal: AbortSignal) {
-  return reqAuth<PlayerChoiceRow[]>(`/admin/choices?${new URLSearchParams({ pack })}`, token, { signal })
+export interface PlayerChoiceSection {
+  id: string
+  label: string
+  empty: string | null
+  options: PlayerChoiceRow[]
+}
+
+export function playerChoices(token: string, pack: string, locale: string, signal: AbortSignal) {
+  return reqAuth<PlayerChoiceSection[]>(`/admin/choices?${new URLSearchParams({ pack, locale })}`, token, { signal })
 }

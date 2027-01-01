@@ -11,7 +11,6 @@ import Skeleton from '../components/Skeleton'
 import { useI18n } from '../i18n'
 import { CampaignView, CompletedQuests, TranscriptView, WorldView } from './inspector/InspectionViews'
 import MemoryView from './inspector/MemoryView'
-import OpportunityView from './inspector/OpportunityView'
 
 const linkStyle = 'text-foam underline decoration-foam/40 underline-offset-4 hover:decoration-foam'
 
@@ -158,15 +157,6 @@ function Section({ token, owner, source, snapshotId, section, offset, sectionLin
         : data.kind === 'campaign' ? <CampaignView charter={data.charter} />
         : data.kind === 'world' ? <WorldView world={data.snapshot} bookmark={bookmark} />
         : data.kind === 'memory' ? <MemoryView memory={data.snapshot} bookmark={bookmark} />
-        : data.kind === 'opportunities' ? <>
-          <OpportunityView data={data.snapshot} />
-          {(offset > 0 || data.snapshot.page.has_more) && (
-            <nav aria-label={t('admin.pagination')} className="flex gap-5 mt-5 text-sm">
-              {offset > 0 && <Link className={linkStyle} to={sectionLink(section, Math.max(0, offset - 25))}>{t('admin.previous')}</Link>}
-              {data.snapshot.page.has_more && <Link className={linkStyle} to={sectionLink(section, offset + data.snapshot.page.rows.length)}>{t('admin.next')}</Link>}
-            </nav>
-          )}
-        </>
         : <p className="text-muted">{t('admin.snapshotUnavailable')}</p>}
     </section>
   )

@@ -1,6 +1,6 @@
 use super::Condition;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
     CombatSettingsDefinition, ItemDefinition, MessagingChannel, PartyCombatDecisionRule,
@@ -123,6 +123,16 @@ pub use super::dungeon_settings::{
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChoiceSectionDefinition {
+    pub id: String,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub option_labels: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ContentSettingsDefinition {
     #[serde(default)]
     pub title: String,
@@ -132,6 +142,8 @@ pub struct ContentSettingsDefinition {
     pub description: String,
     #[serde(default)]
     pub tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub choice_sections: Vec<ChoiceSectionDefinition>,
     #[serde(default = "default_npc_tick_interval_ms")]
     pub npc_tick_interval_ms: u64,
     #[serde(default = "default_tick_minutes_per_turn")]
@@ -264,6 +276,7 @@ impl Default for ContentSettingsDefinition {
             tagline: String::default(),
             description: String::default(),
             tags: Vec::new(),
+            choice_sections: Vec::new(),
             npc_tick_interval_ms: default_npc_tick_interval_ms(),
             tick_minutes_per_turn: default_tick_minutes_per_turn(),
             player_actions_advance_time: true,

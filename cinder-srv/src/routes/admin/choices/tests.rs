@@ -34,7 +34,7 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
     let (play, actor, _) = fixture(&pool, player, "Kara", false).await;
     let (other_play, other_actor, foe) = fixture(&pool, other, "Galen", true).await;
     let state = Arc::new(AppState {
-        pool: Arc::new(pool),
+        pool: Arc::new(pool.clone()),
         config: Arc::new(config),
     });
     let app = super::super::routes(state.clone())
@@ -45,7 +45,15 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
         call(&app, dashboard, &player_token, None).await.0,
         StatusCode::FORBIDDEN
     );
-    assert_eq!(ok(&app, dashboard, &admin_token, None).await, json!([]));
+    let initial = ok(&app, dashboard, &admin_token, None).await;
+    assert_eq!(initial[0]["label"], "Quest types");
+    assert!(
+        initial
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|section| section["options"] == json!([]))
+    );
 
     let board = json!(["quest:fixture-board:seams", "quest:fixture-board:stones"]);
     offer(
@@ -92,13 +100,9 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
         skills.clone(),
     )
     .await;
-    assert!(
-        ok(&app, dashboard, &admin_token, None)
-            .await
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|row| row["kind"] != "skill")
+    assert_eq!(
+        ok(&app, dashboard, &admin_token, None).await[1]["options"],
+        json!([])
     );
     offer(&app, play, &player_token, "skills", turn, skills.clone()).await;
     offer(&app, play, &player_token, "skills", turn, skills).await;
@@ -122,18 +126,44 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
     )
     .await;
 
+    let sections = ok(&app, dashboard, &admin_token, None).await;
     assert_eq!(
-        ok(&app, dashboard, &admin_token, None).await,
+        sections[0]["options"],
         json!([
-            {"kind":"quest","group_id":"investigation","label":"investigation","offered":2,"chosen":1,"matched":1},
-            {"kind":"recruitment","group_id":"delver_cleric","label":"Cleric","offered":2,"chosen":1,"matched":1},
-            {"kind":"skill","group_id":"mend","label":"Mend","offered":1,"chosen":2,"matched":1},
-            {"kind":"skill","group_id":"strike","label":"Blade Strike","offered":1,"chosen":1,"matched":1}
+            {"group_id":"investigation","label":"Investigation","offered":2,"chosen":1,"matched":1}
         ])
     );
     assert_eq!(
-        ok(&app, "/api/admin/choices?pack=isla", &admin_token, None).await,
-        json!([])
+        sections[1]["options"],
+        json!([
+            {"group_id":"mend","label":"Mend","offered":1,"chosen":2,"matched":1},
+            {"group_id":"strike","label":"Blade Strike","offered":1,"chosen":1,"matched":1}
+        ])
+    );
+    assert_eq!(
+        sections[2]["options"],
+        json!([
+            {"group_id":"delver_cleric","label":"Cleric","offered":2,"chosen":1,"matched":1}
+        ])
+    );
+
+    let other_pack = "/api/admin/choices?pack=isla";
+    assert_eq!(ok(&app, other_pack, &admin_token, None).await, json!([]));
+    sqlx::query("INSERT INTO game_plays (player_id, pack_id, state_json) VALUES ($1, 'isla', $2)")
+        .bind(player)
+        .bind(json!({"choices":{"exploration_style":{"quiet":{
+            "group_id":"quiet","label":"Quiet approach","offered":3,"chosen":1,"matched":1
+        }}}}))
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        ok(&app, other_pack, &admin_token, None).await,
+        json!([{
+            "id":"exploration_style","label":"exploration_style","empty":null,"options":[
+                {"group_id":"quiet","label":"Quiet approach","offered":3,"chosen":1,"matched":1}
+            ]
+        }])
     );
 }
 

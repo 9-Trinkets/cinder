@@ -137,19 +137,20 @@ summaries, private NPC memories, public rumors, world facts (public or GM-only),
 and the GM's deed ledger. It shows only what the selected save or bookmark
 retains, not a reconstruction from the transcript.
 
-**Player choices** groups current saved plays by quest type, skill, and NPC
-job within a game pack. It shows offers, choices matched to an offer, and the
-observed selection rate. Skills count once per displayed player turn, and
-quests the player can accept and recruitable NPCs count once per play. Valid choices
+**Player choices** groups current saved plays by the selected pack's recorded
+choice categories. Packs can define headings, empty states, and option labels
+in `settings.json` under `choice_sections`; unlisted categories appear when
+recorded. Lyra uses quest types, skills, and NPC jobs. The table shows offers,
+choices matched to an offer, and the observed selection rate. Skills count once
+per displayed player turn; optional quests and recruitable NPCs count once per play. Valid choices
 without a recorded offer count toward the total, not the rate. Auto-assigned
 quests, incidental completions, automatic joins, and autonomous NPC skills do
 not count. Offers are reported by the client and validated against the saved
 play; interrupted reports can be missed. Bookmark copies are not counted, and
 earlier activity is not backfilled. These observations do not affect generation.
 
-The saved-play inspector's **Opportunities & choices** section keeps the
-individual milestones, including quest completion and NPC joins. A missing
-milestone means it was not recorded, not that the player declined.
+Player Choices is separate from the user, save, and bookmark inspectors.
+Previously recorded individual milestones remain in saved data.
 
 Successful requests for inspection sections (including transcript pages) add
 an entry to `observatory_inspection_audit` before returning data. Each entry

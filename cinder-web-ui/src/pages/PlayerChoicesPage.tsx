@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { playedPacks, playerChoices, type PlayerChoiceRow } from '../api/admin'
+import { playedPacks, playerChoices, type PlayerChoiceSection } from '../api/admin'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth'
 import Button from '../components/Button'
@@ -8,8 +8,7 @@ import FilterSelect from '../components/observatory/FilterSelect'
 import Skeleton from '../components/Skeleton'
 import { useI18n } from '../i18n'
 
-const groups = ['quest', 'skill', 'recruitment'] as const
-const questTypes = ['investigation', 'vendetta', 'gathering', 'memento', 'delivery'] as const
+import { titleize } from '../utils/text'
 
 export default function PlayerChoicesPage() {
   const { token } = useAuth()
@@ -78,23 +77,24 @@ function ChoicesError({ denied, retry }: { denied?: boolean; retry: () => void }
 
 function ChoiceTable({ token, pack }: { token: string; pack: string }) {
   const { locale, t } = useI18n()
-  const [result, setResult] = useState<PlayerChoiceRow[] | 'error' | 'denied' | null>(null)
+  const [result, setResult] = useState<PlayerChoiceSection[] | 'error' | 'denied' | null>(null)
   const [attempt, setAttempt] = useState(0)
   const count = new Intl.NumberFormat(locale)
   const percentage = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
 
   useEffect(() => {
     const request = new AbortController()
-    playerChoices(token, pack, request.signal)
-      .then(rows => { if (!request.signal.aborted) setResult(rows) })
+    playerChoices(token, pack, locale, request.signal)
+      .then(sections => { if (!request.signal.aborted) setResult(sections) })
       .catch((error: unknown) => {
         if (!request.signal.aborted) setResult(error instanceof ApiError && error.status === 403 ? 'denied' : 'error')
       })
     return () => request.abort()
-  }, [token, pack, attempt])
+  }, [token, pack, locale, attempt])
 
   if (!result) return <ChoicesLoading />
   if (typeof result === 'string') return <ChoicesError denied={result === 'denied'} retry={() => { setResult(null); setAttempt(value => value + 1) }} />
+  if (!result.length) return <p className="text-sm text-muted">{t('choices.noData')}</p>
 
   return (
     <div className="overflow-x-auto">
@@ -110,21 +110,21 @@ function ChoiceTable({ token, pack }: { token: string; pack: string }) {
             <th scope="col" className="px-3 py-3 text-right">{t('choices.rate')}</th>
           </tr>
         </thead>
-        {groups.map(kind => {
-          const rows = result.filter(row => row.kind === kind)
-          return <tbody key={kind} className="divide-y divide-subtle">
+        {result.map(section => (
+          <tbody key={section.id} className="divide-y divide-subtle">
             <tr className="bg-overlay/50">
-              <th scope="rowgroup" colSpan={4} className="px-3 py-2.5 font-semibold text-foam">{t(`choices.group.${kind}`)}</th>
+              <th scope="rowgroup" colSpan={4} className="px-3 py-2.5 font-semibold text-foam">
+                {section.label === section.id ? titleize(section.id) : section.label}
+              </th>
             </tr>
-            {rows.length === 0 && <tr>
-              <td colSpan={4} className="px-3 py-3 text-muted">{t(`choices.empty.${kind}`)}</td>
+            {section.options.length === 0 && <tr>
+              <td colSpan={4} className="px-3 py-3 text-muted">{section.empty ?? t('choices.noData')}</td>
             </tr>}
-            {rows.map(row => {
-              const questType = kind === 'quest' && questTypes.find(type => type === row.group_id)
-              const label = questType ? t(`choices.quest.${questType}`)
-                : row.group_id === 'unclassified' && kind === 'recruitment' ? t('choices.unclassified') : row.label
-              return <tr key={row.group_id}>
-                <th scope="row" className="px-3 py-3 font-medium">{label}</th>
+            {section.options.map(row => (
+              <tr key={row.group_id}>
+                <th scope="row" className="px-3 py-3 font-medium">
+                  {row.label === row.group_id ? titleize(row.group_id) : row.label}
+                </th>
                 <td className="px-3 py-3 text-right">{count.format(row.offered)}</td>
                 <td className="px-3 py-3 text-right">
                   {count.format(row.matched)}
@@ -132,9 +132,9 @@ function ChoiceTable({ token, pack }: { token: string; pack: string }) {
                 </td>
                 <td className="px-3 py-3 text-right font-medium">{row.offered ? percentage.format(row.matched / row.offered) : '—'}</td>
               </tr>
-            })}
+            ))}
           </tbody>
-        })}
+        ))}
       </table>
     </div>
   )
