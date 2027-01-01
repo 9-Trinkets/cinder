@@ -96,6 +96,26 @@ fn cast_validation_reports_the_slot_and_field_that_need_fixing() {
 }
 
 #[test]
+fn cast_role_validation_distinguishes_blank_and_oversized_roles() {
+    let pack = minimal_test_pack();
+    let mut draft = example_draft();
+    for (role, expected) in [
+        (" \t ".into(), "campaign character 3 role is blank".into()),
+        (
+            "風".repeat(MAX_CAST_ROLE_CHARS + 1),
+            format!(
+                "campaign character 3 role is {} characters; maximum is {MAX_CAST_ROLE_CHARS}",
+                MAX_CAST_ROLE_CHARS + 1
+            ),
+        ),
+    ] {
+        draft["cast"][2]["role"] = json!(role);
+        let charter = parse_draft(&draft.to_string()).unwrap();
+        assert_eq!(charter.validate(&pack).unwrap_err(), expected);
+    }
+}
+
+#[test]
 fn opening_limits_match_the_prompt_and_fail_with_field_specific_errors() {
     let pack = minimal_test_pack();
     let prompt = build_prompt(&CampaignRequest::new(&pack, 1, "Guild".into()));

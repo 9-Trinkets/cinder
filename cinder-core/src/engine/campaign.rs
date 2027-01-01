@@ -10,6 +10,7 @@ pub(crate) use initialization::initialize;
 
 const MAX_TITLE_CHARS: usize = 100;
 const MAX_OPENING_CHARS: usize = 650;
+const MAX_CAST_ROLE_CHARS: usize = 120;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CampaignCharter {
@@ -117,7 +118,7 @@ impl CampaignRequest {
 
 pub(crate) fn build_prompt(request: &CampaignRequest) -> String {
     let entry = r#"{"statement":"...","topics":["..."]}"#;
-    let actor = r#"{"name":"...","role":"...","goal":"...","connection":"..."}"#;
+    let actor = r#"{"name":"...","role":"Guild cartographer","goal":"...","connection":"..."}"#;
     let arc = r#"{"title":"...","premise":"..."}"#;
     format!(
         "Locale: {}\nVariation seed: {}\nGuild template: {}\n\
@@ -139,8 +140,11 @@ pub(crate) fn build_prompt(request: &CampaignRequest) -> String {
         {MAX_OPENING_CHARS} characters total) to hook the player just before \
         the existing Guild introduction. Supply exactly three new recurring characters discoverable \
         underground; give them ties to the world and one another. Each name must be distinct and \
-        unreserved (max 40 characters, given name only, no comma or epithet). Put epithets in \
-        role (max 120 characters); goal and connection each have a 250-character limit. Do not \
+        unreserved (max 40 characters, given name only, no comma or epithet). For every cast \
+        member, fill role with a short, localized occupation or epithet like \"Guild cartographer\". \
+        No sentences, backstory, or empty roles. Aim for 2-5 words and never exceed \
+        {MAX_CAST_ROLE_CHARS} characters. Put motivations in goal and relationships in \
+        connection; each has a 250-character limit. Do not \
         supply IDs; the engine assigns them. Supply exactly three unresolved arcs in this order: \
         personal stakes, faction conflict, deeper mystery. Each arc title may have at most \
         {MAX_TITLE_CHARS} characters and each premise at most 350 characters. Link each to lore \
@@ -342,9 +346,17 @@ impl CampaignCharter {
                     "campaign character {slot} has an invalid or conflicting id"
                 ));
             }
+            match actor.role.trim().chars().count() {
+                0 => return Err(format!("campaign character {slot} role is blank")),
+                n if n > MAX_CAST_ROLE_CHARS => {
+                    return Err(format!(
+                        "campaign character {slot} role is {n} characters; maximum is {MAX_CAST_ROLE_CHARS}"
+                    ));
+                }
+                _ => {}
+            }
             for (field, value, max) in [
                 ("name", &actor.name, 40),
-                ("role", &actor.role, 120),
                 ("goal", &actor.goal, 250),
                 ("connection", &actor.connection, 250),
             ] {
