@@ -47,6 +47,10 @@ export function playedPacks(token: string, signal: AbortSignal) {
   return reqAuth<string[]>('/admin/packs', token, { signal })
 }
 
+export function playerChoicePacks(token: string, signal: AbortSignal) {
+  return reqAuth<string[]>('/admin/choices/packs', token, { signal })
+}
+
 interface PlayerChoiceRow {
   group_id: string
   label: string

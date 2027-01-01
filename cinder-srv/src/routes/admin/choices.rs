@@ -17,7 +17,22 @@ mod quests;
 mod tests;
 
 pub(super) fn routes() -> Router<Arc<AppState>> {
-    Router::new().route("/api/admin/choices", get(dashboard))
+    Router::new()
+        .route("/api/admin/choices", get(dashboard))
+        .route("/api/admin/choices/packs", get(list_packs))
+}
+
+async fn list_packs(
+    _: RequireAdmin,
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Vec<String>>, ApiError> {
+    sqlx::query_scalar(
+        "SELECT pack_id FROM game_plays UNION SELECT pack_id FROM bookmarks ORDER BY pack_id",
+    )
+    .fetch_all(&*state.pool)
+    .await
+    .map(Json)
+    .map_err(database_error)
 }
 
 #[derive(Deserialize)]

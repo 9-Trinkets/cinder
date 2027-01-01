@@ -140,10 +140,11 @@ retains, not a reconstruction from the transcript.
 **Player choices** groups current saved plays by the selected pack's recorded
 choice categories. Packs can define headings, empty states, and option labels
 in `settings.json` under `choice_sections`; unlisted categories appear when
-recorded. Lyra's quest table uses existing saved commissions to show offered
-and completed counts by type. Offered includes every assigned commission,
-even if the Journal was never opened. Posted but unassigned commissions and
-bookmark copies are not counted.
+recorded. Quest rows count offered and completed commissions by type from
+current saves and bookmark snapshots. A quest counts once across a play and
+its linked bookmarks, and counts as completed if any of those saves records
+completion. Bookmarks without a linked play count as separate sessions.
+Posted but unassigned commissions do not count.
 
 Skill and NPC job rows show offers, matched choices, and the observed
 selection rate. Skills count once per displayed player turn and recruitable

@@ -143,7 +143,7 @@ async fn aggregates_real_offers_and_choices_across_saved_plays(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 #[ignore = "requires PostgreSQL DATABASE_URL with CREATE DATABASE access"]
-async fn counts_assigned_and_completed_quests_from_existing_plays(pool: PgPool) {
+async fn counts_quests_across_plays_and_bookmarks_without_recounting_linked_quests(pool: PgPool) {
     let mut config = Config::from_env();
     config.jwt_secret = "quest-count-test-key".into();
     let admin = account(&pool, "observer", true).await;
@@ -163,7 +163,7 @@ async fn counts_assigned_and_completed_quests_from_existing_plays(pool: PgPool) 
         quest("posted-only", "posted", "gather_items"),
     ]);
     for (owner, pack, state) in [
-        (first, "lyra", first_save.clone()),
+        (first, "lyra", first_save),
         (second, "lyra", saved(vec![completed.clone()])),
         (first, "isla", saved(vec![completed])),
     ] {
@@ -175,12 +175,40 @@ async fn counts_assigned_and_completed_quests_from_existing_plays(pool: PgPool) 
             .await
             .unwrap();
     }
-    sqlx::query("INSERT INTO bookmarks (player_id, pack_id, state_json) VALUES ($1, 'lyra', $2)")
-        .bind(first)
-        .bind(first_save)
-        .execute(&pool)
-        .await
-        .unwrap();
+    let bookmark = saved(vec![
+        quest("shared", "active", "investigate_site"),
+        quest("active", "completed", "investigate_site"),
+        quest("archived", "active", "avenge_foe"),
+        quest("unassigned", "posted", "gather_items"),
+    ]);
+    sqlx::query(
+        "INSERT INTO bookmarks (player_id, pack_id, play_id, state_json)
+         SELECT player_id, pack_id, id, $2 FROM game_plays
+         CROSS JOIN generate_series(1, 2) WHERE player_id = $1 AND pack_id = 'lyra'",
+    )
+    .bind(first)
+    .bind(bookmark)
+    .execute(&pool)
+    .await
+    .unwrap();
+    for (pack, state) in [
+        (
+            "lyra",
+            saved(vec![quest("shared", "active", "investigate_site")]),
+        ),
+        (
+            "bookmark-only",
+            saved(vec![quest("archived", "completed", "gather_items")]),
+        ),
+    ] {
+        sqlx::query("INSERT INTO bookmarks (player_id, pack_id, state_json) VALUES ($1, $2, $3)")
+            .bind(first)
+            .bind(pack)
+            .bind(state)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
     let state = Arc::new(AppState {
         pool: Arc::new(pool),
         config: Arc::new(config),
@@ -189,9 +217,17 @@ async fn counts_assigned_and_completed_quests_from_existing_plays(pool: PgPool) 
     assert_eq!(
         ok(&app, "/api/admin/choices?pack=lyra", &token, None).await["quests"]["rows"],
         json!([
-            {"id":"investigate_site","label":"Investigation","offered":4,"completed":2},
-            {"id":"avenge_foe","label":"Bounty","offered":1,"completed":1}
+            {"id":"investigate_site","label":"Investigation","offered":5,"completed":3},
+            {"id":"avenge_foe","label":"Bounty","offered":2,"completed":1}
         ])
+    );
+    assert_eq!(
+        ok(&app, "/api/admin/choices/packs", &token, None).await,
+        json!(["bookmark-only", "isla", "lyra"])
+    );
+    assert_eq!(
+        ok(&app, "/api/admin/choices?pack=bookmark-only", &token, None).await["quests"]["rows"],
+        json!([{"id":"gather_items","label":"gather_items","offered":1,"completed":1}])
     );
 }
 

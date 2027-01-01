@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { playedPacks, playerChoices, type PlayerChoicesDashboard } from '../api/admin'
+import { playerChoicePacks, playerChoices, type PlayerChoicesDashboard } from '../api/admin'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth'
 import Button from '../components/Button'
@@ -26,7 +26,7 @@ function PlayerChoices({ token }: { token: string }) {
 
   useEffect(() => {
     const request = new AbortController()
-    playedPacks(token, request.signal)
+    playerChoicePacks(token, request.signal)
       .then(packs => { if (!request.signal.aborted) setPackList({ packs }) })
       .catch((error: unknown) => {
         if (!request.signal.aborted) setPackList({ denied: error instanceof ApiError && error.status === 403 })
