@@ -132,6 +132,11 @@ its own snapshot, even if the original play was deleted; inspection never
 restores it. Rejected drafts and unrecorded history are not shown. Authored
 quest notes are labeled separately from recorded outcomes.
 
+**Memory & knowledge** shows persisted conversation entries and rolling
+summaries, private NPC memories, public rumors, world facts (public or GM-only),
+and the GM's deed ledger. It shows only what the selected save or bookmark
+retains, not a reconstruction from the transcript.
+
 Successful requests for inspection sections (including transcript pages) add
 an entry to `observatory_inspection_audit` before returning data. Each entry
 records the inspector, owner, play or bookmark ID, section, and timestamp, not the

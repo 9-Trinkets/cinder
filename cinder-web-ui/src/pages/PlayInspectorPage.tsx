@@ -10,6 +10,7 @@ import Button from '../components/Button'
 import Skeleton from '../components/Skeleton'
 import { useI18n } from '../i18n'
 import { CampaignView, CompletedQuests, TranscriptView, WorldView } from './inspector/InspectionViews'
+import MemoryView from './inspector/MemoryView'
 
 const linkStyle = 'text-foam underline decoration-foam/40 underline-offset-4 hover:decoration-foam'
 
@@ -155,6 +156,7 @@ function Section({ token, owner, source, snapshotId, section, offset, sectionLin
       ) : data.kind === 'quests' ? <CompletedQuests data={data} />
         : data.kind === 'campaign' ? <CampaignView charter={data.charter} />
         : data.kind === 'world' ? <WorldView world={data.snapshot} bookmark={bookmark} />
+        : data.kind === 'memory' ? <MemoryView memory={data.snapshot} bookmark={bookmark} />
         : <p className="text-muted">{t('admin.snapshotUnavailable')}</p>}
     </section>
   )

@@ -64,7 +64,7 @@ async fn inspects_real_pack_saves_with_separate_permission_and_audit(pool: PgPoo
     .execute(&pool)
     .await
     .unwrap();
-    for section in ["transcript", "campaign", "quests", "world"] {
+    for section in ["transcript", "campaign", "quests", "world", "memory"] {
         assert_eq!(
             request(&app, &format!("{play_path}/{section}"), &admin_token)
                 .await
@@ -139,6 +139,31 @@ async fn inspects_real_pack_saves_with_separate_permission_and_audit(pool: PgPoo
         get(&app, &format!("{static_path}/transcript"), &admin_token).await["rows"],
         json!([])
     );
+    let memory = get(&app, &format!("{play_path}/memory"), &admin_token).await;
+    let snapshot = &memory["snapshot"];
+    assert_eq!(
+        snapshot["conversations"]["guide::player"]["summary"],
+        "They discussed the record."
+    );
+    assert_eq!(
+        snapshot["conversations"]["guide::player"]["lines"][0]["text"],
+        "The record is safe."
+    );
+    assert_eq!(
+        snapshot["conversations"]["courier::guide"]["lines"],
+        json!([])
+    );
+    assert_eq!(
+        snapshot["personal_memories"]["guide"],
+        json!(["Received the record."])
+    );
+    assert_eq!(snapshot["rumors"], json!(["A document was found."]));
+    assert_eq!(snapshot["facts"][0]["visibility"], "gm_only");
+    assert_eq!(snapshot["facts"][1]["visibility"], "public");
+    assert_eq!(snapshot["deeds"], json!(["Recovered the record."]));
+    let empty = get(&app, &format!("{static_path}/memory"), &admin_token).await;
+    assert_eq!(empty["snapshot"]["conversations"], json!({}));
+    assert_eq!(empty["snapshot"]["rumors"], json!([]));
     assert_eq!(
         audit(&pool).await,
         [
@@ -149,6 +174,8 @@ async fn inspects_real_pack_saves_with_separate_permission_and_audit(pool: PgPoo
             (admin, player, isla, "quests".into()),
             (admin, player, isla, "world".into()),
             (admin, player, isla, "transcript".into()),
+            (admin, player, lyra, "memory".into()),
+            (admin, player, isla, "memory".into()),
         ]
     );
     sqlx::query("UPDATE players SET can_inspect_plays = false WHERE id = $1")
@@ -221,7 +248,7 @@ async fn inspects_bookmark_snapshot_without_restoring_its_play(pool: PgPool) {
         .execute(&pool)
         .await
         .unwrap();
-    let wrong_owner = format!("/api/admin/users/{admin}/bookmarks/{bookmark}/world");
+    let wrong_owner = format!("/api/admin/users/{admin}/bookmarks/{bookmark}/memory");
     assert_eq!(
         request(&app, &wrong_owner, &token).await.status(),
         StatusCode::NOT_FOUND
@@ -246,6 +273,18 @@ async fn inspects_bookmark_snapshot_without_restoring_its_play(pool: PgPool) {
         get(&app, &format!("{path}/quests"), &token).await["rows"][0]["id"],
         "record"
     );
+    let memory = get(&app, &format!("{path}/memory"), &token).await;
+    assert_eq!(
+        memory["snapshot"]["rumors"],
+        json!(["A document was found."])
+    );
+    assert_eq!(
+        memory["snapshot"]["conversations"]["guide::player"]["lines"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
     let audit: Vec<(Uuid, Uuid, Option<Uuid>, Uuid, String)> = sqlx::query_as(
         "SELECT inspector_id, owner_id, play_id, bookmark_id, section
          FROM observatory_inspection_audit ORDER BY id",
@@ -255,13 +294,15 @@ async fn inspects_bookmark_snapshot_without_restoring_its_play(pool: PgPool) {
     .unwrap();
     assert_eq!(
         audit,
-        ["transcript", "transcript", "world", "campaign", "quests"].map(|section| (
-            admin,
-            owner,
-            None,
-            bookmark,
-            section.into()
-        ))
+        [
+            "transcript",
+            "transcript",
+            "world",
+            "campaign",
+            "quests",
+            "memory"
+        ]
+        .map(|section| (admin, owner, None, bookmark, section.into()))
     );
     let plays: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM game_plays")
         .fetch_one(&pool)
@@ -291,6 +332,19 @@ async fn save(pool: &PgPool, owner: Uuid, pack_id: &str) -> Uuid {
         state.completed_stage_ids.insert("stage-read-notes".into());
     }
     if pack_id == "lyra" {
+        state.set_conversation_summary("guide", "player", "They discussed the record.".into());
+        state.set_conversation_summary("courier", "guide", "They met at the guild.".into());
+        state.push_conversation_line("guide", "player", serde_json::from_value(json!({
+            "turn_number": 42, "speaker_id": "guide", "speaker_name": "Guide", "text": "The record is safe."
+        })).unwrap());
+        let chronicle = &mut state.generated_world.chronicle;
+        chronicle.record_personal_memory("guide", "Received the record.");
+        chronicle.record_rumor("A document was found.");
+        chronicle.record_deed("Recovered the record.");
+        chronicle.facts = serde_json::from_value(json!([
+            {"id": "cause", "statement": "The keeper hid it.", "visibility": "gm_only", "introduced_on_floor": 1},
+            {"id": "location", "statement": "The record is at the guild.", "visibility": "public", "introduced_on_floor": 1}
+        ])).unwrap();
         state.generated_world.campaign = Some(
             serde_json::from_value::<CampaignCharter>(json!({
                 "title": "Saved charter", "opening": "An old guild.", "cast": [], "arcs": [],

@@ -124,6 +124,7 @@ enum Section {
     Quests,
     Campaign,
     World,
+    Memory,
 }
 
 impl Section {
@@ -133,6 +134,7 @@ impl Section {
             Self::Quests => "quests",
             Self::Campaign => "campaign",
             Self::World => "world",
+            Self::Memory => "memory",
         }
     }
 }

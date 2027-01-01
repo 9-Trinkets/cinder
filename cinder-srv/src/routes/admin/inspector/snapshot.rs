@@ -4,9 +4,9 @@ use cinder_core::{
     content::{loader, types::ContentPack},
     engine::{
         campaign::CampaignCharter,
-        dungeon::quests::QuestStatus,
+        dungeon::{WorldFact, quests::QuestStatus},
         runtime::CinderRuntime,
-        state::{ActorStance, GamePhase, WorldState},
+        state::{ActorStance, ConversationMemoryLine, GamePhase, WorldState},
     },
 };
 use serde::Serialize;
@@ -35,6 +35,9 @@ pub(super) enum SavedSection {
     World {
         snapshot: Box<WorldSnapshot>,
     },
+    Memory {
+        snapshot: Box<MemorySnapshot>,
+    },
 }
 
 impl SavedState {
@@ -45,6 +48,11 @@ impl SavedState {
         if matches!(section, Section::Campaign) {
             return SavedSection::Campaign {
                 charter: state.generated_world.campaign,
+            };
+        }
+        if matches!(section, Section::Memory) {
+            return SavedSection::Memory {
+                snapshot: Box::new(MemorySnapshot::from(state)),
             };
         }
         let content = self.load_content(&state);
@@ -67,6 +75,52 @@ impl SavedState {
         let mut content = loader::load_named_pack(&self.pack_id, Some(&self.locale)).ok()?;
         state.generated_world.apply_to(&mut content);
         Some(content)
+    }
+}
+
+#[derive(Serialize)]
+pub(super) struct MemorySnapshot {
+    conversations: BTreeMap<String, ConversationSnapshot>,
+    personal_memories: BTreeMap<String, Vec<String>>,
+    rumors: Vec<String>,
+    facts: Vec<WorldFact>,
+    deeds: Vec<String>,
+}
+
+#[derive(Default, Serialize)]
+struct ConversationSnapshot {
+    summary: Option<String>,
+    lines: Vec<ConversationMemoryLine>,
+}
+
+impl From<WorldState> for MemorySnapshot {
+    fn from(state: WorldState) -> Self {
+        let mut conversations: BTreeMap<_, _> = state
+            .conversation_memory
+            .into_iter()
+            .map(|(pair, lines)| {
+                (
+                    pair,
+                    ConversationSnapshot {
+                        summary: None,
+                        lines,
+                    },
+                )
+            })
+            .collect();
+        for (pair, summary) in state.conversation_summaries {
+            if let Some(summary) = summary.summary {
+                conversations.entry(pair).or_default().summary = Some(summary);
+            }
+        }
+        let chronicle = state.generated_world.chronicle;
+        Self {
+            conversations,
+            personal_memories: chronicle.personal_memories,
+            rumors: chronicle.rumors,
+            facts: chronicle.facts,
+            deeds: chronicle.player_ledger,
+        }
     }
 }
 

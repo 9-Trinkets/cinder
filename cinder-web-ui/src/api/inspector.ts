@@ -7,7 +7,7 @@ export interface InspectorOverview {
   can_inspect: boolean
 }
 
-export const inspectionSections = ['transcript', 'quests', 'campaign', 'world'] as const
+export const inspectionSections = ['transcript', 'quests', 'campaign', 'world', 'memory'] as const
 export type InspectionSection = typeof inspectionSections[number]
 
 export interface TranscriptLine {
@@ -60,12 +60,37 @@ export interface WorldSnapshot {
   explored_floors: { number: number; title: string }[]
 }
 
+export interface MemorySnapshot {
+  conversations: Record<string, {
+    summary: string | null
+    lines: {
+      turn_number: number
+      speaker_name: string
+      kind: 'speech' | 'action'
+      target_label: string | null
+      text: string
+    }[]
+  }>
+  personal_memories: Record<string, string[]>
+  rumors: string[]
+  facts: {
+    id: string
+    statement: string
+    kind: string
+    visibility: 'public' | 'gm_only'
+    topics: string[]
+    introduced_on_floor: number
+  }[]
+  deeds: string[]
+}
+
 export type InspectionData =
   | Page<TranscriptLine>
   | { kind: 'unavailable' }
   | { kind: 'quests'; rows: CompletedQuest[]; authored_available: boolean }
   | { kind: 'campaign'; charter: CampaignCharter | null }
   | { kind: 'world'; snapshot: WorldSnapshot }
+  | { kind: 'memory'; snapshot: MemorySnapshot }
 
 export type InspectionSource = 'plays' | 'bookmarks'
 
