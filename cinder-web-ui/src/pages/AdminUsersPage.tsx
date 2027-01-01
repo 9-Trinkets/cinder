@@ -144,7 +144,10 @@ function AdminDirectory({ token }: { token: string }) {
             {result.page.rows.map(play => (
               <tr key={play.id}>
                 <th scope="row" className="text-left font-normal">
-                  {play.pack_id}
+                  <Link className={linkStyle}
+                    to={{ pathname: `/admin/users/${id}/plays/${play.id}`, search: params.toString() }}>
+                    {play.pack_id}
+                  </Link>
                   <small className="block text-muted font-mono mt-1">{play.id}</small>
                 </th>
                 <td>{t(`admin.status.${play.status}`)}</td>

@@ -1,9 +1,11 @@
 use super::{CinderRuntime, ObjectiveSummary, QuestSummary};
+use crate::content::types::ContentPack;
 use crate::engine::dialogue_grounding::render_story_text;
 use crate::engine::dungeon::quests::{
     QuestStatus, is_quest_ready_to_turn_in, quest_kind_str, quest_objective_summary,
     quest_progress_text, quest_reward_summary,
 };
+use crate::engine::state::WorldState;
 use std::error::Error;
 
 impl CinderRuntime {
@@ -48,8 +50,21 @@ impl CinderRuntime {
             .state
             .lock()
             .map_err(|_| "failed to lock runtime state for quests")?;
+        let mut summaries = Self::authored_quest_summaries(&self.content, &state);
+        for quest in &state.generated_world.quests {
+            if quest.status != QuestStatus::Posted {
+                summaries.push(generated_quest_summary(&self.content, &state, quest));
+            }
+        }
+        Ok(summaries)
+    }
+
+    pub fn authored_quest_summaries(
+        content: &ContentPack,
+        state: &WorldState,
+    ) -> Vec<QuestSummary> {
         let mut quest_ids = Vec::new();
-        for stage in &self.content.beats.stages {
+        for stage in &content.beats.stages {
             let Some(quest_id) = stage.quest_id.as_deref() else {
                 continue;
             };
@@ -63,11 +78,10 @@ impl CinderRuntime {
             }
         }
 
-        let mut summaries: Vec<QuestSummary> = quest_ids
+        quest_ids
             .into_iter()
             .filter_map(|quest_id| {
-                let quest_stages = self
-                    .content
+                let quest_stages = content
                     .beats
                     .stages
                     .iter()
@@ -126,12 +140,12 @@ impl CinderRuntime {
                     title: canonical
                         .quest_title
                         .as_deref()
-                        .map(|title| render_story_text(title, &state))
+                        .map(|title| render_story_text(title, state))
                         .unwrap_or_else(|| canonical.id.clone()),
                     kind,
                     status: status.to_string(),
-                    summary: render_story_text(&display_stage.summary, &state),
-                    message: render_story_text(&display_stage.update_message, &state),
+                    summary: render_story_text(&display_stage.summary, state),
+                    message: render_story_text(&display_stage.update_message, state),
                     patron: None,
                     target_floor: None,
                     progress: None,
@@ -142,19 +156,7 @@ impl CinderRuntime {
                     chain_step: None,
                 })
             })
-            .collect();
-
-        for quest in &state.generated_world.quests {
-            if quest.status != QuestStatus::Posted {
-                summaries.push(generated_quest_summary(
-                    self.content.as_ref(),
-                    &state,
-                    quest,
-                ));
-            }
-        }
-
-        Ok(summaries)
+            .collect()
     }
 
     pub fn completed_stage_ids(&self) -> Result<Vec<String>, Box<dyn Error>> {

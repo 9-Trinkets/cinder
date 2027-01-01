@@ -67,7 +67,8 @@ pub struct FallenDelverRecord {
 
 impl GeneratedWorld {
     pub fn is_empty(&self) -> bool {
-        self.floors.is_empty()
+        self.campaign.is_none()
+            && self.floors.is_empty()
             && self.chronicle.is_empty()
             && self.telemetry.is_empty()
             && self.fallen_delvers.is_empty()

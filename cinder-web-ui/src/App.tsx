@@ -8,6 +8,7 @@ import GamesPage from './pages/GamesPage'
 import PackDetailPage from './pages/PackDetailPage'
 import GamePage from './pages/GamePage'
 import AdminUsersPage from './pages/AdminUsersPage'
+import PlayInspectorPage from './pages/PlayInspectorPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { token } = useAuth()
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="/games/:id" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
               <Route path="/admin/users" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />
               <Route path="/admin/users/:id" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />
+              <Route path="/admin/users/:id/plays/:playId" element={<ProtectedRoute><PlayInspectorPage /></ProtectedRoute>} />
               <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>
           </ErrorBoundary>

@@ -1,0 +1,221 @@
+use axum::{
+    body::{Body, to_bytes},
+    http::Request,
+};
+use cinder_core::engine::{campaign::CampaignCharter, state::WorldState};
+use serde_json::{Value, json};
+use tower::ServiceExt;
+
+use super::*;
+use crate::{auth::create_token, config::Config};
+
+async fn request(app: &Router, path: &str, token: &str) -> axum::response::Response {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .uri(path)
+                .header("authorization", format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+}
+
+async fn get(app: &Router, path: &str, token: &str) -> Value {
+    let response = request(app, path, token).await;
+    assert_eq!(response.status(), StatusCode::OK, "{path}");
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    serde_json::from_slice(&to_bytes(response.into_body(), 1_000_000).await.unwrap()).unwrap()
+}
+
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "requires PostgreSQL DATABASE_URL with CREATE DATABASE access"]
+async fn inspects_real_pack_saves_with_separate_permission_and_audit(pool: PgPool) {
+    let mut config = Config::from_env();
+    config.jwt_secret = "inspector-test-key".into();
+    let admin = account(&pool, "observer", true).await;
+    let player = account(&pool, "reader", false).await;
+    let admin_token = create_token(&admin.to_string(), config.jwt_secret.as_bytes()).unwrap();
+    let player_token = create_token(&player.to_string(), config.jwt_secret.as_bytes()).unwrap();
+    let lyra = save(&pool, player, "lyra").await;
+    let isla = save(&pool, player, "isla").await;
+    let state = Arc::new(AppState {
+        pool: Arc::new(pool.clone()),
+        config: Arc::new(config),
+    });
+    let app = super::super::routes(state.clone()).with_state(state);
+    let play_path = format!("/api/admin/users/{player}/plays/{lyra}");
+    let static_path = format!("/api/admin/users/{player}/plays/{isla}");
+
+    assert_eq!(
+        get(&app, &play_path, &admin_token).await["can_inspect"],
+        false
+    );
+    assert_eq!(
+        request(&app, &play_path, &player_token).await.status(),
+        StatusCode::FORBIDDEN
+    );
+    sqlx::query(
+        "INSERT INTO transcript_entries (play_id, turn_number, role, text, speaker)
+        SELECT $1, n, 'speech', 'Saved line ' || n, 'Guide' FROM generate_series(1, 26) AS n",
+    )
+    .bind(lyra)
+    .execute(&pool)
+    .await
+    .unwrap();
+    for section in ["transcript", "campaign", "quests", "world"] {
+        assert_eq!(
+            request(&app, &format!("{play_path}/{section}"), &admin_token)
+                .await
+                .status(),
+            StatusCode::FORBIDDEN
+        );
+    }
+    assert!(audit(&pool).await.is_empty());
+
+    sqlx::query("UPDATE players SET can_inspect_plays = true WHERE id = $1")
+        .bind(admin)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        request(
+            &app,
+            &format!("/api/admin/users/{admin}/plays/{lyra}/transcript"),
+            &admin_token
+        )
+        .await
+        .status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        request(&app, &format!("{play_path}/transcript"), &player_token)
+            .await
+            .status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        get(&app, &play_path, &admin_token).await["campaign_applicable"],
+        true
+    );
+    assert_eq!(
+        get(&app, &static_path, &admin_token).await["campaign_applicable"],
+        false
+    );
+
+    let transcript = get(&app, &format!("{play_path}/transcript"), &admin_token).await;
+    assert_eq!(transcript["rows"][0]["speaker"], "Guide");
+    assert_eq!(transcript["rows"][0]["text"], "Saved line 26");
+    assert_eq!(transcript["has_more"], true);
+    let older = get(
+        &app,
+        &format!("{play_path}/transcript?offset=25"),
+        &admin_token,
+    )
+    .await;
+    assert_eq!(older["rows"][0]["text"], "Saved line 1");
+    let charter = get(&app, &format!("{play_path}/campaign"), &admin_token).await;
+    assert_eq!(charter["charter"]["title"], "Saved charter");
+    assert_eq!(charter["charter"]["lore"][0]["visibility"], "gm_only");
+    let quests = get(&app, &format!("{play_path}/quests"), &admin_token).await;
+    assert_eq!(quests["rows"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        quests["rows"][0]["recorded_outcome"],
+        "The guild recovered the record."
+    );
+    let authored = get(&app, &format!("{static_path}/quests"), &admin_token).await;
+    assert_eq!(authored["rows"][0]["id"], "read-notes");
+    assert_eq!(authored["rows"][0]["recorded_outcome"], Value::Null);
+    assert!(authored["rows"][0]["authored_note"].is_string());
+    let world = get(&app, &format!("{static_path}/world"), &admin_token).await;
+    assert_eq!(world["snapshot"]["turn"], 42);
+    assert_eq!(world["snapshot"]["explored_floors"], json!([]));
+    let actors = world["snapshot"]["actors"].as_array().unwrap();
+    assert!(actors.iter().any(
+        |actor| actor["is_player"] == true && actor["room_id"] == world["snapshot"]["room_id"]
+    ));
+    assert_eq!(
+        get(&app, &format!("{static_path}/transcript"), &admin_token).await["rows"],
+        json!([])
+    );
+    assert_eq!(
+        audit(&pool).await,
+        [
+            (admin, player, lyra, "transcript".into()),
+            (admin, player, lyra, "transcript".into()),
+            (admin, player, lyra, "campaign".into()),
+            (admin, player, lyra, "quests".into()),
+            (admin, player, isla, "quests".into()),
+            (admin, player, isla, "world".into()),
+            (admin, player, isla, "transcript".into()),
+        ]
+    );
+    sqlx::query("UPDATE players SET can_inspect_plays = false WHERE id = $1")
+        .bind(admin)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        request(&app, &format!("{play_path}/transcript"), &admin_token)
+            .await
+            .status(),
+        StatusCode::FORBIDDEN,
+    );
+}
+
+async fn audit(pool: &PgPool) -> Vec<(Uuid, Uuid, Uuid, String)> {
+    sqlx::query_as("SELECT inspector_id, owner_id, play_id, section FROM observatory_inspection_audit ORDER BY id")
+        .fetch_all(pool).await.unwrap()
+}
+
+async fn account(pool: &PgPool, name: &str, admin: bool) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO players (username, password_hash, is_admin)
+        VALUES ($1, 'fixture', $2) RETURNING id",
+    )
+    .bind(name)
+    .bind(admin)
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+async fn save(pool: &PgPool, owner: Uuid, pack_id: &str) -> Uuid {
+    let pack = loader::load_named_pack(pack_id, Some("en")).unwrap();
+    let mut state = WorldState::new(&pack);
+    state.clock.turn_number = 42;
+    if pack_id == "isla" {
+        state.active_objective_stage_ids.clear();
+        state.completed_stage_ids.insert("stage-read-notes".into());
+    }
+    if pack_id == "lyra" {
+        state.generated_world.campaign = Some(
+            serde_json::from_value::<CampaignCharter>(json!({
+                "title": "Saved charter", "opening": "An old guild.", "cast": [], "arcs": [],
+                "lore": [{ "id":"old-city", "kind":"history", "statement":"Lost cities remain.",
+                    "topics": ["cities"], "visibility": "gm_only" }]
+            }))
+            .unwrap(),
+        );
+        let quest = json!({
+            "id":"record", "title":"Record recovery", "patron_name":"Guild", "story":"Recover the record.",
+            "target_floor":1, "status":"completed", "objective":{"kind":"investigate_site","sites":[]},
+            "lore":{"fact_id":"record","statement":"The guild recovered the record."}
+        });
+        state
+            .generated_world
+            .quests
+            .push(serde_json::from_value(quest).unwrap());
+    }
+    sqlx::query_scalar(
+        "INSERT INTO game_plays (player_id, pack_id, state_json)
+        VALUES ($1, $2, $3::jsonb) RETURNING id",
+    )
+    .bind(owner)
+    .bind(pack_id)
+    .bind(serde_json::to_string(&state).unwrap())
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}

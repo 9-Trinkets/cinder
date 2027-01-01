@@ -113,6 +113,36 @@ library. Revocation takes effect on subsequent API requests, including for
 already-issued tokens. The directory is read-only and covers current saves,
 not deleted plays, transcripts, or world state.
 
+### Observatory: saved play inspector
+
+The directory grant alone does not expose save contents. After granting
+administrator access, grant inspection separately:
+
+```bash
+docker compose exec server cinder-srv admin grant-inspection "<username>"
+docker compose exec server cinder-srv admin revoke-inspection "<username>"
+```
+
+Open **Admin → Users → a user → a saved play**. The inspector shows the
+recorded transcript, completed quests, the accepted campaign charter when
+applicable, and current world and actor state. It does not show bookmarks,
+earlier save states, rejected drafts, or unrecorded history. Authored quest
+notes are labeled separately from recorded outcomes.
+
+Successful requests for inspection sections (including transcript pages) add
+an entry to `observatory_inspection_audit` before returning data. Each entry
+records the inspector, play owner, play ID, section, and timestamp, not the
+contents. Restrict access to this table to operators. Schedule a daily
+database maintenance job to purge audit rows older than 90 days, or apply
+your deployment's stricter policy:
+
+```sql
+DELETE FROM observatory_inspection_audit WHERE viewed_at < now() - interval '90 days';
+```
+
+The inspector does not change the retention of saves or transcripts. Removing
+administrator access also revokes inspection access.
+
 ## API
 
 `CINDER_HOST`/`CINDER_PORT` configure the server. Endpoints:

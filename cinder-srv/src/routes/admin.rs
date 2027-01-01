@@ -15,6 +15,8 @@ use uuid::Uuid;
 use super::AppState;
 use crate::auth::{RequireAdmin, auth_middleware};
 
+mod inspector;
+
 const PAGE_SIZE: i64 = 25;
 type ApiError = (StatusCode, &'static str);
 
@@ -23,6 +25,7 @@ pub fn routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/api/admin/users", get(list_users))
         .route("/api/admin/users/{id}", get(user_plays))
         .route("/api/admin/packs", get(list_packs))
+        .merge(inspector::routes())
         .route_layer(middleware::from_fn_with_state(state, auth_middleware))
         .layer(middleware::map_response(prevent_caching))
 }

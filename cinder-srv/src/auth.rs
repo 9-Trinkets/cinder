@@ -48,6 +48,21 @@ pub fn validate_token(token: &str, secret: &[u8]) -> Result<Claims, jsonwebtoken
 pub struct AuthPlayer {
     pub id: String,
     pub is_admin: bool,
+    pub can_inspect_plays: bool,
+}
+
+pub struct RequirePlayInspector(pub AuthPlayer);
+
+impl<S: Sync> FromRequestParts<S> for RequirePlayInspector {
+    type Rejection = (StatusCode, &'static str);
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let player = AuthPlayer::from_request_parts(parts, state).await?;
+        if !player.is_admin || !player.can_inspect_plays {
+            return Err((StatusCode::FORBIDDEN, "play inspector access required"));
+        }
+        Ok(Self(player))
+    }
 }
 
 pub struct RequireAdmin;
@@ -113,19 +128,22 @@ pub async fn auth_middleware(
         )
     })?;
 
-    let is_admin = sqlx::query_scalar::<_, bool>("SELECT is_admin FROM players WHERE id = $1")
-        .bind(player_id)
-        .fetch_optional(&*state.pool)
-        .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let permissions = sqlx::query_as::<_, (bool, bool)>(
+        "SELECT is_admin, can_inspect_plays FROM players WHERE id = $1",
+    )
+    .bind(player_id)
+    .fetch_optional(&*state.pool)
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
 
-    let Some(is_admin) = is_admin else {
+    let Some((is_admin, can_inspect_plays)) = permissions else {
         return Err((StatusCode::UNAUTHORIZED, "player not found".to_string()));
     };
 
     req.extensions_mut().insert(AuthPlayer {
         id: claims.sub,
         is_admin,
+        can_inspect_plays,
     });
 
     Ok(next.run(req).await)
