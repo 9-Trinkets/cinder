@@ -15,6 +15,7 @@ use uuid::Uuid;
 use super::AppState;
 use crate::auth::{RequireAdmin, auth_middleware};
 
+mod choices;
 mod generation;
 mod inspector;
 
@@ -28,6 +29,7 @@ pub fn routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/api/admin/packs", get(list_packs))
         .merge(inspector::routes())
         .merge(generation::routes())
+        .merge(choices::routes())
         .route_layer(middleware::from_fn_with_state(state, auth_middleware))
         .layer(middleware::map_response(prevent_caching))
 }

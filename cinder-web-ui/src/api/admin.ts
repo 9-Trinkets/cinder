@@ -1,5 +1,24 @@
 import { reqAuth } from './client'
 
+export interface PlayerChoicesDashboard {
+  packs: string[]
+  pack: string | null
+  quests: { id: string; offered: number; completed: number }[]
+  skills: ChoiceCount[]
+  recruitment: ChoiceCount[]
+}
+
+interface ChoiceCount {
+  id: string
+  label: string | null
+  count: number
+}
+
+export function playerChoices(token: string, pack: string, locale: string, signal: AbortSignal) {
+  const params = new URLSearchParams({ pack, locale })
+  return reqAuth<PlayerChoicesDashboard>(`/admin/choices?${params}`, token, { signal })
+}
+
 interface AccountSummary {
   id: string
   username: string

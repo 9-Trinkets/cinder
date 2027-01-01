@@ -137,12 +137,21 @@ summaries, private NPC memories, public rumors, world facts (public or GM-only),
 and the GM's deed ledger. It shows only what the selected save or bookmark
 retains, not a reconstruction from the transcript.
 
+### Observatory: player choices
+
 The server records successful player skill uses, explicit NPC recruitments,
 and generated quest assignments and completions in `gameplay_events`. Each
 event is written in the same transaction as the gameplay that produced it.
 Bookmarks neither copy nor erase events; new actions after a restore produce
-new events. Legacy save counters are not backfilled. This event stream is not
-yet exposed in an Observatory dashboard and is not used by generation.
+new events. Legacy save counters are not backfilled.
+
+At `/admin/choices`, select a game pack to compare quest assignments (Offered)
+and completions by type, uses by skill, and recruitments by NPC job profile.
+The report counts recorded events only, not save or bookmark snapshots. Skill
+and recruitment offer events are not recorded, so choice rates are not shown.
+The report is read-only and does not affect generation.
+
+### Observatory: inspection audit
 
 Successful requests for inspection sections (including transcript pages) add
 an entry to `observatory_inspection_audit` before returning data. Each entry

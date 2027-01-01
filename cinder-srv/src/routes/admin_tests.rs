@@ -30,6 +30,102 @@ async fn get_json(app: &Router, path: &str, token: &str) -> Value {
 
 #[sqlx::test(migrations = "./migrations")]
 #[ignore = "requires PostgreSQL DATABASE_URL with CREATE DATABASE access"]
+async fn player_choices_counts_recorded_events_by_pack_and_job(pool: PgPool) {
+    let mut config = Config::from_env();
+    config.jwt_secret = "choices-test-key".into();
+    let (admin, player) = seed(&pool).await;
+    let admin_token = create_token(&admin.to_string(), config.jwt_secret.as_bytes()).unwrap();
+    let player_token = create_token(&player.to_string(), config.jwt_secret.as_bytes()).unwrap();
+    let state = Arc::new(AppState {
+        pool: Arc::new(pool.clone()),
+        config: Arc::new(config),
+    });
+    let app = routes(state.clone()).with_state(state);
+    let path = "/api/admin/choices";
+    assert_eq!(
+        get(&app, path, None).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        get(&app, path, Some(&player_token)).await.status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        get_json(&app, path, &admin_token).await,
+        json!({"packs":[],"pack":null,"quests":[],"skills":[],"recruitment":[]})
+    );
+
+    let play = Uuid::new_v4();
+    for (pack, payload) in [
+        (
+            "lyra",
+            json!({"type":"quest_assigned","quest_type":"memento","quest_id":"same","automatic":true}),
+        ),
+        (
+            "lyra",
+            json!({"type":"quest_assigned","quest_type":"memento","quest_id":"same","automatic":true}),
+        ),
+        (
+            "lyra",
+            json!({"type":"quest_completed","quest_type":"memento","quest_id":"same"}),
+        ),
+        (
+            "lyra",
+            json!({"type":"quest_completed","quest_type":"gathering","quest_id":"old"}),
+        ),
+        ("lyra", json!({"type":"skill_used","skill_id":"mend"})),
+        ("lyra", json!({"type":"skill_used","skill_id":"mend"})),
+        (
+            "lyra",
+            json!({"type":"npc_recruited","actor_id":"one","profile_ids":["public_rumor_listener","delver_cleric"]}),
+        ),
+        (
+            "lyra",
+            json!({"type":"npc_recruited","actor_id":"two","profile_ids":["delver_cleric"]}),
+        ),
+        (
+            "lyra",
+            json!({"type":"npc_recruited","actor_id":"three","profile_ids":[]}),
+        ),
+        (
+            "retired-pack",
+            json!({"type":"skill_used","skill_id":"mend"}),
+        ),
+        ("unrelated-pack", json!({"type":"other_event"})),
+    ] {
+        sqlx::query(
+            "INSERT INTO gameplay_events (player_id, play_id, pack_id, operation_id, turn_number, payload)
+             VALUES ($1, $2, $3, $4, 42, $5)",
+        )
+        .bind(player)
+        .bind(play)
+        .bind(pack)
+        .bind(Uuid::new_v4())
+        .bind(payload)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    assert_eq!(
+        get_json(&app, "/api/admin/choices?pack=lyra&locale=en", &admin_token).await,
+        json!({
+            "packs":["lyra","retired-pack"],"pack":"lyra",
+            "quests":[{"id":"memento","offered":2,"completed":1},{"id":"gathering","offered":0,"completed":1}],
+            "skills":[{"id":"mend","label":"Mend","count":2}],
+            "recruitment":[{"id":"delver_cleric","label":null,"count":2},{"id":"","label":null,"count":1}]
+        })
+    );
+    assert_eq!(
+        get_json(&app, "/api/admin/choices?pack=retired-pack", &admin_token).await,
+        json!({
+            "packs":["lyra","retired-pack"],"pack":"retired-pack","quests":[],
+            "skills":[{"id":"mend","label":null,"count":1}],"recruitment":[]
+        })
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "requires PostgreSQL DATABASE_URL with CREATE DATABASE access"]
 async fn directory_filters_and_protects_saved_plays(pool: PgPool) {
     let mut config = Config::from_env();
     config.jwt_secret = "observatory-test-key".into();
