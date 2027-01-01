@@ -1,13 +1,14 @@
 use super::CinderRuntime;
-use crate::content::types::ItemKind;
+use crate::content::types::{ContentPack, ItemKind};
 use crate::engine::dungeon::{
-    ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, PreviousFloorSummary,
-    WorldFactKind, WorldFactUpdate, WorldFactVisibility, apply_npc_movements, build_floor_skeleton,
-    build_quest_history_digest, build_quest_obligations, collect_conversation_digests,
-    collect_known_dungeon_npcs, collect_party_companions, collect_protected_actor_ids,
-    collect_surface_residents, commit_storyteller_commissions, enter_existing_floor,
-    floor_threat_budget, materialize_floor_quests, materialize_floor_with_context,
-    register_generated_floor, runtime_entropy_seed, strip_protected_actors_from_floor,
+    ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, GeneratedFloorSpec,
+    PreviousFloorSummary, WorldFactKind, WorldFactUpdate, WorldFactVisibility, apply_npc_movements,
+    build_floor_skeleton, build_quest_history_digest, build_quest_obligations,
+    collect_conversation_digests, collect_known_dungeon_npcs, collect_party_companions,
+    collect_protected_actor_ids, collect_surface_residents, commit_storyteller_commissions,
+    enter_existing_floor, fallback_floor_spec, floor_threat_budget, materialize_floor_quests,
+    materialize_floor_with_context, register_generated_floor, runtime_entropy_seed,
+    strip_protected_actors_from_floor,
 };
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{GamePhase, TurnOutcome};
@@ -17,8 +18,8 @@ use std::sync::Arc;
 impl CinderRuntime {
     /// Generates the pending uncharted dungeon floor (if any), hydrates it onto
     /// `self.content`, moves the player into its Safe Landing, and returns the
-    /// arrival narration. Idempotent: if the requested floor already exists,
-    /// enters it immediately without invoking the AI GM.
+    /// arrival narration. Falls back to a deterministic floor if the designer
+    /// fails. An existing floor is entered without invoking either generator.
     pub fn generate_pending_floor(&mut self) -> Result<TurnOutcome, Box<dyn Error>> {
         let (target_floor, request, skeleton, already_exists, phase) = {
             let state = self
@@ -195,10 +196,12 @@ impl CinderRuntime {
         // Run AI GM generation completely outside the state mutex!
         let req = request.expect("request present for uncharted floor");
         let skel = skeleton.expect("skeleton present for uncharted floor");
-        let spec = self
-            .dialogue
-            .generate_dungeon_floor(&req)
-            .map_err(|e| format!("failed to generate dungeon floor {target_floor}: {e}"))?;
+        let spec = self.dialogue.generate_dungeon_floor(&req).or_else(|error| {
+            eprintln!("[cinder] Floor {target_floor} designer unavailable: {error}; using authored theme");
+            fallback_unvisited_floor(&req, self.content.as_ref()).map_err(|fallback_error| {
+                format!("failed to generate dungeon floor {target_floor}: {error}; fallback: {fallback_error}")
+            })
+        })?;
         let mut floor = materialize_floor_with_context(
             &skel,
             &spec,
@@ -301,4 +304,21 @@ impl CinderRuntime {
         state.pending_floor_generation = None;
         Ok(state.phase.clone())
     }
+}
+
+fn fallback_unvisited_floor(
+    request: &DungeonFloorRequest,
+    content: &ContentPack,
+) -> Result<GeneratedFloorSpec, String> {
+    let mut spec = fallback_floor_spec(request)?;
+    if let Some(id) = spec.npc.actor_id.as_deref()
+        && content.actor(id).is_some()
+    {
+        // A fallback must not reseed an existing actor or move them off their current floor.
+        if let Some(delta) = &mut spec.chronicle_delta {
+            delta.cast_updates.retain(|actor| actor.id != id);
+        }
+        spec.npc = Default::default();
+    }
+    Ok(spec)
 }

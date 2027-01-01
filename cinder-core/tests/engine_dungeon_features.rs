@@ -5,6 +5,7 @@ use cinder_core::content::{
     loader::load_named_pack,
     types::{ContentPack, PanelDataSource},
 };
+use cinder_core::engine::dialogue::ScriptedDialogueGenerator;
 use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GeneratedFloor, build_floor_skeleton, descend_to_floor,
     fallback_floor_spec, materialize_floor, register_generated_floor, return_to_surface_hub,
@@ -15,6 +16,52 @@ use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, WorldState};
 use cinder_core::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
+use std::sync::Arc;
+
+#[test]
+fn failed_floor_generation_enters_and_persists_the_authored_fallback() {
+    let pack = load_named_pack("lyra", Some("en")).unwrap();
+    let themes = &pack.settings.dungeon.as_ref().unwrap().fallback_themes;
+    let expected = themes[0].title.clone();
+    let mut state = WorldState::new(&pack);
+    state.pending_floor_generation = Some(1);
+    let generator = Arc::new(ScriptedDialogueGenerator::new());
+    let mut runtime =
+        CinderRuntime::with_dialogue_generator(pack.clone(), state, generator.clone()).unwrap();
+    assert!(runtime.pending_transition_info().unwrap().is_some());
+
+    let arrival = runtime.generate_pending_floor().unwrap();
+    assert!(!arrival.lines.is_empty());
+    assert!(runtime.pending_transition_info().unwrap().is_none());
+    let mut state = runtime.export_state().unwrap();
+    let floor = &state.generated_world.floors[&1];
+    assert_eq!(floor.title, expected);
+    assert_eq!(state.current_room_id, floor.entrance_room_id);
+    let npc = floor
+        .actors
+        .iter()
+        .find(|actor| !actor.attackable)
+        .unwrap()
+        .clone();
+
+    state.pending_floor_generation = Some(3);
+    let mut runtime = CinderRuntime::with_dialogue_generator(pack, state, generator).unwrap();
+    runtime.generate_pending_floor().unwrap();
+    let state = runtime.export_state().unwrap();
+    assert!(
+        state.generated_world.floors[&1]
+            .actors
+            .iter()
+            .any(|actor| actor.id == npc.id)
+    );
+    assert!(
+        !state.generated_world.floors[&3]
+            .actors
+            .iter()
+            .any(|actor| actor.id == npc.id)
+    );
+    assert_eq!(state.actor_room_id(&npc.id, &npc.room_id), npc.room_id);
+}
 
 #[test]
 fn looking_at_the_guild_ledger_describes_it_and_reading_shows_lyras_entry() {
