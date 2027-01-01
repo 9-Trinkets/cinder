@@ -10,7 +10,24 @@ use std::error::Error;
 
 impl CinderRuntime {
     pub fn current_intro_text(&self) -> Result<String, Box<dyn Error>> {
-        Ok(self.content.opening.intro_text.clone())
+        let intro = &self.content.opening.intro_text;
+        Ok(match self.campaign_opening()? {
+            Some(opening) if !intro.is_empty() => format!("{opening}\n\n{intro}"),
+            Some(opening) => opening,
+            None => intro.clone(),
+        })
+    }
+
+    fn campaign_opening(&self) -> Result<Option<String>, Box<dyn Error>> {
+        let state = self
+            .state
+            .lock()
+            .map_err(|_| "failed to lock runtime state for intro")?;
+        Ok(state
+            .generated_world
+            .campaign
+            .as_ref()
+            .map(|charter| charter.opening.clone()))
     }
 
     pub fn current_intro_lines(
@@ -18,34 +35,32 @@ impl CinderRuntime {
     ) -> Result<Vec<crate::engine::narrative::NarrativeLine>, Box<dyn Error>> {
         use crate::engine::narrative::NarrativeLine;
 
+        let mut lines = self
+            .campaign_opening()?
+            .into_iter()
+            .map(NarrativeLine::narration)
+            .collect::<Vec<_>>();
         if !self.content.opening.intro_lines.is_empty() {
-            let lines = self
-                .content
-                .opening
-                .intro_lines
-                .iter()
-                .flat_map(|msg| {
-                    crate::engine::reducer::handlers::render_pack_message(
-                        &self.content,
-                        None,
-                        msg,
-                        msg.text().to_string(),
-                    )
-                })
-                .collect();
-            Ok(lines)
+            lines.extend(self.content.opening.intro_lines.iter().flat_map(|msg| {
+                crate::engine::reducer::handlers::render_pack_message(
+                    &self.content,
+                    None,
+                    msg,
+                    msg.text().to_string(),
+                )
+            }));
         } else {
-            let lines = self
-                .content
-                .opening
-                .intro_text
-                .split("\n\n")
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(|p| NarrativeLine::narration(p.to_string()))
-                .collect();
-            Ok(lines)
+            lines.extend(
+                self.content
+                    .opening
+                    .intro_text
+                    .split("\n\n")
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|p| NarrativeLine::narration(p.to_string())),
+            );
         }
+        Ok(lines)
     }
 
     pub fn actor_display_name(&self, actor_id: &str) -> Result<Option<String>, Box<dyn Error>> {

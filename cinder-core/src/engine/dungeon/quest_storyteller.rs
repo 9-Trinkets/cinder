@@ -6,7 +6,7 @@
 use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
 use super::design_desk_direction::FloorNpcBrief;
-use super::design_desk_prompts::format_surface_setting;
+use super::design_desk_prompts::{format_surface_residents, format_surface_setting};
 use super::quests::{
     GeneratedCommissionSpec, QuestObjective, QuestStatus, commission_from_spec_with_history,
 };
@@ -44,9 +44,9 @@ You are the Storyteller and Quest Writer for an atmospheric fantasy dungeon-craw
 Each dungeon floor is a new chapter in an unfolding world. You are given the Guild, its people,
 the campaign chronicle, recent conversations, past quests, the newly created floor, and the exact
 quest archetype(s) rolled for this chapter.
-Author compelling quests matching each assigned archetype in order, grounded in this floor's real
-biome, landmarks, creatures, or characters—or continuing a completed quest into its next chapter
-with its voice, patron (or a connected figure), and arc intact.
+Match each assigned archetype in order. Use campaign dungeon lore and active arc ids/titles when
+they fit, but make objectives playable with this floor's real landmarks, creatures, and cast.
+Reveal GM-only lore only as an earned discovery. Preserve continuity with completed quest chapters.
 Treat completed outcomes as settled facts: advance their consequences or reveal a new objective,
 never ask the player to recover the same object or imply the original task remains undone.
 Draw patrons naturally from the real people at the Guild, recurring dungeon characters, or
@@ -370,6 +370,15 @@ pub(crate) fn commit_storyteller_commissions(
         {
             continue;
         }
+        if let Some(arc) = state
+            .generated_world
+            .chronicle
+            .arcs
+            .iter()
+            .find(|arc| Some(arc.id.as_str()) == quest.arc_id.as_deref())
+        {
+            quest.arc_title = Some(arc.title.clone());
+        }
         quest.status = QuestStatus::Active;
         if let Some(resident) = match_surface_resident(&residents, &quest.patron_name) {
             quest.patron_actor_id = Some(resident.actor_id.clone());
@@ -414,24 +423,6 @@ fn match_surface_resident<'a>(
             || lower.ends_with(&format!(" {name}"))
             || lower.starts_with(&format!("{name} "))
     })
-}
-
-fn format_surface_residents(residents: &[SurfaceResidentBrief]) -> String {
-    if residents.is_empty() {
-        return "- (No specific named Guild figures defined; introduce grounded patrons as needed.)".to_string();
-    }
-    residents
-        .iter()
-        .map(|r| {
-            let mut line = format!("- [{}] {} at {}", r.actor_id, r.name, r.room_title);
-            if !r.bio.is_empty() {
-                line.push_str(" — ");
-                line.push_str(&r.bio);
-            }
-            line
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 fn format_quest_board_sections(request: &DungeonFloorRequest) -> (String, String) {

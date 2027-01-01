@@ -24,6 +24,7 @@ const MENU_INTENT_CLARIFIER_ROLE: &str = "menu_intent_clarifier";
 const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarizer";
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
+const CAMPAIGN_GENERATION_TIMEOUT: Duration = Duration::from_secs(18);
 const DUNGEON_FLOOR_GENERATION_TIMEOUT: Duration = Duration::from_secs(45);
 const VALIDATED_ROLE_MAX_ATTEMPTS: usize = 4;
 
@@ -237,6 +238,21 @@ impl DialogueGenerator for SynapseDialogueGenerator {
                 Ok(request.fallback_text.clone())
             }
         }
+    }
+
+    fn generate_campaign(
+        &self,
+        request: &crate::engine::campaign::CampaignRequest,
+    ) -> Result<crate::engine::campaign::CampaignCharter, String> {
+        use crate::engine::campaign::{SYSTEM_PROMPT, build_prompt};
+        let response = self.run_text_role_with_timeout(
+            "campaign_designer",
+            build_prompt(request),
+            SYSTEM_PROMPT.into(),
+            CAMPAIGN_GENERATION_TIMEOUT,
+        )?;
+        serde_json::from_str(&response)
+            .map_err(|_| "Campaign Designer returned invalid JSON".into())
     }
 
     fn generate_dungeon_floor(

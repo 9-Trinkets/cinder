@@ -5,7 +5,7 @@ use super::chronicle::ChronicleDelta;
 pub use super::design_desk_direction::DesignDeskRole;
 use super::design_desk_direction::{
     CharacterDirectionBrief, FloorNpcBrief, NpcMovementDecision, descending_npcs_for_floor,
-    eligible_npc_profiles, log_design_desk_outcome, sanitize_protected_npc,
+    eligible_npc_profiles, log_design_desk_outcome, parse_npc_flavor, sanitize_protected_npc,
     should_introduce_new_npc, should_run_character_writer,
 };
 use super::design_desk_prompts::{
@@ -186,7 +186,7 @@ where
             DesignDeskRole::CharacterWriter,
             npc_prompt,
             CHARACTER_WRITER_SYSTEM_PROMPT,
-            parse_npc_flavor,
+            |raw| parse_npc_flavor(request, raw),
             run_role,
         )?
     } else {
@@ -473,21 +473,6 @@ pub fn parse_encounter_spec(raw: &str) -> Result<FloorEncounterSpec, String> {
         return Err("encounter spec must include a non-empty guardian name".to_string());
     }
     Ok(encounters)
-}
-
-pub fn parse_npc_flavor(raw: &str) -> Result<GeneratedNpcFlavor, String> {
-    let slice = extract_json_object(raw, "character writer")?;
-    #[derive(Deserialize)]
-    struct WrappedNpc {
-        npc: GeneratedNpcFlavor,
-    }
-    let npc = serde_json::from_str::<GeneratedNpcFlavor>(slice)
-        .or_else(|_| serde_json::from_str::<WrappedNpc>(slice).map(|w| w.npc))
-        .map_err(|e| format!("invalid NPC JSON: {e}"))?;
-    if npc.name.trim().is_empty() {
-        return Err("character writer must include a non-empty NPC name".to_string());
-    }
-    Ok(npc)
 }
 
 fn default_weapon_slot() -> String {

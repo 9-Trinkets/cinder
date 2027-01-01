@@ -94,7 +94,13 @@ impl WorldChronicle {
                 {
                     existing.visibility = WorldFactVisibility::Public;
                 }
-            } else if self.facts.len() < MAX_WORLD_FACTS {
+            } else if self
+                .facts
+                .iter()
+                .filter(|fact| fact.introduced_on_floor != 0)
+                .count()
+                < MAX_WORLD_FACTS
+            {
                 self.facts.push(WorldFact {
                     id,
                     topics,

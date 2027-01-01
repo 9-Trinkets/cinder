@@ -264,6 +264,12 @@ pub(super) fn format_chronicle_section_with_scope(
     if !c.facts.is_empty() {
         lines.push("Durable World Facts (preserve these; never contradict them):".to_string());
         for fact in &c.facts {
+            if !include_other_cast
+                && fact.id.starts_with("campaign_")
+                && fact.visibility == super::WorldFactVisibility::GmOnly
+            {
+                continue;
+            }
             lines.push(format!(
                 "- [{}] ({}, {}) {} | Topics: {}",
                 fact.id,

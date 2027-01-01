@@ -79,6 +79,63 @@
     }
   },
   "dungeon": {
+    "campaign_template": "An independent Adventurers' Guild serves a busy frontier town. The Guild Hall registers delvers and posts commissions, the Exchange trades in dungeon spoils, the Hearth shelters recovering parties, and the Sanctum tends to the fallen. The Descent Gate leads to the Great Labyrinth, a vertical dungeon with distinct floors and guardians. Lyra starts as a new Spellblade. Keep these places, people, and services intact; invent the wider world and the trouble finding its way to the Guild.",
+    "fallback_campaigns": [
+      {
+        "title": "The Salt Below",
+        "opening": "Salt has appeared in the town wells again, though the tide hasn't reached these hills in living memory. Someone has pinned an old flood chart beside the Guild's new commissions. No one can agree why it marks a gate beneath the town.",
+        "lore": [
+          {"id":"reedfolk","kind":"people","statement":"Reedfolk families keep ferry routes in both the Salt Crown and the Weir Cantons; their pilots are prized for reading a current by touch.","topics":["reedfolk","ferries"],"visibility":"public"},
+          {"id":"glassborn","kind":"people","statement":"Glassborn masons work on both sides of the border. Many take Guild contracts because stonework in the Labyrinth pays better than royal roadwork.","topics":["glassborn","masons"],"visibility":"public"},
+          {"id":"morveth","kind":"deity","statement":"Coastal shrines name Morveth the keeper of promises spoken over water.","topics":["Morveth"],"visibility":"public"},
+          {"id":"lantern_synod","kind":"faith","statement":"The Lantern Synod lights lamps at shuttered wells and teaches that the old floodgates still protect the coast.","topics":["Lantern Synod","floodgates"],"visibility":"public"},
+          {"id":"salt_crown","kind":"realm","statement":"The Salt Crown taxes river crossings and claims that its first monarch imprisoned a sea god in the Labyrinth.","topics":["Salt Crown","sea god"],"visibility":"public"},
+          {"id":"weir_cantons","kind":"realm","statement":"The independent Weir Cantons want a trade route that bypasses the Crown's toll bridges.","topics":["Weir Cantons","toll bridges"],"visibility":"public"},
+          {"id":"survey_company","kind":"organization","statement":"The independent Greyline Survey is buying old flood charts to prove a passage below the border.","topics":["Greyline Survey","flood charts"],"visibility":"public"},
+          {"id":"flood_year","kind":"history","statement":"In the Year of Brine, a flood vanished overnight and left a ring of salt around the Descent Gate.","topics":["Year of Brine","Descent Gate"],"visibility":"public"},
+          {"id":"crowned_gate","kind":"dungeon","statement":"Delvers repeat the Salt Crown's story that the deepest floodgate seals the tomb of Morveth.","topics":["Morveth","floodgate","Great Labyrinth"],"visibility":"public"},
+          {"id":"buried_towns","kind":"dungeon","statement":"The gate does not hold a god. It holds back a reservoir diverted from three towns erased from the Crown's maps.","topics":["floodgate","reservoir","erased towns"],"visibility":"gm_only"},
+          {"id":"salt_moths","kind":"creature","statement":"Salt-moths gather around bits of old survey gear; striking their wings together can repeat fragments of speech they heard near running water.","topics":["salt-moths","survey gear"],"visibility":"public"}
+        ],
+        "cast": [
+          {"id":"nesra","name":"Nesra","role":"Guild flood scout","goal":"Find out what became of her mentor","connection":"Her mentor lent Orven a chart on the eve of their disappearance"},
+          {"id":"orven","name":"Orven","role":"Greyline pathfinder","goal":"Find a road beneath the border","connection":"He owes Nesra her mentor's chart and fears what it shows"},
+          {"id":"tavik","name":"Tavik","role":"Itinerant lamp trader","goal":"Bring home evidence that the well lamps matter","connection":"The Lantern Synod taught him to read maintenance marks on the floodgates"}
+        ],
+        "arcs": [
+          {"id":"scout_lantern","title":"The Scout's Lantern","premise":"Nesra seeks the last traces of her mentor; their equipment may tell a different story from the official search."},
+          {"id":"charts_at_auction","title":"Charts at Auction","premise":"The Crown and Greyline both want the same survey records. What becomes of the charts could open or close the border to its ferry families."},
+          {"id":"gate_below","title":"The Gate Below","premise":"Salt in the wells gives the Guild reason to ask what the floodgate protects and who paid for the original diversion."}
+        ]
+      },
+      {
+        "title": "The Ashen Orchard",
+        "opening": "A blossom of grey glass fell through the Descent Gate this morning. It smells of rain and has not melted in the Hearth's fire. By noon, two petitioners had asked the Guild to send it home, pointing in opposite directions.",
+        "lore": [
+          {"id":"morrowkin","kind":"people","statement":"Morrowkin families cultivate fruit trees along both sides of the Ember March; they trade cuttings freely even in years the border closes.","topics":["morrowkin","cuttings"],"visibility":"public"},
+          {"id":"stonefolk","kind":"people","statement":"Stonefolk apprentices from both realms often hybridize orchard trees and keep their varieties by song instead of by written pedigree.","topics":["stonefolk","orchards"],"visibility":"public"},
+          {"id":"elun","kind":"deity","statement":"Elun is honored as the keeper of names that have gone out of living memory.","topics":["Elun"],"visibility":"public"},
+          {"id":"wake_of_roses","kind":"faith","statement":"Worshippers of Elun leave a flowering branch at an empty threshold each spring, in case no one remains to remember who lived there.","topics":["Wake of Roses","Elun","flowering branches"],"visibility":"public"},
+          {"id":"ember_march","kind":"realm","statement":"The Ember March claims the rights to all seed stock found below its old frontier orchards.","topics":["Ember March","seed rights"],"visibility":"public"},
+          {"id":"green_accord","kind":"realm","statement":"The Green Accord is a confederation of river towns that treats seed stock as a common inheritance.","topics":["Green Accord","seed rights"],"visibility":"public"},
+          {"id":"rootwardens","kind":"organization","statement":"The Rootwardens are independent orchard keepers licensed to salvage plants from the upper Labyrinth.","topics":["Rootwardens","salvage"],"visibility":"public"},
+          {"id":"ash_winter","kind":"history","statement":"During the Ash Winter, the Guild sheltered refugees from both realms when a whole orchard vanished into the Labyrinth.","topics":["Ash Winter","refugees"],"visibility":"public"},
+          {"id":"ashen_orchard","kind":"dungeon","statement":"People say the lost orchard still grows beneath the Descent Gate, its fruit turned to glass by the old fire.","topics":["Ashen Orchard","glass blossoms","Great Labyrinth"],"visibility":"public"},
+          {"id":"root_archive","kind":"dungeon","statement":"The orchard's roots preserve impressions of the living voices that once tended it. Someone planted grafts to keep testimony from the Ash Winter out of reach.","topics":["Ashen Orchard","grafts","Ash Winter"],"visibility":"gm_only"},
+          {"id":"cinder_wrens","kind":"creature","statement":"Cinder-wrens nest in petrified branches and flee into hollow trunks just before the ground shifts.","topics":["cinder-wrens","petrified branches"],"visibility":"public"}
+        ],
+        "cast": [
+          {"id":"veis","name":"Veis","role":"Rootwarden graft keeper","goal":"Save a living cutting from the lost orchard","connection":"An old apprentice song ties her family to the vanished groves"},
+          {"id":"rulan","name":"Rulan","role":"Seed-rights envoy","goal":"Find proof that the Ember March owned the original orchard","connection":"His sibling stayed with the Guild during the Ash Winter"},
+          {"id":"senne","name":"Senne","role":"Delver and pilgrim for Elun","goal":"Find the names of families who vanished during the Ash Winter","connection":"Veis knows the song Senne's grandparents sang at the empty threshold"}
+        ],
+        "arcs": [
+          {"id":"last_graft","title":"The Last Graft","premise":"Veis needs a viable cutting and must decide whether it belongs in a private nursery or with the families displaced by the fire."},
+          {"id":"seed_claim","title":"Claim to the Seed","premise":"An envoy and the Rootwardens dispute the orchard's salvage rights; lost records might change who can restore it."},
+          {"id":"roots_remember","title":"What the Roots Remember","premise":"The ruins hold differing accounts of the Ash Winter, and some of the trees seem to remember voices no record has preserved."}
+        ]
+      }
+    ],
     "hub_room_id": "dungeon_gate",
     "gate_feature_id": "descent_gate",
     "transition_heading": "Descending to Floor {floor}...",

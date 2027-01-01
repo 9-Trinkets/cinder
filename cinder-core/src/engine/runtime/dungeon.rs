@@ -80,7 +80,7 @@ impl CinderRuntime {
                 let quest_obligations =
                     build_quest_obligations(&state.generated_world.quests, floor_number);
                 let existing_quests = build_quest_history_digest(&state.generated_world.quests);
-                let req = DungeonFloorRequest::from_skeleton(
+                let mut req = DungeonFloorRequest::from_skeleton(
                     &skeleton,
                     hero_level,
                     self.content.locale.clone(),
@@ -152,6 +152,14 @@ impl CinderRuntime {
                         })
                         .collect(),
                 );
+                if let Some(charter) = &state.generated_world.campaign {
+                    req.available_campaign_cast = charter
+                        .cast
+                        .iter()
+                        .filter(|actor| self.content.actor(&actor.actor_id()).is_none())
+                        .cloned()
+                        .collect();
+                }
                 (
                     floor_number,
                     Some(req),
@@ -244,7 +252,11 @@ impl CinderRuntime {
                 },
             );
             if let Some(delta) = spec.chronicle_delta.as_ref() {
-                chronicle.apply_delta(target_floor, delta);
+                if let Some(charter) = &state.generated_world.campaign {
+                    charter.apply_floor_delta(&mut chronicle, target_floor, delta);
+                } else {
+                    chronicle.apply_delta(target_floor, delta);
+                }
             }
             if spec.has_npc()
                 && let Some(npc_actor) = floor

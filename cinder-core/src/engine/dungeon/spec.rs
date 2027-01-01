@@ -51,6 +51,8 @@ pub struct DungeonFloorRequest {
     /// Persistent story bible carried forward across floors.
     #[serde(default)]
     pub chronicle: WorldChronicle,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub available_campaign_cast: Vec<crate::engine::campaign::CampaignCharacter>,
     /// Relevant persistent dungeon NPCs already in the Labyrinth (prompt window).
     #[serde(default)]
     pub known_npcs: Vec<KnownDungeonNpc>,
@@ -126,6 +128,7 @@ impl DungeonFloorRequest {
             previous_floors,
             rooms,
             chronicle: WorldChronicle::default(),
+            available_campaign_cast: Vec::new(),
             known_npcs: Vec::new(),
             available_items: Vec::new(),
             recent_conversations: Vec::new(),

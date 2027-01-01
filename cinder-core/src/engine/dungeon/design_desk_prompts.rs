@@ -11,8 +11,27 @@ use super::design_desk_quest_prompts::{
     format_environment_quest_obligations, format_lead_quest_context,
 };
 use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
+use super::quest_storyteller::SurfaceResidentBrief;
 use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, SkeletonRoomBrief};
 use super::tactics::tactical_catalog_prompt;
+
+pub(super) fn format_surface_residents(residents: &[SurfaceResidentBrief]) -> String {
+    if residents.is_empty() {
+        return "- (No specific named Guild figures defined; introduce grounded patrons as needed.)".to_string();
+    }
+    residents
+        .iter()
+        .map(|r| {
+            let mut line = format!("- [{}] {} at {}", r.actor_id, r.name, r.room_title);
+            if !r.bio.is_empty() {
+                line.push_str(" — ");
+                line.push_str(&r.bio);
+            }
+            line
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
 pub(super) const LEAD_DESIGNER_SYSTEM_PROMPT: &str = "\
 You are the Lead Dungeon Designer and Creative Director for an atmospheric fantasy dungeon-crawler RPG.
@@ -76,7 +95,7 @@ pub fn build_lead_pitch_prompt(
             })
             .unwrap_or_default();
         format!(
-            "New NPC Direction: A brand-new dungeon NPC WILL be introduced on Floor {}{profile_note}. Set character_direction.include_npc to true and write 1 sentence in guidance describing what fresh newcomer fits this role and floor. Never schedule a Current Party Companion.",
+            "New NPC Direction: A dungeon NPC WILL debut on Floor {}{profile_note}. Set character_direction.include_npc to true and describe what kind of character fits the role and floor. The Character Writer can use an unintroduced campaign character or invent someone new. Never schedule a Current Party Companion.",
             request.floor_number
         )
     } else {
@@ -204,6 +223,18 @@ Return ONLY a valid JSON object with these exact keys:\n\
 /// Stage 2b: Encounter Designer prompt (4 themed monsters + Guardian + relic).
 pub fn build_encounter_prompt(request: &DungeonFloorRequest, pitch: &FloorPitchSpec) -> String {
     let brief = format_pitch_brief(pitch);
+    let setting_species = request
+        .chronicle
+        .facts
+        .iter()
+        .filter(|fact| {
+            fact.id.starts_with("campaign_")
+                && fact.kind == super::WorldFactKind::Species
+                && fact.visibility == super::WorldFactVisibility::Public
+        })
+        .map(|fact| fact.statement.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
     let telemetry_section = format_telemetry_section(request);
     let combat_profiles: Vec<_> = request
         .actor_profiles
@@ -219,6 +250,7 @@ pub fn build_encounter_prompt(request: &DungeonFloorRequest, pitch: &FloorPitchS
     format!(
         "Floor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Floor Brief:\n{brief}{quest_section}\n\n\
+Campaign species and ecology (use a fitting dungeon creature when appropriate; preserve authored mechanics):\n{setting_species}\n\n\
 Player Combat Profile:\n{telemetry_section}\n\n\
 Available Combat Actor Profiles (select profile_id strictly from this catalog; profiles own mechanics):\n{profile_section}\n\n\
 Generated Item Rules: Provide only human-readable Title Case names (never snake_case ids), descriptions, and templates. The engine determines stats, prices, drop rates, and stable ids. For monster economic_drop, use \"trade_good\" for raw sellable monster spoils/trophies (fangs, shells, crystals, pelts—never named like potions or wearable gear), OR use \"healing_tonic\" / \"mana_tonic\" for usable restorative consumables dropped by herbal, alchemical, or healer creatures. Do not invent item ids or numeric mechanics.\n\n\
@@ -249,6 +281,7 @@ pub fn build_character_writer_prompt(
     let map_digest = format_rooms_digest(rooms);
     let bestiary_digest = format_encounters_digest(encounters);
     let known_npcs_section = format_known_npcs_section(request, descending_here);
+    let debut_cast = crate::engine::campaign::format_debut_cast(&request.available_campaign_cast);
     let available_items_section = format_available_items_section(request);
     let quest_section = format_character_quest_obligations(
         &request.quest_obligations,
@@ -260,7 +293,8 @@ pub fn build_character_writer_prompt(
 Floor Brief:\n{brief}{quest_section}\n\n\
 Finished Floor Geography & Landmarks (reference real room titles and landmarks naturally):\n{map_digest}\n\n\
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
-Existing Labyrinth Characters (movement of existing NPCs is handled separately — introduce a FRESH original character with actor_id: null and a distinct name not listed below):\n{known_npcs_section}\n\n\
+Existing Labyrinth Characters (their movement is handled separately; do not duplicate them):\n{known_npcs_section}\n\n\
+{debut_cast}\n\n\
 Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
 {profile_header}:\n{profile_section}\n\n\
 Available Supply Item IDs (ONLY use these exact ids for choice cost_item or reward_item; to gift a custom item instead, leave reward_item null and provide reward_blueprint):\n{available_items_section}\n\n\
@@ -268,7 +302,7 @@ NPC Authoring Rules: Put only the character's short given name in `name` (never 
 Return ONLY a valid JSON object with these exact keys:\n\
 {{\n\
   \"actor_id\": null,\n\
-  \"name\": \"original short given name only\",\n\
+  \"name\": \"short given name only\",\n\
   \"title\": \"optional short epithet or role, or null\",\n\
   \"inspect_text\": \"...\",\n\
   \"greeting\": \"... (hint at floor tactic + real landmarks/creatures + story)\",\n\

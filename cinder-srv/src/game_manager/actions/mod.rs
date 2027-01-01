@@ -55,8 +55,13 @@ pub async fn create_play(
     let locale = content.locale.clone();
     let system_lines = content.opening.system_lines.clone();
 
-    let runtime =
-        CinderRuntime::new(content, false).map_err(|e| format!("failed to create runtime: {e}"))?;
+    let play_id = Uuid::new_v4();
+    let seed = (play_id.as_u128() >> 64) as u64;
+    let runtime = tokio::task::spawn_blocking(move || {
+        CinderRuntime::new_game(content, seed).map_err(|e| format!("failed to create runtime: {e}"))
+    })
+    .await
+    .map_err(|e| format!("opening generation task failed: {e}"))??;
 
     let intro_text = runtime
         .current_intro_text()
@@ -83,7 +88,6 @@ pub async fn create_play(
     )
     .map_err(|e| format!("serialization error: {e}"))?;
 
-    let play_id = Uuid::new_v4();
     let mut tx = pool
         .begin()
         .await

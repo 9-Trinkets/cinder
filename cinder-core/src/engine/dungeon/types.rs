@@ -14,6 +14,9 @@ use std::collections::BTreeMap;
 /// Empty for static packs (omitted from serialized JSON).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct GeneratedWorld {
+    /// Immutable opening charter; absent for older saves and non-campaign packs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub campaign: Option<crate::engine::campaign::CampaignCharter>,
     /// Discovered dungeon floors keyed by 1-based floor number.
     #[serde(default)]
     pub floors: BTreeMap<u32, GeneratedFloor>,

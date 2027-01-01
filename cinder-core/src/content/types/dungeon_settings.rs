@@ -14,6 +14,12 @@ pub const QUEST_ARCHETYPES: &[&str] = &[
 /// Declarative dungeon configuration for packs with AI-generated vertical floors.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DungeonSettingsDefinition {
+    /// Nonempty template opts new games into independent opening campaign generation.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub campaign_template: String,
+    /// Pack-authored alternatives used when the Campaign Designer is unavailable.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fallback_campaigns: Vec<crate::engine::campaign::CampaignCharter>,
     /// Surface hub room id where dungeon return waystones and Floor 1 ascent lead back.
     pub hub_room_id: String,
     /// Optional feature id inside `hub_room_id` that receives fast-travel

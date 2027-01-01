@@ -11,6 +11,7 @@ impl ContentValidator for DungeonFallbackValidator {
         if dungeon.fallback_themes.is_empty() {
             diagnostics.push("settings.dungeon.fallback_themes must declare at least one theme");
         }
+        validate_fallback_campaigns(pack, dungeon, diagnostics);
         for (table_name, drops) in [
             ("regular_monster_drops", &dungeon.regular_monster_drops),
             ("guardian_drops", &dungeon.guardian_drops),
@@ -60,6 +61,24 @@ impl ContentValidator for DungeonFallbackValidator {
             }
         }
         validate_generation_config(pack, &dungeon.generation, diagnostics);
+    }
+}
+
+fn validate_fallback_campaigns(
+    pack: &ContentPack,
+    dungeon: &crate::content::types::DungeonSettingsDefinition,
+    diagnostics: &mut Diagnostics,
+) {
+    if !dungeon.campaign_template.trim().is_empty() && dungeon.fallback_campaigns.is_empty() {
+        diagnostics.push("settings.dungeon.campaign_template requires fallback_campaigns");
+    }
+    for campaign in &dungeon.fallback_campaigns {
+        if let Err(error) = campaign.validate(pack) {
+            diagnostics.push(format!(
+                "invalid fallback campaign '{}': {error}",
+                campaign.title
+            ));
+        }
     }
 }
 

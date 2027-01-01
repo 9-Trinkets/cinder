@@ -110,6 +110,18 @@ impl CinderRuntime {
     }
 
     pub fn new(content: ContentPack, trace_events: bool) -> Result<Self, Box<dyn Error>> {
+        Self::build_fresh(content, trace_events, None)
+    }
+
+    pub fn new_game(content: ContentPack, seed: u64) -> Result<Self, Box<dyn Error>> {
+        Self::build_fresh(content, false, Some(seed))
+    }
+
+    fn build_fresh(
+        content: ContentPack,
+        trace_events: bool,
+        campaign_seed: Option<u64>,
+    ) -> Result<Self, Box<dyn Error>> {
         let workflow_id = if content.settings.workflow_id.is_empty() {
             "cinder_turn".to_string()
         } else {
@@ -120,7 +132,10 @@ impl CinderRuntime {
             SynapseDialogueGenerator::new(workflow.clone())
                 .map_err(|error| format!("failed to configure dialogue roles: {error}"))?,
         );
-        let state = WorldState::new(&content);
+        let mut state = WorldState::new(&content);
+        if let Some(seed) = campaign_seed {
+            crate::engine::campaign::initialize(&content, &mut state, dialogue.as_ref(), seed)?;
+        }
         Self::new_with_dialogue_generator_and_workflows(
             content,
             state,
@@ -182,6 +197,16 @@ impl CinderRuntime {
             load_workflow(&cinder_npc_tick_workflow_path())?,
             crate::project_dir().join(".cinder-state"),
         )
+    }
+
+    pub fn new_game_with_dialogue_generator(
+        content: ContentPack,
+        dialogue: Arc<dyn DialogueGenerator>,
+        seed: u64,
+    ) -> Result<Self, Box<dyn Error>> {
+        let mut state = WorldState::new(&content);
+        crate::engine::campaign::initialize(&content, &mut state, dialogue.as_ref(), seed)?;
+        Self::with_dialogue_generator(content, state, dialogue)
     }
 
     pub fn export_state(&self) -> Result<WorldState, Box<dyn Error>> {

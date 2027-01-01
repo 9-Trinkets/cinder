@@ -186,6 +186,63 @@ pub(super) fn should_run_character_writer(
         .any(|ob| ob.archetype == "deliver_parcel")
 }
 
+pub(super) fn parse_npc_flavor(
+    request: &DungeonFloorRequest,
+    raw: &str,
+) -> Result<GeneratedNpcFlavor, String> {
+    let slice = super::spec::extract_json_object(raw, "character writer")?;
+    #[derive(Deserialize)]
+    struct WrappedNpc {
+        npc: GeneratedNpcFlavor,
+    }
+    let npc = serde_json::from_str::<GeneratedNpcFlavor>(slice)
+        .or_else(|_| serde_json::from_str::<WrappedNpc>(slice).map(|w| w.npc))
+        .map_err(|e| format!("invalid NPC JSON: {e}"))?;
+    if npc.name.trim().is_empty() {
+        return Err("character writer must include a non-empty NPC name".to_string());
+    }
+    resolve_campaign_debut(request, npc)
+}
+
+fn resolve_campaign_debut(
+    request: &DungeonFloorRequest,
+    mut npc: GeneratedNpcFlavor,
+) -> Result<GeneratedNpcFlavor, String> {
+    if let Some(id) = npc.actor_id.as_deref().map(str::trim)
+        && id.starts_with("npc_campaign_")
+    {
+        let actor = request
+            .available_campaign_cast
+            .iter()
+            .find(|actor| actor.actor_id() == id)
+            .ok_or("character writer selected an unavailable campaign character")?;
+        npc.actor_id = Some(actor.actor_id());
+        npc.name = actor.name.clone();
+        npc.persona_notes.insert(
+            0,
+            format!(
+                "Established role: {}. Goal: {}. Connection: {}.",
+                actor.role, actor.goal, actor.connection
+            ),
+        );
+    } else if request
+        .available_campaign_cast
+        .iter()
+        .any(|actor| same_name(&actor.name, &npc.name))
+    {
+        return Err("character writer must use the exact id to debut a campaign character".into());
+    } else if request.known_npcs.iter().any(|actor| {
+        actor.actor_id.starts_with("npc_campaign_") && same_name(&actor.name, &npc.name)
+    }) {
+        return Err("character writer cannot debut a campaign character already in play".into());
+    }
+    Ok(npc)
+}
+
+fn same_name(first: &str, second: &str) -> bool {
+    first.trim().to_lowercase() == second.trim().to_lowercase()
+}
+
 pub(super) fn sanitize_protected_npc(
     request: &DungeonFloorRequest,
     npc: GeneratedNpcFlavor,

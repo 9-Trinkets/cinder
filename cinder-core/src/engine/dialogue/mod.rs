@@ -58,6 +58,13 @@ pub trait DialogueGenerator: Send + Sync {
         Ok(request.fallback_text.clone())
     }
 
+    fn generate_campaign(
+        &self,
+        _request: &crate::engine::campaign::CampaignRequest,
+    ) -> Result<crate::engine::campaign::CampaignCharter, String> {
+        Err("no Campaign Designer is configured".into())
+    }
+
     fn generate_dungeon_floor(
         &self,
         request: &crate::engine::dungeon::DungeonFloorRequest,
