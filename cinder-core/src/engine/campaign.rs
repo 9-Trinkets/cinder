@@ -149,18 +149,25 @@ pub(crate) fn initialize(
 }
 
 pub(crate) fn build_prompt(request: &CampaignRequest) -> String {
+    let entry = r#"{"statement":"...","topics":["..."]}"#;
     format!(
         "Locale: {}\nVariation seed: {}\nGuild template: {}\n\
         Established places: {}\nEstablished residents: {}\n\n\
         Use this JSON shape:\n\
-        {{\"title\":\"...\",\"opening\":\"...\",\"lore\":[{{\"id\":\"...\",\"kind\":\"people|deity|faith|realm|organization|history|dungeon|creature\",\"statement\":\"...\",\"topics\":[\"...\"],\"visibility\":\"public|gm_only\"}}],\
+        {{\"title\":\"...\",\"opening\":\"...\",\"lore\":{{\
+        \"peoples\":{entry},\"deity\":{entry},\"faith\":{entry},\"realms\":{entry},\
+        \"organization\":{entry},\"history\":{entry},\"dungeon_account\":{entry},\
+        \"dungeon_secret\":{entry},\"creature\":{entry}}},\
         \"cast\":[{{\"id\":\"...\",\"name\":\"...\",\"role\":\"...\",\"goal\":\"...\",\"connection\":\"...\"}}],\
         \"arcs\":[{{\"id\":\"...\",\"title\":\"...\",\"premise\":\"...\"}}]}}\n\
-        Use unique lower_snake_case ids. Write a short public opening paragraph that can precede the \
-        existing Guild introduction. Supply 10-16 lore entries covering every kind, including a \
-        public account of the dungeon and a GM-only truth. Use recognizable topic names. Peoples \
-        cross political and religious boundaries; give faiths practices, not just names. Describe \
-        creature behavior or ecology, not stats. Supply 3-6 recurring delvers, rivals, or traders \
+        Fill all nine lore keys. Keep schema keys in English; localize the prose. Each entry needs \
+        a statement of at most 350 characters and recognizable topics a player might ask about. \
+        Do not return a lore array or add kind, id, or visibility to a lore entry. Name at least two \
+        peoples and two realms in their respective entries. Give the faith a practice and describe \
+        a creature's behavior rather than stats. The dungeon_secret is private; never put it into \
+        the public dungeon_account or the opening. Use unique lower_snake_case ids for cast and \
+        arcs. Write a short public opening paragraph before the existing Guild introduction. \
+        Supply 3-6 recurring delvers, rivals, or traders \
         discoverable underground, with distinct short given names not used by surface residents. \
         Give them ties to the world and one another. Supply three unresolved arcs: personal stakes, \
         a faction conflict, and a deeper mystery. Link each to lore or cast; never prescribe its ending.",
@@ -170,6 +177,71 @@ pub(crate) fn build_prompt(request: &CampaignRequest) -> String {
         request.surface_places.join(", "),
         request.surface_residents.join(", "),
     )
+}
+
+#[derive(Deserialize)]
+struct CampaignDraft {
+    title: String,
+    opening: String,
+    lore: LoreDraft,
+    cast: Vec<CampaignCharacter>,
+    arcs: Vec<CampaignArc>,
+}
+
+#[derive(Deserialize)]
+struct LoreDraft {
+    peoples: LoreEntry,
+    deity: LoreEntry,
+    faith: LoreEntry,
+    realms: LoreEntry,
+    organization: LoreEntry,
+    history: LoreEntry,
+    dungeon_account: LoreEntry,
+    dungeon_secret: LoreEntry,
+    creature: LoreEntry,
+}
+
+#[derive(Deserialize)]
+struct LoreEntry {
+    statement: String,
+    topics: Vec<String>,
+}
+
+pub(crate) fn parse_draft(response: &str) -> Result<CampaignCharter, String> {
+    use CampaignLoreKind::*;
+    let draft: CampaignDraft = serde_json::from_str(response)
+        .map_err(|error| format!("invalid Campaign Designer draft: {error}"))?;
+    let lore = draft.lore;
+    Ok(CampaignCharter {
+        title: draft.title,
+        opening: draft.opening,
+        cast: draft.cast,
+        arcs: draft.arcs,
+        lore: [
+            ("world_peoples", People, lore.peoples),
+            ("world_deity", Deity, lore.deity),
+            ("world_faith", Faith, lore.faith),
+            ("world_realms", Realm, lore.realms),
+            ("world_organization", Organization, lore.organization),
+            ("world_history", History, lore.history),
+            ("world_dungeon_account", Dungeon, lore.dungeon_account),
+            ("world_dungeon_secret", Dungeon, lore.dungeon_secret),
+            ("world_creature", Creature, lore.creature),
+        ]
+        .into_iter()
+        .map(|(id, kind, entry)| CampaignLore {
+            id: id.into(),
+            kind,
+            statement: entry.statement,
+            topics: entry.topics,
+            visibility: if id == "world_dungeon_secret" {
+                WorldFactVisibility::GmOnly
+            } else {
+                WorldFactVisibility::Public
+            },
+        })
+        .collect(),
+    })
 }
 
 impl CampaignCharter {
@@ -193,27 +265,37 @@ impl CampaignCharter {
     }
 
     fn validate_lore(&self, ids: &mut BTreeSet<String>) -> Result<(), String> {
-        if !(10..=16).contains(&self.lore.len())
-            || !CampaignLoreKind::ALL
-                .iter()
-                .all(|kind| self.lore.iter().any(|fact| &fact.kind == kind))
-            || ![WorldFactVisibility::Public, WorldFactVisibility::GmOnly]
-                .iter()
-                .all(|visibility| {
-                    self.lore.iter().any(|fact| {
-                        fact.kind == CampaignLoreKind::Dungeon && &fact.visibility == visibility
-                    })
-                })
-        {
-            return Err("campaign lore is incomplete or exceeds its budget".into());
+        if self.lore.len() > 16 {
+            return Err(format!(
+                "campaign has {} lore entries; maximum is 16",
+                self.lore.len()
+            ));
         }
-        if self.lore.iter().any(|fact| {
-            !insert_id(ids, &fact.id)
+        for kind in CampaignLoreKind::ALL {
+            if !self.lore.iter().any(|fact| fact.kind == kind) {
+                return Err(format!("campaign lore is missing the {kind:?} category"));
+            }
+        }
+        for visibility in [WorldFactVisibility::Public, WorldFactVisibility::GmOnly] {
+            if !self
+                .lore
+                .iter()
+                .any(|fact| fact.kind == CampaignLoreKind::Dungeon && fact.visibility == visibility)
+            {
+                return Err(format!("campaign is missing {visibility:?} dungeon lore"));
+            }
+        }
+        for fact in &self.lore {
+            if !insert_id(ids, &fact.id)
                 || !valid_text(&fact.statement, 350)
                 || !(1..=8).contains(&fact.topics.len())
                 || fact.topics.iter().any(|topic| !valid_text(topic, 80))
-        }) {
-            return Err("campaign has invalid lore ids, statements, or topics".into());
+            {
+                return Err(format!(
+                    "campaign lore entry {:?} has an invalid id, statement, or topics",
+                    fact.id
+                ));
+            }
         }
         Ok(())
     }
@@ -338,4 +420,57 @@ pub(crate) fn format_debut_cast(cast: &[CampaignCharacter]) -> String {
             name, preserving their role, goal, and ties. Otherwise introduce an original character \
             with actor_id: null and a distinct name. Never reveal GM-only lore in a greeting."
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::test_fixtures::minimal_test_pack;
+    use serde_json::{Value, json};
+
+    fn example_draft() -> Value {
+        let pack = minimal_test_pack();
+        let prompt = build_prompt(&CampaignRequest::new(&pack, 1, "Guild".into()));
+        let schema = prompt
+            .lines()
+            .find(|line| line.starts_with(r#"{"title":"#))
+            .unwrap();
+        let mut draft: Value =
+            serde_json::from_str(schema).expect("prompt includes valid example JSON");
+        draft["cast"] = json!(["Saela", "Ilven", "Raeth"].map(|name| json!({
+            "id": name.to_lowercase(), "name": name, "role": "delver", "goal": "Find the gate", "connection": "Works for the Guild"
+        })));
+        draft["arcs"] = json!(["trader", "oath", "buried_gate"].map(|id| json!({
+            "id": id, "title": "The buried gate", "premise": "A chartered expedition is missing."
+        })));
+        draft
+    }
+
+    #[test]
+    fn the_prompt_shape_passes_lore_validation_without_extra_entries() {
+        let mut draft = example_draft();
+        draft["lore"]["dungeon_secret"] = json!({
+            "statement": "The gate protects a reservoir.",
+            "topics": ["gate"],
+            "visibility": "public",
+        });
+        let charter = parse_draft(&draft.to_string()).unwrap();
+        charter.validate(&minimal_test_pack()).unwrap();
+        let chronicle = charter.seed_chronicle();
+        assert!(chronicle.facts.iter().any(|fact| {
+            fact.statement == "The gate protects a reservoir."
+                && fact.visibility == WorldFactVisibility::GmOnly
+        }));
+    }
+
+    #[test]
+    fn an_incomplete_draft_reports_the_missing_section() {
+        let mut draft = example_draft();
+        draft["lore"].as_object_mut().unwrap().remove("deity");
+        assert!(
+            parse_draft(&draft.to_string())
+                .unwrap_err()
+                .contains("missing field `deity`")
+        );
+    }
 }

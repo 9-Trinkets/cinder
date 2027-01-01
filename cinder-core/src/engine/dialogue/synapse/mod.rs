@@ -244,15 +244,14 @@ impl DialogueGenerator for SynapseDialogueGenerator {
         &self,
         request: &crate::engine::campaign::CampaignRequest,
     ) -> Result<crate::engine::campaign::CampaignCharter, String> {
-        use crate::engine::campaign::{SYSTEM_PROMPT, build_prompt};
+        use crate::engine::campaign::{SYSTEM_PROMPT, build_prompt, parse_draft};
         let response = self.run_text_role_with_timeout(
             "campaign_designer",
             build_prompt(request),
             SYSTEM_PROMPT.into(),
             CAMPAIGN_GENERATION_TIMEOUT,
         )?;
-        serde_json::from_str(&response)
-            .map_err(|_| "Campaign Designer returned invalid JSON".into())
+        parse_draft(&response)
     }
 
     fn generate_dungeon_floor(
