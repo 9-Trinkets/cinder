@@ -33,12 +33,7 @@ function ObservatoryHome({ token }: { token: string }) {
   return (
     <main className="min-h-screen bg-surface text-text font-prose">
       <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
-        <nav aria-label={t('admin.navigation')} className="text-xs font-mono">
-          <Link to="/games" className="text-foam underline decoration-foam/40 underline-offset-4">
-            {t('common.library')}
-          </Link>
-        </nav>
-        <header className="mt-8 mb-7 pb-6 border-b border-foam/40">
+        <header className="mb-7 pb-6 border-b border-foam/40">
           <h1 className="text-3xl sm:text-4xl font-bold">{t('admin.observatory')}</h1>
         </header>
         {access === 'loading' && (
