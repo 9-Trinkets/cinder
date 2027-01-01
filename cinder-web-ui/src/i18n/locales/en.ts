@@ -57,6 +57,7 @@ export const en = {
   'choices.offered': 'Offered',
   'choices.completed': 'Completed',
   'choices.chosen': 'Times chosen',
+  'choices.share': 'Share of choices',
   'choices.quests': 'Quest types',
   'choices.skills': 'Skills',
   'choices.recruitment': 'NPC jobs recruited',

@@ -83,11 +83,13 @@ function PlayerChoices({ token }: { token: string }) {
 function ChoiceTable({ dashboard }: { dashboard: PlayerChoicesDashboard }) {
   const { locale, t } = useI18n()
   const count = new Intl.NumberFormat(locale)
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
   const hasQuests = dashboard.quests.length > 0
   const hasChoices = dashboard.skills.length > 0 || dashboard.recruitment.length > 0
-  const columns = 1 + (hasQuests ? 2 : 0) + (hasChoices ? 1 : 0)
+  const columns = 1 + (hasQuests ? 2 : 0) + (hasChoices ? 2 : 0)
 
   function choiceRows(rows: PlayerChoicesDashboard['skills']) {
+    const total = rows.reduce((sum, row) => sum + row.count, 0)
     return rows.map(row => (
       <tr key={row.id}>
         <th scope="row" className="px-3 py-3 font-medium">
@@ -95,6 +97,7 @@ function ChoiceTable({ dashboard }: { dashboard: PlayerChoicesDashboard }) {
         </th>
         {hasQuests && <><CountCell value={null} /><CountCell value={null} /></>}
         <CountCell value={count.format(row.count)} />
+        <CountCell value={total ? percent.format(row.count / total) : null} />
       </tr>
     ))
   }
@@ -110,7 +113,10 @@ function ChoiceTable({ dashboard }: { dashboard: PlayerChoicesDashboard }) {
               <th scope="col" className="px-3 py-3 text-right">{t('choices.offered')}</th>
               <th scope="col" className="px-3 py-3 text-right">{t('choices.completed')}</th>
             </>}
-            {hasChoices && <th scope="col" className="px-3 py-3 text-right">{t('choices.chosen')}</th>}
+            {hasChoices && <>
+              <th scope="col" className="px-3 py-3 text-right">{t('choices.chosen')}</th>
+              <th scope="col" className="px-3 py-3 text-right">{t('choices.share')}</th>
+            </>}
           </tr>
         </thead>
         {hasQuests && <RowGroup title={t('choices.quests')} columns={columns}>
@@ -119,7 +125,7 @@ function ChoiceTable({ dashboard }: { dashboard: PlayerChoicesDashboard }) {
               <th scope="row" className="px-3 py-3 font-medium">{titleize(row.id)}</th>
               <CountCell value={count.format(row.offered)} />
               <CountCell value={count.format(row.completed)} />
-              {hasChoices && <CountCell value={null} />}
+              {hasChoices && <><CountCell value={null} /><CountCell value={null} /></>}
             </tr>
           ))}
         </RowGroup>}
