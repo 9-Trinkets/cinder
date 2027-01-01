@@ -123,6 +123,10 @@ pub(crate) fn build_prompt(request: &CampaignRequest) -> String {
     format!(
         "Locale: {}\nVariation seed: {}\nGuild template: {}\n\
         Established places: {}\nReserved actor names (do not reuse for the new cast): {}\n\n\
+        Naming briefs for the three cast slots, in order:\n{}\n\
+        Coin a short given name for each slot using its opening sound and rhythm. Treat these \
+        as sound cues, not literal spellings; adapt to the requested language and script. \
+        Give the three names distinct sounds rather than variants of one familiar fantasy name.\n\n\
         Use this JSON shape:\n\
         {{\"title\":\"...\",\"opening\":\"...\",\"lore\":{{\
         \"peoples\":{entry},\"deity\":{entry},\"faith\":{entry},\"realms\":{entry},\
@@ -154,6 +158,7 @@ pub(crate) fn build_prompt(request: &CampaignRequest) -> String {
         request.guild_template,
         request.surface_places.join(", "),
         request.reserved_actor_names.join(", "),
+        super::naming::npc_name_briefs(request.seed, 3),
     )
 }
 

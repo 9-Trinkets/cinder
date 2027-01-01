@@ -338,6 +338,11 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
     assert!(!npc_prompt.contains("- delver_cleric ("));
     assert!(npc_prompt.contains("npc_kaelen"));
     assert!(npc_prompt.contains("delver_arcanist"));
+    assert!(npc_prompt.contains(&crate::engine::naming::npc_name_briefs(
+        request.roll_seed,
+        1
+    )));
+    assert!(npc_prompt.contains("Do not apply the sound brief to established characters"));
     assert!(!npc_prompt.contains("combat_skirmisher"));
     assert!(!npc_prompt.contains("- healer ("));
     assert!(!npc_prompt.contains("- reviver ("));

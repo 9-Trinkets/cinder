@@ -22,6 +22,7 @@ pub mod interactions;
 pub mod item_creation;
 pub mod menus;
 pub mod messaging;
+mod naming;
 pub mod narrative;
 pub mod neuron;
 pub(crate) mod orders;

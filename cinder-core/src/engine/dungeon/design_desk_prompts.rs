@@ -282,6 +282,7 @@ pub fn build_character_writer_prompt(
     let bestiary_digest = format_encounters_digest(encounters);
     let known_npcs_section = format_known_npcs_section(request, descending_here);
     let debut_cast = crate::engine::campaign::format_debut_cast(&request.available_campaign_cast);
+    let name_brief = crate::engine::naming::npc_name_briefs(request.roll_seed, 1);
     let available_items_section = format_available_items_section(request);
     let quest_section = format_character_quest_obligations(
         &request.quest_obligations,
@@ -295,6 +296,7 @@ Finished Floor Geography & Landmarks (reference real room titles and landmarks n
 Finished Floor Bestiary & Guardian (reference real creatures, weaknesses, and the Guardian in greeting/hints):\n{bestiary_digest}\n\n\
 Existing Labyrinth Characters (their movement is handled separately; do not duplicate them):\n{known_npcs_section}\n\n\
 {debut_cast}\n\n\
+When inventing an original character (actor_id: null), coin a name that fits this sound brief, adapted to the requested language and script:\n{name_brief}\nDo not apply the sound brief to established characters or reuse an existing character's name.\n\n\
 Campaign Chronicle & Player History:\n{chronicle_section}\n\n\
 {profile_header}:\n{profile_section}\n\n\
 Available Supply Item IDs (ONLY use these exact ids for choice cost_item or reward_item; to gift a custom item instead, leave reward_item null and provide reward_blueprint):\n{available_items_section}\n\n\

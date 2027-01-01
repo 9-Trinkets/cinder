@@ -23,6 +23,36 @@ fn example_draft() -> Value {
 }
 
 #[test]
+fn campaign_seed_varies_names_without_reusing_one_sound_across_the_cast() {
+    fn naming_block(seed: u64) -> String {
+        let request = CampaignRequest::new(&minimal_test_pack(), seed, "Guild".into());
+        let prompt = build_prompt(&request);
+        prompt
+            .lines()
+            .filter(|line| line.contains("Opening sound"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    let first = naming_block(42);
+    assert_eq!(first, naming_block(42));
+    let openings: BTreeSet<_> = first
+        .lines()
+        .map(|line| {
+            line.split_once("Opening sound ")
+                .unwrap()
+                .1
+                .split_once(';')
+                .unwrap()
+                .0
+        })
+        .collect();
+    assert_eq!(openings.len(), 3);
+    let briefs: BTreeSet<_> = (0..16).map(naming_block).collect();
+    assert!(briefs.len() >= 12);
+}
+
+#[test]
 fn the_prompt_shape_passes_lore_validation_without_extra_entries() {
     let mut draft = example_draft();
     draft["lore"]["dungeon_secret"] = json!({
