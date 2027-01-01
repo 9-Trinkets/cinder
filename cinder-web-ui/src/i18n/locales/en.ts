@@ -127,6 +127,7 @@ export const en = {
   'admin.completedQuests': 'Completed quests',
   'admin.arcProgress': 'Arc {number} · {completed}/{total} completed',
   'admin.arcFloor': 'Floor {floor}',
+  'admin.questArcStep': '{title} · Quest {step}',
   'admin.plannedDiscovery': 'Planned discovery',
   'admin.finaleLocation': 'Finale location',
   'admin.questStatus.planned': 'Not yet placed',

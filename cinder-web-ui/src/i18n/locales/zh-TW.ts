@@ -124,6 +124,7 @@ export const zhTW: Record<MessageKey, string> = {
   'admin.completedQuests': '已完成任務',
   'admin.arcProgress': '故事線 {number} · 已完成 {completed}/{total}',
   'admin.arcFloor': '第 {floor} 層',
+  'admin.questArcStep': '{title} · 第 {step} 個任務',
   'admin.plannedDiscovery': '預定揭露',
   'admin.finaleLocation': '終章地點',
   'admin.questStatus.planned': '尚未配置',

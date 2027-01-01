@@ -21,6 +21,8 @@ export interface TranscriptLine {
 export interface CompletedQuest {
   id: string
   title: string
+  arc_title: string | null
+  chain_step: number | null
   recorded_outcome: string | null
   authored_note: string | null
   follows_quest_id: string | null
@@ -31,12 +33,15 @@ export interface PlannedArc {
   title: string
   resolved: boolean
   finale_location: string
+  completed: number
+  total: number
   beats: {
+    step: number
     title: string
     quest_type: string
     objective: string
     discovery: string
-    status: 'planned' | 'posted' | 'active' | 'completed' | 'failed'
+    status: 'planned' | 'posted' | 'active' | 'failed'
     floor: number | null
   }[]
 }

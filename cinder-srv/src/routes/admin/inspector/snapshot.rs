@@ -143,6 +143,8 @@ impl From<WorldState> for MemorySnapshot {
 pub(super) struct CompletedQuest {
     id: String,
     title: String,
+    arc_title: Option<String>,
+    chain_step: Option<u32>,
     recorded_outcome: Option<String>,
     authored_note: Option<String>,
     follows_quest_id: Option<String>,
@@ -156,6 +158,8 @@ fn completed_quests(state: &WorldState, content: Option<&ContentPack>) -> Vec<Co
         .map(|quest| CompletedQuest {
             id: quest.id.clone(),
             title: quest.title.clone(),
+            arc_title: quest.arc_title.clone(),
+            chain_step: quest.chain_step,
             recorded_outcome: quest
                 .lore
                 .as_ref()
@@ -183,6 +187,8 @@ fn completed_quests(state: &WorldState, content: Option<&ContentPack>) -> Vec<Co
                 .map(|quest| CompletedQuest {
                     id: quest.quest_id,
                     title: quest.title,
+                    arc_title: None,
+                    chain_step: None,
                     recorded_outcome: None,
                     authored_note: [quest.message, quest.summary]
                         .into_iter()
