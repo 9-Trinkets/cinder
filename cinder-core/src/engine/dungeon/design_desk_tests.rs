@@ -405,6 +405,7 @@ fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floo
             if attempt == 1 {
                 Ok("not valid json at all".to_string())
             } else {
+                assert!(prompt.contains("The previous draft was rejected:"));
                 Ok(json!({
                     "monsters": fallback.monsters,
                     "guardian": fallback.guardian

@@ -61,15 +61,27 @@ pub trait DialogueGenerator: Send + Sync {
     fn generate_campaign(
         &self,
         _request: &crate::engine::campaign::CampaignRequest,
-    ) -> Result<crate::engine::campaign::CampaignCharter, String> {
-        Err("no Campaign Designer is configured".into())
+        _feedback: Option<&str>,
+    ) -> Result<
+        crate::engine::campaign::CampaignCharter,
+        crate::engine::generation::structured::DraftError,
+    > {
+        Err(crate::engine::generation::structured::DraftError::Provider(
+            "no Campaign Designer is configured".into(),
+        ))
     }
 
     fn plan_quest_arc(
         &self,
         _request: &crate::engine::dungeon::arc::ArcPlanningRequest,
-    ) -> Result<crate::engine::dungeon::arc::ArcPlan, String> {
-        Err("no Quest Arc Planner is configured".into())
+        _feedback: Option<&str>,
+    ) -> Result<
+        crate::engine::dungeon::arc::ArcPlan,
+        crate::engine::generation::structured::DraftError,
+    > {
+        Err(crate::engine::generation::structured::DraftError::Provider(
+            "no Quest Arc Planner is configured".into(),
+        ))
     }
 
     fn generate_dungeon_floor(

@@ -2,6 +2,7 @@ use super::CampaignRequest;
 use crate::content::types::ContentPack;
 use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::dungeon::arc::ArcPlanningRequest;
+use crate::engine::generation::structured::{self, DraftError, ProviderRetry};
 use crate::engine::generation::{Failure, Operation, observe};
 use crate::engine::state::WorldState;
 
@@ -25,23 +26,27 @@ pub(crate) fn initialize(
     let charter = observe(
         Operation::Campaign,
         || {
-            let charter = designer.generate_campaign(&request).map_err(|error| {
-                let failure = if error.starts_with("invalid Campaign Designer draft:") {
-                    Failure::new("invalid_response", "campaign.invalid_draft", STAGE)
-                } else {
-                    Failure::provider(&error, STAGE)
-                };
-                (error, failure)
-            })?;
-            charter.validate(content).map_err(|error| {
-                let failure = validation_failure(&error);
-                (error, failure)
-            })?;
-            Ok(charter)
+            structured::generate(
+                1,
+                ProviderRetry::Never,
+                |feedback| designer.generate_campaign(&request, feedback),
+                |charter| {
+                    charter.validate(content).map_err(DraftError::Validation)?;
+                    Ok(charter)
+                },
+            )
         },
-        |result| result.as_ref().err().map(|(_, failure)| *failure),
+        |result| {
+            result.as_ref().err().map(|error| match &error.cause {
+                DraftError::Provider(detail) => Failure::provider(detail, STAGE),
+                DraftError::InvalidResponse(_) => {
+                    Failure::new("invalid_response", "campaign.invalid_draft", STAGE)
+                }
+                DraftError::Validation(detail) => validation_failure(detail),
+            })
+        },
     )
-    .map_err(|(error, _)| {
+    .map_err(|error| {
         eprintln!("[cinder] Campaign Designer failed: {error}");
         "campaign generation failed".to_string()
     })?;

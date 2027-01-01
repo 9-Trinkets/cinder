@@ -10,6 +10,7 @@ use cinder_core::engine::dungeon::{
     DesignDeskRole, DungeonFloorRequest, GeneratedFloorSpec, WorldFactVisibility,
     fallback_floor_spec, run_design_desk_pipeline,
 };
+use cinder_core::engine::generation::structured::DraftError;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use serde_json::json;
@@ -18,6 +19,7 @@ use std::sync::{Arc, Mutex};
 
 struct Designer {
     charter: Mutex<Option<CampaignCharter>>,
+    revision: Mutex<Option<CampaignCharter>>,
     openings: AtomicUsize,
     floors: Mutex<Vec<DungeonFloorRequest>>,
 }
@@ -26,6 +28,7 @@ impl Designer {
     fn new(charter: Option<CampaignCharter>) -> Self {
         Self {
             charter: Mutex::new(charter),
+            revision: Mutex::default(),
             openings: AtomicUsize::new(0),
             floors: Mutex::default(),
         }
@@ -48,7 +51,11 @@ impl DialogueGenerator for Designer {
         Err("no conversations in this scenario".into())
     }
 
-    fn generate_campaign(&self, request: &CampaignRequest) -> Result<CampaignCharter, String> {
+    fn generate_campaign(
+        &self,
+        request: &CampaignRequest,
+        feedback: Option<&str>,
+    ) -> Result<CampaignCharter, DraftError> {
         assert!(
             request
                 .surface_places
@@ -57,11 +64,20 @@ impl DialogueGenerator for Designer {
         );
         assert!(request.guild_template.contains("Spellblade"));
         self.openings.fetch_add(1, Ordering::SeqCst);
+        if let Some(revised) = self
+            .revision
+            .lock()
+            .unwrap()
+            .take_if(|_| feedback.is_some())
+        {
+            assert!(feedback.unwrap().contains("campaign lore"));
+            return Ok(revised);
+        }
         self.charter
             .lock()
             .unwrap()
             .clone()
-            .ok_or_else(|| "offline".into())
+            .ok_or_else(|| DraftError::Provider("offline".into()))
     }
 
     fn generate_dungeon_floor(
@@ -218,7 +234,8 @@ fn drafted_charter() -> CampaignCharter {
 
 #[test]
 fn opening_charter_survives_reload_and_grounds_independent_floor_designers() {
-    let pack = load_named_pack("lyra", Some("en")).unwrap();
+    let mut pack = load_named_pack("lyra", Some("en")).unwrap();
+    pack.settings.dungeon.as_mut().unwrap().planned_quest_arcs = false;
     let drafted = drafted_charter();
     let designer = Arc::new(Designer::new(Some(drafted.clone())));
     let runtime =
@@ -297,14 +314,14 @@ fn failed_campaign_opening_returns_an_error_and_can_be_retried() {
             "campaign generation failed"
         );
     }
-    *designer.charter.lock().unwrap() = Some(drafted.clone());
+    *designer.revision.lock().unwrap() = Some(drafted.clone());
     let runtime =
         CinderRuntime::new_game_with_dialogue_generator(pack, designer.clone(), 2).unwrap();
     assert_eq!(
         runtime.export_state().unwrap().generated_world.campaign,
         Some(drafted)
     );
-    assert_eq!(designer.openings.load(Ordering::SeqCst), 3);
+    assert_eq!(designer.openings.load(Ordering::SeqCst), 5);
 }
 
 #[test]

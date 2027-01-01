@@ -1,13 +1,9 @@
-pub(crate) mod errors;
 pub(crate) mod transition;
 
-use self::errors::format_role_execution_error;
 use self::transition::parse_transition_commentary_response;
-use crate::engine::neuron::{
-    NeuronRoleService, RoleExecutionError, RoleExecutionResponse, RoleMetadata, WorkflowDefinition,
-};
+use crate::engine::generation::structured::{self, DraftError, ProviderRetry};
+use crate::engine::neuron::{RoleService, WorkflowDefinition, build_role_service};
 use serde_json::json;
-use std::sync::mpsc;
 use std::time::Duration;
 
 use super::DialogueGenerator;
@@ -35,11 +31,7 @@ const VALIDATED_ROLE_MAX_ATTEMPTS: usize = 4;
 
 pub struct SynapseDialogueGenerator {
     workflow: WorkflowDefinition,
-    service: NeuronRoleService,
-}
-
-fn build_role_service() -> Result<NeuronRoleService, String> {
-    crate::engine::neuron::build_role_service()
+    service: RoleService,
 }
 
 impl SynapseDialogueGenerator {
@@ -54,23 +46,8 @@ impl SynapseDialogueGenerator {
         prompt: String,
         fallback_system_prompt: String,
     ) -> Result<String, String> {
-        self.run_text_role_detailed(role_name, prompt, fallback_system_prompt)
-            .map(|response| response.text)
-            .map_err(|error| error.to_string())
-    }
-
-    fn run_text_role_detailed(
-        &self,
-        role_name: &str,
-        prompt: String,
-        fallback_system_prompt: String,
-    ) -> Result<RoleExecutionResponse, Box<RoleExecutionError>> {
-        self.service.execute_role_detailed(
-            &self.workflow,
-            role_name,
-            prompt,
-            Some(fallback_system_prompt),
-        )
+        self.service
+            .execute(&self.workflow, role_name, prompt, fallback_system_prompt)
     }
 
     fn run_validated_text_role<T, F>(
@@ -83,27 +60,25 @@ impl SynapseDialogueGenerator {
     where
         F: Fn(&str) -> Result<T, String>,
     {
-        let mut validation_errors = Vec::new();
-        for attempt in 1..=VALIDATED_ROLE_MAX_ATTEMPTS {
-            let response = self
-                .run_text_role_detailed(role_name, prompt.clone(), fallback_system_prompt.clone())
-                .map_err(format_role_execution_error)?;
-            match parse(&response.text) {
-                Ok(parsed) => return Ok(parsed),
-                Err(error) => validation_errors.push(format!(
-                    "attempt {attempt}: {:?} ({error})",
-                    response.text.trim()
-                )),
-            }
-        }
-        Err(format!(
-            "role '{role_name}' returned invalid output after {VALIDATED_ROLE_MAX_ATTEMPTS} attempts:\n{}",
-            validation_errors.join("\n")
-        ))
-    }
-
-    fn preview_role(&self, role_name: &str) -> Result<RoleMetadata, String> {
-        self.service.preview_role(&self.workflow, role_name)
+        structured::generate(
+            VALIDATED_ROLE_MAX_ATTEMPTS - 1,
+            ProviderRetry::Never,
+            |feedback| {
+                self.run_text_role(
+                    role_name,
+                    structured::revision_prompt(&prompt, feedback),
+                    fallback_system_prompt.clone(),
+                )
+                .map_err(DraftError::Provider)
+            },
+            |raw| parse(&raw).map_err(DraftError::InvalidResponse),
+        )
+        .map_err(|error| {
+            format!(
+                "role '{role_name}' failed after {} attempt(s): {error}",
+                error.attempts
+            )
+        })
     }
 
     fn run_text_role_with_timeout(
@@ -113,28 +88,13 @@ impl SynapseDialogueGenerator {
         fallback_system_prompt: String,
         timeout: Duration,
     ) -> Result<String, String> {
-        let workflow = self.workflow.clone();
-        let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || {
-            let result = build_role_service()
-                .and_then(|service| {
-                    service
-                        .execute_role(&workflow, role_name, prompt, Some(fallback_system_prompt))
-                        .map_err(|error| error.to_string())
-                })
-                .map(|text| text.trim().to_string());
-            let _ = tx.send(result);
-        });
-        match rx.recv_timeout(timeout) {
-            Ok(result) => result,
-            Err(mpsc::RecvTimeoutError::Timeout) => Err(format!(
-                "role '{role_name}' timed out after {}s",
-                timeout.as_secs()
-            )),
-            Err(mpsc::RecvTimeoutError::Disconnected) => {
-                Err(format!("role '{role_name}' worker disconnected"))
-            }
-        }
+        self.service.execute_with_timeout(
+            &self.workflow,
+            role_name,
+            prompt,
+            fallback_system_prompt,
+            timeout,
+        )
     }
 }
 
@@ -144,7 +104,7 @@ impl DialogueGenerator for SynapseDialogueGenerator {
     }
 
     fn trace_metadata(&self, role_name: &str) -> serde_json::Value {
-        match self.preview_role(role_name) {
+        match self.service.preview(&self.workflow, role_name) {
             Ok(metadata) => json!({
                 "backend": metadata.backend,
                 "planner_mode": metadata.planner_mode,
@@ -270,28 +230,36 @@ impl DialogueGenerator for SynapseDialogueGenerator {
     fn generate_campaign(
         &self,
         request: &crate::engine::campaign::CampaignRequest,
-    ) -> Result<crate::engine::campaign::CampaignCharter, String> {
+        feedback: Option<&str>,
+    ) -> Result<crate::engine::campaign::CampaignCharter, DraftError> {
         use crate::engine::campaign::{build_prompt, parse_draft};
-        let response = self.run_text_role_with_timeout(
-            "campaign_designer",
-            build_prompt(request),
-            CAMPAIGN_SYSTEM_PROMPT.into(),
-            CAMPAIGN_GENERATION_TIMEOUT,
-        )?;
-        parse_draft(&response)
+        let response = self
+            .run_text_role_with_timeout(
+                "campaign_designer",
+                structured::revision_prompt(&build_prompt(request), feedback),
+                CAMPAIGN_SYSTEM_PROMPT.into(),
+                CAMPAIGN_GENERATION_TIMEOUT,
+            )
+            .map_err(DraftError::Provider)?;
+        parse_draft(&response).map_err(DraftError::InvalidResponse)
     }
 
     fn plan_quest_arc(
         &self,
         request: &crate::engine::dungeon::arc::ArcPlanningRequest,
-    ) -> Result<crate::engine::dungeon::arc::ArcPlan, String> {
-        let response = self.run_text_role_with_timeout(
-            "dungeon_arc_planner",
-            request.prompt(),
-            "You design dramatic, playable quest arcs grounded in established dungeon lore.".into(),
-            CAMPAIGN_GENERATION_TIMEOUT,
-        )?;
+        feedback: Option<&str>,
+    ) -> Result<crate::engine::dungeon::arc::ArcPlan, DraftError> {
+        let response = self
+            .run_text_role_with_timeout(
+                "dungeon_arc_planner",
+                structured::revision_prompt(&request.prompt(), feedback),
+                "You design dramatic, playable quest arcs grounded in established dungeon lore."
+                    .into(),
+                CAMPAIGN_GENERATION_TIMEOUT,
+            )
+            .map_err(DraftError::Provider)?;
         crate::engine::dungeon::arc::ArcPlanningRequest::parse_plan(&response)
+            .map_err(DraftError::InvalidResponse)
     }
 
     fn generate_dungeon_floor(
@@ -319,7 +287,7 @@ pub(crate) fn validate_design_desk_roles(workflow: &WorkflowDefinition) -> Resul
         let Some(cfg) = workflow.roles.get(name) else {
             return Err(format!(
                 "missing required Design Desk workflow role '{name}' in workflow '{}'",
-                workflow.name
+                workflow.name()
             ));
         };
         if cfg

@@ -24,13 +24,13 @@ use super::spec::{
     GeneratedNpcFlavor, GeneratedRoomFlavor, SkeletonRoomBrief, extract_json_object,
 };
 use super::tactics::FloorTacticalPlan;
+use crate::engine::generation::structured::{self, DraftError, ProviderRetry};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Maximum number of room slots assigned to a single Environment Designer call.
 /// Keeping chunks small bounds decode latency even as deeper floors grow larger.
 pub const ROOM_CHUNK_SIZE: usize = 6;
-const MAX_SUBCALL_ATTEMPTS: usize = 2;
 
 /// Stage 1 output: shared creative direction and tactical doctrine for the floor.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -366,23 +366,30 @@ where
     P: Fn(&str) -> Result<T, String>,
     F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
 {
-    let mut last_error = String::new();
-    for attempt in 1..=MAX_SUBCALL_ATTEMPTS {
-        let raw = match run_role(role, prompt.clone(), system_prompt.to_string()) {
-            Ok(raw) => raw,
-            Err(error) => {
-                last_error = format!("{} failed (attempt {attempt}): {error}", role.label());
-                continue;
-            }
+    structured::generate(
+        1,
+        ProviderRetry::WithinBudget,
+        |feedback| {
+            run_role(
+                role,
+                structured::revision_prompt(&prompt, feedback),
+                system_prompt.to_string(),
+            )
+            .map_err(DraftError::Provider)
+        },
+        |raw| parse(&raw).map_err(DraftError::InvalidResponse),
+    )
+    .map_err(|error| {
+        let kind = match error.cause {
+            DraftError::Provider(_) => "failed",
+            _ => "invalid JSON",
         };
-        match parse(&raw) {
-            Ok(parsed) => return Ok(parsed),
-            Err(error) => {
-                last_error = format!("{} invalid JSON (attempt {attempt}): {error}", role.label());
-            }
-        }
-    }
-    Err(last_error)
+        format!(
+            "{} {kind} (attempt {}): {error}",
+            role.label(),
+            error.attempts
+        )
+    })
 }
 
 fn apply_non_empty(source: &Option<String>, target: &mut String) {

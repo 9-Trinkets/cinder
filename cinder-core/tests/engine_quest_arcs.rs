@@ -12,6 +12,7 @@ use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, QuestObjective,
     fallback_floor_spec,
 };
+use cinder_core::engine::generation::structured::DraftError;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
 use serde_json::json;
@@ -43,7 +44,11 @@ impl DialogueGenerator for ArcDialogue {
         Ok(String::new())
     }
 
-    fn generate_campaign(&self, _: &CampaignRequest) -> Result<CampaignCharter, String> {
+    fn generate_campaign(
+        &self,
+        _: &CampaignRequest,
+        _: Option<&str>,
+    ) -> Result<CampaignCharter, DraftError> {
         let kinds = [
             "people",
             "deity",
@@ -76,10 +81,14 @@ impl DialogueGenerator for ArcDialogue {
             "cast": cast,
             "arcs": arcs,
         }))
-        .map_err(|error| error.to_string())
+        .map_err(|error| DraftError::InvalidResponse(error.to_string()))
     }
 
-    fn plan_quest_arc(&self, request: &ArcPlanningRequest) -> Result<ArcPlan, String> {
+    fn plan_quest_arc(
+        &self,
+        request: &ArcPlanningRequest,
+        feedback: Option<&str>,
+    ) -> Result<ArcPlan, DraftError> {
         let mut plans = self.plans.lock().unwrap();
         let follow_up_attempt = plans.iter().filter(|ordinal| **ordinal == 2).count();
         plans.push(request.ordinal);
@@ -92,7 +101,7 @@ impl DialogueGenerator for ArcDialogue {
             );
             assert_eq!(request.recent_arcs, ["The Survey"]);
             assert_eq!(
-                request.revision_feedback.as_deref(),
+                feedback,
                 if follow_up_attempt % 2 == 1 {
                     Some("title repeats a recent arc")
                 } else {
@@ -117,7 +126,7 @@ impl DialogueGenerator for ArcDialogue {
                 "anticipation":"The plate slips into the frame.",
                 "revelation":"The marks were street addresses. The wall opens onto a square."
             }
-        })).map_err(|error| error.to_string())
+        })).map_err(|error| DraftError::InvalidResponse(error.to_string()))
     }
 
     fn generate_dungeon_floor(

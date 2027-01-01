@@ -1,3 +1,5 @@
+pub mod structured;
+
 use std::{
     cell::RefCell,
     sync::{Arc, Mutex},

@@ -9,6 +9,7 @@ use crate::content::types::{Condition, ContentPack, RoomDefinition, RoomExitDefi
 use crate::engine::campaign::{CampaignCharacter, CampaignLore};
 use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::gameplay_events::GameplayEventKind;
+use crate::engine::generation::structured::{self, DraftError, GenerationError, ProviderRetry};
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
@@ -94,8 +95,6 @@ pub struct ArcPlanningRequest {
     pub facts: Vec<WorldFact>,
     pub recent_deeds: Vec<String>,
     pub recent_arcs: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub revision_feedback: Option<String>,
 }
 
 impl ArcPlanningRequest {
@@ -118,7 +117,6 @@ impl ArcPlanningRequest {
             surface_residents: collect_surface_residents(content, state),
             facts: world.chronicle.facts.clone(),
             recent_deeds: world.chronicle.player_ledger.clone(),
-            revision_feedback: None,
             recent_arcs: world
                 .quests
                 .iter()
@@ -151,25 +149,23 @@ impl ArcPlanningRequest {
         })
     }
 
-    pub(crate) fn generate(&self, designer: &dyn DialogueGenerator) -> Result<ActiveArc, String> {
-        let problem = match designer.plan_quest_arc(self) {
-            Ok(plan) => match self.accept(plan) {
-                Ok(arc) => return Ok(arc),
-                Err(problem) => problem,
-            },
-            Err(problem) if problem.starts_with("invalid quest arc JSON") => problem,
-            Err(problem) => return Err(problem),
-        };
-        let mut revision = self.clone();
-        revision.revision_feedback = Some(problem);
-        revision.accept(designer.plan_quest_arc(&revision)?)
+    pub(crate) fn generate(
+        &self,
+        designer: &dyn DialogueGenerator,
+    ) -> Result<ActiveArc, GenerationError> {
+        structured::generate(
+            1,
+            ProviderRetry::Never,
+            |feedback| designer.plan_quest_arc(self, feedback),
+            |draft| self.accept(draft).map_err(DraftError::Validation),
+        )
     }
 
     pub(crate) fn prompt(&self) -> String {
         format!(
             "Plan one complete arc before any of its floors exist. Cite at least one dungeon lore ID; you may also cite other lore or established facts below. Build toward a discovery that reinterprets earlier clues. Continue from settled deeds, but do not repeat a recent arc or undo a completed discovery. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Each beat advances the story with a distinct concrete discovery; the last beat investigates a threshold and reveals a hidden location. Express its final discovery in the revelation. For deliver_parcel, target must exactly match an available surface resident's name; for other types it names the object, site, plant, or quarry. Never expose the finale in the title, objective, or target. Return only JSON:\n\
             {{\"title\":\"...\",\"lore_ids\":[\"existing_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"kind\":\"unlock_location\",\"room_title\":\"...\",\"room_description\":\"...\",\"anticipation\":\"one short paragraph before the revelation\",\"revelation\":\"one short paragraph revealing the location and why it matters\"}}}}\n\
-            Supply 3–5 beats, ending in investigate_site. Copy IDs verbatim. Use 1–4 lore IDs. Titles, targets, and room_title: 100 characters max. Objective, discovery, and anticipation: 350 max. Room_description and revelation: 500 max. All must be nonblank. If revision_feedback is present, correct it in a fresh draft.\n{}",
+            Supply 3–5 beats, ending in investigate_site. Copy IDs verbatim. Use 1–4 lore IDs. Titles, targets, and room_title: 100 characters max. Objective, discovery, and anticipation: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
             serde_json::to_string(self).expect("arc planning context is serializable")
         )
     }

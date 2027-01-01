@@ -7,6 +7,7 @@ use axum::{
 use cinder_core::engine::{
     campaign::{CampaignCharter, CampaignRequest},
     dialogue::{DialogueGenerator, ScriptedDialogueGenerator},
+    generation::structured::DraftError,
 };
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -38,8 +39,12 @@ impl DialogueGenerator for Designer {
         ScriptedDialogueGenerator::default().summarize_conversation_memory(request)
     }
 
-    fn generate_campaign(&self, _: &CampaignRequest) -> Result<CampaignCharter, String> {
-        self.0.clone()
+    fn generate_campaign(
+        &self,
+        _: &CampaignRequest,
+        _: Option<&str>,
+    ) -> Result<CampaignCharter, DraftError> {
+        self.0.clone().map_err(DraftError::Provider)
     }
 }
 
