@@ -212,12 +212,16 @@ where
         floor_npcs.push(FloorNpcBrief::from_descending(known, reason));
     }
     let quest_count = roll_quest_count(&request.generation_config, request.roll_seed);
-    let assigned_archetypes = roll_quest_archetypes(
+    let planned = request.planned_arc_beat.as_ref();
+    let mut assigned_archetypes = roll_quest_archetypes(
         &request.generation_config,
         request.roll_seed,
-        quest_count,
+        quest_count.saturating_sub(usize::from(planned.is_some())),
         !floor_npcs.is_empty(),
     );
+    if let Some(beat) = planned {
+        assigned_archetypes.insert(0, beat.archetype().into());
+    }
     let draft = if assigned_archetypes.is_empty() {
         StorytellerQuestDraft::default()
     } else {
@@ -241,7 +245,11 @@ where
     );
 
     let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
-    spec.next_floor_commissions = draft.commissions;
+    let mut commissions = draft.commissions.into_iter();
+    if planned.is_some() {
+        spec.planned_commission = commissions.next();
+    }
+    spec.next_floor_commissions = commissions.collect();
     Ok(spec)
 }
 
@@ -440,6 +448,7 @@ pub fn assemble_floor_spec(
         tactical_plan: pitch.tactical_plan,
         chronicle_delta: pitch.chronicle_delta,
         quest_quarries: encounters.quest_quarries,
+        planned_commission: None,
         next_floor_commissions: Vec::new(),
         npc_movements: pitch.npc_movements,
     }

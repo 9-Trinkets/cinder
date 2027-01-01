@@ -33,6 +33,24 @@ pub use super::quests_spec::{
 
 const QUEST_ITEM_TAG: &str = "quest_item";
 
+pub(super) fn repeats_recovered_memento(
+    objective: &QuestObjective,
+    quests: &[GeneratedQuest],
+    parent: Option<&str>,
+    arc: Option<&str>,
+) -> bool {
+    use super::quests_delivery::normalized_name;
+    let QuestObjective::RetrieveMemento { item_label, .. } = objective else {
+        return false;
+    };
+    let label = normalized_name(item_label);
+    quests.iter().any(|quest| {
+        quest.status == QuestStatus::Completed
+            && (parent == Some(quest.id.as_str()) || arc.is_some_and(|arc| quest.arc_id.as_deref() == Some(arc)))
+            && matches!(&quest.objective, QuestObjective::RetrieveMemento { item_label, .. } if label == normalized_name(item_label))
+    })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum QuestStatus {

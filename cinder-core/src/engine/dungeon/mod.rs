@@ -1,3 +1,4 @@
+pub mod arc;
 mod cast_context;
 pub mod chronicle;
 mod chronicle_facts;

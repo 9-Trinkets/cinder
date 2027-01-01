@@ -1,17 +1,19 @@
 use super::CinderRuntime;
-use crate::content::types::ItemKind;
+use crate::content::types::{ContentPack, ItemKind};
+use crate::engine::dungeon::arc::{ArcPlanningRequest, place_beat};
 use crate::engine::dungeon::{
-    ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, PreviousFloorSummary,
-    WorldFactKind, WorldFactUpdate, WorldFactVisibility, apply_npc_movements, build_floor_skeleton,
-    build_quest_history_digest, build_quest_obligations, collect_conversation_digests,
-    collect_known_dungeon_npcs, collect_party_companions, collect_protected_actor_ids,
-    collect_surface_residents, commit_storyteller_commissions, enter_existing_floor,
-    floor_threat_budget, materialize_floor_quests, materialize_floor_with_context,
-    register_generated_floor, runtime_entropy_seed, strip_protected_actors_from_floor,
+    ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, GeneratedFloor, GeneratedFloorSpec,
+    PreviousFloorSummary, WorldFactKind, WorldFactUpdate, WorldFactVisibility, apply_npc_movements,
+    build_floor_skeleton, build_quest_history_digest, build_quest_obligations,
+    collect_conversation_digests, collect_known_dungeon_npcs, collect_party_companions,
+    collect_protected_actor_ids, collect_surface_residents, commit_storyteller_commissions,
+    enter_existing_floor, floor_threat_budget, materialize_floor_quests,
+    materialize_floor_with_context, register_generated_floor, runtime_entropy_seed,
+    strip_protected_actors_from_floor,
 };
 use crate::engine::generation::Failure;
 use crate::engine::narrative::NarrativeLines;
-use crate::engine::state::{GamePhase, TurnOutcome};
+use crate::engine::state::{GamePhase, TurnOutcome, WorldState};
 use std::error::Error;
 use std::sync::Arc;
 
@@ -41,12 +43,54 @@ fn floor_failure(error: &str) -> Failure {
     }
 }
 
+fn commit_floor_quests(
+    state: &mut WorldState,
+    content: &ContentPack,
+    floor: &mut GeneratedFloor,
+    spec: &mut GeneratedFloorSpec,
+    request: &DungeonFloorRequest,
+) {
+    let standalone_budget = 2 - usize::from(request.planned_arc_beat.is_some());
+    if state.generated_world.planned_quest_arcs {
+        for commission in &mut spec.next_floor_commissions {
+            commission.arc_id.clear();
+            commission.arc_title.clear();
+            commission.follows_quest_id.clear();
+        }
+    }
+    let commissions = &spec.next_floor_commissions;
+    commit_storyteller_commissions(
+        state,
+        content,
+        floor.floor_number,
+        &commissions[..commissions.len().min(standalone_budget)],
+    );
+    materialize_floor_quests(
+        floor,
+        &mut state.generated_world.quests,
+        content,
+        &spec.quest_quarries,
+        &request.tactical_profile.unlocked_damage_kinds,
+    );
+    if request.planned_arc_beat.is_some() {
+        place_beat(
+            state,
+            content,
+            floor,
+            &spec.quest_quarries,
+            &request.tactical_profile.unlocked_damage_kinds,
+            spec.planned_commission.take(),
+        );
+    }
+}
+
 impl CinderRuntime {
     /// Generates the pending uncharted dungeon floor (if any), hydrates it onto
     /// `self.content`, moves the player into its Safe Landing, and returns the
     /// arrival narration. Idempotent: if the requested floor already exists,
     /// enters it immediately without invoking the AI GM.
     pub fn generate_pending_floor(&mut self) -> Result<TurnOutcome, Box<dyn Error>> {
+        self.prepare_pending_arc()?;
         let (target_floor, request, skeleton, already_exists, phase) = {
             let state = self
                 .state
@@ -187,6 +231,12 @@ impl CinderRuntime {
                         .cloned()
                         .collect();
                 }
+                req.planned_arc_beat = state
+                    .generated_world
+                    .active_arc
+                    .as_ref()
+                    .and_then(|arc| arc.ready_beat(&state.generated_world.quests))
+                    .cloned();
                 (
                     floor_number,
                     Some(req),
@@ -222,7 +272,7 @@ impl CinderRuntime {
         // Run AI GM generation completely outside the state mutex!
         let req = request.expect("request present for uncharted floor");
         let skel = skeleton.expect("skeleton present for uncharted floor");
-        let spec = crate::engine::generation::observe(
+        let mut spec = crate::engine::generation::observe(
             crate::engine::generation::Operation::Floor,
             || self.dialogue.generate_dungeon_floor(&req),
             |result| result.as_ref().err().map(|error| floor_failure(error)),
@@ -249,18 +299,12 @@ impl CinderRuntime {
                 &mut floor,
                 &spec.npc_movements,
             );
-            commit_storyteller_commissions(
+            commit_floor_quests(
                 &mut state,
                 self.content.as_ref(),
-                target_floor,
-                &spec.next_floor_commissions,
-            );
-            materialize_floor_quests(
                 &mut floor,
-                &mut state.generated_world.quests,
-                self.content.as_ref(),
-                &spec.quest_quarries,
-                &req.tactical_profile.unlocked_damage_kinds,
+                &mut spec,
+                &req,
             );
             let mut chronicle = state.generated_world.chronicle.clone();
             chronicle.record_fact(
@@ -318,6 +362,40 @@ impl CinderRuntime {
             lines: lines.0,
             phase: new_phase,
         })
+    }
+
+    fn prepare_pending_arc(&self) -> Result<(), Box<dyn Error>> {
+        let (floor, request) = {
+            let state = self
+                .state
+                .lock()
+                .map_err(|_| "failed to lock runtime state for arc planning")?;
+            let Some(floor) = state.pending_floor_generation else {
+                return Ok(());
+            };
+            if state.generated_world.floors.contains_key(&floor) {
+                return Ok(());
+            }
+            let Some(request) = ArcPlanningRequest::for_world(self.content.as_ref(), &state) else {
+                return Ok(());
+            };
+            (floor, request)
+        };
+        let arc = request.generate(self.dialogue.as_ref()).map_err(|error| {
+            eprintln!("[cinder] quest arc planning failed: {error}");
+            "quest arc planning failed"
+        })?;
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| "failed to lock runtime state to install quest arc")?;
+        if state.pending_floor_generation == Some(floor)
+            && ArcPlanningRequest::for_world(self.content.as_ref(), &state)
+                .is_some_and(|current| current.ordinal == request.ordinal)
+        {
+            state.generated_world.active_arc = Some(arc);
+        }
+        Ok(())
     }
 
     /// Cancels a pending uncharted floor transition (e.g. if the player aborts

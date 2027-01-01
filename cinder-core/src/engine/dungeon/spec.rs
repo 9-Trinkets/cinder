@@ -75,10 +75,10 @@ pub struct DungeonFloorRequest {
     pub fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
     #[serde(default)]
     pub actor_profiles: Vec<ActorProfileBrief>,
-    /// Posted/active commissions targeting `floor_number` for Stages 2 and 3 to weave in.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quest_obligations: Vec<QuestObligation>,
-    /// Digest of existing commissions so Stage 4 `QuestDesigner` varies patrons & archetypes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planned_arc_beat: Option<super::arc::ArcBeat>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub existing_quests: Vec<QuestHistoryBrief>,
     /// Authored surface landmark titles (e.g. "Adventurers' Guild Hall") so prompts
@@ -138,6 +138,7 @@ impl DungeonFloorRequest {
             fallback_aid_choice: None,
             actor_profiles: Vec::new(),
             quest_obligations: Vec::new(),
+            planned_arc_beat: None,
             existing_quests: Vec::new(),
             surface_locations: Vec::new(),
             surface_residents: Vec::new(),
@@ -263,7 +264,8 @@ pub struct GeneratedFloorSpec {
     /// Optional biome-matched flavor for `AvengeFoe` vendetta quarries on this floor.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quest_quarries: Vec<GeneratedQuarryFlavor>,
-    /// 0..=2 commissions freely authored by the Stage 4 Storyteller for Floor `F + 1`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planned_commission: Option<GeneratedCommissionSpec>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub next_floor_commissions: Vec<GeneratedCommissionSpec>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

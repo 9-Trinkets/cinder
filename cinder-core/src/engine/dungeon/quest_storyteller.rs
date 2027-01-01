@@ -1,7 +1,5 @@
-//! Stage 4 Storyteller (`dungeon_quest_designer`): reads the Guild, the
-//! campaign chronicle, and Floor `F` (its finished rooms, creatures, Guardian,
-//! and optional NPC), reflects briefly on pacing, and freely chooses whether
-//! 0, 1, or 2 quests belong on Floor `F` itself.
+//! Stage 4 Storyteller (`dungeon_quest_designer`): authors the assigned
+//! commissions against the completed floor and campaign chronicle.
 
 use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
@@ -133,6 +131,10 @@ pub fn build_storyteller_prompt(
     let archetype_list = assigned_archetypes.join(", ");
     let archetype_enum = assigned_archetypes.join("|");
     let count = assigned_archetypes.len();
+    let planned_brief = request
+        .planned_arc_beat
+        .as_ref()
+        .map_or_else(String::new, |beat| format!("{}\n", beat.floor_brief()));
 
     format!(
         "{setting_line}\n\
@@ -147,7 +149,7 @@ Campaign Chronicle & Player Conversations:\n{chronicle_section}\n\n\
 Currently Active Quests:\n{open_section}\n\n\
 Completed Quests (available to continue into a next chapter if a story naturally calls for it):\n{completed_section}\n\n\
 Assigned Quest Slot(s) for Floor {floor} (author EXACTLY {count} quest(s) using these exact archetypes in order: [{archetype_list}]):\n\
-{primitive_specs}\n\n\
+{primitive_specs}\n{planned_brief}\n\
 Locale: {locale}\n\
 If continuing a completed quest above, set follows_quest_id to its id and arc_title to the shared story arc title (keeping its existing arc title if it already has one). For a standalone quest, leave follows_quest_id and arc_title empty.\n\n\
 Return ONLY a valid JSON object matching this schema:\n\

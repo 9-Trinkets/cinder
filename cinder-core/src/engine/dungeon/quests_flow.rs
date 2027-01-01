@@ -211,7 +211,8 @@ pub(crate) fn complete_quest(
         .map(|c| (c.stat_id.as_str(), c.label.as_str()))
         .unwrap_or(("gold", "Gold"));
     grant_quest_rewards(state, content, &player_id, currency_stat, &quest);
-    record_quest_chronicle_effects(state, &quest);
+    let planned = super::arc::complete_beat(state, &quest, lines.as_deref_mut());
+    record_quest_chronicle_effects(state, &quest, planned);
 
     let npc_name = turn_in_actor
         .as_ref()
@@ -363,7 +364,7 @@ fn grant_quest_rewards(
     }
 }
 
-fn record_quest_chronicle_effects(state: &mut WorldState, quest: &GeneratedQuest) {
+fn record_quest_chronicle_effects(state: &mut WorldState, quest: &GeneratedQuest, planned: bool) {
     if let Some(lore) = &quest.lore {
         state.generated_world.chronicle.record_fact(
             quest.target_floor,
@@ -376,7 +377,7 @@ fn record_quest_chronicle_effects(state: &mut WorldState, quest: &GeneratedQuest
             },
         );
     }
-    if let Some(arc_id) = quest.arc_id.as_deref() {
+    if let Some(arc_id) = quest.arc_id.as_deref().filter(|_| !planned) {
         let arc_title = quest
             .arc_title
             .clone()

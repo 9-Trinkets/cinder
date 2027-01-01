@@ -65,6 +65,13 @@ pub trait DialogueGenerator: Send + Sync {
         Err("no Campaign Designer is configured".into())
     }
 
+    fn plan_quest_arc(
+        &self,
+        _request: &crate::engine::dungeon::arc::ArcPlanningRequest,
+    ) -> Result<crate::engine::dungeon::arc::ArcPlan, String> {
+        Err("no Quest Arc Planner is configured".into())
+    }
+
     fn generate_dungeon_floor(
         &self,
         request: &crate::engine::dungeon::DungeonFloorRequest,

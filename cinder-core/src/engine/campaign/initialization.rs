@@ -1,6 +1,7 @@
 use super::CampaignRequest;
 use crate::content::types::ContentPack;
 use crate::engine::dialogue::DialogueGenerator;
+use crate::engine::dungeon::arc::ArcPlanningRequest;
 use crate::engine::generation::{Failure, Operation, observe};
 use crate::engine::state::WorldState;
 
@@ -46,6 +47,13 @@ pub(crate) fn initialize(
     })?;
     state.generated_world.chronicle = charter.seed_chronicle();
     state.generated_world.campaign = Some(charter);
+    state.generated_world.planned_quest_arcs = config.planned_quest_arcs;
+    if let Some(request) = ArcPlanningRequest::for_world(content, state) {
+        match request.generate(designer) {
+            Ok(arc) => state.generated_world.active_arc = Some(arc),
+            Err(error) => eprintln!("[cinder] initial quest arc deferred until descent: {error}"),
+        }
+    }
     Ok(())
 }
 

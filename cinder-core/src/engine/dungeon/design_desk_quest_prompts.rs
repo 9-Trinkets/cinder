@@ -20,15 +20,18 @@ pub(super) fn format_lead_quest_context(request: &DungeonFloorRequest) -> String
             )
         })
         .collect();
-    if delivery_reqs.is_empty() {
-        String::new()
-    } else {
-        format!(
+    let mut obligations = Vec::new();
+    if !delivery_reqs.is_empty() {
+        obligations.push(format!(
             "Mandatory Floor {} Delivery Recipients (character_direction.include_npc MUST be true):\n{}",
             request.floor_number,
             delivery_reqs.join("\n")
-        )
+        ));
     }
+    if let Some(beat) = &request.planned_arc_beat {
+        obligations.push(beat.floor_brief());
+    }
+    obligations.join("\n\n")
 }
 
 /// Prompt note injected into Stage 2a (`EnvironmentDesigner`) for flora,

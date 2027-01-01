@@ -7,7 +7,7 @@ use super::quests::{
     GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestSiteSpec,
     QuestStatus, bounty_trophy_label,
 };
-use super::quests_delivery::{build_delivery_objective, normalized_name};
+use super::quests_delivery::build_delivery_objective;
 use crate::content::types::{ContentPack, ItemKind};
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -175,6 +175,29 @@ pub fn commission_from_spec_with_history(
     existing_quests: &[GeneratedQuest],
 ) -> Option<GeneratedQuest> {
     let title = spec.title.trim();
+    let raw_slug = slugify(title);
+    let slug = if raw_slug.is_empty() {
+        format!("commission_{}", existing_quests.len() + 1)
+    } else {
+        raw_slug
+    };
+    commission_from_spec_with_id(
+        spec,
+        target_floor,
+        content,
+        existing_quests,
+        format!("quest_f{target_floor}_{slug}"),
+    )
+}
+
+pub(super) fn commission_from_spec_with_id(
+    spec: &GeneratedCommissionSpec,
+    target_floor: u32,
+    content: &ContentPack,
+    existing_quests: &[GeneratedQuest],
+    quest_id: String,
+) -> Option<GeneratedQuest> {
+    let title = spec.title.trim();
     let patron_name = {
         let trimmed = spec.patron_name.trim();
         if trimmed.is_empty() {
@@ -187,13 +210,6 @@ pub fn commission_from_spec_with_history(
     if title.is_empty() || story.is_empty() {
         return None;
     }
-    let raw_slug = slugify(title);
-    let slug = if raw_slug.is_empty() {
-        format!("commission_{}", existing_quests.len() + 1)
-    } else {
-        raw_slug
-    };
-    let quest_id = format!("quest_f{target_floor}_{slug}");
     let objective = build_objective_from_spec(&quest_id, spec, target_floor, content)?;
     let reward = compute_floor_reward(target_floor, &objective, content);
     let lore = (!spec.lore_statement.trim().is_empty()).then(|| QuestLorePayoff {
@@ -211,7 +227,7 @@ pub fn commission_from_spec_with_history(
     });
     let (arc_id, arc_title, follows_quest_id, chain_step) =
         resolve_chain_metadata(spec, existing_quests);
-    if repeats_recovered_memento(
+    if super::quests::repeats_recovered_memento(
         &objective,
         existing_quests,
         follows_quest_id.as_deref(),
@@ -235,23 +251,6 @@ pub fn commission_from_spec_with_history(
         arc_title,
         follows_quest_id,
         chain_step,
-    })
-}
-
-fn repeats_recovered_memento(
-    objective: &QuestObjective,
-    quests: &[GeneratedQuest],
-    parent: Option<&str>,
-    arc: Option<&str>,
-) -> bool {
-    let QuestObjective::RetrieveMemento { item_label, .. } = objective else {
-        return false;
-    };
-    let label = normalized_name(item_label);
-    quests.iter().any(|quest| {
-        quest.status == QuestStatus::Completed
-            && (parent == Some(quest.id.as_str()) || arc.is_some_and(|arc| quest.arc_id.as_deref() == Some(arc)))
-            && matches!(&quest.objective, QuestObjective::RetrieveMemento { item_label, .. } if label == normalized_name(item_label))
     })
 }
 

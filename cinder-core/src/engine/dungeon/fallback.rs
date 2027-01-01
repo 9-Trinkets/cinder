@@ -260,6 +260,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                 resistance: Some(theme.primary_resistance.to_string()),
             })
             .collect(),
+        planned_commission: None,
         next_floor_commissions: fallback_commission_for_next_floor(
             floor.saturating_sub(1),
             &theme.title,

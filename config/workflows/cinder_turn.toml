@@ -89,6 +89,8 @@ handler = "narrator"
 
 [synapse.workflows.cinder_turn.roles.campaign_designer]
 
+[synapse.workflows.cinder_turn.roles.dungeon_arc_planner]
+
 [synapse.workflows.cinder_turn.roles.dungeon_lead_designer]
 
 [synapse.workflows.cinder_turn.roles.dungeon_environment_designer]
