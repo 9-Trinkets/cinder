@@ -125,15 +125,16 @@ docker compose exec server cinder-srv admin grant-inspection "<username>"
 docker compose exec server cinder-srv admin revoke-inspection "<username>"
 ```
 
-From `/admin`, open **Users → a user → a saved play**. The inspector shows the
-recorded transcript, completed quests, the accepted campaign charter when
-applicable, and current world and actor state. It does not show bookmarks,
-earlier save states, rejected drafts, or unrecorded history. Authored quest
-notes are labeled separately from recorded outcomes.
+From `/admin`, open **Users → a user**, then select a saved play or a bookmark.
+The inspector shows the recorded transcript, completed quests, the accepted
+campaign charter when applicable, and world and actor state. A bookmark shows
+its own snapshot, even if the original play was deleted; inspection never
+restores it. Rejected drafts and unrecorded history are not shown. Authored
+quest notes are labeled separately from recorded outcomes.
 
 Successful requests for inspection sections (including transcript pages) add
 an entry to `observatory_inspection_audit` before returning data. Each entry
-records the inspector, play owner, play ID, section, and timestamp, not the
+records the inspector, owner, play or bookmark ID, section, and timestamp, not the
 contents. Restrict access to this table to operators. Schedule a daily
 database maintenance job to purge audit rows older than 90 days, or apply
 your deployment's stricter policy:

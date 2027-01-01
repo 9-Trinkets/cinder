@@ -169,6 +169,107 @@ async fn audit(pool: &PgPool) -> Vec<(Uuid, Uuid, Uuid, String)> {
         .fetch_all(pool).await.unwrap()
 }
 
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "requires PostgreSQL DATABASE_URL with CREATE DATABASE access"]
+async fn inspects_bookmark_snapshot_without_restoring_its_play(pool: PgPool) {
+    let mut config = Config::from_env();
+    config.jwt_secret = "bookmark-inspector-test-key".into();
+    let admin = account(&pool, "observer", true).await;
+    let owner = account(&pool, "reader", false).await;
+    let token = create_token(&admin.to_string(), config.jwt_secret.as_bytes()).unwrap();
+    let owner_token = create_token(&owner.to_string(), config.jwt_secret.as_bytes()).unwrap();
+    let play = save(&pool, owner, "lyra").await;
+    let bookmark: Uuid = sqlx::query_scalar(
+        "INSERT INTO bookmarks (player_id, play_id, pack_id, label, state_json, transcript_json)
+         SELECT player_id, id, pack_id, 'At the guild', state_json,
+             (SELECT jsonb_agg(jsonb_build_object('turn_number', 42, 'role', 'speech',
+                  'text', 'Bookmarked line ' || n, 'speaker', 'Guide') ORDER BY n)
+              FROM generate_series(1, 26) AS n)
+         FROM game_plays WHERE id = $1 RETURNING id",
+    )
+    .bind(play)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM game_plays WHERE id = $1")
+        .bind(play)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let state = Arc::new(AppState {
+        pool: Arc::new(pool.clone()),
+        config: Arc::new(config),
+    });
+    let app = super::super::routes(state.clone()).with_state(state);
+    let path = format!("/api/admin/users/{owner}/bookmarks/{bookmark}");
+    let transcript = format!("{path}/transcript");
+    assert_eq!(
+        get(&app, &path, &token).await["play"]["bookmark_label"],
+        "At the guild"
+    );
+    assert_eq!(
+        request(&app, &transcript, &token).await.status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        request(&app, &transcript, &owner_token).await.status(),
+        StatusCode::FORBIDDEN
+    );
+    sqlx::query("UPDATE players SET can_inspect_plays = true WHERE id = $1")
+        .bind(admin)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let wrong_owner = format!("/api/admin/users/{admin}/bookmarks/{bookmark}/world");
+    assert_eq!(
+        request(&app, &wrong_owner, &token).await.status(),
+        StatusCode::NOT_FOUND
+    );
+
+    let page = get(&app, &transcript, &token).await;
+    assert_eq!(page["has_more"], true);
+    assert_eq!(page["rows"][0]["text"], "Bookmarked line 26");
+    assert_eq!(page["rows"][0]["speaker"], "Guide");
+    let older = get(&app, &format!("{transcript}?offset=25"), &token).await;
+    assert_eq!(older["has_more"], false);
+    assert_eq!(older["rows"][0]["text"], "Bookmarked line 1");
+    assert_eq!(
+        get(&app, &format!("{path}/world"), &token).await["snapshot"]["turn"],
+        42
+    );
+    assert_eq!(
+        get(&app, &format!("{path}/campaign"), &token).await["charter"]["title"],
+        "Saved charter"
+    );
+    assert_eq!(
+        get(&app, &format!("{path}/quests"), &token).await["rows"][0]["id"],
+        "record"
+    );
+    let audit: Vec<(Uuid, Uuid, Option<Uuid>, Uuid, String)> = sqlx::query_as(
+        "SELECT inspector_id, owner_id, play_id, bookmark_id, section
+         FROM observatory_inspection_audit ORDER BY id",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        audit,
+        ["transcript", "transcript", "world", "campaign", "quests"].map(|section| (
+            admin,
+            owner,
+            None,
+            bookmark,
+            section.into()
+        ))
+    );
+    let plays: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM game_plays")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(plays, 0);
+}
+
 async fn account(pool: &PgPool, name: &str, admin: bool) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO players (username, password_hash, is_admin)

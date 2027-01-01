@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import {
   inspectionOverview, inspectionSections, inspectSection,
-  type InspectionData, type InspectionSection, type InspectorOverview,
+  type InspectionData, type InspectionSection, type InspectionSource, type InspectorOverview,
 } from '../api/inspector'
 import { useAuth } from '../auth'
 import Button from '../components/Button'
@@ -32,21 +32,23 @@ function useInspection<T>(read: (signal: AbortSignal) => Promise<T>, requestKey:
   return { result, retry: () => { setResult(undefined); setAttempt(value => value + 1) } }
 }
 
-interface PlayRef {
+interface SnapshotRef {
   token: string
   owner: string
-  play: string
+  snapshotId: string
+  source: InspectionSource
 }
 
-export default function PlayInspectorPage() {
+export default function PlayInspectorPage({ source }: { source: InspectionSource }) {
   const { token } = useAuth()
-  const { id, playId } = useParams()
-  return token && id && playId
-    ? <Inspector key={JSON.stringify([token, id, playId])} token={token} owner={id} play={playId} />
+  const { id, snapshotId } = useParams()
+  return token && id && snapshotId
+    ? <Inspector key={JSON.stringify([token, id, source, snapshotId])}
+        token={token} owner={id} source={source} snapshotId={snapshotId} />
     : null
 }
 
-function Inspector({ token, owner, play }: PlayRef) {
+function Inspector({ token, owner, source, snapshotId }: SnapshotRef) {
   const { locale, t } = useI18n()
   const [params] = useSearchParams()
   const requested = params.get('view')
@@ -54,7 +56,7 @@ function Inspector({ token, owner, play }: PlayRef) {
   const offset = Number(params.get('lineOffset') ?? 0)
   const lineOffset = Number.isInteger(offset) && offset > 0 && offset <= 0xffffffff ? offset : 0
   const { result, retry } = useInspection<InspectorOverview>(
-    signal => inspectionOverview(token, owner, play, signal), play,
+    signal => inspectionOverview(token, owner, source, snapshotId, signal), snapshotId,
   )
   const back = new URLSearchParams(params)
   back.delete('view')
@@ -68,37 +70,41 @@ function Inspector({ token, owner, play }: PlayRef) {
   }
 
   const data = result && 'data' in result ? result.data : null
+  const bookmark = source === 'bookmarks'
+  const heading = t(bookmark ? 'admin.bookmarkInspector' : 'admin.inspector')
   return (
     <main className="min-h-screen bg-surface text-text font-prose">
       <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
         <nav aria-label={t('admin.navigation')} className="text-xs font-mono">
           <Link to={{ pathname: `/admin/users/${owner}`, search: back.toString() }} className={linkStyle}>
-            {t('admin.backToPlays')}
+            {t(bookmark ? 'admin.backToBookmarks' : 'admin.backToPlays')}
           </Link>
         </nav>
         <header className="mt-8 mb-6 border-b border-foam/40 pb-5">
-          <p className="text-foam font-mono text-xs uppercase tracking-[0.22em]">{t('admin.inspector')}</p>
+          <p className="text-foam font-mono text-xs uppercase tracking-[0.22em]">{heading}</p>
           <h1 className="text-3xl sm:text-4xl font-bold mt-2 break-words">
-            {data ? data.play.pack_id : t('admin.inspector')}
+            {data ? (bookmark ? data.play.bookmark_label?.trim() || t('admin.untitledBookmark') : data.play.pack_id) : heading}
           </h1>
           {data && (
             <>
               <p className="mt-2 text-muted">
-                {t('admin.savedFor', {
+                {t(bookmark ? 'admin.bookmarkedFor' : 'admin.savedFor', {
                   name: data.play.username,
                   date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(data.play.last_saved_at * 1000),
                 })}
               </p>
-              <p className="mt-1 font-mono text-xs text-muted break-all">{play} · {data.play.locale}</p>
+              <p className="mt-1 font-mono text-xs text-muted break-all">
+                {bookmark ? `${data.play.pack_id} · ` : ''}{snapshotId} · {data.play.locale}
+              </p>
             </>
           )}
         </header>
-        {!result && <Loading />}
-        {result && 'status' in result && <LoadError status={result.status} retry={retry} />}
+        {!result && <Loading bookmark={bookmark} />}
+        {result && 'status' in result && <LoadError status={result.status} retry={retry} bookmark={bookmark} />}
         {data && !data.can_inspect && <p role="alert">{t('admin.inspectionDenied')}</p>}
         {data?.can_inspect && (
           <>
-            <nav aria-label={t('admin.inspector')} className="flex flex-wrap gap-2 mb-5">
+            <nav aria-label={heading} className="flex flex-wrap gap-2 mb-5">
               {inspectionSections.filter(view => view !== 'campaign' || data.campaign_applicable).map(view => (
                 <Link key={view} to={sectionLink(view)} aria-current={view === section ? 'page' : undefined}
                   className={`px-3 py-1.5 text-sm border rounded ${view === section
@@ -110,7 +116,7 @@ function Inspector({ token, owner, play }: PlayRef) {
             </nav>
             <p className="text-sm text-muted mb-6">{t('admin.audited')}</p>
             {section && (section !== 'campaign' || data.campaign_applicable) && (
-              <Section key={`${section}:${lineOffset}`} token={token} owner={owner} play={play}
+              <Section key={`${section}:${lineOffset}`} token={token} owner={owner} source={source} snapshotId={snapshotId}
                 section={section} offset={lineOffset} sectionLink={sectionLink} />
             )}
           </>
@@ -120,17 +126,18 @@ function Inspector({ token, owner, play }: PlayRef) {
   )
 }
 
-function Section({ token, owner, play, section, offset, sectionLink }: PlayRef & {
+function Section({ token, owner, source, snapshotId, section, offset, sectionLink }: SnapshotRef & {
   section: InspectionSection
   offset: number
   sectionLink: (view?: InspectionSection, offset?: number) => { search: string }
 }) {
   const { t } = useI18n()
   const { result, retry } = useInspection<InspectionData>(
-    signal => inspectSection(token, owner, play, section, offset, signal), `${section}:${offset}`,
+    signal => inspectSection(token, owner, source, snapshotId, section, offset, signal), `${section}:${offset}`,
   )
-  if (!result) return <Loading />
-  if ('status' in result) return <LoadError status={result.status} retry={retry} sensitive />
+  const bookmark = source === 'bookmarks'
+  if (!result) return <Loading bookmark={bookmark} />
+  if ('status' in result) return <LoadError status={result.status} retry={retry} sensitive bookmark={bookmark} />
   const data = result.data
   return (
     <section aria-labelledby="inspector-section">
@@ -147,23 +154,24 @@ function Section({ token, owner, play, section, offset, sectionLink }: PlayRef &
         </>
       ) : data.kind === 'quests' ? <CompletedQuests data={data} />
         : data.kind === 'campaign' ? <CampaignView charter={data.charter} />
-        : data.kind === 'world' ? <WorldView world={data.snapshot} />
+        : data.kind === 'world' ? <WorldView world={data.snapshot} bookmark={bookmark} />
         : <p className="text-muted">{t('admin.snapshotUnavailable')}</p>}
     </section>
   )
 }
 
-function Loading() {
+function Loading({ bookmark }: { bookmark: boolean }) {
   const { t } = useI18n()
-  return <div role="status" aria-label={t('admin.loadingPlay')}><Skeleton lines={4} /></div>
+  return <div role="status" aria-label={t(bookmark ? 'admin.loadingBookmark' : 'admin.loadingPlay')}><Skeleton lines={4} /></div>
 }
 
-function LoadError({ status, retry, sensitive }: { status: number; retry: () => void; sensitive?: boolean }) {
+function LoadError({ status, retry, sensitive, bookmark }: { status: number; retry: () => void; sensitive?: boolean; bookmark: boolean }) {
   const { t } = useI18n()
   return (
     <div role="alert" className="border-l-2 border-love pl-4">
       <p>{t(status === 403 ? (sensitive ? 'admin.inspectionDenied' : 'admin.denied')
-        : status === 404 ? 'admin.playNotFound' : 'admin.playError')}</p>
+        : status === 404 ? (bookmark ? 'admin.bookmarkNotFound' : 'admin.playNotFound')
+        : bookmark ? 'admin.bookmarkError' : 'admin.playError')}</p>
       {status !== 403 && status !== 404 && <Button onClick={retry} className="mt-3">{t('admin.retry')}</Button>}
     </div>
   )

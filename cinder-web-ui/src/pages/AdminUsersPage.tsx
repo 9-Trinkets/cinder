@@ -183,7 +183,10 @@ function AdminDirectory({ token }: { token: string }) {
                 {result.bookmarks.rows.map(bookmark => (
                   <tr key={bookmark.id}>
                     <th scope="row" className="text-left font-normal whitespace-normal break-words">
-                      {bookmark.label.trim() || t('admin.untitledBookmark')}
+                      <Link className={linkStyle}
+                        to={{ pathname: `/admin/users/${id}/bookmarks/${bookmark.id}`, search: params.toString() }}>
+                        {bookmark.label.trim() || t('admin.untitledBookmark')}
+                      </Link>
                     </th>
                     <td>{bookmark.pack_id}</td>
                     <td>{dateFormat.format(bookmark.created_at * 1000)}</td>

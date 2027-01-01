@@ -47,7 +47,8 @@ export default function App() {
                 <Route index element={<AdminHomePage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="users/:id" element={<AdminUsersPage />} />
-                <Route path="users/:id/plays/:playId" element={<PlayInspectorPage />} />
+                <Route path="users/:id/plays/:snapshotId" element={<PlayInspectorPage source="plays" />} />
+                <Route path="users/:id/bookmarks/:snapshotId" element={<PlayInspectorPage source="bookmarks" />} />
               </Route>
               <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>

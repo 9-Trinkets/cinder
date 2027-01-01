@@ -108,11 +108,11 @@ export function CampaignView({ charter }: { charter: CampaignCharter | null }) {
   )
 }
 
-export function WorldView({ world }: { world: WorldSnapshot }) {
+export function WorldView({ world, bookmark }: { world: WorldSnapshot; bookmark: boolean }) {
   const { t } = useI18n()
   return (
     <>
-      <p className="text-sm text-muted">{t('admin.snapshotScope')}</p>
+      <p className="text-sm text-muted">{t(bookmark ? 'admin.bookmarkSnapshotScope' : 'admin.snapshotScope')}</p>
       {!world.content_available && <p className="mt-2 text-muted">{t('admin.missingPack')}</p>}
       <dl className="grid gap-4 sm:grid-cols-3 my-5 py-4 border-y border-subtle">
         <Fact label={t('admin.room')}>

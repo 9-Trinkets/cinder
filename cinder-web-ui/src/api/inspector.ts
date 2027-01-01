@@ -2,7 +2,7 @@ import type { Page } from './admin'
 import { reqAuth } from './client'
 
 export interface InspectorOverview {
-  play: { username: string; pack_id: string; locale: string; last_saved_at: number }
+  play: { username: string; pack_id: string; locale: string; last_saved_at: number; bookmark_label: string | null }
   campaign_applicable: boolean
   can_inspect: boolean
 }
@@ -67,16 +67,18 @@ export type InspectionData =
   | { kind: 'campaign'; charter: CampaignCharter | null }
   | { kind: 'world'; snapshot: WorldSnapshot }
 
-function playPath(owner: string, play: string) {
-  return `/admin/users/${encodeURIComponent(owner)}/plays/${encodeURIComponent(play)}`
+export type InspectionSource = 'plays' | 'bookmarks'
+
+function snapshotPath(owner: string, source: InspectionSource, id: string) {
+  return `/admin/users/${encodeURIComponent(owner)}/${source}/${encodeURIComponent(id)}`
 }
 
-export function inspectionOverview(token: string, owner: string, play: string, signal: AbortSignal) {
-  return reqAuth<InspectorOverview>(playPath(owner, play), token, { signal })
+export function inspectionOverview(token: string, owner: string, source: InspectionSource, id: string, signal: AbortSignal) {
+  return reqAuth<InspectorOverview>(snapshotPath(owner, source, id), token, { signal })
 }
 
 export function inspectSection(
-  token: string, owner: string, play: string, section: InspectionSection, offset: number, signal: AbortSignal,
+  token: string, owner: string, source: InspectionSource, id: string, section: InspectionSection, offset: number, signal: AbortSignal,
 ) {
-  return reqAuth<InspectionData>(`${playPath(owner, play)}/${section}?offset=${offset}`, token, { signal })
+  return reqAuth<InspectionData>(`${snapshotPath(owner, source, id)}/${section}?offset=${offset}`, token, { signal })
 }
