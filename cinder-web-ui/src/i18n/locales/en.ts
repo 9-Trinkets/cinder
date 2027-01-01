@@ -13,7 +13,10 @@ export const en = {
   'common.language': 'Language',
   'common.displayLanguage': 'Display language',
 
-  'admin.link': 'Admin',
+  'admin.checkingAccess': 'Checking administrator access',
+  'admin.homeError': 'Administrator access could not be checked.',
+  'admin.sections': 'Observatory sections',
+  'admin.usersEntry': 'Find accounts and review their saved plays and bookmarks.',
   'admin.observatory': 'Cinder Observatory',
   'admin.navigation': 'Observatory navigation',
   'admin.users': 'Users',

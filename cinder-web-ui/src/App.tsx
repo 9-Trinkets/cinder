@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import { I18nProvider } from './i18n'
 import { ToastProvider } from './components/Toast'
@@ -8,6 +8,7 @@ import GamesPage from './pages/GamesPage'
 import PackDetailPage from './pages/PackDetailPage'
 import GamePage from './pages/GamePage'
 import AdminUsersPage from './pages/AdminUsersPage'
+import AdminHomePage from './pages/AdminHomePage'
 import PlayInspectorPage from './pages/PlayInspectorPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -20,6 +21,11 @@ function RedirectIfLoggedIn() {
   const { token } = useAuth()
   if (token) return <Navigate to="/games" replace />
   return <LoginPage />
+}
+
+function AdminSignIn() {
+  const { token } = useAuth()
+  return token ? <Outlet /> : <LoginPage />
 }
 
 export default function App() {
@@ -37,9 +43,12 @@ export default function App() {
               <Route path="/games" element={<ProtectedRoute><GamesPage /></ProtectedRoute>} />
               <Route path="/games/pack/:packId" element={<ProtectedRoute><PackDetailPage /></ProtectedRoute>} />
               <Route path="/games/:id" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
-              <Route path="/admin/users" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />
-              <Route path="/admin/users/:id" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />
-              <Route path="/admin/users/:id/plays/:playId" element={<ProtectedRoute><PlayInspectorPage /></ProtectedRoute>} />
+              <Route path="/admin" element={<AdminSignIn />}>
+                <Route index element={<AdminHomePage />} />
+                <Route path="users" element={<AdminUsersPage />} />
+                <Route path="users/:id" element={<AdminUsersPage />} />
+                <Route path="users/:id/plays/:playId" element={<PlayInspectorPage />} />
+              </Route>
               <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>
           </ErrorBoundary>

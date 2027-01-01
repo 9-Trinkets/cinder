@@ -108,9 +108,9 @@ docker compose exec server cinder-srv admin revoke "<username>"
 
 For a native deployment, run `cargo run -p cinder-srv --bin cinder-srv -- admin
 grant "<username>"` (or `revoke`) with the same `CINDER_DATABASE_URL` as the server.
-After granting access, sign in normally and open **Admin → Users** from the
-library. Revocation takes effect on subsequent API requests, including for
-already-issued tokens. The read-only user detail page lists current plays
+After granting access, visit `/admin` directly on your Cinder site, sign in
+if prompted, and open **Users**. Revocation takes effect on subsequent API
+requests, including for already-issued tokens. The read-only user detail page lists current plays
 and bookmark metadata in separate tables, including bookmarks whose original
 play was deleted. The directory's pack filter and play counts still reflect
 current plays.
@@ -125,7 +125,7 @@ docker compose exec server cinder-srv admin grant-inspection "<username>"
 docker compose exec server cinder-srv admin revoke-inspection "<username>"
 ```
 
-Open **Admin → Users → a user → a saved play**. The inspector shows the
+From `/admin`, open **Users → a user → a saved play**. The inspector shows the
 recorded transcript, completed quests, the accepted campaign charter when
 applicable, and current world and actor state. It does not show bookmarks,
 earlier save states, rejected drafts, or unrecorded history. Authored quest

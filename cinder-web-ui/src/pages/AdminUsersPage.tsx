@@ -93,7 +93,7 @@ function AdminDirectory({ token }: { token: string }) {
     <main className="min-h-screen bg-surface text-text font-prose">
       <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
         <nav aria-label={t('admin.navigation')} className="flex items-center gap-3 text-xs font-mono">
-          <Link to="/games" className={linkStyle}>{t('common.library')}</Link>
+          <Link to="/admin" className={linkStyle}>{t('admin.observatory')}</Link>
           {id && <Link to={backToUsers} className={linkStyle}>{t('admin.users')}</Link>}
         </nav>
         <header className="mt-8 mb-7 pb-6 border-b border-foam/40">

@@ -10,7 +10,10 @@ export const zhTW: Record<MessageKey, string> = {
   'common.language': '語言',
   'common.displayLanguage': '顯示語言',
 
-  'admin.link': '管理',
+  'admin.checkingAccess': '正在確認管理員權限',
+  'admin.homeError': '無法確認管理員權限。',
+  'admin.sections': '觀測站功能',
+  'admin.usersEntry': '查找帳號並查看其遊戲存檔與書籤。',
   'admin.observatory': '餘燼觀測站',
   'admin.navigation': '觀測站導覽',
   'admin.users': '使用者',
