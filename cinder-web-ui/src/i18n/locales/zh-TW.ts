@@ -54,7 +54,6 @@ export const zhTW: Record<MessageKey, string> = {
   'choices.count': '次數',
   'choices.countOfTotal': '{count}／{total}',
   'choices.share': '占比',
-  'choices.questOffers': '任務指派',
   'choices.questCompletions': '任務完成',
   'choices.skillUses': '技能使用',
   'choices.recruitment': 'NPC 招募',

@@ -58,7 +58,7 @@ async fn player_choices_counts_recorded_events_by_pack_and_job(pool: PgPool) {
     let play = Uuid::new_v4();
     for (pack, payload) in [
         (
-            "lyra",
+            "offers-only",
             json!({"type":"quest_assigned","quest_type":"memento","quest_id":"same","automatic":true}),
         ),
         (
@@ -110,7 +110,7 @@ async fn player_choices_counts_recorded_events_by_pack_and_job(pool: PgPool) {
         get_json(&app, "/api/admin/choices?pack=lyra&locale=en", &admin_token).await,
         json!({
             "packs":["lyra","retired-pack"],"pack":"lyra",
-            "quests":[{"id":"memento","offered":2,"completed":1},{"id":"gathering","offered":0,"completed":1}],
+            "quests":[{"id":"gathering","label":null,"count":1},{"id":"memento","label":null,"count":1}],
             "skills":[{"id":"mend","label":"Mend","count":2}],
             "recruitment":[{"id":"delver_cleric","label":null,"count":2},{"id":"","label":null,"count":1}]
         })

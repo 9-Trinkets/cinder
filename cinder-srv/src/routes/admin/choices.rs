@@ -29,16 +29,9 @@ struct Filters {
 struct Dashboard {
     packs: Vec<String>,
     pack: Option<String>,
-    quests: Vec<QuestRow>,
+    quests: Vec<ChoiceRow>,
     skills: Vec<ChoiceRow>,
     recruitment: Vec<ChoiceRow>,
-}
-
-#[derive(Serialize, FromRow)]
-struct QuestRow {
-    id: String,
-    offered: i64,
-    completed: i64,
 }
 
 #[derive(Serialize, FromRow)]
@@ -62,7 +55,7 @@ async fn dashboard(
     let pool = &*state.pool;
     let packs: Vec<String> = sqlx::query_scalar(
         "SELECT DISTINCT pack_id FROM gameplay_events
-         WHERE event_type IN ('quest_assigned', 'quest_completed', 'skill_used', 'npc_recruited')
+         WHERE event_type IN ('quest_completed', 'skill_used', 'npc_recruited')
          ORDER BY pack_id",
     )
     .fetch_all(pool)
@@ -83,12 +76,9 @@ async fn dashboard(
         return Ok(Json(result));
     };
     result.quests = sqlx::query_as(
-        "SELECT payload->>'quest_type' AS id,
-            count(*) FILTER (WHERE event_type = 'quest_assigned') AS offered,
-            count(*) FILTER (WHERE event_type = 'quest_completed') AS completed
-         FROM gameplay_events
-         WHERE pack_id = $1 AND event_type IN ('quest_assigned', 'quest_completed')
-         GROUP BY payload->>'quest_type' ORDER BY offered DESC, completed DESC, id",
+        "SELECT payload->>'quest_type' AS id, NULL::text AS label, count(*)
+         FROM gameplay_events WHERE pack_id = $1 AND event_type = 'quest_completed'
+         GROUP BY payload->>'quest_type' ORDER BY count DESC, id",
     )
     .bind(pack)
     .fetch_all(pool)

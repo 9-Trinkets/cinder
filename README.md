@@ -145,8 +145,9 @@ event is written in the same transaction as the gameplay that produced it.
 Bookmarks neither copy nor erase events; new actions after a restore produce
 new events. Legacy save counters are not backfilled.
 
-At `/admin/choices`, select a game pack to compare quest assignments (Offered)
-and completions by type, uses by skill, and recruitments by NPC job profile.
+At `/admin/choices`, select a game pack to compare quest completions by type,
+uses by skill, and recruitments by NPC job profile. Quest assignments are
+recorded separately and are not counted in Player Choices.
 The report counts recorded events only, not save or bookmark snapshots. All
 groups use the same Option, Count, and Share columns. Share is the row's count
 divided by its group's total in the selected pack, not a quest completion rate.

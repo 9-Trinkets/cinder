@@ -3,7 +3,7 @@ import { reqAuth } from './client'
 export interface PlayerChoicesDashboard {
   packs: string[]
   pack: string | null
-  quests: { id: string; offered: number; completed: number }[]
+  quests: ChoiceCount[]
   skills: ChoiceCount[]
   recruitment: ChoiceCount[]
 }

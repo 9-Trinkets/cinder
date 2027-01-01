@@ -82,17 +82,12 @@ function PlayerChoices({ token }: { token: string }) {
 
 function ChoiceTable({ dashboard }: { dashboard: PlayerChoicesDashboard }) {
   const { t } = useI18n()
-  const questCounts = (metric: 'offered' | 'completed') => dashboard.quests
-    .filter(row => row[metric] > 0)
-    .map(row => ({ id: row.id, label: titleize(row.id), count: row[metric] }))
-    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
   const choiceCounts = (rows: PlayerChoicesDashboard['skills']) => rows.map(row => ({
     ...row,
     label: row.label ?? (row.id ? titleize(row.id) : t('choices.unknownJob')),
   }))
   const groups = [
-    { id: 'quest-offers', title: t('choices.questOffers'), rows: questCounts('offered') },
-    { id: 'quest-completions', title: t('choices.questCompletions'), rows: questCounts('completed') },
+    { id: 'quest-completions', title: t('choices.questCompletions'), rows: choiceCounts(dashboard.quests) },
     { id: 'skill-uses', title: t('choices.skillUses'), rows: choiceCounts(dashboard.skills) },
     { id: 'recruitment', title: t('choices.recruitment'), rows: choiceCounts(dashboard.recruitment) },
   ]

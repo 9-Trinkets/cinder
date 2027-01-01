@@ -57,7 +57,6 @@ export const en = {
   'choices.count': 'Count',
   'choices.countOfTotal': '{count} of {total}',
   'choices.share': 'Share',
-  'choices.questOffers': 'Quest offers',
   'choices.questCompletions': 'Quest completions',
   'choices.skillUses': 'Skill uses',
   'choices.recruitment': 'NPC recruitments',
