@@ -25,6 +25,7 @@ pub mod messaging;
 mod naming;
 pub mod narrative;
 pub mod neuron;
+pub mod opportunities;
 pub(crate) mod orders;
 mod party_policy;
 mod party_scope;

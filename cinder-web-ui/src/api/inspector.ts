@@ -7,7 +7,7 @@ export interface InspectorOverview {
   can_inspect: boolean
 }
 
-export const inspectionSections = ['transcript', 'quests', 'campaign', 'world', 'memory'] as const
+export const inspectionSections = ['transcript', 'quests', 'campaign', 'world', 'memory', 'opportunities'] as const
 export type InspectionSection = typeof inspectionSections[number]
 
 export interface TranscriptLine {
@@ -91,6 +91,22 @@ export type InspectionData =
   | { kind: 'campaign'; charter: CampaignCharter | null }
   | { kind: 'world'; snapshot: WorldSnapshot }
   | { kind: 'memory'; snapshot: MemorySnapshot }
+  | { kind: 'opportunities'; snapshot: OpportunitySnapshot }
+
+export interface OpportunitySnapshot {
+  presented: number
+  selected: number
+  resolved: number
+  page: Page<{
+    source: string
+    id: string
+    category: string
+    label: string
+    presented_turn: number | null
+    selection: { code: string; turn: number } | null
+    outcome: { code: string; turn: number } | null
+  }>
+}
 
 export type InspectionSource = 'plays' | 'bookmarks'
 

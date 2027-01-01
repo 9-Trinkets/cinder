@@ -23,6 +23,7 @@ mod materialize_tactics;
 mod materialize_tactics_builders;
 pub mod npc_lifecycle;
 mod profile_catalog;
+mod quest_opportunities;
 pub mod quest_storyteller;
 pub mod quests;
 mod quests_delivery;

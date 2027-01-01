@@ -137,6 +137,16 @@ summaries, private NPC memories, public rumors, world facts (public or GM-only),
 and the GM's deed ledger. It shows only what the selected save or bookmark
 retains, not a reconstruction from the transcript.
 
+**Opportunities & choices** shows first presentations, deliberate selections,
+and confirmed outcomes retained in the selected play or bookmark. The initial
+integration records eligible generated commissions displayed in Lyra's Quest
+Journal, explicit actions such as studying an investigation site or turning in
+a commission, and confirmed completions. Lyra's automatic assignments are not
+player choices. A missing milestone means it was not recorded, not that the
+player declined. The journal presentation is reported by the client and
+validated against the saved play; interrupted reports can be missed. There is
+no backfill, cross-play tracking, or generation personalization.
+
 Successful requests for inspection sections (including transcript pages) add
 an entry to `observatory_inspection_audit` before returning data. Each entry
 records the inspector, owner, play or bookmark ID, section, and timestamp, not the

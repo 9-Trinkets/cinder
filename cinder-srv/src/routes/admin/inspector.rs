@@ -125,6 +125,7 @@ enum Section {
     Campaign,
     World,
     Memory,
+    Opportunities,
 }
 
 impl Section {
@@ -135,6 +136,7 @@ impl Section {
             Self::Campaign => "campaign",
             Self::World => "world",
             Self::Memory => "memory",
+            Self::Opportunities => "opportunities",
         }
     }
 }
@@ -166,7 +168,9 @@ async fn section(
         Section::Transcript => {
             SectionData::Transcript(transcript(&state.pool, owner, source, id, query.offset).await?)
         }
-        _ => SectionData::Saved(saved_section(&state.pool, owner, source, id, section).await?),
+        _ => SectionData::Saved(
+            saved_section(&state.pool, owner, source, id, section, query.offset).await?,
+        ),
     };
     let (play_id, bookmark_id) = match source {
         Source::Plays => (Some(id), None),
@@ -238,6 +242,7 @@ async fn saved_section(
     source: Source,
     id: Uuid,
     section: Section,
+    offset: u32,
 ) -> Result<SavedSection, ApiError> {
     let sql = format!(
         "SELECT pack_id, locale, state_json::text AS state
@@ -251,9 +256,11 @@ async fn saved_section(
         .await
         .map_err(database_error)?
         .ok_or(source.not_found())?;
-    Ok(tokio::task::spawn_blocking(move || row.project(section))
-        .await
-        .map_err(inspector_error)?)
+    Ok(
+        tokio::task::spawn_blocking(move || row.project(section, offset))
+            .await
+            .map_err(inspector_error)?,
+    )
 }
 
 fn inspector_error(error: impl std::fmt::Display) -> ApiError {

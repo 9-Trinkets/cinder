@@ -9,6 +9,7 @@ mod actions;
 mod bookmarks;
 mod db;
 mod generation;
+mod opportunities;
 mod response;
 mod ui;
 
@@ -20,6 +21,7 @@ pub use self::bookmarks::{
     BookmarkInfo, ResumeBookmarkResult, create_bookmark, delete_bookmark, list_pack_bookmarks,
     list_play_bookmarks, resume_bookmark,
 };
+pub use self::opportunities::record_presentation;
 pub use self::response::{CommandResponse, consume_projector_sequence};
 pub use self::ui::{LocaleItem, UiSnapshot};
 

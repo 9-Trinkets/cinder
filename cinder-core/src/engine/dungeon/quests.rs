@@ -16,6 +16,7 @@ use crate::content::types::{ContentPack, ItemDefinition, ItemKind};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
+pub use super::quest_opportunities::record_journal_presentation;
 pub use super::quests_delivery::DeliveryDestination;
 pub(crate) use super::quests_flow::{
     accept_quest, auto_complete_satisfied_quests, complete_quest, study_quest_site,

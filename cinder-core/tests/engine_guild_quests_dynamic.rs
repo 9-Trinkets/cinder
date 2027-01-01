@@ -302,6 +302,16 @@ fn avenge_foe_spawns_non_respawning_quarry_with_physical_trophy_proof() {
         .expect("take trophy");
     let after = runtime.export_state().expect("after");
     assert_eq!(after.item_count(&trophy_id), 0);
+    let record = after
+        .opportunities
+        .records()
+        .find(|row| row.id == quest_id)
+        .unwrap();
+    assert!(
+        record.selection.is_none(),
+        "automatic completion is not an explicit choice"
+    );
+    assert_eq!(record.outcome.as_ref().unwrap().code, "completed");
     let done = runtime.quest_summaries().expect("done");
     let done_vendetta = done
         .iter()
