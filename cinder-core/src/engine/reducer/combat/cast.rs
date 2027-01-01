@@ -1,5 +1,6 @@
 use crate::content::types::{ContentPack, SkillCastDefinition, SkillDefinition};
 use crate::engine::combat_cooldowns::{CombatCooldownKind, actor_combat_cooldown_minutes};
+use crate::engine::gameplay_events::GameplayEventKind;
 use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::{ActorStance, WorldState};
 
@@ -79,7 +80,7 @@ pub(in crate::engine::reducer) fn apply_skill_cast(
         false
     };
     if executed && content.is_player_actor(actor_id) {
-        state.skill_usage.record(&skill.id, &skill.label);
+        state.emit_gameplay_event(GameplayEventKind::SkillUsed { skill_id: skill.id });
     }
 }
 

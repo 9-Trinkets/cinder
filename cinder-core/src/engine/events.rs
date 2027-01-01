@@ -195,10 +195,8 @@ pub enum WorldEvent {
     StageEffectApplied {
         effect: crate::content::types::WorldEffect,
     },
-    /// The player made a valid skill choice in the pre-command state.
-    PlayerSkillChosen {
+    PlayerSkillUsed {
         skill_id: String,
-        decision_turn: u32,
     },
     /// A player or actor casts a castable spell or martial skill.
     SkillCast {

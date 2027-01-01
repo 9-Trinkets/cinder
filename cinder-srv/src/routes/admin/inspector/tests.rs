@@ -64,14 +64,7 @@ async fn inspects_real_pack_saves_with_separate_permission_and_audit(pool: PgPoo
     .execute(&pool)
     .await
     .unwrap();
-    for section in [
-        "transcript",
-        "campaign",
-        "quests",
-        "world",
-        "memory",
-        "opportunities",
-    ] {
+    for section in ["transcript", "campaign", "quests", "world", "memory"] {
         assert_eq!(
             request(&app, &format!("{play_path}/{section}"), &admin_token)
                 .await
@@ -316,111 +309,6 @@ async fn inspects_bookmark_snapshot_without_restoring_its_play(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(plays, 0);
-}
-
-#[sqlx::test(migrations = "./migrations")]
-#[ignore = "requires PostgreSQL DATABASE_URL with CREATE DATABASE access"]
-async fn presents_only_listed_active_commissions_and_inspects_the_bookmarked_ledger(pool: PgPool) {
-    let mut config = Config::from_env();
-    config.jwt_secret = "opportunity-test-key".into();
-    let admin = account(&pool, "observer", true).await;
-    let player = account(&pool, "reader", false).await;
-    let token = |id: Uuid| create_token(&id.to_string(), config.jwt_secret.as_bytes()).unwrap();
-    let admin_token = token(admin);
-    let player_token = token(player);
-    sqlx::query("UPDATE players SET can_inspect_plays = true WHERE id = $1")
-        .bind(admin)
-        .execute(&pool)
-        .await
-        .unwrap();
-    let play = save(&pool, player, "lyra").await;
-    let active: Vec<_> = ["shown", "unseen"].map(|id| json!({
-        "id":id, "title":id, "patron_name":"Guild", "story":"Inspect the stone.",
-        "target_floor":2, "status":"active", "objective":{"kind":"investigate_site","sites":[]}
-    })).into();
-    sqlx::query(
-        "UPDATE game_plays SET state_json = jsonb_set(state_json, '{generated_world,quests}',
-        (state_json #> '{generated_world,quests}') || $2)
-        || jsonb_build_object('skill_usage', $3::jsonb) WHERE id = $1",
-    )
-    .bind(play)
-    .bind(json!(active))
-    .bind(json!({
-        "ash":{"label":"Ash","uses":1},
-        "mend":{"label":"Mend","uses":3},
-        "bolt":{"label":"Bolt","uses":3}
-    }))
-    .execute(&pool)
-    .await
-    .unwrap();
-    let state = Arc::new(AppState {
-        pool: Arc::new(pool.clone()),
-        config: Arc::new(config),
-    });
-    let app = super::super::routes(state.clone())
-        .merge(crate::routes::game::routes(state.clone()))
-        .with_state(state);
-    let report = |token: &str| {
-        app.clone().oneshot(
-            Request::post(format!("/api/games/{play}/opportunities/presentation"))
-                .header("authorization", format!("Bearer {token}"))
-                .header("content-type", "application/json")
-                .body(Body::from(
-                    r#"{"surface":"quest_journal","ids":["shown","shown","record","unknown"]}"#,
-                ))
-                .unwrap(),
-        )
-    };
-    let path = format!("/api/admin/users/{player}/plays/{play}/opportunities");
-    assert_eq!(
-        get(&app, &path, &admin_token).await["snapshot"]["presented"],
-        0
-    );
-    assert_eq!(
-        report(&admin_token).await.unwrap().status(),
-        StatusCode::NOT_FOUND
-    );
-    assert_eq!(
-        report(&player_token).await.unwrap().status(),
-        StatusCode::OK
-    );
-    sqlx::query("UPDATE game_plays SET state_json = jsonb_set(state_json, '{turn_number}', '50') WHERE id = $1")
-        .bind(play).execute(&pool).await.unwrap();
-    assert_eq!(
-        report(&player_token).await.unwrap().status(),
-        StatusCode::OK
-    );
-    let observed = get(&app, &path, &admin_token).await;
-    assert_eq!(
-        observed["snapshot"],
-        json!({
-            "presented":1,"selected":0,"resolved":0,
-            "skill_usage":[
-                {"id":"bolt","label":"Bolt","uses":3},
-                {"id":"mend","label":"Mend","uses":3},
-                {"id":"ash","label":"Ash","uses":1}
-            ],
-            "page":{"has_more":false,"rows":[{
-                "source":"dungeon_commission","id":"shown","category":"investigate_site","label":"shown",
-                "presented_turn":42,"selection":null,"outcome":null
-            }]}
-        })
-    );
-    let bookmark: Uuid = sqlx::query_scalar(
-        "INSERT INTO bookmarks (player_id, play_id, pack_id, label, state_json, transcript_json)
-         SELECT player_id, id, pack_id, 'Journal open', state_json, '[]' FROM game_plays WHERE id = $1 RETURNING id",
-    ).bind(play).fetch_one(&pool).await.unwrap();
-    sqlx::query("DELETE FROM game_plays WHERE id = $1")
-        .bind(play)
-        .execute(&pool)
-        .await
-        .unwrap();
-    let bookmark_path = format!("/api/admin/users/{player}/bookmarks/{bookmark}/opportunities");
-    assert_eq!(get(&app, &bookmark_path, &admin_token).await, observed);
-    let audited: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM observatory_inspection_audit WHERE bookmark_id = $1 AND section = 'opportunities'",
-    ).bind(bookmark).fetch_one(&pool).await.unwrap();
-    assert_eq!(audited, 1);
 }
 
 async fn account(pool: &PgPool, name: &str, admin: bool) -> Uuid {

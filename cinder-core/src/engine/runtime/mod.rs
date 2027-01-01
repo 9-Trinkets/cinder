@@ -216,6 +216,29 @@ impl CinderRuntime {
             .map(|state| state.clone())
     }
 
+    pub fn capture_gameplay_events(&self) -> Result<(), Box<dyn Error>> {
+        self.state
+            .lock()
+            .map_err(|_| "failed to lock runtime state for event capture")?
+            .gameplay_events
+            .get_or_insert_with(Vec::new);
+        Ok(())
+    }
+
+    pub fn take_gameplay_events(
+        &self,
+    ) -> Result<Vec<super::gameplay_events::GameplayEvent>, Box<dyn Error>> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| "failed to lock runtime state for event collection")?;
+        Ok(state
+            .gameplay_events
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default())
+    }
+
     fn new_with_dialogue_generator_and_workflows(
         mut content: ContentPack,
         mut state: WorldState,

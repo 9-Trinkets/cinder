@@ -305,14 +305,6 @@ fn self_heal_cast_restores_hp_capped_at_max_and_rejects_low_mp() {
         .expect("cast rejected");
     let after_reject = runtime.export_state().expect("state");
     assert_eq!(after_reject.actor_stat("player", "mp"), 5);
-    assert_eq!(
-        after_reject
-            .skill_usage
-            .records()
-            .map(|(id, row)| (id, row.uses))
-            .collect::<Vec<_>>(),
-        [("mend", 2)]
-    );
     assert!(
         rejected
             .lines
@@ -442,14 +434,6 @@ fn all_enemies_cast_hits_every_enemy_and_restore_stat_recovers_mp() {
     assert_eq!(after_aoe.actor_stat("frost_slime", "hp"), 16);
     assert_eq!(after_aoe.actor_stat("iron_golem", "hp"), 26);
     assert_eq!(after_aoe.actor_skill_sp("player", "tempest_arc"), 2);
-    assert_eq!(
-        after_aoe
-            .skill_usage
-            .records()
-            .map(|(id, row)| (id, row.uses))
-            .collect::<Vec<_>>(),
-        [("tempest_arc", 1)]
-    );
 
     // Siphon Slash costs 0 MP, damages Frost Slime, and restores +5 MP (7 -> 12).
     runtime

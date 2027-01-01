@@ -24,12 +24,9 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = RequestInit & { redirectOnUnauthorized?: boolean }
-
-export async function req<T>(path: string, init?: RequestOptions): Promise<T> {
-  const { redirectOnUnauthorized = true, ...options } = init ?? {}
+export async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
-    ...options,
+    ...init,
     headers: {
       'Content-Type': 'application/json',
       ...init?.headers,
@@ -37,7 +34,7 @@ export async function req<T>(path: string, init?: RequestOptions): Promise<T> {
   })
   if (!res.ok) {
     const text = await res.text().catch(() => res.statusText)
-    if (res.status === 401 && redirectOnUnauthorized) {
+    if (res.status === 401) {
       localStorage.removeItem('token')
       localStorage.removeItem('playerId')
       if (window.location.pathname !== '/login') {
@@ -52,7 +49,7 @@ export async function req<T>(path: string, init?: RequestOptions): Promise<T> {
 export async function reqAuth<T>(
   path: string,
   token: string,
-  init?: RequestOptions,
+  init?: RequestInit,
 ): Promise<T> {
   return req<T>(path, {
     ...init,

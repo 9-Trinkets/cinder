@@ -137,29 +137,12 @@ summaries, private NPC memories, public rumors, world facts (public or GM-only),
 and the GM's deed ledger. It shows only what the selected save or bookmark
 retains, not a reconstruction from the transcript.
 
-**Player choices** groups saves and bookmarks by the selected pack's recorded
-choice categories. Packs can define headings, empty states, and option labels
-in `settings.json` under `choice_sections`; unlisted categories appear when
-recorded. Quest rows count offered and completed commissions by type from
-current saves and bookmark snapshots. A quest counts once across a play and
-its linked bookmarks, and counts as completed if any of those saves records
-completion. Bookmarks without a linked play count as separate sessions.
-Posted but unassigned commissions do not count.
-
-Skill and NPC job rows show offers, matched choices, and the observed
-selection rate. For each skill or recruit in a play, the dashboard uses the
-highest saved value for each counter across the current save and its linked
-bookmarks, rather than adding overlapping counts. Distinct choices made on
-divergent branches cannot always be recovered from cumulative counters.
-Skills count once per displayed player turn and recruitable
-NPCs count once per play. Valid choices without a recorded offer count toward
-the total, not the rate. Automatic joins and autonomous NPC skills do not
-count. Offers are reported by the client and validated against the saved
-play; interrupted reports can be missed and earlier offers are not backfilled.
-These observations do not affect generation.
-
-Player Choices is separate from the user, save, and bookmark inspectors.
-Previously recorded individual milestones remain in saved data.
+The server records successful player skill uses, explicit NPC recruitments,
+and generated quest assignments and completions in `gameplay_events`. Each
+event is written in the same transaction as the gameplay that produced it.
+Bookmarks neither copy nor erase events; new actions after a restore produce
+new events. Legacy save counters are not backfilled. This event stream is not
+yet exposed in an Observatory dashboard and is not used by generation.
 
 Successful requests for inspection sections (including transcript pages) add
 an entry to `observatory_inspection_audit` before returning data. Each entry

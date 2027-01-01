@@ -98,10 +98,6 @@ fn investigate_site_studies_two_lore_sites_with_no_fetch_items_and_turns_in_to_e
     quest.status = cinder_core::engine::dungeon::QuestStatus::Active;
     let quest_id = quest.id.clone();
     state.generated_world.quests.push(quest);
-    assert!(
-        state.opportunities.is_empty(),
-        "assignment is not a player choice"
-    );
 
     let prompts = Arc::new(Mutex::new(Vec::new()));
     let dialogue: Arc<dyn DialogueGenerator> = Arc::new(RecordingDialogue {
@@ -174,21 +170,6 @@ fn investigate_site_studies_two_lore_sites_with_no_fetch_items_and_turns_in_to_e
         .expect("study site 2");
 
     let after = runtime.export_state().expect("after");
-    let record = after
-        .opportunities
-        .records()
-        .find(|row| row.id == quest_id)
-        .unwrap();
-    assert_eq!(record.category, "investigate_site");
-    assert_eq!(
-        record.presented_turn, None,
-        "do not infer a presentation from pursuit"
-    );
-    let selection = record.selection.as_ref().unwrap();
-    let outcome = record.outcome.as_ref().unwrap();
-    assert_eq!(selection.code, "studied_site");
-    assert_eq!(outcome.code, "completed");
-    assert!(selection.turn < outcome.turn);
     assert!(after.generated_world.chronicle.facts.iter().any(|fact| {
         fact.id == "second_stratum_seals" && fact.visibility == WorldFactVisibility::Public
     }));

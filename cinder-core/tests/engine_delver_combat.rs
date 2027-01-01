@@ -214,11 +214,6 @@ fn recruited_companion_carries_over_autonomous_spell_and_potion_combat() {
     let runtime = CinderRuntime::from_state(pack, state, false).expect("runtime");
     let tick1 = runtime.run_tick().expect("companion offensive tick");
     let after_cast = runtime.export_state().expect("after cast");
-    assert!(after_cast.skill_usage.is_empty());
-    assert!(
-        after_cast.opportunities.is_empty(),
-        "preexisting companions are not recruits"
-    );
     assert!(
         after_cast.actor_stat(&mob_id, "hp") < mob_hp_before,
         "recruited companion must autonomously attack/cast spells on hostiles"

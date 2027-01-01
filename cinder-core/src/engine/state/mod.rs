@@ -1,7 +1,6 @@
 use rand::Rng;
 
 use crate::content::types::{ActorDefinition, ContentPack, RoomDefinition};
-use crate::engine::opportunities::choices::ChoiceLedger;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -102,6 +101,8 @@ pub struct WorldState {
     pub player_actor_id: String,
     #[serde(flatten)]
     pub clock: Clock,
+    #[serde(skip)]
+    pub(crate) gameplay_events: Option<Vec<super::gameplay_events::GameplayEvent>>,
     #[serde(default)]
     pub phase: GamePhase,
     pub conversation_event_sequence: u64,
@@ -183,18 +184,6 @@ pub struct WorldState {
         skip_serializing_if = "crate::engine::dungeon::GeneratedWorld::is_empty"
     )]
     pub generated_world: crate::engine::dungeon::GeneratedWorld,
-    #[serde(
-        default,
-        skip_serializing_if = "crate::engine::opportunities::OpportunityLedger::is_empty"
-    )]
-    pub opportunities: crate::engine::opportunities::OpportunityLedger,
-    #[serde(default, skip_serializing_if = "ChoiceLedger::is_empty")]
-    pub choices: ChoiceLedger,
-    #[serde(
-        default,
-        skip_serializing_if = "crate::engine::opportunities::UsageLedger::is_empty"
-    )]
-    pub skill_usage: crate::engine::opportunities::UsageLedger,
     /// Pending uncharted floor number awaiting AI generation behind the transition window.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_floor_generation: Option<u32>,
@@ -267,6 +256,7 @@ impl WorldState {
             state_version: WORLD_STATE_VERSION,
             current_room_id: start_room_id.clone(),
             player_actor_id: content.settings.combat.player_actor_id.clone(),
+            gameplay_events: None,
             clock: Clock {
                 turn_number: 0,
                 current_time_minutes: content.opening.start_time_minutes,
@@ -375,9 +365,6 @@ impl WorldState {
             hazard_cues_reported: BTreeMap::new(),
             wave_controllers: BTreeMap::new(),
             generated_world: crate::engine::dungeon::GeneratedWorld::default(),
-            opportunities: Default::default(),
-            choices: Default::default(),
-            skill_usage: Default::default(),
             pending_floor_generation: None,
             pending_actor_reactions: Vec::new(),
         };

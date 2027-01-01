@@ -2,8 +2,6 @@
 //! Slice 1 integration tests: armed wandering dungeon delvers, floor-tiered
 //! loadouts, safe wandering guardrails, merchant immobility, and inspection.
 
-#[path = "engine_dungeon_delvers/observability.rs"]
-mod observability;
 mod support;
 
 use cinder_core::content::loader::load_named_pack;
@@ -332,7 +330,6 @@ fn recruited_companion_accepts_party_orders_joins_combat_and_follows_across_floo
     let merchant_rt =
         CinderRuntime::from_state(runtime.content().clone(), merchant_state, false).unwrap();
     assert!(!can_recruit(&merchant_rt, &merchant_id));
-    observability::assert_invite_not_recorded(&merchant_rt, &merchant_id);
 
     // 1. Recruit the NPC via automatic interaction -> receives "follow" order and hides recruit option.
     let recruitment = runtime
@@ -344,7 +341,6 @@ fn recruited_companion_accepts_party_orders_joins_combat_and_follows_across_floo
             && line.text == acceptance
     }));
     let st = runtime.export_state().expect("state after recruit");
-    observability::assert_recruitment_recorded(&runtime, &st, &npc_id);
     assert!(st.follows_player(&npc_id));
     assert!(!can_recruit(&runtime, &npc_id));
     assert_eq!(

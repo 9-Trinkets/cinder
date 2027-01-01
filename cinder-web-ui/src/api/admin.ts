@@ -46,34 +46,3 @@ export function userPlays(token: string, id: string, offset: number, bookmarkOff
 export function playedPacks(token: string, signal: AbortSignal) {
   return reqAuth<string[]>('/admin/packs', token, { signal })
 }
-
-export function playerChoicePacks(token: string, signal: AbortSignal) {
-  return reqAuth<string[]>('/admin/choices/packs', token, { signal })
-}
-
-interface PlayerChoiceRow {
-  group_id: string
-  label: string
-  offered: number
-  chosen: number
-  matched: number
-}
-
-export interface PlayerChoiceSection {
-  id: string
-  label: string
-  empty: string | null
-  options: PlayerChoiceRow[]
-}
-
-export interface PlayerChoicesDashboard {
-  sections: PlayerChoiceSection[]
-  quests: {
-    label: string | null
-    rows: { id: string; label: string; offered: number; completed: number }[]
-  } | null
-}
-
-export function playerChoices(token: string, pack: string, locale: string, signal: AbortSignal) {
-  return reqAuth<PlayerChoicesDashboard>(`/admin/choices?${new URLSearchParams({ pack, locale })}`, token, { signal })
-}

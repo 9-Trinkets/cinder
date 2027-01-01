@@ -2,14 +2,13 @@
 
 use super::chronicle::{ChronicleDelta, StoryArcUpdate};
 use super::chronicle_facts::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
-use super::quest_opportunities::record_commission;
 use super::quests::{
     GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in, quest_reward_summary,
 };
 use super::quests_delivery::{actor_accepts_delivery, destination_label};
 use crate::content::types::{ActorCapability, ContentPack};
+use crate::engine::gameplay_events::GameplayEventKind;
 use crate::engine::narrative::{NarrativeLine, NarrativeLines};
-use crate::engine::opportunities::Milestone;
 use crate::engine::state::{PendingActorReaction, WorldState};
 
 /// Resolves [`WorldEffect::AcceptQuest`]: activates a posted commission
@@ -30,12 +29,11 @@ pub(crate) fn accept_quest(
     };
     state.generated_world.quests[quest_idx].status = QuestStatus::Active;
     let quest = state.generated_world.quests[quest_idx].clone();
-    record_commission(
-        &mut state.opportunities,
-        &quest,
-        Milestone::Selected("accepted"),
-        state.clock.turn_number,
-    );
+    state.emit_gameplay_event(GameplayEventKind::QuestAssigned {
+        quest_id: quest.id.clone(),
+        quest_type: super::quests::quest_kind_str(&quest),
+        automatic: false,
+    });
 
     let parcel_label = match &quest.objective {
         QuestObjective::DeliverParcel {
@@ -117,14 +115,6 @@ pub(crate) fn study_quest_site(
     }
     let done = studied_site_ids.len();
     let total = sites.len().max(1);
-    if quest.status == QuestStatus::Active {
-        record_commission(
-            &mut state.opportunities,
-            quest,
-            Milestone::Selected("studied_site"),
-            state.clock.turn_number,
-        );
-    }
     if let Some(lines) = lines {
         lines
             .0
@@ -173,7 +163,7 @@ pub(crate) fn auto_complete_satisfied_quests(
         .map(|q| q.id.clone())
         .collect();
     for quest_id in ready_ids {
-        complete_quest(state, content, &quest_id, false, Some(lines));
+        complete_quest(state, content, &quest_id, Some(lines));
     }
 }
 
@@ -184,7 +174,6 @@ pub(crate) fn complete_quest(
     state: &mut WorldState,
     content: &ContentPack,
     quest_id: &str,
-    explicit: bool,
     mut lines: Option<&mut NarrativeLines>,
 ) {
     let Some(quest_idx) = state
@@ -209,20 +198,10 @@ pub(crate) fn complete_quest(
     }
     consume_quest_items(state, &quest);
     state.generated_world.quests[quest_idx].status = QuestStatus::Completed;
-    if explicit {
-        record_commission(
-            &mut state.opportunities,
-            &quest,
-            Milestone::Selected("turned_in"),
-            state.clock.turn_number,
-        );
-    }
-    record_commission(
-        &mut state.opportunities,
-        &quest,
-        Milestone::Outcome("completed"),
-        state.clock.turn_number,
-    );
+    state.emit_gameplay_event(GameplayEventKind::QuestCompleted {
+        quest_id: quest.id.clone(),
+        quest_type: super::quests::quest_kind_str(&quest),
+    });
 
     let player_id = content.settings.combat.player_actor_id.clone();
     let (currency_stat, currency_label) = content

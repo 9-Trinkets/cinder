@@ -10,21 +10,6 @@
   "npc_tick_interval_ms": 6000,
   "tick_minutes_per_turn": 1,
   "default_language": "en",
-  "choice_sections": [
-    {
-      "id": "quest_completions",
-      "label": "Quest types",
-      "option_labels": {
-        "investigate_site": "Investigation",
-        "avenge_foe": "Bounty",
-        "gather_items": "Gathering",
-        "retrieve_memento": "Memento",
-        "deliver_parcel": "Delivery"
-      }
-    },
-    { "id": "skill", "label": "Skills" },
-    { "id": "recruitment", "label": "NPC jobs" }
-  ],
   "show_clock": false,
   "actor_tick_scope": "current_board",
   "player_dialogue_label": "the adventurer",

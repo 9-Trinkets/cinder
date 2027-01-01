@@ -70,16 +70,6 @@ function ObservatoryHome({ token }: { token: string }) {
                 &rarr;
               </span>
             </Link>
-            <Link to="/admin/choices" className="group grid grid-cols-[1fr_auto] items-center gap-4
-              border-b border-subtle px-3 py-5 hover:bg-overlay/50 focus-visible:outline-foam">
-              <div>
-                <span className="text-xl font-semibold text-foam">{t('choices.title')}</span>
-                <p className="mt-1 text-sm text-muted">{t('choices.description')}</p>
-              </div>
-              <span aria-hidden="true" className="text-foam text-xl motion-safe:transition-transform motion-safe:group-hover:translate-x-1">
-                &rarr;
-              </span>
-            </Link>
           </nav>
         )}
       </div>

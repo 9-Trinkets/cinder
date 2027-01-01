@@ -110,6 +110,7 @@ fn floor_2_storyteller_activates_memento_directly_and_auto_completes_on_discover
         runtime = CinderRuntime::with_dialogue_generator(content, st, Arc::clone(&dialogue))
             .expect("rebuild");
     }
+    runtime.capture_gameplay_events().unwrap();
     runtime.generate_pending_floor().expect("generate floor 2");
 
     let active = runtime.quest_summaries().expect("active quests");
@@ -120,6 +121,14 @@ fn floor_2_storyteller_activates_memento_directly_and_auto_completes_on_discover
     assert_eq!(f2_quest.status, "active");
     assert_eq!(f2_quest.kind, "memento");
     let f2_quest_id = f2_quest.quest_id.clone();
+    let events = runtime.take_gameplay_events().unwrap();
+    assert!(matches!(
+        &events[0].kind,
+        cinder_core::engine::gameplay_events::GameplayEventKind::QuestAssigned {
+            quest_id, quest_type: "memento", automatic: true
+        } if quest_id == &f2_quest_id
+    ));
+    assert_eq!(events.len(), 1);
 
     let (cache_room, cache_feature, cache_interaction) = {
         let exported = runtime.export_state().expect("export state");
@@ -144,6 +153,14 @@ fn floor_2_storyteller_activates_memento_directly_and_auto_completes_on_discover
     runtime
         .run_turn(&format!("do {cache_feature}:{cache_interaction}"))
         .expect("search memento cache");
+    let events = runtime.take_gameplay_events().unwrap();
+    assert!(matches!(
+        &events[0].kind,
+        cinder_core::engine::gameplay_events::GameplayEventKind::QuestCompleted {
+            quest_id, quest_type: "memento"
+        } if quest_id == &f2_quest_id
+    ));
+    assert_eq!(events.len(), 1);
 
     // Searching the cache auto-completes the quest immediately (no Elda turn-in needed!).
     let after = runtime.export_state().expect("after");
@@ -302,16 +319,6 @@ fn avenge_foe_spawns_non_respawning_quarry_with_physical_trophy_proof() {
         .expect("take trophy");
     let after = runtime.export_state().expect("after");
     assert_eq!(after.item_count(&trophy_id), 0);
-    let record = after
-        .opportunities
-        .records()
-        .find(|row| row.id == quest_id)
-        .unwrap();
-    assert!(
-        record.selection.is_none(),
-        "automatic completion is not an explicit choice"
-    );
-    assert_eq!(record.outcome.as_ref().unwrap().code, "completed");
     let done = runtime.quest_summaries().expect("done");
     let done_vendetta = done
         .iter()

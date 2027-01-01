@@ -14,31 +14,24 @@ const RECRUITMENT_LINE_KEY: &str = "recruitment_line";
 
 /// Dynamic `Invite to Party` interaction offered automatically on any living,
 /// non-hostile, unrecruited combat-capable dungeon NPC (`DungeonDelver`).
-pub fn has_recruitment_offer(
-    content: &ContentPack,
-    state: &WorldState,
-    actor: &ActorDefinition,
-) -> bool {
-    content.settings.player_party().is_some()
-        && !content.is_player_actor(&actor.id)
-        && !actor.attackable
-        && !actor.is_offstage()
-        && actor.has_capability(ActorCapability::DungeonDelver)
-        && !state.follows_player(&actor.id)
-        && !matches!(
-            state.stance(&actor.id),
-            ActorStance::Allied | ActorStance::Hostile
-        )
-        && !state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
-        && !super::recovery::is_actor_currently_fallen(state, &actor.id)
-}
-
 pub(crate) fn dynamic_recruitment_interactions_for_actor(
     content: &ContentPack,
     state: &WorldState,
     actor: &ActorDefinition,
 ) -> Vec<Interaction> {
-    if !has_recruitment_offer(content, state, actor) {
+    if content.settings.player_party().is_none()
+        || content.is_player_actor(&actor.id)
+        || actor.attackable
+        || actor.is_offstage()
+        || !actor.has_capability(ActorCapability::DungeonDelver)
+        || state.follows_player(&actor.id)
+        || matches!(
+            state.stance(&actor.id),
+            ActorStance::Allied | ActorStance::Hostile
+        )
+        || state.actor_is_defeated(&actor.id, &content.settings.combat.health_stat_id)
+        || super::recovery::is_actor_currently_fallen(state, &actor.id)
+    {
         return Vec::new();
     }
     let label = content

@@ -1,6 +1,5 @@
 mod account;
 mod bookmarks;
-mod opportunities;
 mod plays;
 mod ws;
 
@@ -49,10 +48,6 @@ pub fn routes(state: Arc<AppState>) -> Router<Arc<AppState>> {
         )
         .route("/api/games", get(list_plays).post(create_play))
         .route("/api/games/{id}/command", post(run_command))
-        .route(
-            "/api/games/{id}/opportunities/presentation",
-            post(opportunities::present),
-        )
         .route("/api/games/{id}/tick", post(run_tick))
         .route(
             "/api/games/{id}/generate-floor",

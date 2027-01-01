@@ -14,6 +14,7 @@ use super::db::{
     MAX_PLAY_WRITE_RETRIES, PendingTranscriptEntry, insert_transcript_entries, load_play_row,
     load_play_row_unlocked, narrative_role, parse_uuid,
 };
+use super::gameplay_events::track_event;
 use super::ui::build_ui_snapshot;
 use super::{CommandResponse, build_runtime_impl};
 
@@ -84,6 +85,7 @@ async fn create_play_with(
     let system_lines = content.opening.system_lines.clone();
 
     let play_id = Uuid::new_v4();
+    let operation_id = operation_id.unwrap_or(play_id);
     let seed = (play_id.as_u128() >> 64) as u64;
     let (runtime, attempts) = tokio::task::spawn_blocking(move || {
         cinder_core::engine::generation::collect(|| build(content, seed))
@@ -94,6 +96,9 @@ async fn create_play_with(
     let persisted =
         async {
             let runtime = runtime?;
+            runtime
+                .capture_gameplay_events()
+                .map_err(|e| format!("event capture error: {e}"))?;
             let intro_text = runtime
                 .current_intro_text()
                 .map_err(|e| format!("intro text error: {e}"))?;
@@ -161,6 +166,12 @@ async fn create_play_with(
                 target: line.target.clone(),
             }));
             insert_transcript_entries(&mut tx, &play_id, 0, &transcript_entries).await?;
+            for event in runtime
+                .take_gameplay_events()
+                .map_err(|e| format!("event collection error: {e}"))?
+            {
+                track_event(&mut tx, player_id, play_id, pack_id, operation_id, &event).await?;
+            }
             tx.commit()
                 .await
                 .map_err(|e| format!("db commit error: {e}"))?;
@@ -180,7 +191,7 @@ async fn create_play_with(
         player_id,
         pack_id,
         committed.then_some(play_id),
-        operation_id.unwrap_or(play_id),
+        operation_id,
         attempts,
         if committed {
             Disposition::Committed

@@ -8,8 +8,8 @@ use uuid::Uuid;
 mod actions;
 mod bookmarks;
 mod db;
+mod gameplay_events;
 mod generation;
-mod opportunities;
 mod response;
 mod ui;
 
@@ -21,7 +21,6 @@ pub use self::bookmarks::{
     BookmarkInfo, ResumeBookmarkResult, create_bookmark, delete_bookmark, list_pack_bookmarks,
     list_play_bookmarks, resume_bookmark,
 };
-pub use self::opportunities::record_presentation;
 pub use self::response::{CommandResponse, consume_projector_sequence};
 pub use self::ui::{LocaleItem, UiSnapshot};
 
@@ -105,9 +104,15 @@ where
                 let content = get_cached_pack(&pack_id, &locale)?;
 
                 let mut runtime = build_runtime_impl(content, &state_json)?;
+                runtime
+                    .capture_gameplay_events()
+                    .map_err(|e| format!("event capture error: {e}"))?;
                 let _ = runtime.set_transcript(transcript_lines.clone());
 
                 let (result, transcript_entries) = f(&mut runtime, &pack_id, &transcript_lines)?;
+                let events = runtime
+                    .take_gameplay_events()
+                    .map_err(|e| format!("event collection error: {e}"))?;
 
                 let persisted_locale = runtime.content().locale.clone();
                 let new_state = runtime
@@ -123,50 +128,70 @@ where
                     persisted_locale,
                     new_state_json,
                     turn_number,
+                    events,
                 ))
             })
         })
         .await
         .map_err(|e| format!("blocking task panicked: {e:?}"))?;
 
-        let persisted = async {
-            let (result, transcript_entries, persisted_locale, new_state_json, turn_number) =
-                generated?;
-            let mut tx = pool
-                .begin()
-                .await
-                .map_err(|e| format!("db begin error: {e}"))?;
-            let (current_pack_id, current_locale, current_state_json) =
-                load_play_row(&mut tx, play_id, player_id, true).await?;
-            if current_pack_id != base_pack_id
-                || current_locale != base_locale
-                || current_state_json != base_state_json
-            {
-                tx.rollback()
+        let persisted =
+            async {
+                let (
+                    result,
+                    transcript_entries,
+                    persisted_locale,
+                    new_state_json,
+                    turn_number,
+                    events,
+                ) = generated?;
+                let mut tx = pool
+                    .begin()
                     .await
-                    .map_err(|e| format!("db rollback error: {e}"))?;
-                return Ok::<_, String>(None);
-            }
+                    .map_err(|e| format!("db begin error: {e}"))?;
+                let (current_pack_id, current_locale, current_state_json) =
+                    load_play_row(&mut tx, play_id, player_id, true).await?;
+                if current_pack_id != base_pack_id
+                    || current_locale != base_locale
+                    || current_state_json != base_state_json
+                {
+                    tx.rollback()
+                        .await
+                        .map_err(|e| format!("db rollback error: {e}"))?;
+                    return Ok::<_, String>(None);
+                }
 
-            sqlx::query(
-                "UPDATE game_plays SET locale = $1, state_json = $2::jsonb, updated_at = NOW()
+                sqlx::query(
+                    "UPDATE game_plays SET locale = $1, state_json = $2::jsonb, updated_at = NOW()
              WHERE id = $3 AND player_id = $4",
-            )
-            .bind(&persisted_locale)
-            .bind(&new_state_json)
-            .bind(play_id)
-            .bind(player_id)
-            .execute(&mut *tx)
-            .await
-            .map_err(|e| format!("db update error: {e}"))?;
-            insert_transcript_entries(&mut tx, play_id, turn_number, &transcript_entries).await?;
-            tx.commit()
+                )
+                .bind(&persisted_locale)
+                .bind(&new_state_json)
+                .bind(play_id)
+                .bind(player_id)
+                .execute(&mut *tx)
                 .await
-                .map_err(|e| format!("db commit error: {e}"))?;
+                .map_err(|e| format!("db update error: {e}"))?;
+                insert_transcript_entries(&mut tx, play_id, turn_number, &transcript_entries)
+                    .await?;
+                for event in &events {
+                    gameplay_events::track_event(
+                        &mut tx,
+                        *player_id,
+                        *play_id,
+                        &base_pack_id,
+                        operation_id,
+                        event,
+                    )
+                    .await?;
+                }
+                tx.commit()
+                    .await
+                    .map_err(|e| format!("db commit error: {e}"))?;
 
-            Ok(Some(result))
-        }
-        .await;
+                Ok(Some(result))
+            }
+            .await;
         let disposition = match &persisted {
             Ok(Some(_)) => Disposition::Committed,
             Ok(None) => Disposition::Superseded,

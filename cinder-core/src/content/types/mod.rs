@@ -12,10 +12,10 @@ mod dungeon_settings;
 pub use dungeon_settings::{DungeonGenerationConfig, QUEST_ARCHETYPES};
 mod settings;
 pub use settings::{
-    ActorTickScope, BulkTakeGroupDefinition, ChoiceSectionDefinition, ContentSettingsDefinition,
-    CurrencySettingsDefinition, DungeonAidChoiceDefinition, DungeonDropDefinition,
-    DungeonFallbackThemeDefinition, DungeonRecoveryBountyDefinition, DungeonSettingsDefinition,
-    SidebarDefinition, SidebarSectionDefinition, SurroundRule,
+    ActorTickScope, BulkTakeGroupDefinition, ContentSettingsDefinition, CurrencySettingsDefinition,
+    DungeonAidChoiceDefinition, DungeonDropDefinition, DungeonFallbackThemeDefinition,
+    DungeonRecoveryBountyDefinition, DungeonSettingsDefinition, SidebarDefinition,
+    SidebarSectionDefinition, SurroundRule,
 };
 pub(super) use settings::{default_actor_targeted_speech, default_stat_default_value};
 

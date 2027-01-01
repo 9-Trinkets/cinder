@@ -5,7 +5,6 @@ use cinder_core::{
     engine::{
         campaign::CampaignCharter,
         dungeon::{WorldFact, quests::QuestStatus},
-        opportunities::Opportunity,
         runtime::CinderRuntime,
         state::{ActorStance, ConversationMemoryLine, GamePhase, WorldState},
     },
@@ -13,7 +12,6 @@ use cinder_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
-use super::super::{PAGE_SIZE, Page};
 use super::Section;
 
 #[derive(FromRow)]
@@ -40,13 +38,10 @@ pub(super) enum SavedSection {
     Memory {
         snapshot: Box<MemorySnapshot>,
     },
-    Opportunities {
-        snapshot: OpportunitySnapshot,
-    },
 }
 
 impl SavedState {
-    pub(super) fn project(self, section: Section, offset: u32) -> SavedSection {
+    pub(super) fn project(self, section: Section) -> SavedSection {
         let Ok(state) = serde_json::from_str::<WorldState>(&self.state) else {
             return SavedSection::Unavailable;
         };
@@ -58,11 +53,6 @@ impl SavedState {
         if matches!(section, Section::Memory) {
             return SavedSection::Memory {
                 snapshot: Box::new(MemorySnapshot::from(state)),
-            };
-        }
-        if matches!(section, Section::Opportunities) {
-            return SavedSection::Opportunities {
-                snapshot: OpportunitySnapshot::new(&state, offset),
             };
         }
         let content = self.load_content(&state);
@@ -77,71 +67,7 @@ impl SavedState {
             _ => unreachable!("transcript is stored separately"),
         }
     }
-}
 
-#[derive(Serialize)]
-pub(super) struct OpportunitySnapshot {
-    presented: usize,
-    selected: usize,
-    resolved: usize,
-    skill_usage: Vec<SkillUsage>,
-    page: Page<Opportunity>,
-}
-
-#[derive(Serialize)]
-struct SkillUsage {
-    id: String,
-    label: String,
-    uses: u32,
-}
-
-impl OpportunitySnapshot {
-    fn new(state: &WorldState, offset: u32) -> Self {
-        let mut records: Vec<_> = state.opportunities.records().collect();
-        let presented = records
-            .iter()
-            .filter(|row| row.presented_turn.is_some())
-            .count();
-        let selected = records.iter().filter(|row| row.selection.is_some()).count();
-        let resolved = records.iter().filter(|row| row.outcome.is_some()).count();
-        records.sort_by_cached_key(|row| {
-            let latest = row
-                .presented_turn
-                .max(row.selection.as_ref().map(|selection| selection.turn))
-                .max(row.outcome.as_ref().map(|outcome| outcome.turn));
-            (
-                std::cmp::Reverse(latest),
-                row.source.as_str(),
-                row.id.as_str(),
-            )
-        });
-        let rows = records
-            .into_iter()
-            .skip(offset as usize)
-            .take(PAGE_SIZE as usize + 1)
-            .cloned()
-            .collect();
-        let mut skill_usage: Vec<_> = state
-            .skill_usage
-            .records()
-            .map(|(id, usage)| SkillUsage {
-                id: id.into(),
-                label: usage.label.clone(),
-                uses: usage.uses,
-            })
-            .collect();
-        skill_usage.sort_unstable_by(|a, b| b.uses.cmp(&a.uses).then_with(|| a.id.cmp(&b.id)));
-        Self {
-            presented,
-            selected,
-            resolved,
-            skill_usage,
-            page: Page::new(rows),
-        }
-    }
-}
-
-impl SavedState {
     fn load_content(&self, state: &WorldState) -> Option<ContentPack> {
         if !loader::available_packs().contains(&self.pack_id) {
             return None;

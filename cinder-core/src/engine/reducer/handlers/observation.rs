@@ -2,9 +2,9 @@ use crate::content::types::ContentPack;
 use crate::content::types::WorldEffect;
 use crate::engine::effects::apply_stage_effects;
 use crate::engine::events::ObservationMode;
+use crate::engine::gameplay_events::GameplayEventKind;
 use crate::engine::interactions::{RoomInteraction, find_interaction, interaction_used_var};
 use crate::engine::narrative::NarrativeLines;
-use crate::engine::opportunities::{Milestone, choice_options, choices::Decision};
 use crate::engine::reducer::beat_advance::advance_objective_for_signal;
 use crate::engine::reducer::context::ReduceCtx;
 use crate::engine::reducer::observation::{
@@ -273,7 +273,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     }
 
     let interaction = &found.interaction;
-    let inviting = is_pending_recruitment(state, content, &found);
+    let recruit = recruitment_target(state, content, &found);
     if found.is_actor()
         && let Some(actor) = state.actor(content, found.owner_id())
     {
@@ -322,7 +322,7 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
         })
         .collect();
     apply_stage_effects(state, content, &effects, lines);
-    record_recruitment(state, content, &found, inviting);
+    record_recruitment(state, content, recruit);
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,
@@ -333,43 +333,27 @@ pub(crate) fn handle_interaction_used(ctx: &mut ReduceCtx<'_>, owner: &str, inte
     ));
 }
 
-fn is_pending_recruitment(
+fn recruitment_target<'a>(
     state: &WorldState,
     content: &ContentPack,
-    found: &RoomInteraction<'_>,
-) -> bool {
-    found.is_actor()
+    found: &'a RoomInteraction<'_>,
+) -> Option<&'a str> {
+    (found.is_actor()
         && matches!(found.interaction, std::borrow::Cow::Owned(_))
         && found.interaction.id == crate::engine::dungeon::RECRUIT_INTERACTION_ID
-        && !state.is_party_member(content, found.owner_id())
+        && !state.is_party_member(content, found.owner_id()))
+    .then_some(found.owner_id())
 }
 
-fn record_recruitment(
-    state: &mut WorldState,
-    content: &ContentPack,
-    found: &RoomInteraction<'_>,
-    inviting: bool,
-) {
-    if !inviting || !state.is_party_member(content, found.owner_id()) {
-        return;
-    }
-    if let Some(actor) = state.actor(content, found.owner_id()).cloned() {
-        state
-            .choices
-            .choose(choice_options::recruit(content, &actor), Decision::Once);
-    }
-    for milestone in [
-        Milestone::Selected("invited"),
-        Milestone::Outcome("recruited"),
-    ] {
-        state.opportunities.record(
-            "party_recruitment",
-            found.owner_id(),
-            "companion",
-            found.owner_label(),
-            milestone,
-            state.clock.turn_number,
-        );
+fn record_recruitment(state: &mut WorldState, content: &ContentPack, recruit: Option<&str>) {
+    if let Some(id) = recruit
+        && state.is_party_member(content, id)
+        && let Some(actor) = state.actor(content, id)
+    {
+        state.emit_gameplay_event(GameplayEventKind::NpcRecruited {
+            actor_id: actor.id.clone(),
+            profile_ids: actor.profiles.clone(),
+        });
     }
 }
 

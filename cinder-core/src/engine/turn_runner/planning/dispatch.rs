@@ -189,46 +189,39 @@ pub(crate) fn plan_authored_command(
     let action = content
         .command(command_id)
         .unwrap_or_else(|| panic!("missing command definition '{command_id}'"));
-    let start = planned.events.len();
-    let accepted = plan_action(content, action, input, &context, planned);
-    if accepted && !action.skill_id.is_empty() && !action.has_effect(CommandEffect::CastSkill) {
-        planned.events.insert(
-            start,
-            crate::engine::events::WorldEvent::PlayerSkillChosen {
-                skill_id: action.skill_id.clone(),
-                decision_turn: context.planner_state.clock.turn_number,
-            },
-        );
-    }
-    accepted
-}
-
-fn plan_action(
-    content: &ContentPack,
-    action: &ActionDefinition,
-    input: Option<&str>,
-    context: &PlanningContext<'_>,
-    planned: &mut PlannedTurn,
-) -> bool {
-    match action
+    let kind = action
         .player_command
         .as_ref()
         .map(|metadata| metadata.kind)
-        .unwrap_or_default()
-    {
+        .unwrap_or_default();
+    let accepted = match kind {
         ActionPlayerCommandKind::Teleport => {
-            return plan_teleport_command(content, action, input, context, planned);
+            plan_teleport_command(content, action, input, &context, planned)
         }
         ActionPlayerCommandKind::Erase => {
-            return plan_erase_command(content, action, input, context, planned);
+            plan_erase_command(content, action, input, &context, planned)
         }
-        ActionPlayerCommandKind::Standard => {}
+        ActionPlayerCommandKind::Standard
+            if action.outcome_mode == CommandOutcomeMode::Dialogue =>
+        {
+            plan_dialogue_command(content, action, input, &context, planned)
+        }
+        ActionPlayerCommandKind::Standard if !action.effects.is_empty() => {
+            plan_command_effects(content, action, input, &context, planned)
+        }
+        ActionPlayerCommandKind::Standard => {
+            plan_content_command(content, action, input, &context, planned)
+        }
+    };
+    if accepted
+        && !action.has_effect(CommandEffect::CastSkill)
+        && content.skill(&action.skill_id).is_some()
+    {
+        planned
+            .events
+            .push(crate::engine::events::WorldEvent::PlayerSkillUsed {
+                skill_id: action.skill_id.clone(),
+            });
     }
-    if action.outcome_mode == CommandOutcomeMode::Dialogue {
-        plan_dialogue_command(content, action, input, context, planned)
-    } else if !action.effects.is_empty() {
-        plan_command_effects(content, action, input, context, planned)
-    } else {
-        plan_content_command(content, action, input, context, planned)
-    }
+    accepted
 }

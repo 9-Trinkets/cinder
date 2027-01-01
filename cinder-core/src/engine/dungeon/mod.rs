@@ -23,7 +23,6 @@ mod materialize_tactics;
 mod materialize_tactics_builders;
 pub mod npc_lifecycle;
 mod profile_catalog;
-mod quest_opportunities;
 pub mod quest_storyteller;
 pub mod quests;
 mod quests_delivery;
@@ -71,7 +70,6 @@ pub use generation_rolls::{
 };
 pub use item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 pub use materialize::{materialize_floor, materialize_floor_with_context};
-pub use materialize_npcs::has_recruitment_offer;
 pub(crate) use materialize_npcs::{
     RECRUIT_INTERACTION_ID, dynamic_recruitment_interactions_for_actor,
 };

@@ -5,7 +5,7 @@ use super::super::handlers::{
     handle_feature_observed, handle_interaction_used, handle_item_observed,
 };
 use crate::engine::events::WorldEvent;
-use crate::engine::opportunities::{choice_options, choices::Decision};
+use crate::engine::gameplay_events::GameplayEventKind;
 use crate::engine::state::GamePhase;
 
 pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
@@ -83,15 +83,10 @@ pub(super) fn dispatch(ctx: &mut ReduceCtx<'_>, event: &WorldEvent) -> bool {
             handle_interaction_used(ctx, owner, interaction_id);
             true
         }
-        WorldEvent::PlayerSkillChosen {
-            skill_id,
-            decision_turn,
-        } => {
-            if let Some(skill) = ctx.content.skill(skill_id) {
-                ctx.state
-                    .choices
-                    .choose(choice_options::skill(skill), Decision::Turn(*decision_turn));
-            }
+        WorldEvent::PlayerSkillUsed { skill_id } => {
+            ctx.state.emit_gameplay_event(GameplayEventKind::SkillUsed {
+                skill_id: skill_id.clone(),
+            });
             true
         }
         _ => false,

@@ -353,7 +353,6 @@ fn is_zero(value: &usize) -> bool {
 #[derive(Clone, Serialize)]
 pub struct UiSnapshot {
     pub pack_id: String,
-    pub turn_number: u32,
     pub title: String,
     pub time_label: String,
     pub npc_tick_interval_ms: u64,

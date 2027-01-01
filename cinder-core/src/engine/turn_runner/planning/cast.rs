@@ -62,10 +62,6 @@ pub(super) fn plan_cast_skill_command(
         }
     };
 
-    planned.events.push(WorldEvent::PlayerSkillChosen {
-        skill_id: skill.id.clone(),
-        decision_turn: context.planner_state.clock.turn_number,
-    });
     planned.events.push(WorldEvent::SkillCast {
         actor_id: player_id.clone(),
         skill_id: skill.id.clone(),

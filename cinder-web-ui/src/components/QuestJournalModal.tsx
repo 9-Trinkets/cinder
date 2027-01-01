@@ -1,6 +1,5 @@
 import type * as api from '../api'
 import { useI18n } from '../i18n'
-import { useOpportunityPresentation } from '../hooks/useOpportunityPresentation'
 
 interface QuestJournalContentProps {
   uiSnapshot: api.UiSnapshot
@@ -50,13 +49,12 @@ export function QuestJournalContent({ uiSnapshot, newQuestIds }: QuestJournalCon
   const { t } = useI18n()
   const uiText = uiSnapshot.ui_text
   const quests = uiSnapshot.quests ?? []
-  const activeQuests = quests.filter(q => q.status === 'active')
-  useOpportunityPresentation('quest_journal', activeQuests.filter(q => q.target_floor != null).map(q => q.quest_id))
 
   if (quests.length === 0) {
     return <FallbackObjectivesView uiSnapshot={uiSnapshot} />
   }
 
+  const activeQuests = quests.filter(q => q.status === 'active')
   const completedQuests = quests.filter(q => q.status === 'completed')
   const failedQuests = quests.filter(q => q.status === 'failed')
 

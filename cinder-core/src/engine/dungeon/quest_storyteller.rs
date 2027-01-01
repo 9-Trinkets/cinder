@@ -405,6 +405,13 @@ pub(crate) fn commit_storyteller_commissions(
                 quest.patron_actor_id = parent.patron_actor_id.clone();
             }
         }
+        state.emit_gameplay_event(
+            crate::engine::gameplay_events::GameplayEventKind::QuestAssigned {
+                quest_id: quest.id.clone(),
+                quest_type: super::quests::quest_kind_str(&quest),
+                automatic: true,
+            },
+        );
         state.generated_world.quests.push(quest);
     }
 }
