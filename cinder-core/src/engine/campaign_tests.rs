@@ -94,3 +94,36 @@ fn cast_validation_reports_the_slot_and_field_that_need_fixing() {
         "campaign character 2 connection must be nonempty and at most 250 characters"
     );
 }
+
+#[test]
+fn opening_limits_match_the_prompt_and_fail_with_field_specific_errors() {
+    let pack = minimal_test_pack();
+    let prompt = build_prompt(&CampaignRequest::new(&pack, 1, "Guild".into()));
+    assert!(prompt.contains(&format!("title of at most {MAX_TITLE_CHARS}")));
+    assert!(prompt.contains(&format!("{MAX_OPENING_CHARS} characters total")));
+
+    let mut draft = example_draft();
+    draft["title"] = json!(" \n ");
+    let charter = parse_draft(&draft.to_string()).unwrap();
+    assert_eq!(
+        charter.validate(&pack).unwrap_err(),
+        "campaign title is blank"
+    );
+
+    let opening = "風".repeat(MAX_OPENING_CHARS);
+    draft["title"] = json!("  The buried gate  ");
+    draft["opening"] = json!(format!("\n{opening}\n"));
+    let charter = parse_draft(&draft.to_string()).unwrap();
+    charter.validate(&pack).unwrap();
+    assert_eq!(charter.opening, opening);
+
+    draft["opening"] = json!(format!("{opening}風"));
+    let charter = parse_draft(&draft.to_string()).unwrap();
+    assert_eq!(
+        charter.validate(&pack).unwrap_err(),
+        format!(
+            "campaign opening is {} characters; maximum is {MAX_OPENING_CHARS}",
+            MAX_OPENING_CHARS + 1
+        )
+    );
+}

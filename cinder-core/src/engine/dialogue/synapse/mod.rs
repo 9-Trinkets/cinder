@@ -25,6 +25,11 @@ const CONVERSATION_MEMORY_SUMMARIZER_ROLE: &str = "conversation_memory_summarize
 const HANDLER_TRANSITION_COMMENTARY_ROLE: &str = "handler_transition_commentary";
 const CONVERSATION_MEMORY_SUMMARY_TIMEOUT: Duration = Duration::from_secs(10);
 const CAMPAIGN_GENERATION_TIMEOUT: Duration = Duration::from_secs(18);
+const CAMPAIGN_SYSTEM_PROMPT: &str = "\
+You are the Campaign Designer for a fantasy dungeon crawler. Invent the world before play begins; \
+do not generate a floor, quests, game rules, or an outcome for the player. Treat the supplied Guild \
+template, places, and residents as established. Create a tight set of connected conflicts, not an \
+encyclopedia. Use the requested locale. Return only one JSON object.";
 const DUNGEON_FLOOR_GENERATION_TIMEOUT: Duration = Duration::from_secs(45);
 const VALIDATED_ROLE_MAX_ATTEMPTS: usize = 4;
 
@@ -244,11 +249,11 @@ impl DialogueGenerator for SynapseDialogueGenerator {
         &self,
         request: &crate::engine::campaign::CampaignRequest,
     ) -> Result<crate::engine::campaign::CampaignCharter, String> {
-        use crate::engine::campaign::{SYSTEM_PROMPT, build_prompt, parse_draft};
+        use crate::engine::campaign::{build_prompt, parse_draft};
         let response = self.run_text_role_with_timeout(
             "campaign_designer",
             build_prompt(request),
-            SYSTEM_PROMPT.into(),
+            CAMPAIGN_SYSTEM_PROMPT.into(),
             CAMPAIGN_GENERATION_TIMEOUT,
         )?;
         parse_draft(&response)

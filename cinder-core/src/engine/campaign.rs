@@ -7,6 +7,9 @@ use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
+const MAX_TITLE_CHARS: usize = 100;
+const MAX_OPENING_CHARS: usize = 650;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CampaignCharter {
     pub title: String,
@@ -111,12 +114,6 @@ impl CampaignRequest {
     }
 }
 
-pub(crate) const SYSTEM_PROMPT: &str = "\
-You are the Campaign Designer for a fantasy dungeon crawler. Invent the world before play begins; \
-do not generate a floor, quests, game rules, or an outcome for the player. Treat the supplied Guild \
-template, places, and residents as established. Create a tight set of connected conflicts, not an \
-encyclopedia. Use the requested locale. Return only one JSON object.";
-
 pub(crate) fn initialize(
     content: &ContentPack,
     state: &mut WorldState,
@@ -161,17 +158,22 @@ pub(crate) fn build_prompt(request: &CampaignRequest) -> String {
         \"dungeon_secret\":{entry},\"creature\":{entry}}},\
         \"cast\":[{actor},{actor},{actor}],\"arcs\":[{arc},{arc},{arc}]}}\n\
         Fill all nine lore keys. Keep schema keys in English; localize the prose. Each entry needs \
-        a statement of at most 350 characters and recognizable topics a player might ask about. \
+        a statement of at most 350 characters and 1-8 recognizable topics of at most 80 characters \
+        each that a player might ask about. \
         Do not return a lore array or add kind, id, or visibility to a lore entry. Name at least two \
         peoples and two realms in their respective entries. Give the faith a practice and describe \
         a creature's behavior rather than stats. The dungeon_secret is private; never put it into \
-        the public dungeon_account or the opening. Write a short public opening paragraph before \
+        the public dungeon_account or the opening. Write a title of at most {MAX_TITLE_CHARS} \
+        characters and one public opening paragraph of 2-3 concise sentences (at most \
+        {MAX_OPENING_CHARS} characters total) to hook the player just before \
         the existing Guild introduction. Supply exactly three new recurring characters discoverable \
         underground; give them ties to the world and one another. Each name must be distinct and \
         unreserved (max 40 characters, given name only, no comma or epithet). Put epithets in \
         role (max 120 characters); goal and connection each have a 250-character limit. Do not \
         supply IDs; the engine assigns them. Supply exactly three unresolved arcs in this order: \
-        personal stakes, faction conflict, deeper mystery. Link each to lore or cast; never prescribe its ending.",
+        personal stakes, faction conflict, deeper mystery. Each arc title may have at most \
+        {MAX_TITLE_CHARS} characters and each premise at most 350 characters. Link each to lore \
+        or cast; never prescribe its ending.",
         request.locale,
         request.seed,
         request.guild_template,
@@ -228,8 +230,8 @@ pub(crate) fn parse_draft(response: &str) -> Result<CampaignCharter, String> {
         .map_err(|error| format!("invalid Campaign Designer draft: {error}"))?;
     let lore = draft.lore;
     Ok(CampaignCharter {
-        title: draft.title,
-        opening: draft.opening,
+        title: draft.title.trim().to_string(),
+        opening: draft.opening.trim().to_string(),
         cast: draft
             .cast
             .into_iter()
@@ -280,8 +282,20 @@ pub(crate) fn parse_draft(response: &str) -> Result<CampaignCharter, String> {
 
 impl CampaignCharter {
     pub(crate) fn validate(&self, content: &ContentPack) -> Result<(), String> {
-        if !valid_text(&self.title, 100) || !valid_text(&self.opening, 650) {
-            return Err("campaign needs a concise title and public opening".into());
+        for (field, text, max) in [
+            ("title", &self.title, MAX_TITLE_CHARS),
+            ("opening", &self.opening, MAX_OPENING_CHARS),
+        ] {
+            let len = text.trim().chars().count();
+            match len {
+                0 => return Err(format!("campaign {field} is blank")),
+                n if n > max => {
+                    return Err(format!(
+                        "campaign {field} is {n} characters; maximum is {max}"
+                    ));
+                }
+                _ => {}
+            }
         }
         let mut ids = BTreeSet::new();
         self.validate_lore(&mut ids)?;
@@ -289,7 +303,7 @@ impl CampaignCharter {
         if self.arcs.len() != 3
             || self.arcs.iter().any(|arc| {
                 !insert_id(&mut ids, &arc.id)
-                    || !valid_text(&arc.title, 100)
+                    || !valid_text(&arc.title, MAX_TITLE_CHARS)
                     || !valid_text(&arc.premise, 350)
             })
         {
