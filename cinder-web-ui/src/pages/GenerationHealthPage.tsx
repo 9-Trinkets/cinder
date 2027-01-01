@@ -1,10 +1,11 @@
-import { useEffect, useState, type ComponentProps, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { loadGeneration, type GenerationDashboard } from '../api/generation'
 import { useAuth } from '../auth'
 import Button from '../components/Button'
 import Skeleton from '../components/Skeleton'
+import FilterSelect from '../components/observatory/FilterSelect'
 import { Breakdown, MetricStrip } from '../components/observatory/Metrics'
 import { useI18n } from '../i18n'
 
@@ -12,18 +13,6 @@ const outcomes = ['succeeded', 'failed', 'cancelled'] as const
 const field = 'block w-full rounded border border-subtle bg-overlay text-text px-3 py-2 mt-1'
 const link = 'text-foam underline decoration-foam/40 underline-offset-4'
 const heading = 'mb-3 text-lg font-semibold'
-
-function FilterSelect(props: ComponentProps<'select'>) {
-  return (
-    <span className="relative block">
-      <select {...props} className={`${field} appearance-none pr-9 forced-colors:appearance-auto`} />
-      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"
-        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted forced-colors:hidden">
-        <path d="m4 6 4 4 4-4" />
-      </svg>
-    </span>
-  )
-}
 
 export default function GenerationHealthPage() {
   const { token } = useAuth()
@@ -110,21 +99,21 @@ function GenerationHealth({ token }: { token: string }) {
             </p>}
             <form onSubmit={apply} className="mb-5 grid items-end gap-3 sm:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
               <label className="text-sm">{t('admin.pack')}
-                <FilterSelect name="pack" value={pack} onChange={event => setPack(event.target.value)}>
+                <FilterSelect name="pack" wrapperClassName="mt-1" value={pack} onChange={event => setPack(event.target.value)}>
                   <option value="">{t('admin.allPacks')}</option>
                   {pack && !packs.includes(pack) && <option>{pack}</option>}
                   {packs.map(value => <option key={value}>{value}</option>)}
                 </FilterSelect>
               </label>
               <label className="text-sm">{t('generation.operation')}
-                <FilterSelect key={pack} name="operation" defaultValue={appliedOperation}>
+                <FilterSelect key={pack} name="operation" wrapperClassName="mt-1" defaultValue={appliedOperation}>
                   <option value="">{t('generation.all')}</option>
                   {appliedOperation && !operations.includes(appliedOperation) && <option>{appliedOperation}</option>}
                   {operations.map(value => <option key={value}>{value}</option>)}
                 </FilterSelect>
               </label>
               <label className="text-sm">{t('generation.outcome')}
-                <FilterSelect name="outcome" defaultValue={params.get('outcome') ?? ''}>
+                <FilterSelect name="outcome" wrapperClassName="mt-1" defaultValue={params.get('outcome') ?? ''}>
                   <option value="">{t('generation.all')}</option>
                   {outcomes.map(value => <option key={value} value={value}>{t(`generation.${value}`)}</option>)}
                 </FilterSelect>

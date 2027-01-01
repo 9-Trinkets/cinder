@@ -4,6 +4,7 @@ import { ApiError } from '../api/client'
 import { directory, playedPacks, userPlays, type BookmarkSummary, type DirectoryUser, type Page, type PlaySummary } from '../api/admin'
 import { useAuth } from '../auth'
 import Button from '../components/Button'
+import FilterSelect from '../components/observatory/FilterSelect'
 import Skeleton from '../components/Skeleton'
 import { useI18n } from '../i18n'
 
@@ -121,17 +122,11 @@ function AdminDirectory({ token }: { token: string }) {
                 <input name="q" type="search" defaultValue={q} maxLength={255} className={`${fieldStyle} mt-1`} />
               </label>
               <label className="text-sm">{t('admin.pack')}
-                <span className="relative mt-1 block">
-                  <select name="pack" defaultValue={pack} className={`${fieldStyle} appearance-none pr-9 forced-colors:appearance-auto`}>
-                    <option value="">{t('admin.allPacks')}</option>
-                    {pack && !result.packs.includes(pack) && <option>{pack}</option>}
-                    {result.packs.map(value => <option key={value}>{value}</option>)}
-                  </select>
-                  <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"
-                    className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted forced-colors:hidden">
-                    <path d="m4 6 4 4 4-4" />
-                  </svg>
-                </span>
+                <FilterSelect name="pack" defaultValue={pack} wrapperClassName="mt-1">
+                  <option value="">{t('admin.allPacks')}</option>
+                  {pack && !result.packs.includes(pack) && <option>{pack}</option>}
+                  {result.packs.map(value => <option key={value}>{value}</option>)}
+                </FilterSelect>
               </label>
               <Button type="submit" size="md">{t('admin.search')}</Button>
             </form>

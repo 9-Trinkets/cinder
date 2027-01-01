@@ -4,6 +4,7 @@ import { playedPacks, playerChoices, type PlayerChoiceRow } from '../api/admin'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth'
 import Button from '../components/Button'
+import FilterSelect from '../components/observatory/FilterSelect'
 import Skeleton from '../components/Skeleton'
 import { useI18n } from '../i18n'
 
@@ -48,10 +49,9 @@ function PlayerChoices({ token }: { token: string }) {
           {pack && (
             <label className="grid gap-1 text-sm text-muted">
               {t('choices.pack')}
-              <select value={pack} onChange={event => setSearch({ pack: event.target.value })}
-                className="rounded border border-subtle bg-overlay px-3 py-2 text-text focus-visible:outline-foam">
+              <FilterSelect value={pack} onChange={event => setSearch({ pack: event.target.value })}>
                 {packs.map(id => <option key={id} value={id}>{id}</option>)}
-              </select>
+              </FilterSelect>
             </label>
           )}
         </header>
