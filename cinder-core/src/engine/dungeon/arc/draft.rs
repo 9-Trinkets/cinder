@@ -2,6 +2,30 @@ use super::{ArcBeat, ArcQuestType, warning::Warning};
 use crate::engine::dungeon::quests::RescuedDelver;
 use serde::Deserialize;
 
+pub(super) const JSON_LAYOUT: &str = r#"JSON layout (metavariables indicate values to write, not literal text):
+{
+  "title": "<arc title>",
+  "central_question": "<arc question>",
+  "lore_ids": ["<eligible lore ID>"],
+  "story": {
+    "shape": "<one available story shape key>",
+    "qi":    {"action": "<action>", "change": "<change>", "next": "<next>"},
+    "cheng": {"action": "<action>", "change": "<change>", "next": "<next>"},
+    "zhuan": {"action": "<action>", "change": "<change>", "next": "<next>"},
+    "he":    {"action": "<action>", "change": "<change>", "next": "<deeper lead>"}
+  },
+  "beats": [<quest objects in order>],
+  "finale": <one finale object>
+}
+Every quest object contains {"quest_type":"<one key below>","title":"...","objective":"...","discovery":"..."} plus the matching fields below at the SAME nesting level:
+investigate_site -> {"site_label":"..."}
+retrieve_memento -> {"item_name":"..."}
+avenge_foe -> {"quarry_name":"..."}
+gather_flora -> {"plant_name":"..."}
+deliver_parcel -> {"recipient_name":"..."} (the Carry the Warning finale also needs "warning":{"label":"...","message":"..."} on that quest object)
+revive_delver -> {"delver_name":"...","appearance":"...","persona":"...","profile_id":"...","revival_speech":"..."}
+Do not wrap these fields in a separate object. Do not omit them or rename keys, even when writing localized prose."#;
+
 #[derive(Deserialize)]
 pub(super) struct BeatDraft {
     title: String,

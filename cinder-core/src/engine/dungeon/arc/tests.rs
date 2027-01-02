@@ -167,7 +167,11 @@ fn rescue_requires_four_phases_and_a_playable_revival_finale() {
         .unwrap()
         .remove("delver_name");
     draft["beats"][3]["target"] = json!("Neral");
-    assert!(ArcPlanningRequest::parse_plan(&draft.to_string()).is_err());
+    let error = ArcPlanningRequest::parse_plan(&draft.to_string()).unwrap_err();
+    assert!(
+        error.contains("beats[3]") && error.contains("missing field `delver_name`"),
+        "{error}"
+    );
     draft["beats"][3]["delver_name"] = json!("Neral");
     draft["story"]["zhuan"]["next"] = json!("");
     assert!(
@@ -177,7 +181,11 @@ fn rescue_requires_four_phases_and_a_playable_revival_finale() {
             .contains("story.zhuan: next")
     );
     draft["story"].as_object_mut().unwrap().remove("zhuan");
-    assert!(ArcPlanningRequest::parse_plan(&draft.to_string()).is_err());
+    let error = ArcPlanningRequest::parse_plan(&draft.to_string()).unwrap_err();
+    assert!(
+        error.contains("story") && error.contains("missing field `zhuan`"),
+        "{error}"
+    );
 }
 
 fn resolve(arc: &mut ActiveArc) {

@@ -208,14 +208,16 @@ impl ArcPlanningRequest {
 
     pub(crate) fn parse_plan(raw: &str) -> Result<ArcPlan, String> {
         let object = super::spec::extract_json_object(raw, "quest arc planner")
-            .map_err(|_| "invalid quest arc JSON: expected an object".to_string())?;
-        serde_json::from_str::<PlannerDraft>(object).map(PlannerDraft::into_plan).map_err(|error| {
-            format!(
-                "invalid quest arc JSON at line {}, column {}; check the schema and enum values",
-                error.line(),
-                error.column()
-            )
-        })
+            .map_err(|problem| format!("invalid quest arc JSON: {problem}"))?;
+        let mut json = serde_json::Deserializer::from_str(object);
+        let draft: PlannerDraft = serde_path_to_error::deserialize(&mut json).map_err(|error| {
+            let path = error.path().to_string();
+            let detail: String = error.inner().to_string().chars().take(240).collect();
+            format!("invalid quest arc JSON at {path}: {detail}")
+        })?;
+        json.end()
+            .map_err(|error| format!("invalid quest arc JSON: {error}"))?;
+        Ok(draft.into_plan())
     }
 
     pub(crate) fn generate(
