@@ -21,6 +21,7 @@ mod inspection;
 #[cfg(test)]
 mod tests;
 mod validation;
+mod warning;
 pub use inspection::PlannedArcSnapshot;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,6 +41,10 @@ pub struct ArcBeat {
     objective: String,
     target: String,
     discovery: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    delivery_recipient_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    warning: Option<warning::Warning>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,6 +75,9 @@ impl ArcBeat {
     }
 
     pub(super) fn floor_brief(&self) -> String {
+        if let Some(brief) = self.warning_brief() {
+            return brief;
+        }
         if !self.uses_storyteller_slot() {
             return format!(
                 "Planned rescue: the engine places the body of {} in a room on this floor. Context: {}. Do not create this NPC, their body, or another commission about them.",
@@ -219,6 +227,7 @@ impl ArcPlanningRequest {
             "Plan one complete arc before any of its floors exist. Put exactly one ID from available_primary_lore_ids first in lore_ids and build the central question, beats, and finale around it. Other citations only provide context. If that source is a recent resolution's discovery, treat it as settled and ask what new consequence, danger, or opportunity it created. Never retell a resolved mystery, location, or discovery in new words; make the new question and its answer materially different. Build toward a discovery that reinterprets earlier clues. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. The target names the object, site, plant, quarry, or person. For deliver_parcel, it must exactly match an available surface resident's name. Never expose the finale in the title, objective, or target. Return only JSON:\n\
             The hidden chamber contains one claimable artifact that matters to the mystery. Use a template from artifact_templates; the engine sets all mechanics. Mention the artifact by its exact name in an earlier beat's discovery, without giving away where it is. On entering the chamber, explain its significance without saying the player already took it.\n\
             If revive_delver is available, use it when rescuing someone is central to a beat. Use at most one, before the threshold. Give the fallen delver a new name, not one from the cast or surface residents. The task is to recover their body and have them revived at a surface altar. Their survival is the immediate payoff; let what they learned point to a concrete lead deeper. Do not promise recruitment or reveal what they know before revival.\n\
+            Carry the Warning uses deliver_parcel: a dungeon witness sends a written warning about a specific danger to a surface resident who can use it. Set target to that resident. For this pattern include \"warning\": {{\"label\":\"physical dispatch name, up to 100 characters\",\"message\":\"the warning itself, up to 350 characters\"}}. Omit warning for other beats. Leave the sender to the floor designer. The discovery is what the recipient confirms or points the player toward after handoff; do not claim the delivery already changed events or saved anyone.\n\
             {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel{rescue_type}\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"describe the chamber from inside without listing loose items\",\"anticipation\":\"what the player experiences at the threshold before the passage opens; do not describe entering\",\"revelation\":\"a short paragraph revealing why the chamber and artifact matter, shown on first entry\",\"artifact\":{{\"name\":\"...\",\"description\":\"...\",\"template\":\"one listed artifact template\"}}}}}}\n\
             Copy IDs verbatim. Use 1–4 unique lore IDs total. Titles, targets, room_title, and artifact.name: 100 characters max. Central_question, objective, discovery, anticipation, and artifact.description: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
             serde_json::to_string(self).expect("arc planning context is serializable")
@@ -268,6 +277,8 @@ impl PlannerDraft {
             target,
             objective,
             discovery,
+            delivery_recipient_id: None,
+            warning: None,
         });
         ArcPlan {
             title: self.title,
@@ -343,14 +354,7 @@ pub(crate) fn place_beat(
         }
         ArcQuestType::AvengeFoe => spec.quarry_name = beat.target.clone(),
         ArcQuestType::DeliverParcel => {
-            spec.recipient_name = beat.target.clone();
-            spec.delivery_note.clear();
-            spec.delivery_destination_actor_id = collect_surface_residents(content, state)
-                .into_iter()
-                .find(|resident| {
-                    resident.name.trim().to_lowercase() == beat.target.trim().to_lowercase()
-                })
-                .map_or_else(String::new, |resident| resident.actor_id);
+            beat.apply_delivery_route(&mut spec, &collect_surface_residents(content, state));
         }
         _ => {}
     }

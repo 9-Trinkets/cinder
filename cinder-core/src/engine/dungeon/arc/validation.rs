@@ -1,7 +1,7 @@
 use super::{ActiveArc, ArcFinale, ArcPlan, ArcPlanningRequest, ArcQuestType};
 
 impl ArcPlanningRequest {
-    pub(super) fn accept(&self, plan: ArcPlan) -> Result<ActiveArc, String> {
+    pub(super) fn accept(&self, mut plan: ArcPlan) -> Result<ActiveArc, String> {
         validate_text("title", &plan.title, 100)?;
         validate_text("central_question", &plan.central_question, 350)?;
         if self
@@ -18,7 +18,7 @@ impl ArcPlanningRequest {
         if plan.beats.last().map(|beat| beat.quest_type) != Some(ArcQuestType::InvestigateSite) {
             return Err("the last beat must use investigate_site".into());
         }
-        self.validate_beats(&plan)?;
+        self.validate_beats(&mut plan)?;
         plan.finale
             .validate(self, &plan.beats[..plan.beats.len() - 1])?;
         self.validate_novelty(&plan)?;
@@ -31,9 +31,9 @@ impl ArcPlanningRequest {
         })
     }
 
-    fn validate_beats(&self, plan: &ArcPlan) -> Result<(), String> {
+    fn validate_beats(&self, plan: &mut ArcPlan) -> Result<(), String> {
         let mut rescue_seen = false;
-        for (index, beat) in plan.beats.iter().enumerate() {
+        for (index, beat) in plan.beats.iter_mut().enumerate() {
             for (field, text, max) in [
                 ("title", &beat.title, 100),
                 ("target", &beat.target, 100),
@@ -43,16 +43,10 @@ impl ArcPlanningRequest {
                 validate_text(field, text, max)
                     .map_err(|problem| format!("beat {}: {problem}", index + 1))?;
             }
-            if beat.quest_type == ArcQuestType::DeliverParcel
-                && !self.surface_residents.iter().any(|resident| {
-                    resident.name.trim().to_lowercase() == beat.target.trim().to_lowercase()
-                })
-            {
-                return Err(format!(
-                    "beat {}: delivery target must match a listed surface resident",
-                    index + 1
-                ));
-            }
+            beat.bind_delivery_recipient(&self.surface_residents)
+                .map_err(|problem| format!("beat {}: {problem}", index + 1))?;
+            beat.validate_warning()
+                .map_err(|problem| format!("beat {}: {problem}", index + 1))?;
             if beat.quest_type == ArcQuestType::ReviveDelver {
                 if rescue_seen {
                     return Err("use at most one revive_delver beat per arc".into());
@@ -152,7 +146,7 @@ impl ArcFinale {
     }
 }
 
-fn validate_text(field: &str, text: &str, max: usize) -> Result<(), String> {
+pub(super) fn validate_text(field: &str, text: &str, max: usize) -> Result<(), String> {
     let count = text.trim().chars().count();
     if (1..=max).contains(&count) {
         Ok(())

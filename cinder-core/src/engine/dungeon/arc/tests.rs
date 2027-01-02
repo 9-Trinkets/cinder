@@ -41,6 +41,34 @@ fn planner_draft_cannot_choose_the_threshold_quest_type() {
     assert_eq!(plan.beats.last().unwrap().title, "The Threshold");
 }
 
+#[test]
+fn warning_requires_a_written_message_and_a_delivery_beat() {
+    let request = planning_request();
+    let mut plan = ArcPlanningRequest::parse_plan(&survey_draft().to_string()).unwrap();
+    let parse = |quest_type: &str, message: &str| {
+        serde_json::from_value(json!({
+            "quest_type": quest_type, "title": "Delay the Descent", "target": "A Resident",
+            "objective": "Carry the dispatch.", "discovery": "There is a dry route.",
+            "warning": {"label": "Flood Dispatch", "message": message}
+        }))
+        .unwrap()
+    };
+    plan.beats[0] = parse("investigate_site", "Water is rising.");
+    assert!(
+        request
+            .accept(plan.clone())
+            .unwrap_err()
+            .contains("only valid for deliver_parcel")
+    );
+    plan.beats[0] = parse("deliver_parcel", "");
+    assert!(
+        plan.beats[0]
+            .validate_warning()
+            .unwrap_err()
+            .contains("warning.message")
+    );
+}
+
 fn planning_request() -> ArcPlanningRequest {
     let lore = ["old_city", "floodplain"].map(|id| CampaignLore {
         id: id.into(),

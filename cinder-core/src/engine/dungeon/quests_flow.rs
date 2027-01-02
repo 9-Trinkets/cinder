@@ -187,13 +187,19 @@ pub(crate) fn complete_quest(
     let quest = state.generated_world.quests[quest_idx].clone();
     let room_id = state.current_room_id.clone();
     let mut turn_in_actor = None;
-    if matches!(quest.objective, QuestObjective::DeliverParcel { .. }) {
+    if let QuestObjective::DeliverParcel { parcel_label, .. } = &quest.objective {
         let Some(actor) = state.onstage_actors(content).find(|actor| {
             actor_accepts_delivery(&quest.objective, actor)
                 && state.actor_is_in_room(content, &actor.id, &room_id)
         }) else {
             return;
         };
+        if let Some(lines) = lines.as_deref_mut() {
+            lines.narration(format!(
+                "You hand over the {parcel_label} to {}.",
+                actor.name
+            ));
+        }
         turn_in_actor = Some((actor.id.clone(), actor.name.clone()));
     }
     consume_quest_items(state, &quest);
@@ -275,10 +281,21 @@ fn queue_turn_in_memory_and_reaction(
     };
     let canonical_id = content.actor_memory_id(actor_id).to_string();
     let destination = destination_label(destination.as_ref());
-    let delivery = format!(
+    let mut delivery = format!(
         "The adventurer carried {parcel_label} up from {recipient_name} on Floor {} and delivered it to you at {destination}.",
         quest.target_floor
     );
+    let mut reaction_instruction = "Thank them for bringing it back safely.";
+    if let Some(warning) = state
+        .generated_world
+        .active_arc
+        .as_ref()
+        .and_then(|arc| arc.delivered_warning_context(&quest.id))
+    {
+        delivery.push_str(&warning);
+        reaction_instruction =
+            "Acknowledge the warning without claiming it has already changed events.";
+    }
     state
         .generated_world
         .chronicle
@@ -287,7 +304,7 @@ fn queue_turn_in_memory_and_reaction(
         actor_id: actor_id.to_string(),
         room_id: room_id.to_string(),
         situation_note: format!(
-            "{delivery} You just handed them {reward_text} for their trouble. Thank them for bringing it back safely in 1 to 2 sentences in your own voice."
+            "{delivery} You just handed them {reward_text} for their trouble. {reaction_instruction} Speak in 1 to 2 sentences in your own voice."
         ),
     });
 }
@@ -300,9 +317,6 @@ fn narrate_quest_completion(
     currency_label: &str,
     lines: &mut NarrativeLines,
 ) {
-    if let QuestObjective::DeliverParcel { parcel_label, .. } = &quest.objective {
-        lines.narration(format!("You hand over the {parcel_label} to {npc_name}."));
-    }
     let gold_str = quest.reward.gold.to_string();
     let vars = [
         ("registrar", npc_name),
