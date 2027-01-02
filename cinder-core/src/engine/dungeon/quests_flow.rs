@@ -211,7 +211,7 @@ pub(crate) fn complete_quest(
         .map(|c| (c.stat_id.as_str(), c.label.as_str()))
         .unwrap_or(("gold", "Gold"));
     grant_quest_rewards(state, content, &player_id, currency_stat, &quest);
-    let planned = super::arc::complete_beat(state, &quest, lines.as_deref_mut());
+    let planned = super::arc::complete_beat(state, content, &quest, lines.as_deref_mut());
     record_quest_chronicle_effects(state, &quest, planned);
 
     let npc_name = turn_in_actor

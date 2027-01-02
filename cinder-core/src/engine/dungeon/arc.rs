@@ -192,7 +192,7 @@ impl ArcPlanningRequest {
     pub(crate) fn prompt(&self) -> String {
         format!(
             "Plan one complete arc before any of its floors exist. Put exactly one ID from available_primary_lore_ids first in lore_ids and build the central question, beats, and finale around it. Other citations only provide context. If that source is a recent resolution's discovery, treat it as settled and ask what new consequence, danger, or opportunity it created. Never retell a resolved mystery, location, or discovery in new words; make the new question and its answer materially different. Build toward a discovery that reinterprets earlier clues. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. For deliver_parcel, target must exactly match an available surface resident's name; for other types it names the object, site, plant, or quarry. Never expose the finale in the title, objective, or target. Return only JSON:\n\
-            {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"...\",\"anticipation\":\"one short paragraph before the revelation\",\"revelation\":\"one short paragraph revealing the location and why it matters\"}}}}\n\
+            {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"describe the chamber from inside\",\"anticipation\":\"what the player experiences at the threshold before the passage opens; do not describe entering\",\"revelation\":\"a short paragraph revealing why the chamber matters, shown on first entry\"}}}}\n\
             Copy IDs verbatim. Use 1–4 unique lore IDs total. Titles, targets, and room_title: 100 characters max. Central_question, objective, discovery, and anticipation: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
             serde_json::to_string(self).expect("arc planning context is serializable")
         )
@@ -372,6 +372,10 @@ fn gate_id(quest_id: &str) -> String {
     format!("{quest_id}_passage_open")
 }
 
+fn chamber_id(quest_id: &str) -> String {
+    format!("{quest_id}_chamber")
+}
+
 fn attach_finale(
     floor: &mut GeneratedFloor,
     quest: &GeneratedQuest,
@@ -390,7 +394,7 @@ fn attach_finale(
         room_description,
         ..
     } = finale;
-    let room_id = format!("{}_chamber", quest.id);
+    let room_id = chamber_id(&quest.id);
     threshold.exits.push(RoomExitDefinition {
         room_id: room_id.clone(),
         label: room_title.clone(),
@@ -420,6 +424,7 @@ fn attach_finale(
 
 pub(super) fn complete_beat(
     state: &mut WorldState,
+    content: &ContentPack,
     quest: &GeneratedQuest,
     lines: Option<&mut NarrativeLines>,
 ) -> bool {
@@ -451,10 +456,18 @@ pub(super) fn complete_beat(
         } = &arc.plan.finale;
         arc.resolved = true;
         state.story_vars.set_unchecked(&gate_id(&quest.id), "true");
+        state
+            .generated_world
+            .pending_arc_arrivals
+            .insert(chamber_id(&quest.id), revelation.clone());
         if let Some(lines) = lines {
-            lines.narration(anticipation.clone());
-            lines.heading(room_title);
-            lines.narration(revelation.clone());
+            lines
+                .0
+                .push(NarrativeLine::note(None, anticipation.clone()));
+            let passage = content
+                .render_message("quest.arc_passage_opened", &[("room_title", room_title)])
+                .unwrap_or_else(|| format!("A passage opens to {room_title}."));
+            lines.narration(passage);
             state.pending_paced_reveal = true;
         }
     } else if beat.quest_type != ArcQuestType::InvestigateSite

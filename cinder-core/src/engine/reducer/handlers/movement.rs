@@ -62,6 +62,13 @@ pub(crate) fn handle_player_moved(
         !state.actor_has_visited_room(&content.settings.combat.player_actor_id, to_room_id);
     state.current_room_id = to_room_id.to_string();
     state.mark_actor_room_visited(&content.settings.combat.player_actor_id, to_room_id);
+    if let Some(revelation) = state
+        .generated_world
+        .pending_arc_arrivals
+        .remove(to_room_id)
+    {
+        lines.narration(revelation);
+    }
     lines.extend_lines(advance_objective_for_signal(
         state,
         content,

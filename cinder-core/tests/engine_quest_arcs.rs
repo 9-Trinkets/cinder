@@ -151,7 +151,7 @@ impl DialogueGenerator for ArcDialogue {
                 "kind":"unlock_location","room_title":"The Lost Square",
                 "room_description":"Old street addresses ring an empty square.",
                 "anticipation":"The plate slips into the frame.",
-                "revelation":"The marks were street addresses. The wall opens onto a square."
+                "revelation":"The marks were street addresses. The square was once the heart of a city."
             }
         })).map_err(|error| DraftError::InvalidResponse(error.to_string()))
     }
@@ -282,12 +282,17 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
         .iter()
         .position(|line| *line == "The plate slips into the frame.")
         .unwrap();
-    assert_eq!(text[anticipation + 1], "The Lost Square");
-    assert!(text[anticipation + 2].starts_with("The marks were street addresses."));
+    assert_eq!(
+        text[anticipation + 1],
+        "A passage opens to The Lost Square."
+    );
+    assert!(!text.contains(&"The Lost Square"));
+    assert!(!text.iter().any(|line| line.contains("street addresses")));
 
     let saved: WorldState =
         serde_json::from_str(&serde_json::to_string(&runtime.export_state().unwrap()).unwrap())
             .unwrap();
+    assert_eq!(saved.current_room_id, threshold.id);
     assert!(
         runtime
             .content()
@@ -300,10 +305,33 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
         Arc::clone(&dialogue),
     )
     .unwrap();
-    runtime.run_turn("go The Lost Square").unwrap();
+    let arrival = runtime.run_turn("go The Lost Square").unwrap();
     assert_eq!(
         runtime.export_state().unwrap().current_room_id,
         "planned_arc_1_beat_3_chamber"
+    );
+    let room_card = arrival
+        .lines
+        .iter()
+        .position(|line| line.text == "The Lost Square")
+        .unwrap();
+    assert!(
+        arrival.lines[room_card + 1]
+            .text
+            .contains("Old street addresses ring an empty square.")
+    );
+    assert!(
+        arrival.lines[room_card + 2]
+            .text
+            .starts_with("The marks were street addresses.")
+    );
+    runtime.run_turn("go back").unwrap();
+    let revisit = runtime.run_turn("go The Lost Square").unwrap();
+    assert!(
+        !revisit
+            .lines
+            .iter()
+            .any(|line| line.text.starts_with("The marks were street addresses."))
     );
     assert!(descend(&mut runtime, 5).is_err());
     assert_eq!(*recorder.plans.lock().unwrap(), [1, 2, 2]);
