@@ -2,13 +2,13 @@ use super::*;
 use crate::content::loader::load_named_pack;
 use crate::engine::conditions::{ConditionContext, all_hold};
 use crate::engine::dungeon::{
-    DungeonFloorRequest, GeneratedStoryChoice, build_floor_skeleton, fallback_floor_spec,
-    materialize_floor,
+    DungeonFloorRequest, GeneratedStoryChoice, build_floor_skeleton, materialize_floor,
 };
 use crate::engine::effects::{EffectContext, apply_world_effects_strict};
 use crate::engine::narrative::{NarrativeLineKind, NarrativeLines};
 use crate::engine::state::WorldState;
 use crate::engine::test_fixtures::minimal_test_pack;
+use crate::engine::test_fixtures::sample_dungeon_floor;
 
 fn npc_with_choices(choices: Vec<GeneratedStoryChoice>) -> GeneratedNpcFlavor {
     GeneratedNpcFlavor {
@@ -136,10 +136,8 @@ fn generated_exchange_hands_over_item_renders_speech_and_rejects_cost_only_trade
 fn reveal_floor_map_choice_uncovers_generated_floor_map() {
     let mut content = load_named_pack("lyra", None).expect("Lyra pack");
     let skeleton = build_floor_skeleton(1, 55);
-    let dungeon = content.settings.dungeon.as_ref().expect("dungeon settings");
-    let req = DungeonFloorRequest::from_skeleton(&skeleton, 1, "en", "Lyra", vec![])
-        .with_fallback_content(dungeon.fallback_themes.clone(), None);
-    let mut spec = fallback_floor_spec(&req).expect("fallback spec");
+    let req = DungeonFloorRequest::from_skeleton(&skeleton, 1, "en", "Lyra", vec![]);
+    let mut spec = sample_dungeon_floor(&req);
     spec.npc.choices = vec![GeneratedStoryChoice {
         id: "trade_chart".to_string(),
         label: "Trade a Herb Draught for floor charts".to_string(),
@@ -203,10 +201,8 @@ fn generated_healing_and_mana_tonics_materialize_as_usable_potions() {
 
     let pack = load_named_pack("lyra", None).expect("Lyra pack");
     let skeleton = build_floor_skeleton(2, 88);
-    let dungeon = pack.settings.dungeon.as_ref().expect("dungeon settings");
-    let req = DungeonFloorRequest::from_skeleton(&skeleton, 2, "en", "Lyra", vec![])
-        .with_fallback_content(dungeon.fallback_themes.clone(), None);
-    let mut spec = fallback_floor_spec(&req).expect("fallback spec");
+    let req = DungeonFloorRequest::from_skeleton(&skeleton, 2, "en", "Lyra", vec![]);
+    let mut spec = sample_dungeon_floor(&req);
     spec.monsters[0].economic_drop = Some(GeneratedItemBlueprint {
         name: "Healing Saltband".to_string(),
         description: "A brine-soaked poultice wrapped in dry kelp.".to_string(),
@@ -418,19 +414,11 @@ fn active_party_companion_syncs_chronicle_and_cannot_be_relocated_as_floor_npc()
     use crate::engine::state::{ActorRelationship, ActorStance};
 
     let mut content = load_named_pack("lyra", None).expect("Lyra pack");
-    let themes = content
-        .settings
-        .dungeon
-        .as_ref()
-        .expect("dungeon settings")
-        .fallback_themes
-        .clone();
     let mut state = WorldState::new(&content);
 
     let skel1 = build_floor_skeleton(1, 101);
-    let req1 = DungeonFloorRequest::from_skeleton(&skel1, 1, "en", "Lyra", vec![])
-        .with_fallback_content(themes.clone(), None);
-    let mut spec1 = fallback_floor_spec(&req1).expect("fallback spec 1");
+    let req1 = DungeonFloorRequest::from_skeleton(&skel1, 1, "en", "Lyra", vec![]);
+    let mut spec1 = sample_dungeon_floor(&req1);
     spec1.npc.name = "Bren".to_string();
     let floor1 = materialize_floor(&skel1, &spec1, &content);
     let bren = floor1
@@ -472,14 +460,13 @@ fn active_party_companion_syncs_chronicle_and_cannot_be_relocated_as_floor_npc()
 
     let skel2 = build_floor_skeleton(2, 202);
     let req2 = DungeonFloorRequest::from_skeleton(&skel2, 2, "en", "Lyra", vec![])
-        .with_fallback_content(themes, None)
         .with_campaign_context(chronicle, vec![], Default::default(), 10);
     let rendered = format_chronicle_section(&req2);
     assert!(rendered.contains("Current Party Companions"));
     assert!(!rendered.contains("reuse an actor_id"));
 
     // 3: Floor registration strips active companions instead of relocating them.
-    let mut spec2 = fallback_floor_spec(&req2).expect("fallback spec 2");
+    let mut spec2 = sample_dungeon_floor(&req2);
     spec2.npc.actor_id = Some(bren.id.clone());
     spec2.npc.name = "Bren".to_string();
     let floor2 = materialize_floor(&skel2, &spec2, &content);

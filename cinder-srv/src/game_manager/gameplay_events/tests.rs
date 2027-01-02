@@ -1,9 +1,9 @@
+use cinder_core::engine::test_fixtures::sample_dungeon_floor;
 use cinder_core::{
     content::loader,
     engine::{
         dungeon::{
-            DungeonFloorRequest, build_floor_skeleton, fallback_floor_spec, materialize_floor,
-            register_generated_floor,
+            DungeonFloorRequest, build_floor_skeleton, materialize_floor, register_generated_floor,
         },
         state::WorldState,
     },
@@ -116,14 +116,9 @@ async fn fixture(pool: &PgPool) -> (Uuid, Uuid, String) {
     .await
     .unwrap();
     let pack = loader::load_named_pack("lyra", Some("en")).unwrap();
-    let dungeon = pack.settings.dungeon.as_ref().unwrap();
     let skeleton = build_floor_skeleton(1, 21);
-    let request = DungeonFloorRequest::from_skeleton(&skeleton, 1, "en", "Lyra", Vec::new())
-        .with_fallback_content(
-            dungeon.fallback_themes.clone(),
-            dungeon.fallback_aid_choice.clone(),
-        );
-    let mut spec = fallback_floor_spec(&request).unwrap();
+    let request = DungeonFloorRequest::from_skeleton(&skeleton, 1, "en", "Lyra", Vec::new());
+    let mut spec = sample_dungeon_floor(&request);
     spec.npc.profiles = vec!["delver_cleric".into()];
     let floor = materialize_floor(&skeleton, &spec, &pack);
     let actor = floor.actors.iter().find(|actor| !actor.attackable).unwrap();

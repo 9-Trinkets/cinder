@@ -118,8 +118,7 @@ impl BulkTakeGroupDefinition {
 }
 
 pub use super::dungeon_settings::{
-    DungeonAidChoiceDefinition, DungeonDropDefinition, DungeonFallbackThemeDefinition,
-    DungeonRecoveryBountyDefinition, DungeonSettingsDefinition,
+    DungeonDropDefinition, DungeonRecoveryBountyDefinition, DungeonSettingsDefinition,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

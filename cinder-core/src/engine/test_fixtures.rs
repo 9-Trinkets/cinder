@@ -5,12 +5,14 @@
 //! through the normal loader (which also builds the id indexes tests rely on).
 
 use crate::content::loader::load_pack_from_dir;
-use crate::content::types::{
-    ContentPack, DungeonFallbackThemeDefinition, RoomDefinition, RoomExitDefinition,
-};
+use crate::content::types::{ContentPack, RoomDefinition, RoomExitDefinition};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+
+mod dungeon_commissions;
+mod dungeon_floors;
+pub use dungeon_floors::{minimal_dungeon_floor, sample_dungeon_floor};
 
 /// A minimal pack with two rooms (`lounge`, `kitchen`), two actors (`blair`,
 /// `casey`), and hunger/stamina/confidence actor stats. Tests override fields
@@ -19,8 +21,8 @@ pub fn minimal_test_pack() -> ContentPack {
     load_test_pack_with_files(&[])
 }
 
-pub fn minimal_dungeon_fallback_theme() -> DungeonFallbackThemeDefinition {
-    DungeonFallbackThemeDefinition {
+fn minimal_dungeon_theme() -> dungeon_floors::FloorTheme {
+    dungeon_floors::FloorTheme {
         title: "Test Depths".to_string(),
         biome: "quiet stone cavern".to_string(),
         summary: "A synthetic dungeon floor for engine tests.".to_string(),

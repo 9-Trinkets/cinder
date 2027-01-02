@@ -8,10 +8,11 @@ use cinder_core::engine::dialogue::{
 };
 use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, GeneratedItemTemplate,
-    QuestObjective, QuestStatus, commission_from_spec, fallback_floor_spec, return_to_surface_hub,
+    QuestObjective, QuestStatus, commission_from_spec, return_to_surface_hub,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
+use cinder_core::engine::test_fixtures::sample_dungeon_floor;
 use std::sync::{Arc, Mutex};
 
 struct RecordingDialogue {
@@ -47,7 +48,7 @@ impl DialogueGenerator for RecordingDialogue {
         request: &DungeonFloorRequest,
     ) -> Result<GeneratedFloorSpec, String> {
         self.quest_requests.lock().unwrap().push(request.clone());
-        let mut floor = fallback_floor_spec(request)?;
+        let mut floor = sample_dungeon_floor(request);
         if request.floor_number == 2
             && let Some(quest) = floor.next_floor_commissions.first_mut()
         {

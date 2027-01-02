@@ -11,9 +11,7 @@ use super::quests::{
 use super::skeleton::FloorSkeleton;
 use super::tactics::{FloorTacticalPlan, tactical_catalog_prompt};
 use super::telemetry::PlayerTacticalProfile;
-use crate::content::types::{
-    DungeonAidChoiceDefinition, DungeonFallbackThemeDefinition, DungeonGenerationConfig,
-};
+use crate::content::types::DungeonGenerationConfig;
 use serde::{Deserialize, Serialize};
 
 /// Brief summary of an already-discovered floor passed to the AI GM.
@@ -68,11 +66,6 @@ pub struct DungeonFloorRequest {
     /// Threat budget allocated for composing tactical motifs on this floor.
     #[serde(default)]
     pub threat_budget: u32,
-    /// Pack-authored deterministic themes used if AI generation is unavailable.
-    #[serde(default)]
-    pub fallback_themes: Vec<DungeonFallbackThemeDefinition>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
     #[serde(default)]
     pub actor_profiles: Vec<ActorProfileBrief>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -134,8 +127,6 @@ impl DungeonFloorRequest {
             recent_conversations: Vec::new(),
             tactical_profile: PlayerTacticalProfile::default(),
             threat_budget,
-            fallback_themes: Vec::new(),
-            fallback_aid_choice: None,
             actor_profiles: Vec::new(),
             quest_obligations: Vec::new(),
             planned_arc_beat: None,
@@ -161,23 +152,6 @@ impl DungeonFloorRequest {
         self.tactical_profile = tactical_profile;
         self.threat_budget = threat_budget;
         self
-    }
-
-    pub fn with_fallback_content(
-        mut self,
-        fallback_themes: Vec<DungeonFallbackThemeDefinition>,
-        fallback_aid_choice: Option<DungeonAidChoiceDefinition>,
-    ) -> Self {
-        self.fallback_themes = fallback_themes;
-        self.fallback_aid_choice = fallback_aid_choice;
-        self
-    }
-
-    pub fn with_fallback_themes(
-        self,
-        fallback_themes: Vec<DungeonFallbackThemeDefinition>,
-    ) -> Self {
-        self.with_fallback_content(fallback_themes, None)
     }
 
     pub fn with_actor_profiles(mut self, actor_profiles: Vec<ActorProfileBrief>) -> Self {

@@ -8,10 +8,11 @@ use cinder_core::engine::dialogue::{
 };
 use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, QuestSiteDraft,
-    build_quest_history_digest, commission_from_spec_with_history, fallback_floor_spec,
+    build_quest_history_digest, commission_from_spec_with_history,
 };
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
+use cinder_core::engine::test_fixtures::sample_dungeon_floor;
 use std::sync::{Arc, Mutex};
 
 struct CapturingDialogue {
@@ -42,7 +43,7 @@ impl DialogueGenerator for CapturingDialogue {
         &self,
         request: &DungeonFloorRequest,
     ) -> Result<GeneratedFloorSpec, String> {
-        fallback_floor_spec(request)
+        Ok(sample_dungeon_floor(request))
     }
 }
 

@@ -10,7 +10,6 @@ mod design_desk_quest_prompts;
 #[cfg(test)]
 #[path = "design_desk_tests.rs"]
 mod design_desk_tests;
-pub mod fallback;
 pub mod generation_rolls;
 mod item_blueprints;
 pub mod materialize;
@@ -24,10 +23,10 @@ mod materialize_tactics;
 mod materialize_tactics_builders;
 pub mod npc_lifecycle;
 mod profile_catalog;
+mod quest_context;
 pub mod quest_storyteller;
 pub mod quests;
 mod quests_delivery;
-mod quests_fallback;
 mod quests_flow;
 mod quests_interactions;
 mod quests_materialize;
@@ -66,7 +65,6 @@ pub use design_desk_prompts::{
     build_character_writer_prompt, build_encounter_prompt, build_environment_chunk_prompt,
     build_lead_pitch_prompt,
 };
-pub use fallback::fallback_floor_spec;
 pub use generation_rolls::{
     roll_introduce_new_npc, roll_npc_profile, roll_quest_archetypes, roll_quest_count,
     runtime_entropy_seed,
@@ -88,7 +86,7 @@ pub use quests::{
     QuestHistoryBrief, QuestLorePayoff, QuestObjective, QuestObligation, QuestReward,
     QuestSiteDraft, QuestSiteSpec, QuestStatus, build_quest_history_digest,
     build_quest_obligations, commission_from_spec, commission_from_spec_with_history,
-    fallback_commission_for_next_floor, materialize_floor_quests,
+    materialize_floor_quests,
 };
 pub use skeleton::{
     FloorRoomRole, FloorSkeleton, SkeletonExit, SkeletonRoom, build_floor_skeleton,

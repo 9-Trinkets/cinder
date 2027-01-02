@@ -102,7 +102,7 @@ fn validators() -> &'static [&'static dyn ContentValidator] {
         &skills::ActorSkillAssignmentsValidator,
         &skills::SkillReferencesValidator,
         &skills::CombatActorSkillsValidator,
-        &dungeon::DungeonFallbackValidator,
+        &dungeon::DungeonValidator,
         &protection::ProtectionRulesValidator,
         &rooms::RoomItemsValidator,
         &movies::MoviesValidator,

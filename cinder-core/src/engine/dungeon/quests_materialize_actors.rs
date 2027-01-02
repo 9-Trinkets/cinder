@@ -213,8 +213,9 @@ mod tests {
     use crate::engine::dungeon::quests::quest_objective_summary;
     use crate::engine::dungeon::{
         DungeonFloorRequest, GeneratedCommissionSpec, build_floor_skeleton, commission_from_spec,
-        fallback_floor_spec, materialize_floor, materialize_floor_quests,
+        materialize_floor, materialize_floor_quests,
     };
+    use crate::engine::test_fixtures::sample_dungeon_floor;
     use serde_json::json;
 
     #[test]
@@ -239,10 +240,8 @@ mod tests {
 
         let mut quest = commission_from_spec(&parsed, 6, &pack).expect("quest");
         let skeleton = build_floor_skeleton(6, 77);
-        let dungeon = pack.settings.dungeon.as_ref().expect("dungeon");
-        let req = DungeonFloorRequest::from_skeleton(&skeleton, 6, "en", "Lyra", vec![])
-            .with_fallback_content(dungeon.fallback_themes.clone(), None);
-        let mut spec = fallback_floor_spec(&req).expect("fallback");
+        let req = DungeonFloorRequest::from_skeleton(&skeleton, 6, "en", "Lyra", vec![]);
+        let mut spec = sample_dungeon_floor(&req);
         spec.npc.name = "Sylvaen".to_string();
         spec.npc.actor_id = None;
         let mut floor = materialize_floor(&skeleton, &spec, &pack);

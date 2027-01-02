@@ -7,12 +7,11 @@ use cinder_core::content::types::{
     StatDefinition,
 };
 use cinder_core::engine::dungeon::{
-    ActorProfileBrief, DungeonFloorRequest, GeneratedWorld, build_floor_skeleton,
-    fallback_floor_spec, materialize_floor,
+    ActorProfileBrief, DungeonFloorRequest, GeneratedWorld, build_floor_skeleton, materialize_floor,
 };
 use cinder_core::engine::shop::{available_shop_listings, room_merchant};
 use cinder_core::engine::state::WorldState;
-use cinder_core::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
+use cinder_core::engine::test_fixtures::{minimal_dungeon_floor, minimal_test_pack};
 
 fn generated_merchant_pack() -> ContentPack {
     let mut pack = minimal_test_pack();
@@ -49,14 +48,13 @@ fn generated_floor_materializes_trade_goods_and_profile_backed_merchant_stock() 
     let pack = generated_merchant_pack();
     let skeleton = build_floor_skeleton(2, 17);
     let request = DungeonFloorRequest::from_skeleton(&skeleton, 2, "en", "Test", Vec::new())
-        .with_fallback_themes(vec![minimal_dungeon_fallback_theme()])
         .with_actor_profiles(vec![ActorProfileBrief {
             id: "merchant".to_string(),
             description: "A generated dungeon merchant.".to_string(),
             combat_role: None,
             capabilities: vec![ActorCapability::Merchant],
         }]);
-    let mut spec = fallback_floor_spec(&request).expect("fallback floor");
+    let mut spec = minimal_dungeon_floor(&request);
     spec.npc.merchant_stock.clear();
     let floor = materialize_floor(&skeleton, &spec, &pack);
 

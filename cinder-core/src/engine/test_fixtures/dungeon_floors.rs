@@ -1,26 +1,74 @@
-use super::chronicle::{CastUpdate, ChronicleDelta, FactionUpdate, StoryArcUpdate};
-use super::quests::{GeneratedQuarryFlavor, fallback_commission_for_next_floor};
-use super::skeleton::FloorRoomRole;
-use super::spec::{
-    DungeonFloorRequest, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor,
-    GeneratedNpcFlavor, GeneratedRoomFlavor, GeneratedStoryChoice, SkeletonRoomBrief,
-};
-use super::tactics::{FloorTacticalPlan, resolve_tactical_plan};
-use super::{GeneratedItemBlueprint, GeneratedItemTemplate};
+use super::dungeon_commissions::sample_commission_for_next_floor;
 use crate::content::types::ActorCombatRole;
-use crate::content::types::DungeonFallbackThemeDefinition;
+use crate::engine::dungeon::{
+    CastUpdate, ChronicleDelta, DungeonFloorRequest, FactionUpdate, FloorRoomRole,
+    FloorTacticalPlan, GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedItemBlueprint,
+    GeneratedItemTemplate, GeneratedMonsterFlavor, GeneratedNpcFlavor, GeneratedQuarryFlavor,
+    GeneratedRoomFlavor, GeneratedStoryChoice, SkeletonRoomBrief, StoryArcUpdate,
+    resolve_tactical_plan,
+};
+use serde::Deserialize;
+use std::sync::LazyLock;
 
-/// Deterministic, atmospheric fallback floor generator (offline & test friendly).
-pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFloorSpec, String> {
+#[derive(Deserialize)]
+struct SampleFloors {
+    themes: Vec<FloorTheme>,
+    aid_choice: AidChoice,
+}
+
+#[derive(Deserialize)]
+struct AidChoice {
+    id_prefix: String,
+    story_flag_prefix: String,
+    item_id: String,
+    item_label: String,
+    reward_gold: i32,
+}
+
+#[derive(Deserialize)]
+pub(super) struct FloorTheme {
+    pub(super) title: String,
+    pub(super) biome: String,
+    pub(super) summary: String,
+    pub(super) skirmisher: String,
+    pub(super) brute: String,
+    pub(super) caster: String,
+    pub(super) healer: String,
+    pub(super) guardian: String,
+    pub(super) relic: String,
+    pub(super) npc_id: String,
+    pub(super) npc_name: String,
+    pub(super) npc_inspect: String,
+    pub(super) npc_greeting: String,
+    pub(super) key_name: String,
+    pub(super) treasure_name: String,
+    pub(super) spring_name: String,
+    pub(super) primary_weakness: String,
+    pub(super) secondary_weakness: String,
+    pub(super) primary_resistance: String,
+}
+
+static SAMPLE_FLOORS: LazyLock<SampleFloors> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("dungeon_floors.json")).expect("read sample dungeon floors")
+});
+
+/// Sample specialist output for integration tests and prompt previews.
+pub fn sample_dungeon_floor(request: &DungeonFloorRequest) -> GeneratedFloorSpec {
+    let themes = &SAMPLE_FLOORS.themes;
+    let index = request.floor_number.saturating_sub(1) as usize % themes.len();
+    build_sample_floor(request, &themes[index], Some(&SAMPLE_FLOORS.aid_choice))
+}
+
+pub fn minimal_dungeon_floor(request: &DungeonFloorRequest) -> GeneratedFloorSpec {
+    build_sample_floor(request, &super::minimal_dungeon_theme(), None)
+}
+
+fn build_sample_floor(
+    request: &DungeonFloorRequest,
+    theme: &FloorTheme,
+    aid_choice: Option<&AidChoice>,
+) -> GeneratedFloorSpec {
     let floor = request.floor_number;
-    let theme = request
-        .fallback_themes
-        .get((floor.saturating_sub(1) as usize) % request.fallback_themes.len().max(1))
-        .ok_or_else(|| {
-            format!(
-                "dungeon fallback requested for floor {floor}, but the pack declares no fallback themes"
-            )
-        })?;
     let resolved_tactics = resolve_tactical_plan(
         floor,
         None,
@@ -30,7 +78,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
     let rooms = request
         .rooms
         .iter()
-        .map(|slot| fallback_room_flavor(slot, theme, floor))
+        .map(|slot| sample_room_flavor(slot, theme, floor))
         .collect();
     let vault_slot = match floor % 3 {
         1 => "weapon",
@@ -61,13 +109,13 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             ),
         )
     } else {
-        let fallback_id = if theme.npc_id.starts_with("npc_") {
+        let sample_id = if theme.npc_id.starts_with("npc_") {
             theme.npc_id.to_string()
         } else {
             format!("npc_{}", theme.npc_id)
         };
         (
-            Some(fallback_id),
+            Some(sample_id),
             theme.npc_name.to_string(),
             theme.npc_inspect.to_string(),
             format!(
@@ -123,7 +171,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
     };
 
     let mut npc_choices = Vec::new();
-    if let Some(aid) = &request.fallback_aid_choice {
+    if let Some(aid) = aid_choice {
         npc_choices.push(GeneratedStoryChoice {
             id: format!("{}_f{floor}", aid.id_prefix),
             label: format!("Share {} with {npc_name}", aid.item_label),
@@ -144,7 +192,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             reveal_floor_map: true,
         });
     }
-    Ok(GeneratedFloorSpec {
+    GeneratedFloorSpec {
         title: theme.title.to_string(),
         biome: theme.biome.to_string(),
         summary: theme.summary.to_string(),
@@ -159,7 +207,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                 profile_id: profile_for_role(request, ActorCombatRole::Skirmisher),
                 weakness: theme.primary_weakness.to_string(),
                 resistance: Some(theme.primary_resistance.to_string()),
-                economic_drop: Some(fallback_economic_drop(&theme.skirmisher, &theme.biome)),
+                economic_drop: Some(sample_economic_drop(&theme.skirmisher, &theme.biome)),
             },
             GeneratedMonsterFlavor {
                 name: theme.brute.to_string(),
@@ -167,7 +215,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                 profile_id: profile_for_role(request, ActorCombatRole::Brute),
                 weakness: theme.secondary_weakness.to_string(),
                 resistance: Some("physical".to_string()),
-                economic_drop: Some(fallback_economic_drop(&theme.brute, &theme.biome)),
+                economic_drop: Some(sample_economic_drop(&theme.brute, &theme.biome)),
             },
             GeneratedMonsterFlavor {
                 name: theme.caster.to_string(),
@@ -175,7 +223,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                 profile_id: profile_for_role(request, ActorCombatRole::Caster),
                 weakness: "arcane".to_string(),
                 resistance: Some(theme.primary_resistance.to_string()),
-                economic_drop: Some(fallback_economic_drop(&theme.caster, &theme.biome)),
+                economic_drop: Some(sample_economic_drop(&theme.caster, &theme.biome)),
             },
             GeneratedMonsterFlavor {
                 name: theme.healer.to_string(),
@@ -186,7 +234,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
                 profile_id: profile_for_role(request, ActorCombatRole::Healer),
                 weakness: theme.primary_weakness.to_string(),
                 resistance: Some("arcane".to_string()),
-                economic_drop: Some(fallback_economic_drop(&theme.healer, &theme.biome)),
+                economic_drop: Some(sample_economic_drop(&theme.healer, &theme.biome)),
             },
         ],
         guardian: GeneratedGuardianFlavor {
@@ -226,7 +274,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             ],
             choices: npc_choices,
             profiles: merchant_profile(request, floor).into_iter().collect(),
-            merchant_stock: fallback_merchant_stock(theme, floor),
+            merchant_stock: sample_merchant_stock(theme, floor),
         },
         vault_key_name: theme.key_name.to_string(),
         vault_key_inspect: format!(
@@ -261,7 +309,7 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
             })
             .collect(),
         planned_commission: None,
-        next_floor_commissions: fallback_commission_for_next_floor(
+        next_floor_commissions: sample_commission_for_next_floor(
             floor.saturating_sub(1),
             &theme.title,
             &request.existing_quests,
@@ -269,10 +317,10 @@ pub fn fallback_floor_spec(request: &DungeonFloorRequest) -> Result<GeneratedFlo
         .into_iter()
         .collect(),
         npc_movements: Vec::new(),
-    })
+    }
 }
 
-fn fallback_economic_drop(creature: &str, biome: &str) -> GeneratedItemBlueprint {
+fn sample_economic_drop(creature: &str, biome: &str) -> GeneratedItemBlueprint {
     GeneratedItemBlueprint {
         name: format!("{creature} Remnant"),
         description: format!(
@@ -296,10 +344,7 @@ fn merchant_profile(request: &DungeonFloorRequest, floor: u32) -> Option<String>
     })?
 }
 
-fn fallback_merchant_stock(
-    theme: &DungeonFallbackThemeDefinition,
-    floor: u32,
-) -> Vec<GeneratedItemBlueprint> {
+fn sample_merchant_stock(theme: &FloorTheme, floor: u32) -> Vec<GeneratedItemBlueprint> {
     if !floor.is_multiple_of(2) {
         return Vec::new();
     }
@@ -332,9 +377,9 @@ fn profile_for_role(request: &DungeonFloorRequest, role: ActorCombatRole) -> Str
         .unwrap_or_else(|| format!("combat_{}", role.as_str()))
 }
 
-fn fallback_room_flavor(
+fn sample_room_flavor(
     slot: &SkeletonRoomBrief,
-    theme: &DungeonFallbackThemeDefinition,
+    theme: &FloorTheme,
     floor: u32,
 ) -> GeneratedRoomFlavor {
     let role = match slot.role.as_str() {

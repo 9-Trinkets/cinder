@@ -219,10 +219,11 @@ mod tests {
     };
     use cinder_core::engine::dungeon::{
         ActorProfileBrief, DungeonFloorRequest, GeneratedWorld, build_floor_skeleton,
-        fallback_floor_spec, materialize_floor,
+        materialize_floor,
     };
     use cinder_core::engine::runtime::CinderRuntime;
     use cinder_core::engine::state::WorldState;
+    use cinder_core::engine::test_fixtures::sample_dungeon_floor;
     use cinder_core::engine::test_fixtures::{minimal_test_pack, rebuild_test_pack_indexes};
     use std::collections::BTreeMap;
 
@@ -350,7 +351,6 @@ mod tests {
     fn generated_merchant_stock_reaches_trade_panels() {
         let mut pack = load_named_pack("lyra", Some("en")).expect("load Lyra");
         let skeleton = build_floor_skeleton(2, 23);
-        let dungeon = pack.settings.dungeon.as_ref().expect("dungeon settings");
         let profiles = pack
             .actor_profiles
             .iter()
@@ -362,12 +362,8 @@ mod tests {
             })
             .collect();
         let request = DungeonFloorRequest::from_skeleton(&skeleton, 2, "en", "Lyra", Vec::new())
-            .with_fallback_content(
-                dungeon.fallback_themes.clone(),
-                dungeon.fallback_aid_choice.clone(),
-            )
             .with_actor_profiles(profiles);
-        let mut spec = fallback_floor_spec(&request).expect("fallback floor");
+        let mut spec = sample_dungeon_floor(&request);
         spec.npc
             .choices
             .push(cinder_core::engine::dungeon::GeneratedStoryChoice {

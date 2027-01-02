@@ -1,23 +1,21 @@
 use super::spec::*;
 use crate::content::types::{ActorCapability, ActorCombatRole};
 use crate::engine::dungeon::ActorProfileBrief;
-use crate::engine::dungeon::fallback::fallback_floor_spec;
 use crate::engine::dungeon::skeleton::build_floor_skeleton;
 use crate::engine::dungeon::{WorldFactKind, WorldFactUpdate, WorldFactVisibility};
-use crate::engine::test_fixtures::minimal_dungeon_fallback_theme;
+use crate::engine::test_fixtures::minimal_dungeon_floor;
 
 #[test]
 fn parse_floor_spec_accepts_fenced_json_and_rejects_blank_title() {
     let skel = build_floor_skeleton(1, 7);
-    let req = DungeonFloorRequest::from_skeleton(&skel, 1, "en", "Test", Vec::new())
-        .with_fallback_content(vec![minimal_dungeon_fallback_theme()], None);
-    let fallback = fallback_floor_spec(&req).expect("fallback spec");
+    let req = DungeonFloorRequest::from_skeleton(&skel, 1, "en", "Test", Vec::new());
+    let sample = minimal_dungeon_floor(&req);
     let fenced = format!(
         "```json\n{}\n```",
-        serde_json::to_string_pretty(&fallback).unwrap()
+        serde_json::to_string_pretty(&sample).unwrap()
     );
     let parsed = parse_floor_spec(&fenced).expect("parse fenced json");
-    assert_eq!(parsed.title, fallback.title);
+    assert_eq!(parsed.title, sample.title);
     assert_eq!(parsed.rooms.len(), skel.rooms.len());
     assert!(parsed.chronicle_delta.is_some());
     assert!(parse_floor_spec(r#"{"title":"","biome":"cave"}"#).is_err());

@@ -284,9 +284,10 @@ mod tests {
     use super::*;
     use crate::content::loader::load_named_pack;
     use crate::engine::dungeon::{
-        DungeonFloorRequest, build_floor_skeleton, collect_known_dungeon_npcs, fallback_floor_spec,
-        materialize_floor, register_generated_floor,
+        DungeonFloorRequest, build_floor_skeleton, collect_known_dungeon_npcs, materialize_floor,
+        register_generated_floor,
     };
+    use crate::engine::test_fixtures::sample_dungeon_floor;
 
     fn make_floor_with_npc(
         pack: &ContentPack,
@@ -294,10 +295,8 @@ mod tests {
         npc_name: &str,
     ) -> GeneratedFloor {
         let skeleton = build_floor_skeleton(floor_number, 100 + u64::from(floor_number));
-        let dungeon = pack.settings.dungeon.as_ref().expect("dungeon settings");
-        let req = DungeonFloorRequest::from_skeleton(&skeleton, floor_number, "en", "Lyra", vec![])
-            .with_fallback_content(dungeon.fallback_themes.clone(), None);
-        let mut spec = fallback_floor_spec(&req).expect("fallback spec");
+        let req = DungeonFloorRequest::from_skeleton(&skeleton, floor_number, "en", "Lyra", vec![]);
+        let mut spec = sample_dungeon_floor(&req);
         spec.npc.name = npc_name.to_string();
         spec.npc.actor_id = None;
         materialize_floor(&skeleton, &spec, pack)

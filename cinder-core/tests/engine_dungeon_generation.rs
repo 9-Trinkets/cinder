@@ -15,7 +15,7 @@ use cinder_core::engine::generation::collect;
 use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, GamePhase, WorldState};
-use cinder_core::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
+use cinder_core::engine::test_fixtures::minimal_test_pack;
 use std::sync::Arc;
 use support::scripted_dungeon_floor;
 
@@ -55,7 +55,7 @@ fn dungeon_pack() -> ContentPack {
         gate_feature_id: Some("descent_gate".to_string()),
         transition_heading: Some("Descending to Floor {floor}...".to_string()),
         transition_subtitle: Some("The Labyrinth shifts ahead.".to_string()),
-        fallback_themes: vec![minimal_dungeon_fallback_theme()],
+
         ..Default::default()
     });
     pack.rooms[0].features.push(RoomFeatureDefinition {

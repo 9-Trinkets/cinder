@@ -30,7 +30,7 @@ pub use super::quests_rewards::quest_reward_summary;
 pub use super::quests_spec::{
     GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
     QuestSiteDraft, build_quest_history_digest, build_quest_obligations, commission_from_spec,
-    commission_from_spec_with_history, fallback_commission_for_next_floor,
+    commission_from_spec_with_history,
 };
 
 const QUEST_ITEM_TAG: &str = "quest_item";

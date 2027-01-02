@@ -1,12 +1,11 @@
 use super::design_desk::*;
 use super::design_desk_direction::NpcFloorAction;
-use super::fallback::fallback_floor_spec;
 use super::materialize::materialize_floor_with_context;
 use super::skeleton::build_floor_skeleton;
 use super::spec::{DungeonFloorRequest, KnownDungeonNpc, SkeletonRoomBrief};
 use crate::content::types::{ActorCapability, ActorCombatRole, DungeonGenerationConfig};
 use crate::engine::dungeon::ActorProfileBrief;
-use crate::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
+use crate::engine::test_fixtures::{minimal_dungeon_floor, minimal_test_pack};
 use serde_json::json;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -28,7 +27,6 @@ fn brief_profile(
 fn sample_request(floor_number: u32) -> (super::skeleton::FloorSkeleton, DungeonFloorRequest) {
     let skeleton = build_floor_skeleton(floor_number, 17);
     let request = DungeonFloorRequest::from_skeleton(&skeleton, floor_number, "en", "Test", vec![])
-        .with_fallback_content(vec![minimal_dungeon_fallback_theme()], None)
         .with_known_npcs(vec![KnownDungeonNpc {
             actor_id: "npc_kaelen".to_string(),
             name: "Kaelen".to_string(),
@@ -135,7 +133,7 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
         },
         42,
     );
-    let fallback = fallback_floor_spec(&request).expect("fallback spec");
+    let sample = minimal_dungeon_floor(&request);
     let captured_npc_prompt = Mutex::new(String::new());
     let captured_encounter_prompt = Mutex::new(String::new());
     let captured_lead_prompt = Mutex::new(String::new());
@@ -172,7 +170,7 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
             }
             DesignDeskRole::EnvironmentDesigner => {
                 // Return matching room entries only for the slot_ids present in this chunk's prompt.
-                let rooms: Vec<_> = fallback
+                let rooms: Vec<_> = sample
                     .rooms
                     .iter()
                     .filter(|r| prompt.contains(&format!("\"slot_id\": \"{}\"", r.slot_id)))
@@ -363,26 +361,34 @@ fn design_desk_handoff_grounds_character_writer_in_finished_rooms_and_bestiary()
 }
 
 #[test]
-fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floor() {
+fn design_desk_retries_specialists_and_reports_exhausted_quest_writer_failure() {
     let (_skeleton, request) = sample_request(1);
-    let fallback = fallback_floor_spec(&request).expect("fallback spec");
+    let request = request.with_generation_config(
+        DungeonGenerationConfig {
+            quest_count_weights: [0, 1, 0],
+            ..Default::default()
+        },
+        42,
+    );
+    let sample = minimal_dungeon_floor(&request);
     let lead_calls = AtomicUsize::new(0);
     let encounter_calls = AtomicUsize::new(0);
+    let quest_calls = AtomicUsize::new(0);
 
     let result = run_design_desk_pipeline(&request, &|role, prompt, _system| match role {
         DesignDeskRole::LeadDesigner => {
             lead_calls.fetch_add(1, Ordering::SeqCst);
             Ok(json!({
-                "title": fallback.title,
-                "biome": fallback.biome,
-                "summary": fallback.summary,
-                "tactical_plan": fallback.tactical_plan,
+                "title": sample.title,
+                "biome": sample.biome,
+                "summary": sample.summary,
+                "tactical_plan": sample.tactical_plan,
                 "chronicle_delta": null
             })
             .to_string())
         }
         DesignDeskRole::EnvironmentDesigner => {
-            let rooms: Vec<_> = fallback
+            let rooms: Vec<_> = sample
                 .rooms
                 .iter()
                 .filter(|r| prompt.contains(&format!("\"slot_id\": \"{}\"", r.slot_id)))
@@ -390,13 +396,13 @@ fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floo
                 .collect();
             Ok(json!({
                 "rooms": rooms,
-                "vault_key_name": fallback.vault_key_name,
-                "vault_key_inspect": fallback.vault_key_inspect,
-                "vault_treasure_name": fallback.vault_treasure_name,
-                "vault_treasure_inspect": fallback.vault_treasure_inspect,
-                "vault_treasure_slot": fallback.vault_treasure_slot,
-                "spring_name": fallback.spring_name,
-                "spring_inspect": fallback.spring_inspect
+                "vault_key_name": sample.vault_key_name,
+                "vault_key_inspect": sample.vault_key_inspect,
+                "vault_treasure_name": sample.vault_treasure_name,
+                "vault_treasure_inspect": sample.vault_treasure_inspect,
+                "vault_treasure_slot": sample.vault_treasure_slot,
+                "spring_name": sample.spring_name,
+                "spring_inspect": sample.spring_inspect
             })
             .to_string())
         }
@@ -407,27 +413,28 @@ fn design_desk_retries_a_single_malformed_specialist_without_restarting_the_floo
             } else {
                 assert!(prompt.contains("The previous draft was rejected:"));
                 Ok(json!({
-                    "monsters": fallback.monsters,
-                    "guardian": fallback.guardian
+                    "monsters": sample.monsters,
+                    "guardian": sample.guardian
                 })
                 .to_string())
             }
         }
-        DesignDeskRole::CharacterWriter => Ok(serde_json::to_string(&fallback.npc).unwrap()),
-        DesignDeskRole::QuestDesigner => Ok("invalid storyteller json".to_string()),
+        DesignDeskRole::CharacterWriter => Ok(serde_json::to_string(&sample.npc).unwrap()),
+        DesignDeskRole::QuestDesigner => {
+            quest_calls.fetch_add(1, Ordering::SeqCst);
+            Ok("invalid storyteller json".to_string())
+        }
     });
 
-    assert!(
-        result.is_ok(),
-        "targeted retry should recover and storyteller failure is non-blocking: {result:?}"
-    );
-    assert!(result.as_ref().unwrap().next_floor_commissions.is_empty());
+    let error = result.expect_err("an exhausted quest writer must block floor generation");
+    assert!(error.contains("quest storyteller invalid JSON"), "{error}");
     assert_eq!(
         lead_calls.load(Ordering::SeqCst),
         1,
         "Lead Designer must not be re-invoked when Encounter Designer retries"
     );
     assert_eq!(encounter_calls.load(Ordering::SeqCst), 2);
+    assert_eq!(quest_calls.load(Ordering::SeqCst), 2);
 }
 
 #[test]
@@ -442,7 +449,7 @@ fn rolled_zero_quests_and_no_new_npc_skip_character_and_storyteller_stages() {
         },
         7,
     );
-    let fallback = fallback_floor_spec(&request).expect("fallback spec");
+    let sample = minimal_dungeon_floor(&request);
     let char_calls = AtomicUsize::new(0);
     let story_calls = AtomicUsize::new(0);
 
@@ -451,14 +458,14 @@ fn rolled_zero_quests_and_no_new_npc_skip_character_and_storyteller_stages() {
             "title": "Silent Basalt Vault",
             "biome": "echoing black basalt ruin",
             "summary": "No living voice answers beneath these dark arches.",
-            "tactical_plan": fallback.tactical_plan,
+            "tactical_plan": sample.tactical_plan,
             "chronicle_delta": null,
             "character_direction": { "include_npc": false, "guidance": "" },
             "npc_movements": [{ "actor_id": "npc_kaelen", "action": "stay", "reason": "Still charting Floor 1." }]
         })
         .to_string()),
         DesignDeskRole::EnvironmentDesigner => {
-            let rooms: Vec<_> = fallback
+            let rooms: Vec<_> = sample
                 .rooms
                 .iter()
                 .filter(|r| prompt.contains(&format!("\"slot_id\": \"{}\"", r.slot_id)))
@@ -467,13 +474,13 @@ fn rolled_zero_quests_and_no_new_npc_skip_character_and_storyteller_stages() {
             Ok(json!({ "rooms": rooms }).to_string())
         }
         DesignDeskRole::EncounterDesigner => Ok(json!({
-            "monsters": fallback.monsters,
-            "guardian": fallback.guardian
+            "monsters": sample.monsters,
+            "guardian": sample.guardian
         })
         .to_string()),
         DesignDeskRole::CharacterWriter => {
             char_calls.fetch_add(1, Ordering::SeqCst);
-            Ok(serde_json::to_string(&fallback.npc).unwrap())
+            Ok(serde_json::to_string(&sample.npc).unwrap())
         }
         DesignDeskRole::QuestDesigner => {
             story_calls.fetch_add(1, Ordering::SeqCst);

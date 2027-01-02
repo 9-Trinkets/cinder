@@ -6,15 +6,15 @@ use cinder_core::content::{
     types::{ContentPack, PanelDataSource},
 };
 use cinder_core::engine::dungeon::{
-    DungeonFloorRequest, GeneratedFloor, build_floor_skeleton, descend_to_floor,
-    fallback_floor_spec, materialize_floor, register_generated_floor, return_to_surface_hub,
+    DungeonFloorRequest, GeneratedFloor, build_floor_skeleton, descend_to_floor, materialize_floor,
+    register_generated_floor, return_to_surface_hub,
 };
 use cinder_core::engine::events::{TimestampedWorldEvent, WorldEvent};
 use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::reducer::apply_events;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::{ActorStance, WorldState};
-use cinder_core::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
+use cinder_core::engine::test_fixtures::{minimal_dungeon_floor, minimal_test_pack};
 
 #[test]
 fn looking_at_the_guild_ledger_describes_it_and_reading_shows_lyras_entry() {
@@ -131,9 +131,8 @@ fn hearth_rest_leaves_resources_unchanged_without_enough_gold() {
 fn materialized_fallback_floor(pack: &ContentPack, floor_number: u32) -> GeneratedFloor {
     let skeleton = build_floor_skeleton(floor_number, u64::from(floor_number));
     let request =
-        DungeonFloorRequest::from_skeleton(&skeleton, floor_number, "en", "Test World", Vec::new())
-            .with_fallback_themes(vec![minimal_dungeon_fallback_theme()]);
-    let spec = fallback_floor_spec(&request).expect("fallback floor spec");
+        DungeonFloorRequest::from_skeleton(&skeleton, floor_number, "en", "Test World", Vec::new());
+    let spec = minimal_dungeon_floor(&request);
     materialize_floor(&skeleton, &spec, pack)
 }
 

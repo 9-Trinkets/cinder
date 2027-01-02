@@ -6,9 +6,10 @@ use cinder_core::engine::dungeon::{
     ROOM_CHUNK_SIZE, RecurringCharacter, WorldChronicle, build_character_writer_prompt,
     build_encounter_prompt, build_environment_chunk_prompt, build_floor_skeleton,
     build_lead_pitch_prompt, build_storyteller_prompt, collect_surface_residents,
-    fallback_floor_spec, floor_threat_budget, split_room_chunks,
+    floor_threat_budget, split_room_chunks,
 };
 use cinder_core::engine::state::WorldState;
+use cinder_core::engine::test_fixtures::sample_dungeon_floor;
 use std::error::Error;
 
 pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<(), Box<dyn Error>> {
@@ -16,20 +17,20 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
     let state = WorldState::new(&pack);
     let skeleton = build_floor_skeleton(floor_number.max(1), 42);
     let request = build_sample_request(&pack, &state, &skeleton, floor_number.max(1));
-    let fallback = fallback_floor_spec(&request)?;
+    let sample = sample_dungeon_floor(&request);
 
     let pitch = FloorPitchSpec {
-        title: fallback.title.clone(),
-        biome: fallback.biome.clone(),
-        summary: fallback.summary.clone(),
-        tactical_plan: fallback.tactical_plan.clone(),
-        chronicle_delta: fallback.chronicle_delta.clone(),
+        title: sample.title.clone(),
+        biome: sample.biome.clone(),
+        summary: sample.summary.clone(),
+        tactical_plan: sample.tactical_plan.clone(),
+        chronicle_delta: sample.chronicle_delta.clone(),
         character_direction: None,
         npc_movements: Vec::new(),
     };
     let encounters = FloorEncounterSpec {
-        monsters: fallback.monsters.clone(),
-        guardian: fallback.guardian.clone(),
+        monsters: sample.monsters.clone(),
+        guardian: sample.guardian.clone(),
         quest_quarries: Vec::new(),
     };
     let chunks = split_room_chunks(&request.rooms, ROOM_CHUNK_SIZE);
@@ -54,9 +55,9 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
     print_stage(
         DesignDeskRole::CharacterWriter,
         with_system,
-        &build_character_writer_prompt(&request, &pitch, &fallback.rooms, &encounters, &[], None),
+        &build_character_writer_prompt(&request, &pitch, &sample.rooms, &encounters, &[], None),
     );
-    let floor_npcs: Vec<FloorNpcBrief> = FloorNpcBrief::from_generated(&fallback.npc)
+    let floor_npcs: Vec<FloorNpcBrief> = FloorNpcBrief::from_generated(&sample.npc)
         .into_iter()
         .collect();
     let sample_archetypes = vec!["retrieve_memento".to_string(), "avenge_foe".to_string()];
@@ -66,7 +67,7 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
         &build_storyteller_prompt(
             &request,
             &pitch,
-            &fallback.rooms,
+            &sample.rooms,
             &encounters,
             &floor_npcs,
             &sample_archetypes,
@@ -160,14 +161,6 @@ fn build_sample_request(
         pack.locale.clone(),
         pack.settings.title.clone(),
         previous_floors,
-    )
-    .with_fallback_content(
-        pack.settings
-            .dungeon
-            .as_ref()
-            .map(|d| d.fallback_themes.clone())
-            .unwrap_or_default(),
-        None,
     )
     .with_actor_profiles(profiles)
     .with_campaign_context(

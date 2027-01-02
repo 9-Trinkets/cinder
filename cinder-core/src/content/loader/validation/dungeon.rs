@@ -1,16 +1,13 @@
 use super::{ContentValidator, Diagnostics};
 use crate::content::types::ContentPack;
 
-pub(super) struct DungeonFallbackValidator;
+pub(super) struct DungeonValidator;
 
-impl ContentValidator for DungeonFallbackValidator {
+impl ContentValidator for DungeonValidator {
     fn validate(&self, pack: &ContentPack, diagnostics: &mut Diagnostics) {
         let Some(dungeon) = pack.settings.dungeon.as_ref() else {
             return;
         };
-        if dungeon.fallback_themes.is_empty() {
-            diagnostics.push("settings.dungeon.fallback_themes must declare at least one theme");
-        }
         for (table_name, drops) in [
             ("regular_monster_drops", &dungeon.regular_monster_drops),
             ("guardian_drops", &dungeon.guardian_drops),
@@ -43,20 +40,6 @@ impl ContentValidator for DungeonFallbackValidator {
                         drop.item_id
                     ));
                 }
-            }
-        }
-        if let Some(aid) = &dungeon.fallback_aid_choice {
-            if pack.item(&aid.item_id).is_none() {
-                diagnostics.push(format!(
-                    "settings.dungeon.fallback_aid_choice references unknown item '{}'",
-                    aid.item_id
-                ));
-            }
-            if aid.id_prefix.trim().is_empty() || aid.story_flag_prefix.trim().is_empty() {
-                diagnostics.push("settings.dungeon.fallback_aid_choice prefixes cannot be empty");
-            }
-            if aid.item_label.trim().is_empty() {
-                diagnostics.push("settings.dungeon.fallback_aid_choice item_label cannot be empty");
             }
         }
         validate_generation_config(pack, &dungeon.generation, diagnostics);
@@ -104,10 +87,10 @@ fn validate_generation_config(
 mod tests {
     use super::*;
     use crate::content::types::{DungeonDropDefinition, DungeonSettingsDefinition};
-    use crate::engine::test_fixtures::{minimal_dungeon_fallback_theme, minimal_test_pack};
+    use crate::engine::test_fixtures::minimal_test_pack;
 
     #[test]
-    fn generated_dungeon_requires_an_offline_fallback_theme() {
+    fn generated_dungeon_accepts_live_only_config() {
         let mut pack = minimal_test_pack();
         pack.settings.dungeon = Some(DungeonSettingsDefinition {
             hub_room_id: pack.opening.start_room_id.clone(),
@@ -115,26 +98,7 @@ mod tests {
         });
         let mut diagnostics = Diagnostics::default();
 
-        DungeonFallbackValidator.validate(&pack, &mut diagnostics);
-
-        assert_eq!(diagnostics.errors.len(), 1);
-        assert_eq!(
-            diagnostics.errors[0].to_string(),
-            "settings.dungeon.fallback_themes must declare at least one theme"
-        );
-    }
-
-    #[test]
-    fn generated_dungeon_accepts_an_authored_fallback_theme() {
-        let mut pack = minimal_test_pack();
-        pack.settings.dungeon = Some(DungeonSettingsDefinition {
-            hub_room_id: pack.opening.start_room_id.clone(),
-            fallback_themes: vec![minimal_dungeon_fallback_theme()],
-            ..Default::default()
-        });
-        let mut diagnostics = Diagnostics::default();
-
-        DungeonFallbackValidator.validate(&pack, &mut diagnostics);
+        DungeonValidator.validate(&pack, &mut diagnostics);
 
         assert!(diagnostics.errors.is_empty());
     }
@@ -144,7 +108,6 @@ mod tests {
         let mut pack = minimal_test_pack();
         pack.settings.dungeon = Some(DungeonSettingsDefinition {
             hub_room_id: pack.opening.start_room_id.clone(),
-            fallback_themes: vec![minimal_dungeon_fallback_theme()],
             regular_monster_drops: vec![DungeonDropDefinition {
                 item_id: "missing".to_string(),
                 min_floor: 3,
@@ -156,7 +119,7 @@ mod tests {
         });
         let mut diagnostics = Diagnostics::default();
 
-        DungeonFallbackValidator.validate(&pack, &mut diagnostics);
+        DungeonValidator.validate(&pack, &mut diagnostics);
 
         let rendered = diagnostics
             .errors

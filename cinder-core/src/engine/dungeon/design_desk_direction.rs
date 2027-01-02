@@ -310,18 +310,16 @@ mod tests {
     use super::*;
     use crate::engine::dungeon::cast_context::PartyCompanionBrief;
     use crate::engine::dungeon::design_desk::FloorEncounterSpec;
-    use crate::engine::dungeon::fallback::fallback_floor_spec;
     use crate::engine::dungeon::quest_storyteller::{
         SurfaceResidentBrief, build_storyteller_prompt,
     };
     use crate::engine::dungeon::skeleton::build_floor_skeleton;
-    use crate::engine::test_fixtures::minimal_dungeon_fallback_theme;
+    use crate::engine::test_fixtures::minimal_dungeon_floor;
 
     #[test]
     fn stage_context_budgets_isolate_surface_to_storyteller_and_drop_protected_companions() {
         let skeleton = build_floor_skeleton(2, 17);
         let request = DungeonFloorRequest::from_skeleton(&skeleton, 2, "en", "Lyra", vec![])
-            .with_fallback_content(vec![minimal_dungeon_fallback_theme()], None)
             .with_surface_context(
                 vec![
                     "Adventurers' Guild Hall".to_string(),
@@ -350,7 +348,7 @@ mod tests {
             !lead.contains("reuse recurring cast") && lead.contains("Current Party Companions")
         );
 
-        let fb = fallback_floor_spec(&request).expect("fallback");
+        let fb = minimal_dungeon_floor(&request);
         let pitch = FloorPitchSpec {
             title: fb.title,
             biome: fb.biome,

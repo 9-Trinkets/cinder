@@ -10,11 +10,11 @@ use cinder_core::engine::dialogue::{
 use cinder_core::engine::dungeon::arc::{ArcPlan, ArcPlanningRequest};
 use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, QuestObjective, QuestStatus,
-    fallback_floor_spec,
 };
 use cinder_core::engine::generation::structured::DraftError;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
+use cinder_core::engine::test_fixtures::sample_dungeon_floor;
 use serde_json::json;
 use std::sync::{Arc, Mutex};
 #[path = "quest_arc_cases/rescue.rs"]
@@ -177,7 +177,7 @@ impl DialogueGenerator for ArcDialogue {
             *failed = None;
             return Err("temporary floor writer failure".into());
         }
-        let mut floor = fallback_floor_spec(request)?;
+        let mut floor = sample_dungeon_floor(request);
         floor.next_floor_commissions.clear();
         if self.warning && request.floor_number == 4 {
             warning::supply_sender(&mut floor);
@@ -255,12 +255,15 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
     );
     interact(&mut runtime, 1, "quest_site_planned_arc_1_beat_1_1");
 
-    assert!(descend(&mut runtime, 3).is_err());
-    assert_eq!(
-        runtime.export_state().unwrap().generated_world.quests.len(),
-        1
-    );
-    descend(&mut runtime, 3).unwrap();
+    let room_before_failure = runtime.export_state().unwrap().current_room_id;
+    let error = descend(&mut runtime, 3).unwrap_err();
+    assert!(error.to_string().contains("temporary floor writer failure"));
+    let failed = runtime.export_state().unwrap();
+    assert_eq!(failed.pending_floor_generation, Some(3));
+    assert_eq!(failed.current_room_id, room_before_failure);
+    assert!(!failed.generated_world.floors.contains_key(&3));
+    assert_eq!(failed.generated_world.quests.len(), 1);
+    runtime.generate_pending_floor().unwrap();
     interact(&mut runtime, 3, "quest_memento_planned_arc_1_beat_2");
     descend(&mut runtime, 4).unwrap();
     let before = runtime.export_state().unwrap();

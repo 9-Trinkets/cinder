@@ -233,7 +233,7 @@ where
             &floor_npcs,
             &assigned_archetypes,
             run_role,
-        )
+        )?
     };
     log_design_desk_outcome(
         request.floor_number,
@@ -261,11 +261,10 @@ fn run_storyteller_stage<F>(
     floor_npcs: &[FloorNpcBrief],
     assigned_archetypes: &[String],
     run_role: &F,
-) -> StorytellerQuestDraft
+) -> Result<StorytellerQuestDraft, String>
 where
     F: Fn(DesignDeskRole, String, String) -> Result<String, String> + Sync,
 {
-    let floor = request.floor_number;
     let prompt = build_storyteller_prompt(
         request,
         pitch,
@@ -274,22 +273,15 @@ where
         floor_npcs,
         assigned_archetypes,
     );
-    match run_validated_specialist(
+    let mut draft = run_validated_specialist(
         DesignDeskRole::QuestDesigner,
         prompt,
         STORYTELLER_SYSTEM_PROMPT,
         parse_storyteller_response,
         run_role,
-    ) {
-        Ok(mut draft) => {
-            align_storyteller_archetypes(&mut draft, assigned_archetypes);
-            draft
-        }
-        Err(error) => {
-            eprintln!("[cinder] floor {floor} storyteller skipped: {error}");
-            StorytellerQuestDraft::default()
-        }
-    }
+    )?;
+    align_storyteller_archetypes(&mut draft, assigned_archetypes);
+    Ok(draft)
 }
 
 fn run_stage_2_parallel<F>(

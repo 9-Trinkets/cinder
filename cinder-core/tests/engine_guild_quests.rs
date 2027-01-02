@@ -11,11 +11,12 @@ use cinder_core::engine::dialogue::{
 use cinder_core::engine::dungeon::{
     DungeonFloorRequest, GatherSource, GeneratedCommissionSpec, GeneratedFloorSpec, GeneratedQuest,
     QuestObjective, QuestReward, QuestStatus, WorldFactVisibility, build_floor_skeleton,
-    commission_from_spec, fallback_floor_spec, materialize_floor, materialize_floor_quests,
+    commission_from_spec, materialize_floor, materialize_floor_quests,
 };
 use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
+use cinder_core::engine::test_fixtures::sample_dungeon_floor;
 use std::sync::{Arc, Mutex};
 use support::scripted_dungeon_floor;
 
@@ -50,7 +51,7 @@ impl DialogueGenerator for RecordingDialogue {
         &self,
         request: &DungeonFloorRequest,
     ) -> Result<GeneratedFloorSpec, String> {
-        fallback_floor_spec(request)
+        Ok(sample_dungeon_floor(request))
     }
 }
 

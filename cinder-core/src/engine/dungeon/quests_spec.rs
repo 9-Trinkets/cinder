@@ -153,9 +153,7 @@ pub struct GeneratedCommissionSpec {
     pub follows_quest_id: String,
 }
 
-pub use super::quests_fallback::{
-    build_quest_history_digest, build_quest_obligations, fallback_commission_for_next_floor,
-};
+pub use super::quest_context::{build_quest_history_digest, build_quest_obligations};
 
 /// Converts a Stage 4 `GeneratedCommissionSpec` into a concrete `GeneratedQuest`
 /// with engine-computed IDs, chain metadata, and floor-scaled rewards.

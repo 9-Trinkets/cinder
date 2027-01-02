@@ -8,11 +8,12 @@ use cinder_core::engine::dialogue::{
 };
 use cinder_core::engine::dungeon::{
     DesignDeskRole, DungeonFloorRequest, GeneratedFloorSpec, WorldFactVisibility,
-    fallback_floor_spec, run_design_desk_pipeline,
+    run_design_desk_pipeline,
 };
 use cinder_core::engine::generation::structured::DraftError;
 use cinder_core::engine::runtime::CinderRuntime;
 use cinder_core::engine::state::WorldState;
+use cinder_core::engine::test_fixtures::sample_dungeon_floor;
 use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -100,19 +101,19 @@ impl DialogueGenerator for Designer {
         .into_iter()
         .map(|(kind, weight)| (kind.to_string(), weight))
         .collect();
-        let fallback = fallback_floor_spec(&request)?;
+        let sample = sample_dungeon_floor(&request);
         run_design_desk_pipeline(&request, &|role, prompt, _| {
             let response = match role {
                 DesignDeskRole::LeadDesigner => json!({
-                    "title": fallback.title, "biome": fallback.biome, "summary": fallback.summary,
-                    "tactical_plan": fallback.tactical_plan,
+                    "title": sample.title, "biome": sample.biome, "summary": sample.summary,
+                    "tactical_plan": sample.tactical_plan,
                     "chronicle_delta": {
                         "arc_updates": [{"id": "scout_lantern", "title": "Wrong title", "stage": "investigated"}],
                         "fact_updates": [{"id": "campaign_buried_towns", "statement": "Reveal the secret", "visibility": "public"}]
                     }
                 }),
                 DesignDeskRole::EnvironmentDesigner => {
-                    let rooms: Vec<_> = fallback
+                    let rooms: Vec<_> = sample
                         .rooms
                         .iter()
                         .filter(|room| {
@@ -123,7 +124,7 @@ impl DialogueGenerator for Designer {
                 }
                 DesignDeskRole::EncounterDesigner => {
                     assert!(prompt.contains("Salt-moths gather"));
-                    json!({ "monsters": fallback.monsters, "guardian": fallback.guardian })
+                    json!({ "monsters": sample.monsters, "guardian": sample.guardian })
                 }
                 DesignDeskRole::CharacterWriter => {
                     assert!(!prompt.contains("three towns erased"));
