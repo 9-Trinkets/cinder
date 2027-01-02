@@ -95,7 +95,6 @@ fn planning_request() -> ArcPlanningRequest {
         artifact_templates: vec![GeneratedItemTemplate::TradeGood],
         can_revive_delvers: false,
         rescue_profiles: vec!["scout".into()],
-        reserved_places: vec!["Adventurers' Guild Hall".into()],
         lore: lore.into(),
         cast: vec![],
         surface_residents: vec![],
@@ -163,13 +162,6 @@ fn rescue_requires_four_phases_and_a_playable_revival_finale() {
             .contains("rescue_profiles")
     );
     draft["beats"][3]["profile_id"] = json!("scout");
-    draft["beats"][3]["delver_name"] = json!("Adventurers’ Guild Hall");
-    assert!(
-        request
-            .accept(parse(&draft))
-            .unwrap_err()
-            .contains("not a room")
-    );
     draft["beats"][3]
         .as_object_mut()
         .unwrap()

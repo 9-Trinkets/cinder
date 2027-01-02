@@ -139,8 +139,6 @@ pub struct ArcPlanningRequest {
     pub artifact_templates: Vec<super::item_blueprints::GeneratedItemTemplate>,
     pub can_revive_delvers: bool,
     rescue_profiles: Vec<String>,
-    #[serde(skip)]
-    reserved_places: Vec<String>,
     history: continuity::ArcHistory,
 }
 
@@ -204,11 +202,6 @@ impl ArcPlanningRequest {
             can_revive_delvers: !rescue_profiles.is_empty()
                 && quests_rescue::can_plan(content, state),
             rescue_profiles,
-            reserved_places: content
-                .rooms
-                .iter()
-                .flat_map(|room| [room.id.clone(), room.title.clone()])
-                .collect(),
             history,
         }
     }

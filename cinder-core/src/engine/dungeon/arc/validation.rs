@@ -74,14 +74,6 @@ impl ArcPlanningRequest {
         }
         let normalize = super::super::quests_delivery::normalized_name;
         let target = normalize(&beat.target);
-        if target.is_empty()
-            || self
-                .reserved_places
-                .iter()
-                .any(|place| normalize(place) == target)
-        {
-            return Err("delver_name must be a person's name, not a room or destination".into());
-        }
         if self
             .cast
             .iter()
