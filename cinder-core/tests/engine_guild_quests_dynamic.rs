@@ -348,7 +348,7 @@ fn bounty_trophy_has_a_distinct_label_in_new_and_existing_quests() {
         title: "The Prism Lord".into(),
         story: "Bring back a fragment of its crystalline crown.".into(),
         quarry_name: "Prism Lord".into(),
-        target_label: "the_prism_lord".into(),
+        target_label: "<Quarry> Trophy".into(),
         target_description: "A fragment of a crystalline crown.".into(),
         ..Default::default()
     };
@@ -381,7 +381,7 @@ fn bounty_trophy_has_a_distinct_label_in_new_and_existing_quests() {
     else {
         panic!("expected a bounty");
     };
-    *trophy_label = "The Prism Lord".into();
+    *trophy_label = "<Quarry> Trophy".into();
     let item = saved
         .generated_world
         .floors
@@ -392,12 +392,24 @@ fn bounty_trophy_has_a_distinct_label_in_new_and_existing_quests() {
         .find(|item| item.id == item_id)
         .unwrap();
     item.label.clone_from(trophy_label);
-    item.aliases = vec!["the prism lord".into()];
+    item.aliases = vec!["<quarry> trophy".into()];
     let loaded = CinderRuntime::with_dialogue_generator(pack, saved, dialogue).unwrap();
     let item = loaded.content().item(&item_id).unwrap();
     assert_eq!(item.label, "Prism Lord Trophy");
     assert_eq!(item.description, spec.target_description);
-    assert!(item.aliases.contains(&"prism lord trophy".to_string()));
+    assert!(
+        item.aliases
+            .iter()
+            .any(|alias| alias == "prism lord trophy")
+    );
+    assert!(!item.aliases.iter().any(|alias| alias.contains('<')));
+    let saved_again = loaded.export_state().unwrap();
+    assert!(
+        saved_again.generated_world.floors[&2]
+            .items
+            .iter()
+            .any(|item| item.id == item_id && item.label == "Prism Lord Trophy")
+    );
     assert!(
         loaded
             .quest_summaries()

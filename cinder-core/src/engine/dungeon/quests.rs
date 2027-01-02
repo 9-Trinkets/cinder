@@ -205,7 +205,7 @@ pub(super) fn quest_item_definitions(
 pub(super) fn bounty_trophy_label(quarry: &str, label: &str) -> String {
     let label = humanize_label(label, "");
     let key = normalized_name(&label);
-    if !key.is_empty() && key != normalized_name(quarry) {
+    if !label.contains(['<', '>']) && !key.is_empty() && key != normalized_name(quarry) {
         return label;
     }
     let quarry = quarry.trim();
