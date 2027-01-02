@@ -142,6 +142,7 @@ fn build_sample_floor(
                 "Floor {floor} ({}) bears carved waystone sigils matching the surface Descent Gate.",
                 theme.title
             )),
+            ..StoryArcUpdate::default()
         }],
         faction_updates: vec![FactionUpdate {
             id: "silver_compass".to_string(),
@@ -308,7 +309,6 @@ fn build_sample_floor(
                 resistance: Some(theme.primary_resistance.to_string()),
             })
             .collect(),
-        planned_commission: None,
         next_floor_commissions: sample_commission_for_next_floor(
             floor.saturating_sub(1),
             &theme.title,

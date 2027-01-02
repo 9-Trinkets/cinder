@@ -26,6 +26,7 @@ pub fn run(pack_name: String, floor_number: u32, with_system: bool) -> Result<()
         tactical_plan: sample.tactical_plan.clone(),
         chronicle_delta: sample.chronicle_delta.clone(),
         character_direction: None,
+        story_focus: None,
         npc_movements: Vec::new(),
     };
     let encounters = FloorEncounterSpec {

@@ -1,421 +1,366 @@
 //! Test tier: integration
 
-use cinder_core::content::loader::load_named_pack;
-use cinder_core::content::types::ContentPack;
-use cinder_core::engine::campaign::{CampaignCharter, CampaignRequest};
-use cinder_core::engine::dialogue::{
-    ConversationMemorySummaryRequest, DialogueGenerator, DialogueRequest, MenuIntentDecision,
-    MenuIntentRequest,
-};
-use cinder_core::engine::dungeon::arc::{ArcPlan, ArcPlanningRequest};
+#[path = "reactive_arc_fixtures/mod.rs"]
+mod fixtures;
+
+use cinder_core::content::types::{ActorCapability, DungeonGenerationConfig};
 use cinder_core::engine::dungeon::{
-    DungeonFloorRequest, GeneratedCommissionSpec, GeneratedFloorSpec, QuestObjective, QuestStatus,
+    DesignDeskRole, DungeonFloorRequest, QuestObjective, QuestStatus, build_floor_skeleton,
+    run_design_desk_pipeline,
 };
-use cinder_core::engine::generation::structured::DraftError;
 use cinder_core::engine::runtime::CinderRuntime;
-use cinder_core::engine::state::WorldState;
-use cinder_core::engine::test_fixtures::sample_dungeon_floor;
+use fixtures::{ReactiveDialogue, Scenario, descend, interact_feature, load_lyra_pack};
 use serde_json::json;
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
-#[path = "quest_arc_cases/rescue.rs"]
-mod rescue;
-#[path = "quest_arc_cases/story.rs"]
-mod story;
-#[path = "quest_arc_cases/warning.rs"]
-mod warning;
-fn load_lyra_pack() -> ContentPack {
-    load_named_pack("lyra", Some("en")).expect("load lyra pack")
-}
-
-#[derive(Default)]
-struct ArcDialogue {
-    plans: Mutex<Vec<u32>>,
-    fail_floor: Mutex<Option<u32>>,
-    fail_opening: Mutex<bool>,
-    rescue: bool,
-    warning: bool,
-}
-
-impl DialogueGenerator for ArcDialogue {
-    fn generate(&self, _: &DialogueRequest) -> Result<String, String> {
-        Ok(String::new())
-    }
-
-    fn clarify_menu_intent(&self, _: &MenuIntentRequest) -> Result<MenuIntentDecision, String> {
-        Err("unused in arc test".into())
-    }
-
-    fn summarize_conversation_memory(
-        &self,
-        _: &ConversationMemorySummaryRequest,
-    ) -> Result<String, String> {
-        Ok(String::new())
-    }
-
-    fn generate_campaign(
-        &self,
-        _: &CampaignRequest,
-        _: Option<&str>,
-    ) -> Result<CampaignCharter, DraftError> {
-        let kinds = [
-            "people",
-            "deity",
-            "faith",
-            "realm",
-            "organization",
-            "history",
-            "dungeon",
-            "creature",
-            "dungeon",
-        ];
-        let cast = ["Arven", "Dirin", "Mireth"].map(|name| {
-            json!({
-                "id": name.to_lowercase(), "name":name, "role":"Surveyor",
-                "goal":"Trace the old roads", "connection":"Mapped the outer halls",
-            })
-        });
-        let arcs = ["oath", "guild", "gate"].map(
-            |name| json!({"id": name, "title": name, "premise": "A missing expedition returns."}),
-        );
-        serde_json::from_value(json!({
-            "title": "Roads Below",
-            "opening": "The Guild has returned with a fragment of a map.",
-            "lore": kinds.iter().enumerate().map(|(n, kind)| json!({
-                "id": format!("source_{n}"), "kind": kind,
-                "statement": if n == 8 { "An abandoned bell foundry signaled changes in floodwater." } else { "The lower roads used to bear survey marks." },
-                "topics": [if n == 8 { "bell foundry" } else { "lower roads" }],
-                "visibility": if n == 8 { "gm_only" } else { "public" },
-            })).collect::<Vec<_>>(),
-            "cast": cast,
-            "arcs": arcs,
-        }))
-        .map_err(|error| DraftError::InvalidResponse(error.to_string()))
-    }
-
-    fn plan_quest_arc(
-        &self,
-        request: &ArcPlanningRequest,
-        feedback: Option<&str>,
-    ) -> Result<ArcPlan, DraftError> {
-        let mut plans = self.plans.lock().unwrap();
-        let follow_up_attempt = plans.iter().filter(|ordinal| **ordinal == 2).count();
-        plans.push(request.ordinal);
-        if request.ordinal == 1 && *self.fail_opening.lock().unwrap() {
-            return Err(DraftError::InvalidResponse("invalid opening draft".into()));
-        }
-        if self.rescue || self.warning {
-            return story::draft(self.rescue, request);
-        }
-        if request.ordinal == 2 {
-            assert!(
-                request
-                    .facts
-                    .iter()
-                    .any(|fact| fact.statement == "The marks were street addresses.")
-            );
-            assert_eq!(request.recent_arcs, ["The Survey"]);
-            assert_eq!(request.available_primary_lore_ids, ["source_8"]);
-            assert_eq!(
-                feedback,
-                if follow_up_attempt % 2 == 1 {
-                    Some("lore_ids[0] must use an eligible primary source: source_8")
-                } else {
-                    None
-                }
-            );
-        }
-        if request.ordinal == 2 && follow_up_attempt >= 3 {
-            return serde_json::from_value(json!({
-                "title": "The Drowned Bells",
-                "central_question": "Why did the last flood bell fall silent?",
-                "lore_ids": ["source_8", "source_6"],
-                "beats": [
-                    {"quest_type":"investigate_site","title":"A Silent Bell","target":"Flood Bell",
-                     "objective":"Study the mounting.","discovery":"The warnings were sounded with a Bronze Clapper."},
-                    {"quest_type":"retrieve_memento","title":"The Bell Founder's Order","target":"Wax Tablet",
-                     "objective":"Recover the order.","discovery":"The founders moved the warnings underground."},
-                    {"quest_type":"investigate_site","title":"The Flood Gate","target":"Sluice Frame",
-                     "objective":"Read the frame.","discovery":"The bell was wired to open a bypass sluice."}
-                ],
-                "finale": {
-                    "kind":"unlock_location","room_title":"The Bell Foundry",
-                    "room_description":"An iron cradle spans a dry channel.",
-                    "anticipation":"The old bell hums.",
-                    "revelation":"Its lever still controls a hidden sluice that could divert the next flood.",
-                    "artifact":{"name":"Bronze Clapper","description":"An etched clapper from the flood bell.","template":"trade_good"}
-                }
-            })).map_err(|error| DraftError::InvalidResponse(error.to_string()));
-        }
-        serde_json::from_value(json!({
-            "title": if request.ordinal == 1 { "The Survey" } else { "The Second Road" },
-            "central_question": "What did the survey marks identify?",
-            "lore_ids": ["source_6"],
-            "beats": [
-                {"quest_type":"investigate_site","title":"A Survey Mark","target":"Survey Mark",
-                   "objective":"Study the mark.","discovery":"The surveyor authenticated each address with the Civic Seal."},
-                {"quest_type":"retrieve_memento","title":"A Missing Plate","target":"Route Plate",
-                 "objective":"Recover the plate.","discovery":"The plate aligns with the mark."},
-                {"quest_type":"investigate_site","title":"A Sealed Threshold","target":"Sealed Threshold",
-                 "objective":"Read the frame.","discovery":"The marks were street addresses."}
-            ],
-            "finale": {
-                "kind":"unlock_location","room_title":"The Lost Square",
-                "room_description":"Old street addresses ring an empty square.",
-                "anticipation":"The plate slips into the frame.",
-                "revelation":"The marks were street addresses. The Civic Seal authenticated each one.",
-                "artifact":{"name":"Civic Seal","description":"An engraved bronze seal.","template":"accessory"}
-            }
-        })).map_err(|error| DraftError::InvalidResponse(error.to_string()))
-    }
-
-    fn generate_dungeon_floor(
-        &self,
-        request: &DungeonFloorRequest,
-    ) -> Result<GeneratedFloorSpec, String> {
-        let mut failed = self.fail_floor.lock().unwrap();
-        if *failed == Some(request.floor_number) {
-            *failed = None;
-            return Err("temporary floor writer failure".into());
-        }
-        let mut floor = sample_dungeon_floor(request);
-        floor.next_floor_commissions.clear();
-        if self.warning && request.floor_number == 4 {
-            warning::supply_sender(&mut floor);
-        } else if request.floor_number == 1 {
-            floor.planned_commission = Some(GeneratedCommissionSpec {
-                archetype: "avenge_foe".into(),
-                sites: vec![cinder_core::engine::dungeon::QuestSiteDraft {
-                    inspect_text: "A scratch in the green stone.".into(),
-                    ..Default::default()
-                }],
-                ..Default::default()
-            });
-        }
-        Ok(floor)
-    }
-}
 
 #[test]
-fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
-    let recorder = Arc::new(ArcDialogue {
-        fail_floor: Mutex::new(Some(3)),
-        ..Default::default()
-    });
-    let dialogue: Arc<dyn DialogueGenerator> = recorder.clone();
+fn reactive_story_thread_unlocks_mapped_hidden_chamber_without_deadlocking_on_skipped_quests() {
+    let pack = load_lyra_pack();
+    let dialogue = Arc::new(ReactiveDialogue::new(Scenario::HiddenChamber));
     let mut runtime =
-        CinderRuntime::new_game_with_dialogue_generator(load_lyra_pack(), Arc::clone(&dialogue), 1)
-            .unwrap();
-    assert_eq!(*recorder.plans.lock().unwrap(), [1]);
+        CinderRuntime::new_game_with_dialogue_generator(pack, dialogue.clone(), 7).unwrap();
 
-    let descend = |runtime: &mut CinderRuntime, floor| {
-        let mut state = runtime.export_state().unwrap();
-        let pack = runtime.content().clone();
-        state.pending_floor_generation = Some(floor);
-        *runtime =
-            CinderRuntime::with_dialogue_generator(pack, state, Arc::clone(&dialogue)).unwrap();
-        runtime.generate_pending_floor()
-    };
-    let interact = |runtime: &mut CinderRuntime, floor, feature_id: &str| {
-        let state = runtime.export_state().unwrap();
-        let (room, feature) = state.generated_world.floors[&floor]
-            .rooms
+    descend(&mut runtime, &dialogue, 1);
+    let q1_id = runtime
+        .export_state()
+        .unwrap()
+        .generated_world
+        .quests
+        .iter()
+        .find(|q| q.title == "Floodgate Brass Marks")
+        .unwrap()
+        .id
+        .clone();
+    let site1_id = format!("quest_site_{q1_id}_1");
+    let study1 = interact_feature(&mut runtime, &dialogue, 1, &site1_id);
+    assert!(
+        study1
+            .lines
             .iter()
-            .find_map(|room| {
-                room.features
-                    .iter()
-                    .find(|feature| feature.id == feature_id)
-                    .map(|feature| (room, feature))
-            })
-            .unwrap();
-        let command = format!("do {}:{}", feature.id, feature.interactions[0].id);
-        let room_id = room.id.clone();
-        let mut state = state;
-        state.current_room_id = room_id.clone();
-        state.set_actor_room("player", &room_id);
-        *runtime = CinderRuntime::with_dialogue_generator(
-            runtime.content().clone(),
-            state,
-            Arc::clone(&dialogue),
-        )
-        .unwrap();
-        runtime.run_turn(&command).unwrap()
-    };
-
-    descend(&mut runtime, 1).unwrap();
-    let state = runtime.export_state().unwrap();
-    let QuestObjective::InvestigateSite { sites, .. } = &state.generated_world.quests[0].objective
-    else {
-        panic!("planned type must override the writer's type")
-    };
-    assert_eq!(sites[0].inspect_text, "A scratch in the green stone.");
-    descend(&mut runtime, 2).unwrap();
-    assert_eq!(
-        runtime.export_state().unwrap().generated_world.quests.len(),
-        1
+            .any(|l| l.text.contains("sealed bell vault below"))
     );
-    interact(&mut runtime, 1, "quest_site_planned_arc_1_beat_1_1");
+    let world_after_f1 = runtime.export_state().unwrap().generated_world;
+    let mystery_f1 = world_after_f1
+        .chronicle
+        .arcs
+        .iter()
+        .find(|a| a.id == "arc_mystery")
+        .unwrap();
+    assert_eq!(mystery_f1.stage, "investigated");
 
-    let room_before_failure = runtime.export_state().unwrap().current_room_id;
-    let error = descend(&mut runtime, 3).unwrap_err();
-    assert!(error.to_string().contains("temporary floor writer failure"));
-    let failed = runtime.export_state().unwrap();
-    assert_eq!(failed.pending_floor_generation, Some(3));
-    assert_eq!(failed.current_room_id, room_before_failure);
-    assert!(!failed.generated_world.floors.contains_key(&3));
-    assert_eq!(failed.generated_world.quests.len(), 1);
-    runtime.generate_pending_floor().unwrap();
-    interact(&mut runtime, 3, "quest_memento_planned_arc_1_beat_2");
-    descend(&mut runtime, 4).unwrap();
-    let before = runtime.export_state().unwrap();
-    let floor = &before.generated_world.floors[&4];
-    let threshold = floor
+    // Floor 2 has an uncompleted quest — skipping it MUST NOT stall Floor 3 or arc_mystery.
+    descend(&mut runtime, &dialogue, 2);
+    descend(&mut runtime, &dialogue, 3);
+
+    let state_f3 = runtime.export_state().unwrap();
+    let q3 = state_f3
+        .generated_world
+        .quests
+        .iter()
+        .find(|q| q.title == "The Foundry Threshold")
+        .unwrap()
+        .clone();
+    assert_eq!(q3.follows_quest_id.as_deref(), Some(q1_id.as_str()));
+    assert_eq!(q3.chain_step, Some(2));
+
+    let floor3 = state_f3.generated_world.floors.get(&3).unwrap();
+    let chamber_id = format!("{}_chamber", q3.id);
+    assert!(floor3.rooms.iter().any(|r| r.id == chamber_id));
+    let map_coords: BTreeSet<(i32, i32)> = floor3
+        .map
         .rooms
         .iter()
-        .find(|room| {
-            room.exits
-                .iter()
-                .any(|exit| exit.room_id == "planned_arc_1_beat_3_chamber")
-        })
-        .unwrap();
-    assert!(
-        runtime
-            .content()
-            .resolve_exit_for(&before, &threshold.id, "The Lost Square")
-            .is_none()
-    );
-    assert!(
-        !before
-            .generated_world
-            .chronicle
-            .facts
-            .iter()
-            .any(|fact| fact.statement == "The marks were street addresses.")
-    );
+        .map(|r| (r.x.round() as i32, r.y.round() as i32))
+        .collect();
+    assert!(floor3.map.rooms.iter().any(|r| r.room_id == chamber_id));
+    assert_eq!(map_coords.len(), floor3.map.rooms.len());
 
-    let scene = interact(&mut runtime, 4, "quest_site_planned_arc_1_beat_3_1");
-    assert!(runtime.consume_pending_paced_reveal().unwrap());
-    let text: Vec<_> = scene.lines.iter().map(|line| line.text.as_str()).collect();
-    let anticipation = text
-        .iter()
-        .position(|line| *line == "The plate slips into the frame.")
-        .unwrap();
-    assert_eq!(
-        text[anticipation + 1],
-        "A passage opens to The Lost Square."
-    );
-    assert!(!text.contains(&"The Lost Square"));
-    assert!(!text.iter().any(|line| line.contains("street addresses")));
-
-    let saved: WorldState =
-        serde_json::from_str(&serde_json::to_string(&runtime.export_state().unwrap()).unwrap())
-            .unwrap();
-    assert_eq!(saved.current_room_id, threshold.id);
+    let site3_id = format!("quest_site_{}_1", q3.id);
+    let outcome = interact_feature(&mut runtime, &dialogue, 3, &site3_id);
     assert!(
-        runtime
-            .content()
-            .resolve_exit_for(&saved, &threshold.id, "The Lost Square")
-            .is_some()
-    );
-    runtime = CinderRuntime::with_dialogue_generator(
-        runtime.content().clone(),
-        saved,
-        Arc::clone(&dialogue),
-    )
-    .unwrap();
-    let arrival = runtime.run_turn("go The Lost Square").unwrap();
-    assert_eq!(
-        runtime.export_state().unwrap().current_room_id,
-        "planned_arc_1_beat_3_chamber"
-    );
-    let room_card = arrival
-        .lines
-        .iter()
-        .position(|line| line.text == "The Lost Square")
-        .unwrap();
-    assert!(
-        arrival.lines[room_card + 1]
-            .text
-            .contains("Old street addresses ring an empty square.")
-    );
-    assert!(arrival.lines[room_card + 1].text.contains("Civic Seal"));
-    assert!(
-        arrival.lines[room_card + 2]
-            .text
-            .starts_with("The marks were street addresses.")
-    );
-    let artifact_id = "planned_arc_1_beat_3_artifact";
-    assert_eq!(runtime.export_state().unwrap().item_count(artifact_id), 0);
-    runtime.run_turn("take Civic Seal").unwrap();
-    let claimed: WorldState =
-        serde_json::from_str(&serde_json::to_string(&runtime.export_state().unwrap()).unwrap())
-            .unwrap();
-    assert_eq!(claimed.item_count(artifact_id), 1);
-    runtime = CinderRuntime::with_dialogue_generator(
-        runtime.content().clone(),
-        claimed,
-        Arc::clone(&dialogue),
-    )
-    .unwrap();
-    runtime.run_turn("go back").unwrap();
-    let revisit = runtime.run_turn("go The Lost Square").unwrap();
-    assert!(
-        !revisit
+        outcome
             .lines
             .iter()
-            .any(|line| line.text.starts_with("The marks were street addresses."))
+            .any(|l| l.text.contains("releases the counterweight"))
     );
     assert!(
-        !revisit
+        outcome
             .lines
             .iter()
-            .any(|line| line.text.contains("Civic Seal"))
-    );
-    runtime.run_turn("take Civic Seal").unwrap();
-    assert_eq!(runtime.export_state().unwrap().item_count(artifact_id), 1);
-    assert!(descend(&mut runtime, 5).is_err());
-    assert_eq!(*recorder.plans.lock().unwrap(), [1, 2, 2]);
-    let pending = runtime.export_state().unwrap();
-    assert!(!pending.generated_world.floors.contains_key(&5));
-    assert_eq!(pending.pending_floor_generation, Some(5));
-    assert_eq!(pending.generated_world.quests.len(), 3);
-    runtime.generate_pending_floor().unwrap();
-    assert_eq!(*recorder.plans.lock().unwrap(), [1, 2, 2, 2, 2]);
-    let after = runtime.export_state().unwrap();
-    assert_eq!(
-        after.generated_world.quests.last().unwrap().id,
-        "planned_arc_2_beat_1"
-    );
-    assert_eq!(
-        after.generated_world.quests.last().unwrap().title,
-        "A Silent Bell"
+            .any(|l| l.text.contains("Counterweights groan"))
     );
     assert!(
-        runtime
-            .content()
-            .resolve_exit_for(&after, &threshold.id, "The Lost Square")
-            .is_some()
+        outcome
+            .lines
+            .iter()
+            .any(|l| l.text.contains("Drowned Bell Chamber"))
+    );
+
+    let moved = runtime.run_turn("go Drowned Bell Chamber").unwrap();
+    assert!(moved.lines.iter().any(|l| {
+        l.text
+            .contains("warn delvers before the lower shafts flooded")
+    }));
+    let final_state = runtime.export_state().unwrap();
+    let artifact_id = format!("{}_artifact", q3.id);
+    assert!(
+        final_state
+            .loose_room_items(&chamber_id)
+            .iter()
+            .any(|(id, _)| id == &artifact_id)
+    );
+    let resolved_arc = final_state
+        .generated_world
+        .chronicle
+        .arcs
+        .iter()
+        .find(|a| a.id == "arc_mystery")
+        .unwrap();
+    assert_eq!(resolved_arc.stage, "resolved");
+    assert!(
+        resolved_arc
+            .resolution
+            .as_deref()
+            .is_some_and(|r| r.contains("Drowned Bell Chamber"))
     );
 }
 
 #[test]
-fn a_new_campaign_requires_a_saved_arc_before_any_descent() {
-    let designer = Arc::new(ArcDialogue {
-        fail_opening: Mutex::new(true),
-        ..Default::default()
-    });
-    let start =
-        || CinderRuntime::new_game_with_dialogue_generator(load_lyra_pack(), designer.clone(), 1);
-    assert_eq!(
-        start().err().unwrap().to_string(),
-        "quest arc planning failed"
+fn reactive_rescue_climax_seeds_corpse_plays_revival_speech_and_resolves_arc() {
+    let pack = load_lyra_pack();
+    let dialogue = Arc::new(ReactiveDialogue::new(Scenario::Rescue));
+    let mut runtime =
+        CinderRuntime::new_game_with_dialogue_generator(pack, dialogue.clone(), 11).unwrap();
+    descend(&mut runtime, &dialogue, 1);
+
+    let reqs = dialogue.seen_requests.lock().unwrap();
+    assert!(reqs[0].can_revive_delvers);
+    assert!(!reqs[0].rescue_profiles.is_empty());
+    drop(reqs);
+
+    let state = runtime.export_state().unwrap();
+    let (corpse_id, record) = state
+        .generated_world
+        .fallen_delvers
+        .iter()
+        .next()
+        .expect("fallen delver seeded on Floor 1");
+    assert_eq!(record.actor_name, "Neral");
+    let corpse_id = corpse_id.clone();
+    let actor_id = record.actor_id.clone();
+
+    let reviver = runtime
+        .content()
+        .actors
+        .iter()
+        .find(|a| a.has_capability(ActorCapability::Reviver))
+        .unwrap()
+        .clone();
+    let mut state = runtime.export_state().unwrap();
+    state.add_item(&corpse_id);
+    state.current_room_id = reviver.room_id.clone();
+    let runtime =
+        CinderRuntime::with_dialogue_generator(runtime.content().clone(), state, dialogue.clone())
+            .unwrap();
+    let outcome = runtime
+        .run_turn(&format!("do {}:revive_{actor_id}", reviver.id))
+        .unwrap();
+    assert!(
+        outcome
+            .lines
+            .iter()
+            .any(|l| l.text.contains("service stair runs beneath it"))
     );
-    assert_eq!(*designer.plans.lock().unwrap(), [1, 1]);
-    *designer.fail_opening.lock().unwrap() = false;
-    let world = start().unwrap().export_state().unwrap().generated_world;
-    assert!(world.floors.is_empty());
-    let snapshot = world.active_arc.unwrap().inspection_snapshot(&world.quests);
-    let snapshot = serde_json::to_value(snapshot).unwrap();
-    assert_eq!(snapshot["title"], "The Survey");
-    assert_eq!(snapshot["beats"].as_array().unwrap().len(), 3);
-    assert_eq!(snapshot["beats"][0]["status"], "planned");
+    assert!(
+        outcome
+            .lines
+            .iter()
+            .any(|l| l.text.contains("Neral sketches the service stair"))
+    );
+
+    let final_state = runtime.export_state().unwrap();
+    assert!(
+        final_state
+            .generated_world
+            .quests
+            .iter()
+            .any(|q| q.title == "Bring Arven Home" && q.status == QuestStatus::Completed)
+    );
+    let arc = final_state
+        .generated_world
+        .chronicle
+        .arcs
+        .iter()
+        .find(|a| a.id == "arc_personal")
+        .unwrap();
+    assert_eq!(arc.stage, "resolved");
+    assert!(
+        arc.resolution
+            .as_deref()
+            .is_some_and(|r| r.contains("Revived Neral"))
+    );
+}
+
+#[test]
+fn reactive_delivery_climax_passes_warning_context_to_surface_resident_and_resolves_arc() {
+    let pack = load_lyra_pack();
+    let dialogue = Arc::new(ReactiveDialogue::new(Scenario::WarningDelivery));
+    let mut runtime =
+        CinderRuntime::new_game_with_dialogue_generator(pack, dialogue.clone(), 19).unwrap();
+    descend(&mut runtime, &dialogue, 1);
+
+    let state = runtime.export_state().unwrap();
+    let quest = state
+        .generated_world
+        .quests
+        .iter()
+        .find(|q| q.title == "Seal Warning Dispatch")
+        .unwrap()
+        .clone();
+    let QuestObjective::DeliverParcel {
+        parcel_item_id,
+        destination: Some(dest),
+        ..
+    } = &quest.objective
+    else {
+        panic!("expected DeliverParcel with destination");
+    };
+    let dest_room = runtime
+        .content()
+        .actor(&dest.actor_id)
+        .unwrap()
+        .room_id
+        .clone();
+
+    let mut state = runtime.export_state().unwrap();
+    state.add_item(parcel_item_id);
+    state.current_room_id = dest_room;
+    let runtime =
+        CinderRuntime::with_dialogue_generator(runtime.content().clone(), state, dialogue.clone())
+            .unwrap();
+    let outcome = runtime
+        .run_turn(&format!("do {}:deliver_quest_{}", dest.actor_id, quest.id))
+        .unwrap();
+    assert!(
+        outcome
+            .lines
+            .iter()
+            .any(|l| l.text.contains("flags the lower supply routes"))
+    );
+
+    let final_state = runtime.export_state().unwrap();
+    let dialogue_inputs = dialogue.seen_dialogue.lock().unwrap();
+    assert!(
+        dialogue_inputs
+            .iter()
+            .any(|note| note.contains("lower sluices are failing")
+                && note.contains("Corroded sluice pins")),
+        "expected surface resident reaction to receive delivery note and lore, got: {dialogue_inputs:?}"
+    );
+    let arc = final_state
+        .generated_world
+        .chronicle
+        .arcs
+        .iter()
+        .find(|a| a.id == "arc_faction")
+        .unwrap();
+    assert_eq!(arc.stage, "resolved");
+}
+
+#[test]
+fn design_desk_propagates_story_focus_and_guarantees_climax_quest_slot() {
+    let skeleton = build_floor_skeleton(3, 5);
+    let mut config = DungeonGenerationConfig::default();
+    config.quest_count_weights = [1, 0, 0];
+    let request = DungeonFloorRequest::from_skeleton(&skeleton, 3, "en", "Lyra", vec![])
+        .with_generation_config(config, 99)
+        .with_climax_capabilities(true, vec!["delver_spellblade".into()], vec![]);
+
+    let seen_storyteller_prompt = Mutex::new(String::new());
+    let seen_env_prompt = Mutex::new(String::new());
+    let spec = run_design_desk_pipeline(&request, &|role, prompt, _sys| match role {
+        DesignDeskRole::LeadDesigner => Ok(json!({
+            "title": "Drowned Foundry",
+            "biome": "flooded bronze vault",
+            "summary": "Submerged bells hum behind rusted sluices.",
+            "story_focus": {
+                "arc_id": "arc_mystery",
+                "beat_goal": "Unseal the drowned bell chamber.",
+                "is_climax": true
+            }
+        })
+        .to_string()),
+        DesignDeskRole::EnvironmentDesigner => {
+            *seen_env_prompt.lock().unwrap() = prompt;
+            let rooms: Vec<_> = request
+                .rooms
+                .iter()
+                .map(|r| {
+                    json!({
+                        "slot_id": r.slot_id,
+                        "title": format!("Hall {}", r.slot_id),
+                        "summary": "Damp bronze masonry.",
+                        "inspect_text": "Salt crusts the bronze seams."
+                    })
+                })
+                .collect();
+            Ok(json!({"rooms": rooms}).to_string())
+        }
+        DesignDeskRole::EncounterDesigner => Ok(json!({
+            "monsters": [],
+            "guardian": {
+                "name": "Sluice Warden",
+                "inspect_text": "An iron automaton.",
+                "relic_name": "Bronze Keyring",
+                "relic_inspect": "Heavy bronze rings."
+            }
+        })
+        .to_string()),
+        DesignDeskRole::CharacterWriter => Ok(json!({
+            "name": "Vess",
+            "inspect_text": "A lantern-bearing scout.",
+            "greeting": "Watch the sluice gates."
+        })
+        .to_string()),
+        DesignDeskRole::QuestDesigner => {
+            *seen_storyteller_prompt.lock().unwrap() = prompt;
+            Ok(json!({
+                "storyteller_notes": "Concludes arc_mystery.",
+                "commissions": [{
+                    "archetype": "revive_delver",
+                    "title": "Bellkeeper's Return",
+                    "patron_name": "Elda",
+                    "story": "Recover the fallen bellkeeper.",
+                    "arc_id": "arc_mystery",
+                    "arc_title": "The Bell Foundry",
+                    "arc_stage": "resolved",
+                    "target_label": "Orin",
+                    "finale": {
+                        "kind": "resolution",
+                        "scene": "The bells fall silent at last.",
+                        "resolution_summary": "Recovered Orin and ended the mystery."
+                    }
+                }]
+            })
+            .to_string())
+        }
+    })
+    .expect("design desk pipeline succeeds");
+
+    assert!(seen_env_prompt.lock().unwrap().contains("arc_mystery"));
+    assert!(
+        seen_storyteller_prompt
+            .lock()
+            .unwrap()
+            .contains("CLIMAX PAYOFF")
+    );
+    assert!(
+        seen_storyteller_prompt
+            .lock()
+            .unwrap()
+            .contains("revive_delver")
+    );
+    assert_eq!(spec.next_floor_commissions.len(), 1);
+    assert_eq!(spec.next_floor_commissions[0].archetype, "revive_delver");
 }

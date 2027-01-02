@@ -1,10 +1,6 @@
-use super::{CampaignCharter, CampaignRequest};
+use super::CampaignRequest;
 use crate::content::types::ContentPack;
 use crate::engine::dialogue::DialogueGenerator;
-use crate::engine::dungeon::{
-    WorldFact,
-    arc::{ActiveArc, ArcPlanningRequest},
-};
 use crate::engine::generation::structured::{self, DraftError, ProviderRetry};
 use crate::engine::generation::{Failure, Operation, observe};
 use crate::engine::state::WorldState;
@@ -26,7 +22,7 @@ pub(crate) fn initialize(
         return Ok(());
     };
     let request = CampaignRequest::new(content, seed, config.campaign_template.clone());
-    let (charter, chronicle, active_arc) = observe(
+    let (charter, chronicle) = observe(
         Operation::Campaign,
         || {
             let charter = structured::generate(
@@ -49,18 +45,7 @@ pub(crate) fn initialize(
                 (error.to_string(), "campaign generation failed", failure)
             })?;
             let chronicle = charter.seed_chronicle();
-            let active_arc = if config.planned_quest_arcs {
-                Some(plan_opening_arc(
-                    content,
-                    state,
-                    designer,
-                    &charter,
-                    &chronicle.facts,
-                )?)
-            } else {
-                None
-            };
-            Ok((charter, chronicle, active_arc))
+            Ok((charter, chronicle))
         },
         |result| result.as_ref().err().map(|(_, _, failure)| *failure),
     )
@@ -70,35 +55,7 @@ pub(crate) fn initialize(
     })?;
     state.generated_world.chronicle = chronicle;
     state.generated_world.campaign = Some(charter);
-    state.generated_world.planned_quest_arcs = config.planned_quest_arcs;
-    state.generated_world.active_arc = active_arc;
     Ok(())
-}
-
-type OpeningError = (String, &'static str, Failure);
-
-fn plan_opening_arc(
-    content: &ContentPack,
-    state: &WorldState,
-    designer: &dyn DialogueGenerator,
-    charter: &CampaignCharter,
-    facts: &[WorldFact],
-) -> Result<ActiveArc, OpeningError> {
-    const STAGE: &str = "dungeon_arc_planner";
-    ArcPlanningRequest::from_charter(content, state, charter, facts)
-        .generate(designer)
-        .map_err(|error| {
-            let failure = match &error.cause {
-                DraftError::Provider(detail) => Failure::provider(detail, STAGE),
-                DraftError::InvalidResponse(_) => {
-                    Failure::new("invalid_response", "campaign.invalid_arc_draft", STAGE)
-                }
-                DraftError::Validation(_) => {
-                    Failure::new("validation", "campaign.invalid_arc_plan", STAGE)
-                }
-            };
-            (error.to_string(), "quest arc planning failed", failure)
-        })
 }
 
 fn validation_failure(error: &str) -> Failure {

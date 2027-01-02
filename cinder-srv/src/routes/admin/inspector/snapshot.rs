@@ -4,7 +4,7 @@ use cinder_core::{
     content::{loader, types::ContentPack},
     engine::{
         campaign::CampaignCharter,
-        dungeon::{WorldFact, arc::PlannedArcSnapshot, quests::QuestStatus},
+        dungeon::{WorldFact, quests::QuestStatus},
         runtime::CinderRuntime,
         state::{ActorStance, ConversationMemoryLine, GamePhase, WorldState},
     },
@@ -30,7 +30,7 @@ pub(super) enum SavedSection {
     },
     Quests {
         rows: Vec<CompletedQuest>,
-        planned_arc: Option<PlannedArcSnapshot>,
+        story_arcs: Vec<StoryArcSnapshot>,
         authored_available: bool,
     },
     World {
@@ -69,11 +69,7 @@ impl SavedState {
         match section {
             Section::Quests => SavedSection::Quests {
                 rows: completed_quests(&state, content.as_ref()),
-                planned_arc: state
-                    .generated_world
-                    .active_arc
-                    .as_ref()
-                    .map(|arc| arc.inspection_snapshot(&state.generated_world.quests)),
+                story_arcs: project_story_arcs(&state),
                 authored_available: content.is_some(),
             },
             Section::World => SavedSection::World {
@@ -140,6 +136,69 @@ impl From<WorldState> for MemorySnapshot {
 }
 
 #[derive(Serialize)]
+pub(super) struct StoryArcSnapshot {
+    id: String,
+    title: String,
+    premise: String,
+    stage: String,
+    tension: String,
+    involved_actors: Vec<String>,
+    clues: Vec<String>,
+    resolution: Option<String>,
+    quests: Vec<ArcQuestSnapshot>,
+}
+
+#[derive(Serialize)]
+struct ArcQuestSnapshot {
+    id: String,
+    title: String,
+    status: String,
+    floor: u32,
+    chain_step: Option<u32>,
+    finale_location: Option<String>,
+}
+
+fn project_story_arcs(state: &WorldState) -> Vec<StoryArcSnapshot> {
+    state
+        .generated_world
+        .chronicle
+        .arcs
+        .iter()
+        .map(|arc| {
+            let quests = state
+                .generated_world
+                .quests
+                .iter()
+                .filter(|q| q.arc_id.as_deref() == Some(arc.id.as_str()))
+                .map(|q| ArcQuestSnapshot {
+                    id: q.id.clone(),
+                    title: q.title.clone(),
+                    status: q.status.as_str().to_string(),
+                    floor: q.target_floor,
+                    chain_step: q.chain_step,
+                    finale_location: q
+                        .finale
+                        .as_ref()
+                        .and_then(|f| f.chamber_title())
+                        .map(str::to_string),
+                })
+                .collect();
+            StoryArcSnapshot {
+                id: arc.id.clone(),
+                title: arc.title.clone(),
+                premise: arc.premise.clone(),
+                stage: arc.stage.clone(),
+                tension: arc.tension.clone(),
+                involved_actors: arc.involved_actors.clone(),
+                clues: arc.clues.clone(),
+                resolution: arc.resolution.clone(),
+                quests,
+            }
+        })
+        .collect()
+}
+
+#[derive(Serialize)]
 pub(super) struct CompletedQuest {
     id: String,
     title: String,
@@ -166,7 +225,7 @@ fn completed_quests(state: &WorldState, content: Option<&ContentPack>) -> Vec<Co
                 .map(|lore| lore.statement.clone())
                 .filter(|outcome| !outcome.trim().is_empty())
                 .or_else(|| {
-                    let id = format!("{}_discovery", quest.id);
+                    let id = format!("{}_resolution", quest.id);
                     state
                         .generated_world
                         .chronicle

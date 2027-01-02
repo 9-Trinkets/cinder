@@ -217,8 +217,9 @@ pub(crate) fn complete_quest(
         .map(|c| (c.stat_id.as_str(), c.label.as_str()))
         .unwrap_or(("gold", "Gold"));
     grant_quest_rewards(state, content, &player_id, currency_stat, &quest);
-    let planned = super::arc::complete_beat(state, content, &quest, lines.as_deref_mut());
-    record_quest_chronicle_effects(state, &quest, planned);
+    let finale_resolution =
+        super::quests_finale::play_quest_finale(state, content, &quest, lines.as_deref_mut());
+    record_quest_chronicle_effects(state, &quest, finale_resolution.as_deref());
 
     let npc_name = turn_in_actor
         .as_ref()
@@ -273,6 +274,7 @@ fn queue_turn_in_memory_and_reaction(
     let QuestObjective::DeliverParcel {
         recipient_name,
         parcel_label,
+        delivery_note,
         destination,
         ..
     } = &quest.objective
@@ -286,15 +288,17 @@ fn queue_turn_in_memory_and_reaction(
         quest.target_floor
     );
     let mut reaction_instruction = "Thank them for bringing it back safely.";
-    if let Some(warning) = state
-        .generated_world
-        .active_arc
+    if !delivery_note.trim().is_empty() {
+        delivery.push_str(&format!(" Note from the sender: {}", delivery_note.trim()));
+    }
+    if let Some(lore) = quest
+        .lore
         .as_ref()
-        .and_then(|arc| arc.delivered_warning_context(&quest.id))
+        .map(|l| l.statement.trim())
+        .filter(|s| !s.is_empty())
     {
-        delivery.push_str(&warning);
-        reaction_instruction =
-            "Acknowledge the warning without claiming it has already changed events.";
+        delivery.push_str(&format!(" What this reveals: {lore}"));
+        reaction_instruction = "React specifically to what this dispatch reveals without claiming it has already resolved dangers below.";
     }
     state
         .generated_world
@@ -380,7 +384,11 @@ fn grant_quest_rewards(
     }
 }
 
-fn record_quest_chronicle_effects(state: &mut WorldState, quest: &GeneratedQuest, planned: bool) {
+fn record_quest_chronicle_effects(
+    state: &mut WorldState,
+    quest: &GeneratedQuest,
+    finale_resolution: Option<&str>,
+) {
     if let Some(lore) = &quest.lore {
         state.generated_world.chronicle.record_fact(
             quest.target_floor,
@@ -393,39 +401,8 @@ fn record_quest_chronicle_effects(state: &mut WorldState, quest: &GeneratedQuest
             },
         );
     }
-    if let Some(arc_id) = quest.arc_id.as_deref().filter(|_| !planned) {
-        let arc_title = quest
-            .arc_title
-            .clone()
-            .unwrap_or_else(|| quest.title.clone());
-        let clue = quest
-            .lore
-            .as_ref()
-            .map(|l| l.statement.clone())
-            .unwrap_or_else(|| {
-                format!(
-                    "Completed '{}' on Floor {}.",
-                    quest.title, quest.target_floor
-                )
-            });
-        let stage = match quest.chain_step.unwrap_or(1) {
-            1 => "investigated",
-            2 => "escalated",
-            _ => "climax",
-        };
-        state.generated_world.chronicle.apply_delta(
-            quest.target_floor,
-            &ChronicleDelta {
-                arc_updates: vec![StoryArcUpdate {
-                    id: arc_id.to_string(),
-                    title: arc_title,
-                    premise: quest.story.clone(),
-                    stage: Some(stage.to_string()),
-                    new_clue: Some(clue),
-                }],
-                ..ChronicleDelta::default()
-            },
-        );
+    if let Some(arc_id) = quest.arc_id.as_deref() {
+        record_quest_arc_update(state, quest, arc_id, finale_resolution);
     }
     state.generated_world.chronicle.record_deed(format!(
         "Completed Guild commission '{}' for {} on Floor {}.",
@@ -435,6 +412,74 @@ fn record_quest_chronicle_effects(state: &mut WorldState, quest: &GeneratedQuest
         "Word around the Guild is an adventurer completed '{}' for {} on Floor {}.",
         quest.title, quest.patron_name, quest.target_floor
     ));
+}
+
+fn record_quest_arc_update(
+    state: &mut WorldState,
+    quest: &GeneratedQuest,
+    arc_id: &str,
+    finale_resolution: Option<&str>,
+) {
+    let clue = quest
+        .lore
+        .as_ref()
+        .map(|l| l.statement.clone())
+        .unwrap_or_else(|| {
+            format!(
+                "Completed '{}' on Floor {}.",
+                quest.title, quest.target_floor
+            )
+        });
+    let resolves = finale_resolution.is_some()
+        || matches!(quest.arc_stage.as_deref(), Some("climax" | "resolved"));
+    let stage = if resolves {
+        "resolved"
+    } else {
+        match quest.arc_stage.as_deref() {
+            Some("foreshadowed") => "foreshadowed",
+            Some("investigated") => "investigated",
+            Some("escalated") => "escalated",
+            _ => match quest.chain_step.unwrap_or(1) {
+                1 => "investigated",
+                2 => "escalated",
+                _ => "climax",
+            },
+        }
+    };
+    let mut involved_actors = Vec::new();
+    if !quest.patron_name.trim().is_empty() && quest.patron_name != "The Guild" {
+        involved_actors.push(quest.patron_name.clone());
+    }
+    match &quest.objective {
+        QuestObjective::DeliverParcel { recipient_name, .. }
+            if !recipient_name.trim().is_empty() =>
+        {
+            involved_actors.push(recipient_name.clone());
+        }
+        QuestObjective::ReviveDelver { actor_name, .. } if !actor_name.trim().is_empty() => {
+            involved_actors.push(actor_name.clone());
+        }
+        _ => {}
+    }
+    state.generated_world.chronicle.apply_delta(
+        quest.target_floor,
+        &ChronicleDelta {
+            arc_updates: vec![StoryArcUpdate {
+                id: arc_id.to_string(),
+                title: quest
+                    .arc_title
+                    .clone()
+                    .unwrap_or_else(|| quest.title.clone()),
+                premise: quest.story.clone(),
+                stage: Some(stage.to_string()),
+                tension: None,
+                involved_actors,
+                new_clue: Some(clue.clone()),
+                resolution: resolves.then(|| finale_resolution.map(str::to_string).unwrap_or(clue)),
+            }],
+            ..ChronicleDelta::default()
+        },
+    );
 }
 
 fn find_quest_registrar_in_room(

@@ -11,27 +11,8 @@ use super::design_desk_quest_prompts::{
     format_environment_quest_obligations, format_lead_quest_context,
 };
 use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
-use super::quest_storyteller::SurfaceResidentBrief;
 use super::spec::{DungeonFloorRequest, GeneratedRoomFlavor, SkeletonRoomBrief};
 use super::tactics::tactical_catalog_prompt;
-
-pub(super) fn format_surface_residents(residents: &[SurfaceResidentBrief]) -> String {
-    if residents.is_empty() {
-        return "- (No specific named Guild figures defined; introduce grounded patrons as needed.)".to_string();
-    }
-    residents
-        .iter()
-        .map(|r| {
-            let mut line = format!("- [{}] {} at {}", r.actor_id, r.name, r.room_title);
-            if !r.bio.is_empty() {
-                line.push_str(" — ");
-                line.push_str(&r.bio);
-            }
-            line
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-}
 
 pub(super) const LEAD_DESIGNER_SYSTEM_PROMPT: &str = "\
 You are the Lead Dungeon Designer and Creative Director for an atmospheric fantasy dungeon-crawler RPG.
@@ -109,7 +90,8 @@ pub fn build_lead_pitch_prompt(
     format!(
         "Floor Number: {floor}\nHero Level: {level}\nLocale: {locale}\n\n\
 Previous Floors (choose a COMPLETELY DIFFERENT underground biome and mood):\n{prior}\n\n\
-Campaign Chronicle & Player History (continue active arcs and react to player deeds & conversations):\n{chronicle_section}{quest_block}{existing_npcs_block}\n\n\
+Campaign Chronicle & Player History (advance active story threads reactively based on player deeds, conversations, and party/cast history):\n{chronicle_section}{quest_block}{existing_npcs_block}\n\n\
+Story Thread Direction: If there is an unresolved thread in Active Story Threads that fits this floor and recent player interactions, spotlight ONE thread in `story_focus` (`arc_id`, `beat_goal`, `is_climax`). Set `is_climax` to true only when that thread is already at `escalated` or `climax` (or has 2+ discoveries) and is ready for a satisfying payoff on this floor; otherwise advance it reactively through `chronicle_delta.arc_updates` (updating `stage`, `tension`, `involved_actors`, and `new_clue`). Once all active threads resolve, you may seed a new thread grounded in world history and player deeds. Set `story_focus` to null if this floor should stand on its own.\n\n\
 World Fact Rules: Add at most 2 fact_updates. Use them only for durable non-mechanical lore established or inspired by prior events and conversations. Preserve existing fact ids and statements unless later evidence genuinely expands them. Use public only for broadly knowable truths; keep hidden discoveries gm_only. Never publish private conversation details or treat unsupported player claims as fact.\n\n\
 {char_rule}\n\n\
 Player Combat Profile & Recent Doctrines (adapt tactics without repeating recent doctrines):\n{telemetry_section}\n\n\
@@ -120,7 +102,8 @@ Return ONLY a valid JSON object with these exact keys:\n\
   \"biome\": \"short biome phrase\",\n\
   \"summary\": \"1-2 sentence atmospheric overview of this floor\",\n\
   \"tactical_plan\": {{\"doctrine_name\": \"...\", \"summary\": \"...\", \"counterplay_hint\": \"...\", \"motifs\": [\"...\"]}},\n\
-  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"new_clue\": \"...\"}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
+  \"story_focus\": {{\"arc_id\": \"existing_or_new_arc_id\", \"beat_goal\": \"1 concise sentence on how Floor {floor} advances or resolves this thread\", \"is_climax\": false}},\n\
+  \"chronicle_delta\": {{\"arc_updates\": [{{\"id\": \"...\", \"title\": \"...\", \"premise\": \"...\", \"stage\": \"foreshadowed|investigated|escalated|climax|resolved\", \"tension\": \"current active question or complication\", \"involved_actors\": [\"NPC names\"], \"new_clue\": \"...\", \"resolution\": null}}], \"faction_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"agenda\": \"...\", \"disposition_delta\": 0, \"notes\": \"...\"}}], \"cast_updates\": [{{\"id\": \"...\", \"name\": \"...\", \"role\": \"...\", \"goal\": \"...\", \"status\": \"delving|surface|missing|rival\", \"relationship\": \"...\", \"note\": \"...\"}}], \"rumors\": [\"...\"], \"fact_updates\": [{{\"id\": \"stable_fact_id\", \"topics\": [\"names and phrases players may ask about\"], \"statement\": \"one durable objective lore fact\", \"kind\": \"mythology|species|location|history|culture|institution|other\", \"visibility\": \"gm_only|public\"}}]}},\n\
   \"character_direction\": {{\"include_npc\": {include_npc}, \"guidance\": \"...\"}}{movements_schema}\n\
 }}",
         floor = request.floor_number,
@@ -413,17 +396,6 @@ fn format_known_npcs_section(
         .join("\n")
 }
 
-pub(super) fn format_surface_setting(request: &DungeonFloorRequest) -> String {
-    if request.surface_locations.is_empty() {
-        "The Guild (surface): Adventurers' Guild above the dungeon".to_string()
-    } else {
-        format!(
-            "The Guild (surface): {}",
-            request.surface_locations.join(", ")
-        )
-    }
-}
-
 pub(super) fn format_previous_floors(request: &DungeonFloorRequest) -> String {
     if request.previous_floors.is_empty() {
         "None yet — this is the very first floor below the surface.".to_string()
@@ -455,6 +427,18 @@ fn format_pitch_brief(pitch: &FloorPitchSpec) -> String {
             plan.motifs.join(", "),
             plan.summary,
             plan.counterplay_hint
+        ));
+    }
+    if let Some(focus) = pitch.story_focus.as_ref().filter(|f| f.is_active()) {
+        let cadence = if focus.is_climax {
+            "climax payoff"
+        } else {
+            "developing beat"
+        };
+        lines.push(format!(
+            "- Story Thread Focus [{}] ({cadence}): {}",
+            focus.arc_id.trim(),
+            focus.beat_goal.trim()
         ));
     }
     lines.join("\n")

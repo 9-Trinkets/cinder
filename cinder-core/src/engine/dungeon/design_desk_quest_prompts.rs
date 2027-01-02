@@ -2,9 +2,112 @@
 //! rooms, encounters, and floor NPCs weave in active Guild commissions targeting
 //! the current floor.
 
-use super::design_desk_direction::CharacterDirectionBrief;
+use super::design_desk::FloorPitchSpec;
+use super::design_desk_direction::{CharacterDirectionBrief, FloorNpcBrief};
+use super::quest_storyteller::SurfaceResidentBrief;
 use super::quests::QuestObligation;
 use super::spec::DungeonFloorRequest;
+
+pub(super) fn format_surface_residents(residents: &[SurfaceResidentBrief]) -> String {
+    if residents.is_empty() {
+        return "- (No specific named Guild figures defined; introduce grounded patrons as needed.)".to_string();
+    }
+    residents
+        .iter()
+        .map(|r| {
+            let mut line = format!("- [{}] {} at {}", r.actor_id, r.name, r.room_title);
+            if !r.bio.is_empty() {
+                line.push_str(" — ");
+                line.push_str(&r.bio);
+            }
+            line
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+pub(super) fn format_surface_setting(request: &DungeonFloorRequest) -> String {
+    if request.surface_locations.is_empty() {
+        "The Guild (surface): Adventurers' Guild above the dungeon".to_string()
+    } else {
+        format!(
+            "The Guild (surface): {}",
+            request.surface_locations.join(", ")
+        )
+    }
+}
+
+pub(super) fn format_story_focus_brief(
+    request: &DungeonFloorRequest,
+    pitch: &FloorPitchSpec,
+) -> String {
+    let Some(focus) = pitch.story_focus.as_ref().filter(|f| f.is_active()) else {
+        return String::new();
+    };
+    let arc_id = focus.arc_id.trim();
+    let thread_line = request
+        .chronicle
+        .arcs
+        .iter()
+        .find(|a| a.id == arc_id)
+        .map(|a| format!("[{}] \"{}\" (stage: {})", a.id, a.title, a.stage))
+        .unwrap_or_else(|| format!("[{arc_id}]"));
+    let mut out = format!(
+        "\nStory Thread Focus for Slot 1: advance {thread_line} — Goal: {}\n",
+        focus.beat_goal.trim()
+    );
+    if focus.is_climax {
+        let templates = request
+            .artifact_templates
+            .iter()
+            .map(|t| format!("{t:?}").to_ascii_lowercase())
+            .collect::<Vec<_>>()
+            .join("|");
+        let tpl = if templates.is_empty() {
+            "weapon|armor|accessory|trade_good".to_string()
+        } else {
+            templates
+        };
+        out.push_str(&format!(
+            "CLIMAX PAYOFF: Slot 1 resolves this thread. Set arc_stage to \"resolved\" and attach `finale`:\n\
+- Hidden chamber payoff: {{\"kind\":\"unlock_chamber\",\"room_title\":\"...\",\"room_description\":\"...\",\"anticipation\":\"...\",\"revelation\":\"...\",\"artifact\":{{\"name\":\"...\",\"description\":\"...\",\"template\":\"{tpl}\"}},\"resolution_summary\":\"1 concise settled-history sentence\"}}\n\
+- OR narrative aftermath: {{\"kind\":\"resolution\",\"scene\":\"short literary aftermath + concrete lead deeper down\",\"resolution_summary\":\"1 concise settled-history sentence\"}}\n"
+        ));
+        if request.can_revive_delvers && !request.rescue_profiles.is_empty() {
+            out.push_str(&format!(
+                "- Optional climax archetype: you may set Slot 1 archetype to \"revive_delver\" (recover & revive a fallen delver at the surface altar) with target_label = delver's short name and rescue = {{\"appearance\":\"...\",\"background\":\"...\",\"persona\":\"...\",\"profile_id\":\"one of [{}]\",\"recruitment_line\":\"...\",\"revival_speech\":\"first-person spoken revelation connecting to this thread\"}}.\n",
+                request.rescue_profiles.join(", ")
+            ));
+        }
+    }
+    out
+}
+
+pub(super) fn format_floor_npcs_summary(floor_npcs: &[FloorNpcBrief]) -> String {
+    if floor_npcs.is_empty() {
+        return "None (solitary floor)".to_string();
+    }
+    floor_npcs
+        .iter()
+        .map(|npc| {
+            let display = match npc
+                .title
+                .as_deref()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+            {
+                Some(title) => format!("{}, {}", npc.name, title),
+                None => npc.name.clone(),
+            };
+            if npc.notes.is_empty() {
+                format!("{display} — {}", npc.inspect_text)
+            } else {
+                format!("{display} — {} ({})", npc.inspect_text, npc.notes.join(" "))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" | ")
+}
 
 /// Compact obligation note passed into Stage 1 (`LeadDesigner`) when the
 /// current floor has a mandatory `deliver_parcel` recipient NPC.
@@ -27,9 +130,6 @@ pub(super) fn format_lead_quest_context(request: &DungeonFloorRequest) -> String
             request.floor_number,
             delivery_reqs.join("\n")
         ));
-    }
-    if let Some(beat) = &request.planned_arc_beat {
-        obligations.push(beat.floor_brief());
     }
     obligations.join("\n\n")
 }

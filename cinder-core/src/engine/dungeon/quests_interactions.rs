@@ -2,8 +2,7 @@
 
 use super::quests::{
     GeneratedQuest, QuestObjective, QuestStatus, is_quest_ready_to_turn_in,
-    posted_quests_deepest_first, quest_objective_summary, quest_progress_text,
-    quest_reward_summary,
+    quest_objective_summary, quest_progress_text, quest_reward_summary,
 };
 use crate::content::types::{
     ActorCapability, ActorDefinition, ContentPack, Interaction, PackMessage, RoomFeatureDefinition,
@@ -17,6 +16,17 @@ const READ_QUEST_PREFIX: &str = "read_quest_";
 const ACCEPT_QUEST_PREFIX: &str = "accept_quest_";
 const COLLECT_QUEST_PREFIX: &str = "collect_quest_";
 const DELIVER_QUEST_PREFIX: &str = "deliver_quest_";
+
+fn posted_quests_deepest_first(state: &WorldState) -> Vec<&GeneratedQuest> {
+    let mut posted: Vec<&GeneratedQuest> = state
+        .generated_world
+        .quests
+        .iter()
+        .filter(|q| q.status == QuestStatus::Posted)
+        .collect();
+    posted.sort_by(|a, b| b.target_floor.cmp(&a.target_floor));
+    posted
+}
 
 /// Resolves [`WorldEffect::ReadQuestBoard`], rendering either a single posted
 /// commission slip (when `quest_id` is given) or an empty-board notice.
@@ -276,16 +286,48 @@ fn own_patron_quest_note(state: &WorldState, actor_id: &str) -> Option<String> {
     })
 }
 
+fn involved_story_thread_note(state: &WorldState, actor: &ActorDefinition) -> Option<String> {
+    let threads: Vec<String> = state
+        .generated_world
+        .chronicle
+        .arcs
+        .iter()
+        .filter(|arc| {
+            !arc.is_resolved()
+                && arc
+                    .involved_actors
+                    .iter()
+                    .any(|name| name.eq_ignore_ascii_case(actor.name.trim()))
+        })
+        .take(2)
+        .map(|arc| {
+            let detail = if arc.tension.trim().is_empty() {
+                arc.premise.as_str()
+            } else {
+                arc.tension.trim()
+            };
+            format!("{} ({}): {detail}", arc.title, arc.stage)
+        })
+        .collect();
+    (!threads.is_empty()).then(|| {
+        format!(
+            "Ongoing Labyrinth threads you are personally involved in: {}.",
+            threads.join("; ")
+        )
+    })
+}
+
 pub(crate) fn quest_grounding_notes_for_actor(
     state: &WorldState,
     actor: &ActorDefinition,
 ) -> Vec<String> {
-    if state.generated_world.quests.is_empty() {
-        return Vec::new();
-    }
-    let mut notes = own_patron_quest_note(state, &actor.id)
+    let mut notes: Vec<String> = own_patron_quest_note(state, &actor.id)
         .into_iter()
-        .collect::<Vec<_>>();
+        .chain(involved_story_thread_note(state, actor))
+        .collect();
+    if state.generated_world.quests.is_empty() {
+        return notes;
+    }
     let is_registrar = actor.has_capability(ActorCapability::QuestRegistrar);
     let is_listener = actor.has_capability(ActorCapability::PublicRumorListener);
     if !is_registrar && !is_listener {

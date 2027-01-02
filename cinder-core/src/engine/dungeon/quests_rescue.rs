@@ -1,7 +1,8 @@
+use super::materialize::humanize_label;
 use super::quest_storyteller::collect_surface_residents;
-use super::quests::{GeneratedCommissionSpec, GeneratedQuest, QuestObjective, QuestStatus};
+use super::quests::{GeneratedCommissionSpec, QuestObjective, QuestStatus};
 use super::quests_materialize::candidate_room_indices;
-use super::quests_spec::commission_with_objective;
+use super::quests_spec::deserialize_null_default;
 use super::recovery::{corpse_item_id_for_actor, place_fallen_delver};
 use super::spec::GeneratedNpcFlavor;
 use super::types::GeneratedFloor;
@@ -21,7 +22,23 @@ pub struct RescuedDelver {
     pub(super) revival_speech: String,
 }
 
-pub(super) fn profile_ids(content: &ContentPack) -> Vec<String> {
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RescuedDelverDraft {
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub appearance: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub background: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub persona: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub profile_id: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub recruitment_line: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub revival_speech: String,
+}
+
+pub(crate) fn profile_ids(content: &ContentPack) -> Vec<String> {
     content
         .actor_profiles_with_capability(ActorCapability::DungeonDelver)
         .into_iter()
@@ -30,13 +47,14 @@ pub(super) fn profile_ids(content: &ContentPack) -> Vec<String> {
         .collect()
 }
 
-pub(super) fn can_plan(content: &ContentPack, state: &WorldState) -> bool {
+pub(crate) fn can_plan(content: &ContentPack, state: &WorldState) -> bool {
     let health = &content.settings.combat.health_stat_id;
-    content
-        .stats
-        .actor
-        .get(health)
-        .is_some_and(|stat| stat.clamp(0) == 0 && stat.clamp(1) == 1)
+    !profile_ids(content).is_empty()
+        && content
+            .stats
+            .actor
+            .get(health)
+            .is_some_and(|stat| stat.clamp(0) == 0 && stat.clamp(1) == 1)
         && collect_surface_residents(content, state)
             .iter()
             .any(|resident| {
@@ -48,19 +66,53 @@ pub(super) fn can_plan(content: &ContentPack, state: &WorldState) -> bool {
             })
 }
 
-pub(super) fn commission(
+pub(super) fn build_rescue_objective(
+    quest_id: &str,
     spec: &GeneratedCommissionSpec,
-    floor_number: u32,
     content: &ContentPack,
-    id: String,
-    delver: Option<Box<RescuedDelver>>,
-) -> Option<GeneratedQuest> {
-    let objective = QuestObjective::ReviveDelver {
-        actor_id: format!("{id}_delver"),
-        actor_name: spec.target_label.trim().to_string(),
+) -> Option<QuestObjective> {
+    let actor_name = humanize_label(&spec.target_label, "Fallen Delver");
+    let valid_profiles = profile_ids(content);
+    let delver = spec.rescue.as_ref().and_then(|draft| {
+        let profile_id = valid_profiles
+            .iter()
+            .find(|id| id.eq_ignore_ascii_case(draft.profile_id.trim()))
+            .or_else(|| valid_profiles.first())?
+            .clone();
+        let appearance = {
+            let trimmed = draft.appearance.trim();
+            if trimmed.is_empty() {
+                format!(
+                    "{actor_name}, a battle-worn delver whose gear bears the marks of the depths."
+                )
+            } else {
+                trimmed.to_string()
+            }
+        };
+        let persona = {
+            let trimmed = draft.persona.trim();
+            if trimmed.is_empty() {
+                format!(
+                    "{actor_name} speaks plainly and values those who risk the depths for others."
+                )
+            } else {
+                trimmed.to_string()
+            }
+        };
+        Some(Box::new(RescuedDelver {
+            appearance,
+            background: draft.background.trim().to_string(),
+            persona,
+            profile_id,
+            recruitment_line: draft.recruitment_line.trim().to_string(),
+            revival_speech: draft.revival_speech.trim().to_string(),
+        }))
+    });
+    Some(QuestObjective::ReviveDelver {
+        actor_id: format!("{quest_id}_delver"),
+        actor_name,
         delver,
-    };
-    commission_with_objective(spec, floor_number, content, &[], id, objective)
+    })
 }
 
 pub(super) fn place_actor(
@@ -118,22 +170,27 @@ pub(super) fn has_scripted_revival(state: &WorldState, revived_id: &str) -> bool
     state.generated_world.quests.iter().any(|quest| {
         quest.status == QuestStatus::Active
             && matches!(&quest.objective, QuestObjective::ReviveDelver {
-                actor_id, delver: Some(_), ..
-            } if actor_id == revived_id)
+                actor_id, delver: Some(delver), ..
+            } if actor_id == revived_id && !delver.revival_speech.trim().is_empty())
     })
 }
 
 pub(crate) fn seed_corpse(state: &mut WorldState, content: &ContentPack, floor: &GeneratedFloor) {
-    let target = state.generated_world.quests.iter().find_map(|quest| {
-        if quest.target_floor == floor.floor_number
-            && let QuestObjective::ReviveDelver { actor_id, .. } = &quest.objective
-        {
-            return floor.actors.iter().find(|actor| actor.id == *actor_id);
-        }
-        None
-    });
-    if let Some(actor) = target {
-        let health = &content.settings.combat.health_stat_id;
+    let targets: Vec<_> = state
+        .generated_world
+        .quests
+        .iter()
+        .filter_map(|quest| {
+            if quest.target_floor == floor.floor_number
+                && let QuestObjective::ReviveDelver { actor_id, .. } = &quest.objective
+            {
+                return floor.actors.iter().find(|actor| actor.id == *actor_id);
+            }
+            None
+        })
+        .collect();
+    let health = &content.settings.combat.health_stat_id;
+    for actor in targets {
         let hp = state.actor_stat(&actor.id, health);
         let _ = state.adjust_actor_stat(content, &actor.id, health, -hp);
         place_fallen_delver(

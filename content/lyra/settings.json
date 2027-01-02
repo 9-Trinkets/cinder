@@ -79,7 +79,6 @@
     }
   },
   "dungeon": {
-    "planned_quest_arcs": true,
     "campaign_template": "An independent Adventurers' Guild serves a busy frontier town. The Guild Hall registers delvers and posts commissions, the Exchange trades in dungeon spoils, the Hearth shelters recovering parties, and the Sanctum tends to the fallen. The Descent Gate leads to the Great Labyrinth, a vertical dungeon with distinct floors and guardians. Lyra starts as a new Spellblade. Keep these places, people, and services intact; invent the wider world and the trouble finding its way to the Guild.",
     "hub_room_id": "dungeon_gate",
     "gate_feature_id": "descent_gate",

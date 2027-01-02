@@ -8,6 +8,8 @@ use super::quests::{
     bounty_trophy_label,
 };
 use super::quests_delivery::build_delivery_objective;
+use super::quests_finale::{QuestFinaleDraft, parse_finale_draft};
+use super::quests_rescue::{RescuedDelverDraft, build_rescue_objective};
 use super::quests_rewards::compute_floor_reward;
 use crate::content::types::ContentPack;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -150,7 +152,13 @@ pub struct GeneratedCommissionSpec {
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub arc_title: String,
     #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub arc_stage: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub follows_quest_id: String,
+    #[serde(default)]
+    pub rescue: Option<RescuedDelverDraft>,
+    #[serde(default)]
+    pub finale: Option<QuestFinaleDraft>,
 }
 
 pub use super::quest_context::{build_quest_history_digest, build_quest_obligations};
@@ -253,6 +261,10 @@ pub(super) fn commission_with_objective(
         return None;
     }
 
+    let arc_stage =
+        (!spec.arc_stage.trim().is_empty()).then(|| spec.arc_stage.trim().to_ascii_lowercase());
+    let finale = parse_finale_draft(spec.finale.as_ref(), content);
+
     Some(GeneratedQuest {
         id: quest_id,
         title: title.to_string(),
@@ -268,6 +280,8 @@ pub(super) fn commission_with_objective(
         arc_title,
         follows_quest_id,
         chain_step,
+        arc_stage,
+        finale,
     })
 }
 
@@ -379,6 +393,7 @@ fn build_objective_from_spec(
         "deliver_parcel" | "delivery" => {
             build_delivery_objective(quest_id, spec, target_floor, content)
         }
+        "revive_delver" | "rescue" => build_rescue_objective(quest_id, spec, content),
         "gather_monster_drop" => Some(QuestObjective::GatherItems {
             item_id: format!("item_{quest_id}"),
             item_label,

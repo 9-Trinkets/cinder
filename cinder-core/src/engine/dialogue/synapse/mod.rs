@@ -244,24 +244,6 @@ impl DialogueGenerator for SynapseDialogueGenerator {
         parse_draft(&response).map_err(DraftError::InvalidResponse)
     }
 
-    fn plan_quest_arc(
-        &self,
-        request: &crate::engine::dungeon::arc::ArcPlanningRequest,
-        feedback: Option<&str>,
-    ) -> Result<crate::engine::dungeon::arc::ArcPlan, DraftError> {
-        let response = self
-            .run_text_role_with_timeout(
-                "dungeon_arc_planner",
-                structured::revision_prompt(&request.prompt(), feedback),
-                "You design dramatic, playable quest arcs grounded in established dungeon lore."
-                    .into(),
-                CAMPAIGN_GENERATION_TIMEOUT,
-            )
-            .map_err(DraftError::Provider)?;
-        crate::engine::dungeon::arc::ArcPlanningRequest::parse_plan(&response)
-            .map_err(DraftError::InvalidResponse)
-    }
-
     fn generate_dungeon_floor(
         &self,
         request: &crate::engine::dungeon::DungeonFloorRequest,

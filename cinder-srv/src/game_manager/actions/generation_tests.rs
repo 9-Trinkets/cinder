@@ -7,7 +7,6 @@ use axum::{
 use cinder_core::engine::{
     campaign::{CampaignCharter, CampaignRequest},
     dialogue::{DialogueGenerator, ScriptedDialogueGenerator},
-    dungeon::arc::{ArcPlan, ArcPlanningRequest},
     generation::structured::DraftError,
 };
 use serde_json::{Value, json};
@@ -16,7 +15,7 @@ use tower::ServiceExt;
 use super::*;
 use crate::{auth::create_token, config::Config, routes::AppState};
 
-struct Designer(Result<CampaignCharter, String>, bool);
+struct Designer(Result<CampaignCharter, String>);
 
 impl DialogueGenerator for Designer {
     fn generate(
@@ -47,31 +46,6 @@ impl DialogueGenerator for Designer {
     ) -> Result<CampaignCharter, DraftError> {
         self.0.clone().map_err(DraftError::Provider)
     }
-
-    fn plan_quest_arc(
-        &self,
-        _: &ArcPlanningRequest,
-        _: Option<&str>,
-    ) -> Result<ArcPlan, DraftError> {
-        if !self.1 {
-            return Err(DraftError::InvalidResponse("invalid fixture arc".into()));
-        }
-        Ok(serde_json::from_value(json!({
-            "title": "The Lost Road",
-            "central_question": "Where did the Guild's missing road lead?",
-            "lore_ids": ["fact_6"],
-            "beats": [
-                {"quest_type":"investigate_site","title":"A Survey Mark","target":"Marker","objective":"Study it.","discovery":"It names the Civic Seal."},
-                {"quest_type":"retrieve_memento","title":"The Route Plate","target":"Plate","objective":"Recover it.","discovery":"It aligns with the mark."},
-                {"quest_type":"investigate_site","title":"The Threshold","target":"Arch","objective":"Study it.","discovery":"It leads to a square."}
-            ],
-            "finale": {
-                "kind":"unlock_location","room_title":"Lost Square","room_description":"An old square.",
-                "anticipation":"The plate turns.","revelation":"The Civic Seal once marked the city's borders.",
-                "artifact":{"name":"Civic Seal","description":"An engraved bronze seal.","template":"trade_good"}
-            }
-        })).unwrap())
-    }
 }
 
 #[sqlx::test(migrations = "./migrations")]
@@ -89,7 +63,6 @@ async fn campaign_failures_and_successful_retry_reconcile_in_dashboard(pool: PgP
             false,
         ),
         (Ok(invalid), false),
-        (Ok(charter()), false),
         (Ok(charter()), true),
     ] {
         let result = create_play_with(
@@ -101,7 +74,7 @@ async fn campaign_failures_and_successful_retry_reconcile_in_dashboard(pool: PgP
             move |pack, seed| {
                 CinderRuntime::new_game_with_dialogue_generator(
                     pack,
-                    Arc::new(Designer(draft, success)),
+                    Arc::new(Designer(draft)),
                     seed,
                 )
                 .map_err(|error| error.to_string())
@@ -120,8 +93,8 @@ async fn campaign_failures_and_successful_retry_reconcile_in_dashboard(pool: PgP
         .await
         .unwrap();
     assert_eq!(
-        saved["generated_world"]["active_arc"]["plan"]["title"],
-        "The Lost Road"
+        saved["generated_world"]["chronicle"]["arcs"][0]["id"],
+        "oath"
     );
     create_play_with(&pool, &player_id, "ella", Some("en"), None, |pack, seed| {
         let dialogue = Arc::new(ScriptedDialogueGenerator::default());
@@ -159,20 +132,19 @@ async fn campaign_failures_and_successful_retry_reconcile_in_dashboard(pool: PgP
             .unwrap()
     };
     let dashboard = parse(fetch(admin, path.clone()).await.unwrap()).await;
-    assert_eq!(dashboard["metrics"]["total"], 4);
+    assert_eq!(dashboard["metrics"]["total"], 3);
     assert_eq!(dashboard["metrics"]["succeeded"], 1);
-    assert_eq!(dashboard["metrics"]["failed"], 3);
+    assert_eq!(dashboard["metrics"]["failed"], 2);
     assert_eq!(
         dashboard["observed"],
         json!([{"pack_id":"lyra","operation":"campaign"}])
     );
     assert!(!dashboard.to_string().contains("private fixture text"));
     let rows = dashboard["attempts"]["rows"].as_array().unwrap();
-    assert_eq!(rows.len(), 4);
+    assert_eq!(rows.len(), 3);
     assert_eq!(rows[0]["play_exists"], true);
-    assert_eq!(rows[1]["reason"], "campaign.invalid_arc_draft");
-    assert_eq!(rows[2]["reason"], "campaign.invalid_cast");
-    assert_eq!(rows[3]["failure_category"], "timeout");
+    assert_eq!(rows[1]["reason"], "campaign.invalid_cast");
+    assert_eq!(rows[2]["failure_category"], "timeout");
     assert!(rows[1..].iter().all(|row| row["play_id"].is_null()));
     assert_ne!(rows[0]["id"], rows[1]["id"]);
     assert_ne!(rows[0]["id"], rows[2]["id"]);
@@ -187,7 +159,7 @@ async fn campaign_failures_and_successful_retry_reconcile_in_dashboard(pool: PgP
     )
     .await;
     assert_eq!(filtered["metrics"]["total"], 1);
-    assert_eq!(filtered["attempts"]["rows"][0]["id"], rows[3]["id"]);
+    assert_eq!(filtered["attempts"]["rows"][0]["id"], rows[2]["id"]);
 }
 
 async fn account(pool: &PgPool, username: &str, admin: bool) -> Uuid {

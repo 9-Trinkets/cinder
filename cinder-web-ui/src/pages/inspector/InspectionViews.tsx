@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type {
-  ActorSnapshot, CampaignCharter, InspectionData, PlannedArc, TranscriptLine, WorldSnapshot,
+  ActorSnapshot, CampaignCharter, InspectionData, StoryArcSnapshot, TranscriptLine, WorldSnapshot,
 } from '../../api/inspector'
 import { useI18n } from '../../i18n'
 
@@ -37,10 +37,10 @@ export function QuestsView({ data }: { data: Extract<InspectionData, { kind: 'qu
   return (
     <>
       <p className="text-sm text-muted">{t('admin.questScope')}</p>
-      <section className="mt-6" aria-labelledby="planned-quests">
-        <h3 id="planned-quests" className={subheading}>{t('admin.plannedQuests')}</h3>
-        {data.planned_arc ? <PlannedQuests arc={data.planned_arc} />
-          : <QuestEmptyState>{t('admin.noPlannedQuests')}</QuestEmptyState>}
+      <section className="mt-6" aria-labelledby="story-threads">
+        <h3 id="story-threads" className={subheading}>{t('admin.storyThreads')}</h3>
+        {data.story_arcs.length > 0 ? <StoryThreads arcs={data.story_arcs} />
+          : <QuestEmptyState>{t('admin.noStoryThreads')}</QuestEmptyState>}
       </section>
       <section className="mt-6" aria-labelledby="completed-quests">
         <h3 id="completed-quests" className={subheading}>{t('admin.completedQuests')}</h3>
@@ -50,35 +50,38 @@ export function QuestsView({ data }: { data: Extract<InspectionData, { kind: 'qu
   )
 }
 
-function PlannedQuests({ arc }: { arc: PlannedArc }) {
+function StoryThreads({ arcs }: { arcs: StoryArcSnapshot[] }) {
   const { t } = useI18n()
   return (
-    <div className="border-t border-subtle pt-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h4 className="text-lg font-semibold break-words">{arc.title}</h4>
-        <p className="font-mono text-xs text-foam">
-          {t('admin.arcProgress', { number: arc.ordinal, completed: arc.completed, total: arc.total })}
-          {arc.resolved && ` · ${t('admin.questStatus.completed')}`}
-        </p>
-      </div>
-      {arc.beats.length > 0 && <ol className="mt-2">
-        {arc.beats.map(beat => (
-          <li key={beat.step} value={beat.step} className={`${rowStyle} grid grid-cols-[2rem_minmax(0,1fr)] gap-2`}>
-            <span aria-hidden="true" className="font-mono text-sm text-foam tabular-nums">{String(beat.step).padStart(2, '0')}</span>
-            <div className="break-words">
-              <h5 className="font-semibold">{beat.title}</h5>
-              <p className="text-xs font-mono text-muted">
-                {t(`admin.questStatus.${beat.status}`)} · {beat.quest_type}
-                {beat.floor !== null && ` · ${t('admin.arcFloor', { floor: beat.floor })}`}
-              </p>
-              <p className="mt-1">{beat.objective}</p>
-              <Labeled label={t('admin.plannedDiscovery')}>{beat.discovery}</Labeled>
-            </div>
-          </li>
-        ))}
-      </ol>}
-      {arc.finale_location && <Labeled label={t('admin.finaleLocation')}>{arc.finale_location}</Labeled>}
-    </div>
+    <ul className="border-t border-subtle">
+      {arcs.map(arc => (
+        <li key={arc.id} className={rowStyle}>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h4 className="text-lg font-semibold break-words">{arc.title}</h4>
+            <p className="font-mono text-xs text-foam">{arc.stage}</p>
+          </div>
+          {arc.premise && <p className="mt-1 text-sm text-muted break-words">{arc.premise}</p>}
+          {arc.tension && <Labeled label={t('admin.threadTension')}>{arc.tension}</Labeled>}
+          {arc.involved_actors.length > 0 && (
+            <Labeled label={t('admin.threadCast')}>{arc.involved_actors.join(' · ')}</Labeled>
+          )}
+          {arc.clues.length > 0 && (
+            <Labeled label={t('admin.threadClues')}>{arc.clues.join(' · ')}</Labeled>
+          )}
+          {arc.resolution && <Labeled label={t('admin.threadResolution')}>{arc.resolution}</Labeled>}
+          {arc.quests.length > 0 && (
+            <ol className="mt-2 space-y-1 text-sm">
+              {arc.quests.map(q => (
+                <li key={q.id} className="font-mono text-xs text-muted break-words">
+                  {q.title} · {t(`admin.questStatus.${q.status}`)} · {t('admin.arcFloor', { floor: q.floor })}
+                  {q.finale_location && ` · ${t('admin.finaleLocation')}: ${q.finale_location}`}
+                </li>
+              ))}
+            </ol>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 

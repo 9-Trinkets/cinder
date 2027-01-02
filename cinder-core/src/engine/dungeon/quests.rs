@@ -17,6 +17,7 @@ use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
 pub use super::quests_delivery::DeliveryDestination;
+pub use super::quests_finale::{QuestFinale, QuestFinaleDraft};
 pub(crate) use super::quests_flow::{
     accept_quest, auto_complete_satisfied_quests, complete_quest, study_quest_site,
 };
@@ -188,6 +189,10 @@ pub struct GeneratedQuest {
     pub follows_quest_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chain_step: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arc_stage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finale: Option<QuestFinale>,
 }
 
 /// Builds item definitions for all posted/active/completed quest items so they
@@ -261,8 +266,8 @@ pub(super) fn quest_item_definition(
             item_label,
             item_description,
             ..
-        } => (item_id, item_label, item_description),
-        QuestObjective::RetrieveMemento {
+        }
+        | QuestObjective::RetrieveMemento {
             item_id,
             item_label,
             item_description,
@@ -485,15 +490,4 @@ pub fn quest_progress_text(state: &WorldState, quest: &GeneratedQuest) -> String
             }
         }
     }
-}
-
-pub(super) fn posted_quests_deepest_first(state: &WorldState) -> Vec<&GeneratedQuest> {
-    let mut posted: Vec<&GeneratedQuest> = state
-        .generated_world
-        .quests
-        .iter()
-        .filter(|q| q.status == QuestStatus::Posted)
-        .collect();
-    posted.sort_by(|a, b| b.target_floor.cmp(&a.target_floor));
-    posted
 }

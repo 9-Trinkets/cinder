@@ -2,7 +2,7 @@ pub use super::cast_context::{KnownDungeonNpc, PartyCompanionBrief};
 use super::chronicle::{ChronicleDelta, ConversationDigest, WorldChronicle};
 use super::chronicle_grounding::{format_chronicle_section, format_telemetry_section};
 use super::design_desk_direction::NpcMovementDecision;
-use super::item_blueprints::GeneratedItemBlueprint;
+use super::item_blueprints::{GeneratedItemBlueprint, GeneratedItemTemplate};
 use super::profile_catalog::{ActorProfileBrief, format_actor_profile_section};
 use super::quest_storyteller::SurfaceResidentBrief;
 use super::quests::{
@@ -70,10 +70,14 @@ pub struct DungeonFloorRequest {
     pub actor_profiles: Vec<ActorProfileBrief>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quest_obligations: Vec<QuestObligation>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub planned_arc_beat: Option<super::arc::ArcBeat>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub existing_quests: Vec<QuestHistoryBrief>,
+    #[serde(default)]
+    pub can_revive_delvers: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rescue_profiles: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub artifact_templates: Vec<GeneratedItemTemplate>,
     /// Authored surface landmark titles (e.g. "Adventurers' Guild Hall") so prompts
     /// reference real in-world places rather than pack titles or meta terms.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -129,8 +133,10 @@ impl DungeonFloorRequest {
             threat_budget,
             actor_profiles: Vec::new(),
             quest_obligations: Vec::new(),
-            planned_arc_beat: None,
             existing_quests: Vec::new(),
+            can_revive_delvers: false,
+            rescue_profiles: Vec::new(),
+            artifact_templates: Vec::new(),
             surface_locations: Vec::new(),
             surface_residents: Vec::new(),
             party_companions: Vec::new(),
@@ -206,6 +212,18 @@ impl DungeonFloorRequest {
         self.roll_seed = roll_seed;
         self
     }
+
+    pub fn with_climax_capabilities(
+        mut self,
+        can_revive_delvers: bool,
+        rescue_profiles: Vec<String>,
+        artifact_templates: Vec<GeneratedItemTemplate>,
+    ) -> Self {
+        self.can_revive_delvers = can_revive_delvers;
+        self.rescue_profiles = rescue_profiles;
+        self.artifact_templates = artifact_templates;
+        self
+    }
 }
 
 /// Structured JSON specification returned by the AI GM (or deterministic fallback).
@@ -238,8 +256,6 @@ pub struct GeneratedFloorSpec {
     /// Optional biome-matched flavor for `AvengeFoe` vendetta quarries on this floor.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quest_quarries: Vec<GeneratedQuarryFlavor>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub planned_commission: Option<GeneratedCommissionSpec>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub next_floor_commissions: Vec<GeneratedCommissionSpec>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -398,7 +414,7 @@ Respond ONLY with a single valid JSON object matching the exact schema requested
 /// Builds the user prompt for the AI GM to author one dungeon floor.
 pub fn build_dungeon_floor_prompt(request: &DungeonFloorRequest) -> String {
     let prior = super::design_desk_prompts::format_previous_floors(request);
-    let setting_line = super::design_desk_prompts::format_surface_setting(request);
+    let setting_line = super::design_desk_quest_prompts::format_surface_setting(request);
     let chronicle_section = format_chronicle_section(request);
     let telemetry_section = format_telemetry_section(request);
     let catalog_section = tactical_catalog_prompt(request.floor_number, request.threat_budget);

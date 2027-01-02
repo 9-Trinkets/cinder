@@ -228,23 +228,7 @@ pub(super) fn format_chronicle_section_with_scope(
 ) -> String {
     let mut lines = Vec::new();
     let c = &request.chronicle;
-    if !c.arcs.is_empty() {
-        lines.push("Active Story Arcs:".to_string());
-        for arc in &c.arcs {
-            lines.push(format!(
-                "- [{}] {} ({}): {} | Clues: {}",
-                arc.id,
-                arc.title,
-                arc.stage,
-                arc.premise,
-                if arc.clues.is_empty() {
-                    "none".to_string()
-                } else {
-                    arc.clues.join("; ")
-                }
-            ));
-        }
-    }
+    append_arc_lines(c, &mut lines);
     if !c.factions.is_empty() {
         lines.push("Factions:".to_string());
         for f in &c.factions {
@@ -290,6 +274,41 @@ pub(super) fn format_chronicle_section_with_scope(
         "Fresh expedition — seed 1-2 compelling overarching mysteries, 1-2 factions, and introduce the first fellow delver.".to_string()
     } else {
         lines.join("\n")
+    }
+}
+
+fn append_arc_lines(c: &WorldChronicle, lines: &mut Vec<String>) {
+    let active_arcs: Vec<_> = c.arcs.iter().filter(|arc| !arc.is_resolved()).collect();
+    if !active_arcs.is_empty() {
+        lines.push("Active Story Threads (advance reactively based on player deeds, conversations, and floor events):".to_string());
+        for arc in active_arcs {
+            let mut detail = format!(
+                "- [{}] {} ({}): {}",
+                arc.id, arc.title, arc.stage, arc.premise
+            );
+            if !arc.tension.trim().is_empty() {
+                detail.push_str(&format!(" | Current tension: {}", arc.tension.trim()));
+            }
+            if !arc.involved_actors.is_empty() {
+                detail.push_str(&format!(" | Involved: {}", arc.involved_actors.join(", ")));
+            }
+            if !arc.clues.is_empty() {
+                detail.push_str(&format!(" | Discovered: {}", arc.clues.join("; ")));
+            }
+            lines.push(detail);
+        }
+    }
+    let resolved_arcs: Vec<_> = c.arcs.iter().filter(|arc| arc.is_resolved()).collect();
+    if !resolved_arcs.is_empty() {
+        lines.push("Resolved Story Threads (settled history — never retell; build on consequences if fitting):".to_string());
+        for arc in resolved_arcs {
+            let outcome = arc
+                .resolution
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(arc.premise.as_str());
+            lines.push(format!("- [{}] {}: {outcome}", arc.id, arc.title));
+        }
     }
 }
 

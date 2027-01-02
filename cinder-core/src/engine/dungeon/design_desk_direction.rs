@@ -128,6 +128,31 @@ pub struct CharacterDirectionBrief {
     pub guidance: String,
 }
 
+/// Optional reactive story thread spotlight selected by Stage 1 (`LeadDesigner`)
+/// so Stages 2–4 weave the floor's rooms, encounters, NPCs, and quests around
+/// one living Chronicle thread.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FloorStoryFocus {
+    #[serde(
+        default,
+        deserialize_with = "super::quests_spec::deserialize_null_default"
+    )]
+    pub arc_id: String,
+    #[serde(
+        default,
+        deserialize_with = "super::quests_spec::deserialize_null_default"
+    )]
+    pub beat_goal: String,
+    #[serde(default)]
+    pub is_climax: bool,
+}
+
+impl FloorStoryFocus {
+    pub fn is_active(&self) -> bool {
+        !self.arc_id.trim().is_empty() && !self.beat_goal.trim().is_empty()
+    }
+}
+
 pub(super) fn should_introduce_new_npc(request: &DungeonFloorRequest) -> bool {
     if request
         .quest_obligations
@@ -356,6 +381,7 @@ mod tests {
             tactical_plan: fb.tactical_plan,
             chronicle_delta: fb.chronicle_delta,
             character_direction: None,
+            story_focus: None,
             npc_movements: Vec::new(),
         };
         let enc = FloorEncounterSpec {
@@ -433,6 +459,7 @@ mod tests {
         crate::engine::dungeon::quest_storyteller::align_storyteller_archetypes(
             &mut draft,
             &["gather_monster_drop".to_string()],
+            false,
         );
         assert_eq!(draft.commissions.len(), 1);
         assert_eq!(draft.commissions[0].archetype, "gather_monster_drop");

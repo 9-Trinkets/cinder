@@ -33,6 +33,7 @@ pub fn materialize_floor_quests(
             continue;
         }
         materialize_single_quest(floor, quest, content, quarry_flavors, unlocked_damage_kinds);
+        super::quests_finale::attach_finale_to_floor(floor, quest, content);
         if let Some(item_def) = quest_item_definition(quest, content)
             && !floor
                 .items

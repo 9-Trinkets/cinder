@@ -1,8 +1,8 @@
-pub mod arc;
 mod cast_context;
 pub mod chronicle;
 mod chronicle_facts;
 mod chronicle_grounding;
+mod chronicle_updates;
 pub mod design_desk;
 mod design_desk_direction;
 mod design_desk_prompts;
@@ -27,6 +27,7 @@ mod quest_context;
 pub mod quest_storyteller;
 pub mod quests;
 mod quests_delivery;
+pub(crate) mod quests_finale;
 mod quests_flow;
 mod quests_interactions;
 mod quests_materialize;
@@ -59,7 +60,7 @@ pub use design_desk::{
     ROOM_CHUNK_SIZE, assemble_floor_spec, run_design_desk_pipeline, split_room_chunks,
 };
 pub use design_desk_direction::{
-    CharacterDirectionBrief, FloorNpcBrief, NpcFloorAction, NpcMovementDecision,
+    CharacterDirectionBrief, FloorNpcBrief, FloorStoryFocus, NpcFloorAction, NpcMovementDecision,
 };
 pub use design_desk_prompts::{
     build_character_writer_prompt, build_encounter_prompt, build_environment_chunk_prompt,
@@ -82,9 +83,9 @@ pub use quest_storyteller::{
     build_storyteller_prompt, collect_surface_residents, parse_storyteller_response,
 };
 pub use quests::{
-    GatherSource, GeneratedCommissionSpec, GeneratedQuarryFlavor, GeneratedQuest,
-    QuestHistoryBrief, QuestLorePayoff, QuestObjective, QuestObligation, QuestReward,
-    QuestSiteDraft, QuestSiteSpec, QuestStatus, build_quest_history_digest,
+    GatherSource, GeneratedCommissionSpec, GeneratedQuarryFlavor, GeneratedQuest, QuestFinale,
+    QuestFinaleDraft, QuestHistoryBrief, QuestLorePayoff, QuestObjective, QuestObligation,
+    QuestReward, QuestSiteDraft, QuestSiteSpec, QuestStatus, build_quest_history_digest,
     build_quest_obligations, commission_from_spec, commission_from_spec_with_history,
     materialize_floor_quests,
 };

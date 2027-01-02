@@ -396,7 +396,10 @@ impl CampaignCharter {
                     title: arc.title.clone(),
                     premise: arc.premise.clone(),
                     stage: "foreshadowed".into(),
+                    tension: String::new(),
+                    involved_actors: Vec::new(),
                     clues: Vec::new(),
+                    resolution: None,
                 })
                 .collect(),
             facts: self

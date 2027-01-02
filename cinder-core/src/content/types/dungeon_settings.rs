@@ -17,8 +17,6 @@ pub struct DungeonSettingsDefinition {
     /// Nonempty template opts new games into independent opening campaign generation.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub campaign_template: String,
-    #[serde(default)]
-    pub planned_quest_arcs: bool,
     /// Surface hub room id where dungeon return waystones and Floor 1 ascent lead back.
     pub hub_room_id: String,
     /// Optional feature id inside `hub_room_id` that receives fast-travel

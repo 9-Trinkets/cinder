@@ -71,19 +71,6 @@ pub trait DialogueGenerator: Send + Sync {
         ))
     }
 
-    fn plan_quest_arc(
-        &self,
-        _request: &crate::engine::dungeon::arc::ArcPlanningRequest,
-        _feedback: Option<&str>,
-    ) -> Result<
-        crate::engine::dungeon::arc::ArcPlan,
-        crate::engine::generation::structured::DraftError,
-    > {
-        Err(crate::engine::generation::structured::DraftError::Provider(
-            "no Quest Arc Planner is configured".into(),
-        ))
-    }
-
     fn generate_dungeon_floor(
         &self,
         request: &crate::engine::dungeon::DungeonFloorRequest,

@@ -1,8 +1,12 @@
 use super::chronicle_facts::{WorldFact, WorldFactUpdate};
+use super::chronicle_updates::{
+    merge_arc, merge_cast_member, merge_faction, new_arc, new_cast_member, non_empty, normalize_id,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-const MAX_ARCS: usize = 3;
+const MAX_ACTIVE_ARCS: usize = 3;
+const MAX_TOTAL_ARCS: usize = 8;
 const MAX_FACTIONS: usize = 4;
 const MAX_CAST: usize = 6;
 const MAX_LEDGER_ENTRIES: usize = 16;
@@ -41,8 +45,20 @@ pub struct StoryArc {
     pub premise: String,
     #[serde(default = "default_arc_stage")]
     pub stage: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub tension: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub involved_actors: Vec<String>,
     #[serde(default)]
     pub clues: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<String>,
+}
+
+impl StoryArc {
+    pub fn is_resolved(&self) -> bool {
+        self.stage == "resolved"
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,7 +118,13 @@ pub struct StoryArcUpdate {
     #[serde(default)]
     pub stage: Option<String>,
     #[serde(default)]
+    pub tension: Option<String>,
+    #[serde(default)]
+    pub involved_actors: Vec<String>,
+    #[serde(default)]
     pub new_clue: Option<String>,
+    #[serde(default)]
+    pub resolution: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -260,8 +282,18 @@ impl WorldChronicle {
             }
             if let Some(existing) = self.arcs.iter_mut().find(|a| a.id == id) {
                 merge_arc(existing, update);
-            } else if self.arcs.len() < MAX_ARCS {
-                self.arcs.push(new_arc(id, update));
+                continue;
+            }
+            let active_count = self.arcs.iter().filter(|a| !a.is_resolved()).count();
+            let incoming = new_arc(id, update);
+            if !incoming.is_resolved() && active_count >= MAX_ACTIVE_ARCS {
+                continue;
+            }
+            self.arcs.push(incoming);
+            if self.arcs.len() > MAX_TOTAL_ARCS
+                && let Some(oldest_resolved) = self.arcs.iter().position(StoryArc::is_resolved)
+            {
+                self.arcs.remove(oldest_resolved);
             }
         }
     }
@@ -314,169 +346,10 @@ impl WorldChronicle {
     }
 }
 
-fn merge_arc(existing: &mut StoryArc, update: &StoryArcUpdate) {
-    overwrite_if_non_empty(&mut existing.title, &update.title);
-    overwrite_if_non_empty(&mut existing.premise, &update.premise);
-    if let Some(stage) = update
-        .stage
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        existing.stage = normalize_arc_stage(stage).to_string();
-    }
-    if let Some(clue) = update
-        .new_clue
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        && !existing.clues.iter().any(|c| c == clue)
-    {
-        existing.clues.push(clue.to_string());
-        if existing.clues.len() > 6 {
-            existing.clues.remove(0);
-        }
-    }
-}
-
-fn new_arc(id: String, update: &StoryArcUpdate) -> StoryArc {
-    let clues = update
-        .new_clue
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(|s| vec![s.to_string()])
-        .unwrap_or_default();
-    StoryArc {
-        title: non_empty(&update.title, &id),
-        id,
-        premise: update.premise.trim().to_string(),
-        stage: update
-            .stage
-            .as_deref()
-            .map(normalize_arc_stage)
-            .unwrap_or("foreshadowed")
-            .to_string(),
-        clues,
-    }
-}
-
-fn merge_faction(existing: &mut WorldFaction, update: &FactionUpdate) {
-    overwrite_if_non_empty(&mut existing.name, &update.name);
-    overwrite_if_non_empty(&mut existing.agenda, &update.agenda);
-    existing.disposition = (existing.disposition + update.disposition_delta).clamp(-5, 5);
-    overwrite_if_non_empty(&mut existing.notes, &update.notes);
-}
-
-fn merge_cast_member(existing: &mut RecurringCharacter, floor_number: u32, update: &CastUpdate) {
-    overwrite_if_non_empty(&mut existing.name, &update.name);
-    overwrite_if_non_empty(&mut existing.role, &update.role);
-    overwrite_if_non_empty(&mut existing.goal, &update.goal);
-    if let Some(status) = update
-        .status
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        && !matches!(existing.status.as_str(), "in_party" | "fallen")
-    {
-        existing.status = status.to_ascii_lowercase();
-    }
-    if let Some(rel) = update
-        .relationship
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        existing.relationship = rel.to_string();
-    }
-    if let Some(note) = update
-        .note
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        && !existing.persona_notes.iter().any(|n| n == note)
-    {
-        existing.persona_notes.push(note.to_string());
-        if existing.persona_notes.len() > 4 {
-            existing.persona_notes.remove(0);
-        }
-    }
-    existing.last_floor = floor_number;
-}
-
-fn new_cast_member(id: String, floor_number: u32, update: &CastUpdate) -> RecurringCharacter {
-    let persona_notes = update
-        .note
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(|s| vec![s.to_string()])
-        .unwrap_or_default();
-    RecurringCharacter {
-        name: non_empty(&update.name, &id),
-        id,
-        role: non_empty(&update.role, "delver"),
-        goal: update.goal.trim().to_string(),
-        status: update
-            .status
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .unwrap_or("delving")
-            .to_ascii_lowercase(),
-        last_floor: floor_number,
-        relationship: update
-            .relationship
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .unwrap_or("neutral")
-            .to_string(),
-        profiles: Vec::new(),
-        persona_notes,
-    }
-}
-
-fn overwrite_if_non_empty(slot: &mut String, incoming: &str) {
-    let trimmed = incoming.trim();
-    if !trimmed.is_empty() {
-        *slot = trimmed.to_string();
-    }
-}
-
 fn default_arc_stage() -> String {
     "foreshadowed".to_string()
 }
 
 fn default_cast_status() -> String {
     "delving".to_string()
-}
-
-fn normalize_arc_stage(raw: &str) -> &'static str {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "investigated" => "investigated",
-        "escalated" => "escalated",
-        "climax" => "climax",
-        "resolved" => "resolved",
-        _ => "foreshadowed",
-    }
-}
-
-fn normalize_id(raw: &str) -> String {
-    raw.trim()
-        .to_ascii_lowercase()
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-        .collect::<String>()
-        .trim_matches('_')
-        .to_string()
-}
-
-fn non_empty(value: &str, fallback: &str) -> String {
-    let trimmed = value.trim();
-    if trimmed.is_empty() {
-        fallback.to_string()
-    } else {
-        trimmed.to_string()
-    }
 }

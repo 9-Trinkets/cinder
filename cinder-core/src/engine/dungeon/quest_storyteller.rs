@@ -4,7 +4,10 @@
 use super::chronicle_grounding::format_chronicle_section;
 use super::design_desk::{FloorEncounterSpec, FloorPitchSpec};
 use super::design_desk_direction::FloorNpcBrief;
-use super::design_desk_prompts::{format_surface_residents, format_surface_setting};
+use super::design_desk_quest_prompts::{
+    format_floor_npcs_summary, format_story_focus_brief, format_surface_residents,
+    format_surface_setting,
+};
 use super::quests::{
     GeneratedCommissionSpec, QuestObjective, QuestStatus, commission_from_spec_with_history,
 };
@@ -131,10 +134,7 @@ pub fn build_storyteller_prompt(
     let archetype_list = assigned_archetypes.join(", ");
     let archetype_enum = assigned_archetypes.join("|");
     let count = assigned_archetypes.len();
-    let planned_brief = request
-        .planned_arc_beat
-        .as_ref()
-        .map_or_else(String::new, |beat| format!("{}\n", beat.floor_brief()));
+    let focus_brief = format_story_focus_brief(request, pitch);
 
     format!(
         "{setting_line}\n\
@@ -149,9 +149,9 @@ Campaign Chronicle & Player Conversations:\n{chronicle_section}\n\n\
 Currently Active Quests:\n{open_section}\n\n\
 Completed Quests (available to continue into a next chapter if a story naturally calls for it):\n{completed_section}\n\n\
 Assigned Quest Slot(s) for Floor {floor} (author EXACTLY {count} quest(s) using these exact archetypes in order: [{archetype_list}]):\n\
-{primitive_specs}\n{planned_brief}\n\
+{primitive_specs}\n{focus_brief}\n\
 Locale: {locale}\n\
-If continuing a completed quest above, set follows_quest_id to its id and arc_title to the shared story arc title (keeping its existing arc title if it already has one). For a standalone quest, leave follows_quest_id and arc_title empty.\n\n\
+When advancing a story thread from Active Story Threads (especially the Story Thread Focus above) or continuing a completed quest, set `arc_id` to the exact thread id, `arc_title` to its title, `arc_stage` to `investigated|escalated|climax|resolved`, and `follows_quest_id` to any completed quest id in that thread. For a standalone quest, leave `arc_id`, `arc_title`, `arc_stage`, `follows_quest_id`, `rescue`, and `finale` empty/null.\n\n\
 Return ONLY a valid JSON object matching this schema:\n\
 {{\n\
   \"storyteller_notes\": \"1-2 sentences reflecting on how these quest(s) connect to Floor {floor} and open threads\",\n\
@@ -162,7 +162,9 @@ Return ONLY a valid JSON object matching this schema:\n\
       \"patron_name\": \"Name of Guild figure, recurring character, or concise patron\",\n\
       \"story\": \"2-3 sentences grounded in the living world\",\n\
       \"follows_quest_id\": \"\",\n\
+      \"arc_id\": \"\",\n\
       \"arc_title\": \"\",\n\
+      \"arc_stage\": \"\",\n\
       \"target_label\": \"\",\n\
       \"target_description\": \"\",\n\
       \"memento_equipment\": null,\n\
@@ -179,6 +181,8 @@ Return ONLY a valid JSON object matching this schema:\n\
       \"sender_role_hint\": \"\",\n\
       \"delivery_note\": \"\",\n\
       \"required_count\": 0,\n\
+      \"rescue\": null,\n\
+      \"finale\": null,\n\
       \"lore_fact_id\": \"stable_snake_case_id\",\n\
       \"lore_topics\": [\"topic 1\", \"topic 2\"],\n\
       \"lore_statement\": \"One durable world-lore sentence revealed upon completion.\"\n\
@@ -202,32 +206,6 @@ Return ONLY a valid JSON object matching this schema:\n\
         guardian = encounters.guardian.name,
         locale = request.locale,
     )
-}
-
-fn format_floor_npcs_summary(floor_npcs: &[FloorNpcBrief]) -> String {
-    if floor_npcs.is_empty() {
-        return "None (solitary floor)".to_string();
-    }
-    floor_npcs
-        .iter()
-        .map(|npc| {
-            let display = match npc
-                .title
-                .as_deref()
-                .map(str::trim)
-                .filter(|t| !t.is_empty())
-            {
-                Some(title) => format!("{}, {}", npc.name, title),
-                None => npc.name.clone(),
-            };
-            if npc.notes.is_empty() {
-                format!("{display} — {}", npc.inspect_text)
-            } else {
-                format!("{display} — {} ({})", npc.inspect_text, npc.notes.join(" "))
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" | ")
 }
 
 fn format_assigned_primitives(
@@ -304,6 +282,7 @@ pub fn parse_storyteller_response(raw: &str) -> Result<StorytellerQuestDraft, St
 pub(super) fn align_storyteller_archetypes(
     draft: &mut StorytellerQuestDraft,
     assigned_archetypes: &[String],
+    allow_revive_delver: bool,
 ) {
     draft.commissions.truncate(assigned_archetypes.len());
     for (idx, commission) in draft.commissions.iter_mut().enumerate() {
@@ -321,7 +300,8 @@ pub(super) fn align_storyteller_archetypes(
                 | "gather_monster_drop"
                 | "gather_flora"
                 | "gathering"
-        );
+        ) || (allow_revive_delver
+            && matches!(arch.as_str(), "revive_delver" | "rescue"));
         if !recognized && let Some(expected) = assigned_archetypes.get(idx) {
             commission.archetype = expected.clone();
         }

@@ -4,9 +4,9 @@
 use super::chronicle::ChronicleDelta;
 pub use super::design_desk_direction::DesignDeskRole;
 use super::design_desk_direction::{
-    CharacterDirectionBrief, FloorNpcBrief, NpcMovementDecision, descending_npcs_for_floor,
-    eligible_npc_profiles, log_design_desk_outcome, parse_npc_flavor, sanitize_protected_npc,
-    should_introduce_new_npc, should_run_character_writer,
+    CharacterDirectionBrief, FloorNpcBrief, FloorStoryFocus, NpcMovementDecision,
+    descending_npcs_for_floor, eligible_npc_profiles, log_design_desk_outcome, parse_npc_flavor,
+    sanitize_protected_npc, should_introduce_new_npc, should_run_character_writer,
 };
 use super::design_desk_prompts::{
     CHARACTER_WRITER_SYSTEM_PROMPT, ENCOUNTER_DESIGNER_SYSTEM_PROMPT,
@@ -44,6 +44,8 @@ pub struct FloorPitchSpec {
     pub chronicle_delta: Option<ChronicleDelta>,
     #[serde(default)]
     pub character_direction: Option<CharacterDirectionBrief>,
+    #[serde(default)]
+    pub story_focus: Option<FloorStoryFocus>,
     #[serde(default)]
     pub npc_movements: Vec<NpcMovementDecision>,
 }
@@ -211,17 +213,20 @@ where
     for (known, reason) in &descending_here {
         floor_npcs.push(FloorNpcBrief::from_descending(known, reason));
     }
-    let quest_count = roll_quest_count(&request.generation_config, request.roll_seed);
-    let planned = request.planned_arc_beat.as_ref();
-    let mut assigned_archetypes = roll_quest_archetypes(
+    let mut quest_count = roll_quest_count(&request.generation_config, request.roll_seed);
+    let climax_floor = pitch
+        .story_focus
+        .as_ref()
+        .is_some_and(|focus| focus.is_active() && focus.is_climax);
+    if climax_floor && quest_count == 0 {
+        quest_count = 1;
+    }
+    let assigned_archetypes = roll_quest_archetypes(
         &request.generation_config,
         request.roll_seed,
-        quest_count.saturating_sub(usize::from(planned.is_some())),
+        quest_count,
         !floor_npcs.is_empty(),
     );
-    if let Some(beat) = planned.filter(|beat| beat.uses_storyteller_slot()) {
-        assigned_archetypes.insert(0, beat.archetype().into());
-    }
     let draft = if assigned_archetypes.is_empty() {
         StorytellerQuestDraft::default()
     } else {
@@ -245,11 +250,7 @@ where
     );
 
     let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
-    let mut commissions = draft.commissions.into_iter();
-    if planned.is_some_and(|beat| beat.uses_storyteller_slot()) {
-        spec.planned_commission = commissions.next();
-    }
-    spec.next_floor_commissions = commissions.collect();
+    spec.next_floor_commissions = draft.commissions;
     Ok(spec)
 }
 
@@ -280,7 +281,7 @@ where
         parse_storyteller_response,
         run_role,
     )?;
-    align_storyteller_archetypes(&mut draft, assigned_archetypes);
+    align_storyteller_archetypes(&mut draft, assigned_archetypes, request.can_revive_delvers);
     Ok(draft)
 }
 
@@ -447,7 +448,6 @@ pub fn assemble_floor_spec(
         tactical_plan: pitch.tactical_plan,
         chronicle_delta: pitch.chronicle_delta,
         quest_quarries: encounters.quest_quarries,
-        planned_commission: None,
         next_floor_commissions: Vec::new(),
         npc_movements: pitch.npc_movements,
     }

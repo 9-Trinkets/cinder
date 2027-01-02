@@ -17,10 +17,6 @@ pub struct GeneratedWorld {
     /// Immutable opening charter; absent for older saves and non-campaign packs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub campaign: Option<crate::engine::campaign::CampaignCharter>,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub planned_quest_arcs: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub active_arc: Option<super::arc::ActiveArc>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) pending_arc_arrivals: BTreeMap<String, String>,
     /// Discovered dungeon floors keyed by 1-based floor number.
@@ -74,8 +70,6 @@ pub struct FallenDelverRecord {
 impl GeneratedWorld {
     pub fn is_empty(&self) -> bool {
         self.campaign.is_none()
-            && !self.planned_quest_arcs
-            && self.active_arc.is_none()
             && self.pending_arc_arrivals.is_empty()
             && self.floors.is_empty()
             && self.chronicle.is_empty()
