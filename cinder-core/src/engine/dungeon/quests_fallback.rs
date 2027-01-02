@@ -124,6 +124,16 @@ fn obligation_from_quest(quest: &GeneratedQuest) -> QuestObligation {
             ),
             count: 1,
         },
+        QuestObjective::ReviveDelver { actor_name, .. } => QuestObligation {
+            quest_id: quest.id.clone(),
+            title: quest.title.clone(),
+            patron_name: quest.patron_name.clone(),
+            archetype: "revive_delver".to_string(),
+            story: quest.story.clone(),
+            target_name: actor_name.clone(),
+            target_detail: super::quests::quest_objective_summary(quest),
+            count: 1,
+        },
     }
 }
 
@@ -190,6 +200,11 @@ fn completion_outcome(quest: &GeneratedQuest) -> String {
             format!(
                 "The adventurer collected {parcel_label} from {recipient_name} on Floor {floor} and delivered it to {}.",
                 destination_label(destination.as_ref())
+            )
+        }
+        QuestObjective::ReviveDelver { actor_name, .. } => {
+            format!(
+                "The adventurer recovered {actor_name} from Floor {floor} and had them revived."
             )
         }
     }

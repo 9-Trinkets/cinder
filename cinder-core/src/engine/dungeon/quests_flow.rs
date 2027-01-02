@@ -345,7 +345,9 @@ fn consume_quest_items(state: &mut WorldState, quest: &GeneratedQuest) {
         QuestObjective::DeliverParcel { parcel_item_id, .. } => {
             state.remove_item(parcel_item_id);
         }
-        QuestObjective::InvestigateSite { .. } | QuestObjective::RetrieveMemento { .. } => {}
+        QuestObjective::InvestigateSite { .. }
+        | QuestObjective::RetrieveMemento { .. }
+        | QuestObjective::ReviveDelver { .. } => {}
     }
 }
 

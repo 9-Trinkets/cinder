@@ -1,6 +1,7 @@
 use super::CinderRuntime;
 use crate::content::types::{ContentPack, ItemKind};
 use crate::engine::dungeon::arc::{ArcPlanningRequest, place_beat};
+use crate::engine::dungeon::quests_rescue;
 use crate::engine::dungeon::{
     ActorProfileBrief, AvailableItemBrief, DungeonFloorRequest, GeneratedFloor, GeneratedFloorSpec,
     PreviousFloorSummary, WorldFactKind, WorldFactUpdate, WorldFactVisibility, apply_npc_movements,
@@ -348,6 +349,7 @@ impl CinderRuntime {
             chronicle.distill_from_state(self.content.as_ref(), &state);
             state.generated_world.chronicle = chronicle;
             register_generated_floor(&mut state, self.content.as_ref(), floor.clone());
+            quests_rescue::seed_corpse(&mut state, self.content.as_ref(), &floor);
             let mut updated_pack = (*self.content).clone();
             state.generated_world.apply_to(&mut updated_pack);
             enter_existing_floor(&mut state, &updated_pack, &floor, Some(&mut lines));

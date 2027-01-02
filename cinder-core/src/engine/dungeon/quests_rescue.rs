@@ -1,0 +1,104 @@
+use super::quest_storyteller::collect_surface_residents;
+use super::quests::{GeneratedCommissionSpec, GeneratedQuest, QuestObjective, QuestStatus};
+use super::quests_materialize::candidate_room_indices;
+use super::quests_spec::commission_with_objective;
+use super::recovery::{corpse_item_id_for_actor, place_fallen_delver};
+use super::types::GeneratedFloor;
+use crate::content::types::{ActorCapability, ActorDefinition, ContentPack};
+use crate::engine::state::WorldState;
+
+pub(super) fn can_plan(content: &ContentPack, state: &WorldState) -> bool {
+    let health = &content.settings.combat.health_stat_id;
+    content
+        .stats
+        .actor
+        .get(health)
+        .is_some_and(|stat| stat.clamp(0) == 0 && stat.clamp(1) == 1)
+        && collect_surface_residents(content, state)
+            .iter()
+            .any(|resident| {
+                content.actor(&resident.actor_id).is_some_and(|actor| {
+                    actor.has_capability(ActorCapability::Reviver)
+                        && !state.actor_is_defeated(&actor.id, health)
+                        && !state.actor_is_offstage(content, &actor.id)
+                })
+            })
+}
+
+pub(super) fn commission(
+    spec: &GeneratedCommissionSpec,
+    floor_number: u32,
+    content: &ContentPack,
+    id: String,
+) -> Option<GeneratedQuest> {
+    let objective = QuestObjective::ReviveDelver {
+        actor_id: format!("{id}_delver"),
+        actor_name: spec.target_label.trim().to_string(),
+    };
+    commission_with_objective(spec, floor_number, content, &[], id, objective)
+}
+
+pub(super) fn place_actor(
+    floor: &mut GeneratedFloor,
+    content: &ContentPack,
+    actor_id: &str,
+    actor_name: &str,
+) {
+    let Some(index) = candidate_room_indices(floor).first().copied() else {
+        return;
+    };
+    let health = &content.settings.combat.health_stat_id;
+    let max_hp = content
+        .stats
+        .actor
+        .get(health)
+        .map_or(1, |stat| stat.default.max(1));
+    floor.actors.push(ActorDefinition {
+        id: actor_id.into(),
+        name: actor_name.into(),
+        aliases: vec![actor_name.to_lowercase()],
+        room_id: floor.rooms[index].id.clone(),
+        level: floor.floor_number.max(1),
+        capabilities: vec![ActorCapability::Recoverable],
+        initial_stats: [(health.clone(), max_hp)].into(),
+        ..Default::default()
+    });
+}
+
+pub(crate) fn seed_corpse(state: &mut WorldState, content: &ContentPack, floor: &GeneratedFloor) {
+    let target = state.generated_world.quests.iter().find_map(|quest| {
+        if quest.target_floor == floor.floor_number
+            && let QuestObjective::ReviveDelver { actor_id, .. } = &quest.objective
+        {
+            return floor.actors.iter().find(|actor| actor.id == *actor_id);
+        }
+        None
+    });
+    if let Some(actor) = target {
+        let health = &content.settings.combat.health_stat_id;
+        let hp = state.actor_stat(&actor.id, health);
+        let _ = state.adjust_actor_stat(content, &actor.id, health, -hp);
+        place_fallen_delver(
+            state,
+            &actor.id,
+            &actor.name,
+            &actor.room_id,
+            floor.floor_number,
+        );
+    }
+}
+
+pub(super) fn progress_text(
+    state: &WorldState,
+    status: QuestStatus,
+    actor_id: &str,
+    actor_name: &str,
+) -> String {
+    if status == QuestStatus::Completed {
+        format!("{actor_name} revived")
+    } else if state.has_item(&corpse_item_id_for_actor(actor_id)) {
+        format!("Bring {actor_name} to a surface altar for revival")
+    } else {
+        format!("Recover {actor_name}'s body")
+    }
+}

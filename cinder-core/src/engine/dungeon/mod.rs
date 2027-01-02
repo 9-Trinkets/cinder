@@ -32,6 +32,8 @@ mod quests_flow;
 mod quests_interactions;
 mod quests_materialize;
 mod quests_materialize_actors;
+pub(crate) mod quests_rescue;
+mod quests_rewards;
 mod quests_spec;
 pub mod recovery;
 pub mod skeleton;

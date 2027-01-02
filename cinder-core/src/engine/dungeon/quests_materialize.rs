@@ -114,6 +114,12 @@ fn materialize_single_quest(
         QuestObjective::InvestigateSite { sites, .. } => {
             place_investigation_sites(floor, &quest_id, sites);
         }
+        QuestObjective::ReviveDelver {
+            actor_id,
+            actor_name,
+        } => {
+            super::quests_rescue::place_actor(floor, content, actor_id, actor_name);
+        }
         QuestObjective::DeliverParcel {
             recipient_name,
             recipient_actor_id,

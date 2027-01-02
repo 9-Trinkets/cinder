@@ -219,7 +219,7 @@ where
         quest_count.saturating_sub(usize::from(planned.is_some())),
         !floor_npcs.is_empty(),
     );
-    if let Some(beat) = planned {
+    if let Some(beat) = planned.filter(|beat| beat.uses_storyteller_slot()) {
         assigned_archetypes.insert(0, beat.archetype().into());
     }
     let draft = if assigned_archetypes.is_empty() {
@@ -246,7 +246,7 @@ where
 
     let mut spec = assemble_floor_spec(pitch, rooms, props, encounters, npc);
     let mut commissions = draft.commissions.into_iter();
-    if planned.is_some() {
+    if planned.is_some_and(|beat| beat.uses_storyteller_slot()) {
         spec.planned_commission = commissions.next();
     }
     spec.next_floor_commissions = commissions.collect();

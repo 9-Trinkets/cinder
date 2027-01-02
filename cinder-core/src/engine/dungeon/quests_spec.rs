@@ -4,11 +4,12 @@ use super::item_blueprints::GeneratedItemTemplate;
 use super::materialize::humanize_label;
 use super::materialize_items::equipment_template_slot;
 use super::quests::{
-    GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestReward, QuestSiteSpec,
-    QuestStatus, bounty_trophy_label,
+    GatherSource, GeneratedQuest, QuestLorePayoff, QuestObjective, QuestSiteSpec, QuestStatus,
+    bounty_trophy_label,
 };
 use super::quests_delivery::build_delivery_objective;
-use crate::content::types::{ContentPack, ItemKind};
+use super::quests_rewards::compute_floor_reward;
+use crate::content::types::ContentPack;
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub(super) fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
@@ -197,6 +198,25 @@ pub(super) fn commission_from_spec_with_id(
     existing_quests: &[GeneratedQuest],
     quest_id: String,
 ) -> Option<GeneratedQuest> {
+    let objective = build_objective_from_spec(&quest_id, spec, target_floor, content)?;
+    commission_with_objective(
+        spec,
+        target_floor,
+        content,
+        existing_quests,
+        quest_id,
+        objective,
+    )
+}
+
+pub(super) fn commission_with_objective(
+    spec: &GeneratedCommissionSpec,
+    target_floor: u32,
+    content: &ContentPack,
+    existing_quests: &[GeneratedQuest],
+    quest_id: String,
+    objective: QuestObjective,
+) -> Option<GeneratedQuest> {
     let title = spec.title.trim();
     let patron_name = {
         let trimmed = spec.patron_name.trim();
@@ -210,7 +230,6 @@ pub(super) fn commission_from_spec_with_id(
     if title.is_empty() || story.is_empty() {
         return None;
     }
-    let objective = build_objective_from_spec(&quest_id, spec, target_floor, content)?;
     let reward = compute_floor_reward(target_floor, &objective, content);
     let lore = (!spec.lore_statement.trim().is_empty()).then(|| QuestLorePayoff {
         fact_id: if spec.lore_fact_id.trim().is_empty() {
@@ -435,40 +454,6 @@ fn build_investigation_objective(
         sites,
         studied_site_ids: Vec::new(),
     }
-}
-
-fn compute_floor_reward(
-    target_floor: u32,
-    objective: &QuestObjective,
-    content: &ContentPack,
-) -> QuestReward {
-    let f = target_floor.max(1) as i32;
-    let bonus = match objective {
-        QuestObjective::AvengeFoe { .. } => 20,
-        QuestObjective::RetrieveMemento { .. } | QuestObjective::InvestigateSite { .. } => 10,
-        QuestObjective::DeliverParcel { .. } | QuestObjective::GatherItems { .. } => 0,
-    };
-    let gold = 35 + f * 20 + bonus;
-    let xp = 25 + target_floor.max(1) * 18 + (bonus as u32);
-    let reward_item_id = pick_supply_reward_item(content, target_floor);
-    QuestReward {
-        gold,
-        xp,
-        reward_item_id,
-    }
-}
-
-fn pick_supply_reward_item(content: &ContentPack, target_floor: u32) -> Option<String> {
-    let potions: Vec<&str> = content
-        .items
-        .iter()
-        .filter(|item| item.kind == ItemKind::Potion && !item.tags.iter().any(|t| t == "generated"))
-        .map(|item| item.id.as_str())
-        .collect();
-    if potions.is_empty() {
-        return None;
-    }
-    Some(potions[(target_floor as usize) % potions.len()].to_string())
 }
 
 fn non_empty(value: &str, fallback: &str) -> String {

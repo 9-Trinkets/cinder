@@ -69,28 +69,15 @@ pub(crate) fn record_fallen_delver_corpse(
     death_room: &str,
     lines: &mut NarrativeLines,
 ) {
-    let corpse_item_id = corpse_item_id_for_actor(actor_id);
-    if state
-        .generated_world
-        .fallen_delvers
-        .contains_key(&corpse_item_id)
-    {
+    if !place_fallen_delver(
+        state,
+        actor_id,
+        actor_name,
+        death_room,
+        infer_floor_number(content, state, death_room),
+    ) {
         return;
     }
-    let floor_number = infer_floor_number(content, state, death_room);
-    let was_allied = state.stance(actor_id) == ActorStance::Allied;
-    state.generated_world.fallen_delvers.insert(
-        corpse_item_id.clone(),
-        FallenDelverRecord {
-            actor_id: actor_id.to_string(),
-            actor_name: actor_name.to_string(),
-            corpse_item_id: corpse_item_id.clone(),
-            floor_number,
-            death_room_id: death_room.to_string(),
-            was_allied,
-        },
-    );
-    state.add_item_to_storage(&corpse_item_id, ItemStorageTarget::CurrentRoom, death_room);
     if death_room == state.current_room_id {
         let line = content
             .render_message(
@@ -104,6 +91,37 @@ pub(crate) fn record_fallen_delver_corpse(
             });
         lines.narration(line);
     }
+}
+
+pub(super) fn place_fallen_delver(
+    state: &mut WorldState,
+    actor_id: &str,
+    actor_name: &str,
+    death_room: &str,
+    floor_number: u32,
+) -> bool {
+    let corpse_item_id = corpse_item_id_for_actor(actor_id);
+    if state
+        .generated_world
+        .fallen_delvers
+        .contains_key(&corpse_item_id)
+    {
+        return false;
+    }
+    let was_allied = state.stance(actor_id) == ActorStance::Allied;
+    state.generated_world.fallen_delvers.insert(
+        corpse_item_id.clone(),
+        FallenDelverRecord {
+            actor_id: actor_id.to_string(),
+            actor_name: actor_name.to_string(),
+            corpse_item_id: corpse_item_id.clone(),
+            floor_number,
+            death_room_id: death_room.to_string(),
+            was_allied,
+        },
+    );
+    state.add_item_to_storage(&corpse_item_id, ItemStorageTarget::CurrentRoom, death_room);
+    true
 }
 
 /// Builds dynamic `Revive <Name>` interactions offered by any `Reviver` NPC

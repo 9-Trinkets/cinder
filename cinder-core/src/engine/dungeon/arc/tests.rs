@@ -55,6 +55,7 @@ fn planning_request() -> ArcPlanningRequest {
         locale: "en".into(),
         available_primary_lore_ids: history.primary_sources(&lore),
         artifact_templates: vec![GeneratedItemTemplate::TradeGood],
+        can_revive_delvers: false,
         lore: lore.into(),
         cast: vec![],
         surface_residents: vec![],
@@ -83,6 +84,30 @@ fn a_new_plan_requires_a_supported_and_foreshadowed_artifact() {
     assert!(accept(&draft).unwrap_err().contains("earlier beat"));
     draft["finale"].as_object_mut().unwrap().remove("artifact");
     assert!(ArcPlanningRequest::parse_plan(&draft.to_string()).is_err());
+}
+
+#[test]
+fn planner_rejects_rescues_without_a_reviver_or_with_two_targets() {
+    let mut request = planning_request();
+    let mut draft = survey_draft();
+    draft["beats"][1]["quest_type"] = json!("revive_delver");
+    let parse =
+        |draft: &serde_json::Value| ArcPlanningRequest::parse_plan(&draft.to_string()).unwrap();
+    assert!(
+        request
+            .accept(parse(&draft))
+            .unwrap_err()
+            .contains("surface reviver")
+    );
+    request.can_revive_delvers = true;
+    assert!(request.accept(parse(&draft)).is_ok());
+    draft["beats"][0]["quest_type"] = json!("revive_delver");
+    assert!(
+        request
+            .accept(parse(&draft))
+            .unwrap_err()
+            .contains("at most one")
+    );
 }
 
 fn resolve(arc: &mut ActiveArc) {

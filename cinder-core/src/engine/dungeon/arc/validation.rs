@@ -18,6 +18,21 @@ impl ArcPlanningRequest {
         if plan.beats.last().map(|beat| beat.quest_type) != Some(ArcQuestType::InvestigateSite) {
             return Err("the last beat must use investigate_site".into());
         }
+        self.validate_beats(&plan)?;
+        plan.finale
+            .validate(self, &plan.beats[..plan.beats.len() - 1])?;
+        self.validate_novelty(&plan)?;
+        Ok(ActiveArc {
+            ordinal: self.ordinal,
+            plan,
+            quest_ids: Vec::new(),
+            resolved: false,
+            history: self.history.clone(),
+        })
+    }
+
+    fn validate_beats(&self, plan: &ArcPlan) -> Result<(), String> {
+        let mut rescue_seen = false;
         for (index, beat) in plan.beats.iter().enumerate() {
             for (field, text, max) in [
                 ("title", &beat.title, 100),
@@ -38,17 +53,37 @@ impl ArcPlanningRequest {
                     index + 1
                 ));
             }
+            if beat.quest_type == ArcQuestType::ReviveDelver {
+                if rescue_seen {
+                    return Err("use at most one revive_delver beat per arc".into());
+                }
+                self.validate_rescue_target(&beat.target)
+                    .map_err(|problem| format!("beat {}: {problem}", index + 1))?;
+                rescue_seen = true;
+            }
         }
-        plan.finale
-            .validate(self, &plan.beats[..plan.beats.len() - 1])?;
-        self.validate_novelty(&plan)?;
-        Ok(ActiveArc {
-            ordinal: self.ordinal,
-            plan,
-            quest_ids: Vec::new(),
-            resolved: false,
-            history: self.history.clone(),
-        })
+        Ok(())
+    }
+
+    fn validate_rescue_target(&self, target: &str) -> Result<(), &'static str> {
+        if !self.can_revive_delvers {
+            return Err("revive_delver requires an available surface reviver");
+        }
+        let target = target.trim().to_lowercase();
+        if self
+            .cast
+            .iter()
+            .map(|actor| actor.name.as_str())
+            .chain(
+                self.surface_residents
+                    .iter()
+                    .map(|actor| actor.name.as_str()),
+            )
+            .any(|name| name.trim().to_lowercase() == target)
+        {
+            return Err("revive_delver target must be a new delver, not a listed character");
+        }
+        Ok(())
     }
 
     fn validate_lore(&self, ids: &[String]) -> Result<(), String> {

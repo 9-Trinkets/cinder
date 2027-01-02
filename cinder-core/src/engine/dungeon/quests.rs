@@ -25,6 +25,7 @@ pub(crate) use super::quests_interactions::{
     dynamic_quest_registrar_interactions, quest_grounding_notes_for_actor, read_quest_board,
 };
 pub use super::quests_materialize::materialize_floor_quests;
+pub use super::quests_rewards::quest_reward_summary;
 pub use super::quests_spec::{
     GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
     QuestSiteDraft, build_quest_history_digest, build_quest_obligations, commission_from_spec,
@@ -122,6 +123,10 @@ pub enum QuestObjective {
         sites: Vec<QuestSiteSpec>,
         #[serde(default)]
         studied_site_ids: Vec<String>,
+    },
+    ReviveDelver {
+        actor_id: String,
+        actor_name: String,
     },
     DeliverParcel {
         parcel_item_id: String,
@@ -272,7 +277,9 @@ pub(super) fn quest_item_definition(
             parcel_description,
             ..
         } => (parcel_item_id, parcel_label, parcel_description),
-        QuestObjective::InvestigateSite { .. } => return None,
+        QuestObjective::InvestigateSite { .. } | QuestObjective::ReviveDelver { .. } => {
+            return None;
+        }
     };
     let lower = item_label.to_ascii_lowercase();
     let mut aliases = vec![lower.clone()];
@@ -316,6 +323,7 @@ pub fn quest_kind_str(quest: &GeneratedQuest) -> &'static str {
         QuestObjective::RetrieveMemento { .. } => "memento",
         QuestObjective::AvengeFoe { .. } => "vendetta",
         QuestObjective::InvestigateSite { .. } => "investigation",
+        QuestObjective::ReviveDelver { .. } => "rescue",
         QuestObjective::DeliverParcel { .. } => "delivery",
     }
 }
@@ -337,6 +345,15 @@ pub fn is_quest_ready_to_turn_in(state: &WorldState, quest: &GeneratedQuest) -> 
             studied_site_ids,
         } => !sites.is_empty() && studied_site_ids.len() >= sites.len(),
         QuestObjective::DeliverParcel { parcel_item_id, .. } => state.has_item(parcel_item_id),
+        QuestObjective::ReviveDelver { actor_id, .. } => {
+            state
+                .generated_world
+                .delver_revival_counts
+                .get(actor_id)
+                .copied()
+                .unwrap_or(0)
+                > 0
+        }
     }
 }
 
@@ -371,6 +388,10 @@ pub fn quest_objective_summary(quest: &GeneratedQuest) -> String {
         QuestObjective::InvestigateSite { sites, .. } => format!(
             "Examine {} marked sites on Floor {}.",
             sites.len().max(1),
+            quest.target_floor
+        ),
+        QuestObjective::ReviveDelver { actor_name, .. } => format!(
+            "Recover {actor_name}'s body from Floor {} and have them revived at a surface altar.",
             quest.target_floor
         ),
         QuestObjective::DeliverParcel {
@@ -436,6 +457,10 @@ pub fn quest_progress_text(state: &WorldState, quest: &GeneratedQuest) -> String
             };
             format!("{count} / {total} sites examined")
         }
+        QuestObjective::ReviveDelver {
+            actor_id,
+            actor_name,
+        } => super::quests_rescue::progress_text(state, quest.status, actor_id, actor_name),
         QuestObjective::DeliverParcel {
             parcel_item_id,
             parcel_label,
@@ -456,27 +481,6 @@ pub fn quest_progress_text(state: &WorldState, quest: &GeneratedQuest) -> String
             }
         }
     }
-}
-
-pub fn quest_reward_summary(content: &ContentPack, reward: &QuestReward) -> String {
-    let mut parts = Vec::new();
-    let currency_label = content
-        .settings
-        .currency
-        .as_ref()
-        .map(|c| c.label.as_str())
-        .unwrap_or("Gold");
-    let xp_label = content.settings.combat.xp_label.as_deref().unwrap_or("EXP");
-    if reward.gold > 0 {
-        parts.push(format!("{} {currency_label}", reward.gold));
-    }
-    if reward.xp > 0 {
-        parts.push(format!("{} {xp_label}", reward.xp));
-    }
-    if let Some(item_id) = reward.reward_item_id.as_deref() {
-        parts.push(content.item_label(item_id).to_string());
-    }
-    parts.join(" · ")
 }
 
 pub(super) fn posted_quests_deepest_first(state: &WorldState) -> Vec<&GeneratedQuest> {

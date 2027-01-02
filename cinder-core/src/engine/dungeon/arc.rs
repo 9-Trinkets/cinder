@@ -4,6 +4,7 @@ use super::quests::{
     GeneratedCommissionSpec, GeneratedQuarryFlavor, GeneratedQuest, QuestObjective, QuestSiteDraft,
     QuestStatus, materialize_floor_quests, quest_kind_str,
 };
+use super::quests_rescue;
 use super::types::GeneratedFloor;
 use crate::content::types::ContentPack;
 use crate::engine::campaign::{CampaignCharacter, CampaignCharter, CampaignLore};
@@ -49,6 +50,7 @@ enum ArcQuestType {
     AvengeFoe,
     GatherFlora,
     DeliverParcel,
+    ReviveDelver,
 }
 
 impl ArcBeat {
@@ -59,10 +61,21 @@ impl ArcBeat {
             ArcQuestType::AvengeFoe => "avenge_foe",
             ArcQuestType::GatherFlora => "gather_flora",
             ArcQuestType::DeliverParcel => "deliver_parcel",
+            ArcQuestType::ReviveDelver => "revive_delver",
         }
     }
 
+    pub(super) fn uses_storyteller_slot(&self) -> bool {
+        self.quest_type != ArcQuestType::ReviveDelver
+    }
+
     pub(super) fn floor_brief(&self) -> String {
+        if !self.uses_storyteller_slot() {
+            return format!(
+                "Planned rescue: the engine places the body of {} in a room on this floor. Context: {}. Do not create this NPC, their body, or another commission about them.",
+                self.target, self.objective,
+            );
+        }
         format!(
             "Planned commission (first slot): {}. Objective: {}. Target: {}. Fit it to the floor without changing the objective, revealing the discovery early, or linking other commissions to it.",
             self.archetype(),
@@ -107,6 +120,7 @@ pub struct ArcPlanningRequest {
     pub recent_arcs: Vec<String>,
     pub available_primary_lore_ids: Vec<String>,
     pub artifact_templates: Vec<super::item_blueprints::GeneratedItemTemplate>,
+    pub can_revive_delvers: bool,
     history: continuity::ArcHistory,
 }
 
@@ -166,6 +180,7 @@ impl ArcPlanningRequest {
             recent_arcs: Vec::new(),
             available_primary_lore_ids: history.primary_sources(&charter.lore),
             artifact_templates: finale::artifact_templates(content),
+            can_revive_delvers: quests_rescue::can_plan(content, state),
             history,
         }
     }
@@ -195,10 +210,16 @@ impl ArcPlanningRequest {
     }
 
     pub(crate) fn prompt(&self) -> String {
+        let rescue_type = if self.can_revive_delvers {
+            "|revive_delver"
+        } else {
+            ""
+        };
         format!(
-            "Plan one complete arc before any of its floors exist. Put exactly one ID from available_primary_lore_ids first in lore_ids and build the central question, beats, and finale around it. Other citations only provide context. If that source is a recent resolution's discovery, treat it as settled and ask what new consequence, danger, or opportunity it created. Never retell a resolved mystery, location, or discovery in new words; make the new question and its answer materially different. Build toward a discovery that reinterprets earlier clues. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. For deliver_parcel, target must exactly match an available surface resident's name; for other types it names the object, site, plant, or quarry. Never expose the finale in the title, objective, or target. Return only JSON:\n\
+            "Plan one complete arc before any of its floors exist. Put exactly one ID from available_primary_lore_ids first in lore_ids and build the central question, beats, and finale around it. Other citations only provide context. If that source is a recent resolution's discovery, treat it as settled and ask what new consequence, danger, or opportunity it created. Never retell a resolved mystery, location, or discovery in new words; make the new question and its answer materially different. Build toward a discovery that reinterprets earlier clues. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. The target names the object, site, plant, quarry, or person. For deliver_parcel, it must exactly match an available surface resident's name. Never expose the finale in the title, objective, or target. Return only JSON:\n\
             The hidden chamber contains one claimable artifact that matters to the mystery. Use a template from artifact_templates; the engine sets all mechanics. Mention the artifact by its exact name in an earlier beat's discovery, without giving away where it is. On entering the chamber, explain its significance without saying the player already took it.\n\
-            {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"describe the chamber from inside without listing loose items\",\"anticipation\":\"what the player experiences at the threshold before the passage opens; do not describe entering\",\"revelation\":\"a short paragraph revealing why the chamber and artifact matter, shown on first entry\",\"artifact\":{{\"name\":\"...\",\"description\":\"...\",\"template\":\"one listed artifact template\"}}}}}}\n\
+            If revive_delver is available, use it when rescuing someone is central to a beat. Use at most one, before the threshold. Give the fallen delver a new name, not one from the cast or surface residents. The task is to recover their body and have them revived at a surface altar. Their survival is the immediate payoff; let what they learned point to a concrete lead deeper. Do not promise recruitment or reveal what they know before revival.\n\
+            {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel{rescue_type}\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"describe the chamber from inside without listing loose items\",\"anticipation\":\"what the player experiences at the threshold before the passage opens; do not describe entering\",\"revelation\":\"a short paragraph revealing why the chamber and artifact matter, shown on first entry\",\"artifact\":{{\"name\":\"...\",\"description\":\"...\",\"template\":\"one listed artifact template\"}}}}}}\n\
             Copy IDs verbatim. Use 1–4 unique lore IDs total. Titles, targets, room_title, and artifact.name: 100 characters max. Central_question, objective, discovery, anticipation, and artifact.description: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
             serde_json::to_string(self).expect("arc planning context is serializable")
         )
@@ -295,7 +316,9 @@ pub(crate) fn place_beat(
     let beat = arc.ready_beat(&state.generated_world.quests)?;
     let step = arc.quest_ids.len() + 1;
     let arc_id = arc.id();
-    let mut spec = draft.unwrap_or_default();
+    let mut spec = draft
+        .filter(|_| beat.uses_storyteller_slot())
+        .unwrap_or_default();
     spec.archetype = beat.archetype().into();
     spec.title = beat.title.clone();
     spec.story = beat.objective.clone();
@@ -332,13 +355,17 @@ pub(crate) fn place_beat(
         _ => {}
     }
     let id = format!("{arc_id}_beat_{step}");
-    let mut quest = super::quests_spec::commission_from_spec_with_id(
-        &spec,
-        floor.floor_number,
-        content,
-        &state.generated_world.quests,
-        id.clone(),
-    )?;
+    let mut quest = if beat.quest_type == ArcQuestType::ReviveDelver {
+        quests_rescue::commission(&spec, floor.floor_number, content, id.clone())?
+    } else {
+        super::quests_spec::commission_from_spec_with_id(
+            &spec,
+            floor.floor_number,
+            content,
+            &state.generated_world.quests,
+            id.clone(),
+        )?
+    };
     quest.status = QuestStatus::Active;
     quest.arc_id = Some(arc_id);
     quest.arc_title = Some(arc.plan.title.clone());
