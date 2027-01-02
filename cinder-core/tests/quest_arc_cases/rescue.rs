@@ -20,7 +20,20 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
         runtime.generate_pending_floor().unwrap();
     };
     runtime = load(story::reach_finale(&mut runtime, &dialogue));
-    runtime.generate_pending_floor().unwrap();
+    let arrival = runtime.generate_pending_floor().unwrap();
+    assert!(
+        arrival
+            .lines
+            .iter()
+            .any(|line| line.text.contains(story::RESCUE_BRIEFING))
+    );
+    assert!(
+        runtime
+            .quest_summaries()
+            .unwrap()
+            .iter()
+            .any(|quest| quest.message == story::RESCUE_BRIEFING)
+    );
     let mut state = runtime.export_state().unwrap();
     let QuestObjective::ReviveDelver {
         actor_id,
@@ -55,7 +68,7 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
         carried.generated_world.quests[3].status,
         QuestStatus::Active
     );
-    let clue = "Neral saw a Civic Seal on the lower road.";
+    let clue = story::RESCUE_FACT;
     assert!(
         !carried
             .generated_world
@@ -74,7 +87,7 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
         .iter()
         .position(|line| {
             line.kind == cinder_core::engine::narrative::NarrativeLineKind::Speech
-                && line.speaker.as_deref() == Some(target.as_str())
+                && line.speaker.as_deref() == Some("Neral")
                 && line.text == story::RESCUE_SPEECH
         })
         .unwrap();
@@ -88,6 +101,14 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
     );
     assert!(runtime.consume_pending_paced_reveal().unwrap());
     let saved = runtime.export_state().unwrap();
+    assert!(
+        saved
+            .generated_world
+            .chronicle
+            .facts
+            .iter()
+            .any(|fact| fact.statement == story::RESCUE_FACT)
+    );
     assert_eq!(
         saved.generated_world.quests[3].status,
         QuestStatus::Completed
@@ -102,10 +123,23 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
     story::assert_resolved_without_chamber(&saved);
     let actor = runtime.content().actor(&target).unwrap();
     assert_eq!(actor.inspect_text, story::DELVER_APPEARANCE);
+    assert!(
+        actor
+            .prompt_context
+            .character_notes
+            .iter()
+            .any(|note| note == story::DELVER_BACKGROUND)
+    );
     assert!(!actor.skills.is_empty());
-    runtime
+    let recruitment = runtime
         .run_turn(&format!("do {target}:recruit_to_party"))
         .unwrap();
+    assert!(
+        recruitment
+            .lines
+            .iter()
+            .any(|line| line.text == story::RECRUITMENT_LINE)
+    );
     assert!(runtime.export_state().unwrap().follows_player(&target));
     descend(&mut runtime, 6);
     let later = runtime.export_state().unwrap();

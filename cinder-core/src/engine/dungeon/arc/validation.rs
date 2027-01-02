@@ -26,6 +26,12 @@ impl ArcPlanningRequest {
             return Err("an aftermath finale requires a story outline".into());
         }
         self.validate_beats(&mut plan)?;
+        if let Some((last, earlier)) = plan.beats.split_last()
+            && let Some(delver) = &last.rescue
+            && !mentions_earlier_subject(&delver.revival_speech, earlier)
+        {
+            return Err("the final revival_speech must mention an earlier quest's exact subject name so it can explain that evidence".into());
+        }
         plan.finale
             .validate(self, &plan.beats[..plan.beats.len() - 1])?;
         self.validate_novelty(&plan)?;
@@ -48,6 +54,10 @@ impl ArcPlanningRequest {
                 ("discovery", &beat.discovery, 350),
             ] {
                 validate_text(field, text, max)
+                    .map_err(|problem| format!("beat {}: {problem}", index + 1))?;
+            }
+            if let Some(briefing) = &beat.briefing {
+                validate_text("briefing", briefing, 500)
                     .map_err(|problem| format!("beat {}: {problem}", index + 1))?;
             }
             beat.bind_delivery_recipient(&self.surface_residents)
@@ -89,8 +99,10 @@ impl ArcPlanningRequest {
         }
         if let Some(delver) = &beat.rescue {
             validate_text("appearance", &delver.appearance, 350)?;
+            validate_text("background", &delver.background, 500)?;
             validate_text("persona", &delver.persona, 350)?;
-            validate_text("revival_speech", &delver.revival_speech, 350)?;
+            validate_text("recruitment_line", &delver.recruitment_line, 350)?;
+            validate_text("revival_speech", &delver.revival_speech, 850)?;
             if !self.rescue_profiles.contains(&delver.profile_id) {
                 return Err("profile_id must be an exact ID from rescue_profiles".into());
             }
@@ -126,6 +138,13 @@ impl ArcPlanningRequest {
         }
         Ok(())
     }
+}
+
+fn mentions_earlier_subject(speech: &str, earlier: &[super::ArcBeat]) -> bool {
+    let speech = speech.to_lowercase();
+    earlier
+        .iter()
+        .any(|beat| speech.contains(&beat.target.trim().to_lowercase()))
 }
 
 impl ArcFinale {

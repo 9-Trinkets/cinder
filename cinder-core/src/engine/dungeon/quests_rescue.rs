@@ -3,6 +3,7 @@ use super::quests::{GeneratedCommissionSpec, GeneratedQuest, QuestObjective, Que
 use super::quests_materialize::candidate_room_indices;
 use super::quests_spec::commission_with_objective;
 use super::recovery::{corpse_item_id_for_actor, place_fallen_delver};
+use super::spec::GeneratedNpcFlavor;
 use super::types::GeneratedFloor;
 use crate::content::types::{ActorCapability, ActorDefinition, ContentPack};
 use crate::engine::state::WorldState;
@@ -11,8 +12,12 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RescuedDelver {
     pub(super) appearance: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub(super) background: String,
     pub(super) persona: String,
     pub(super) profile_id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub(super) recruitment_line: String,
     pub(super) revival_speech: String,
 }
 
@@ -69,6 +74,28 @@ pub(super) fn place_actor(
         return;
     };
     let health = &content.settings.combat.health_stat_id;
+    let room_id = &floor.rooms[index].id;
+    if let Some(delver) = delver {
+        let npc = GeneratedNpcFlavor {
+            name: actor_name.into(),
+            inspect_text: delver.appearance.clone(),
+            persona_notes: vec![delver.background.clone(), delver.persona.clone()],
+            profiles: vec![delver.profile_id.clone()],
+            recruitment_line: Some(delver.recruitment_line.clone()),
+            ..Default::default()
+        };
+        let actor = super::materialize_npcs::build_floor_npc(
+            floor.floor_number.max(1),
+            room_id,
+            &npc,
+            &[],
+            &[],
+            content,
+            Some(actor_id),
+        );
+        floor.actors.push(actor);
+        return;
+    }
     let max_hp = content
         .stats
         .actor
@@ -78,21 +105,11 @@ pub(super) fn place_actor(
         id: actor_id.into(),
         name: actor_name.into(),
         aliases: vec![actor_name.to_lowercase()],
-        room_id: floor.rooms[index].id.clone(),
+        room_id: room_id.clone(),
         level: floor.floor_number.max(1),
         capabilities: vec![ActorCapability::Recoverable],
         ..Default::default()
     };
-    if let Some(delver) = delver {
-        actor.inspect_text = delver.appearance.trim().to_string();
-        actor.appearance = Some(actor.inspect_text.clone());
-        actor
-            .prompt_context
-            .character_notes
-            .push(delver.persona.trim().to_string());
-        actor.profiles.push(delver.profile_id.clone());
-        content.apply_actor_profiles(&mut actor);
-    }
     actor.initial_stats.entry(health.clone()).or_insert(max_hp);
     floor.actors.push(actor);
 }

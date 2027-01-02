@@ -20,13 +20,13 @@ fn survey_draft() -> serde_json::Value {
             "he": phase("Open the boundary arch", "Uncover the square", "Follow the road out of the square")
         },
         "beats": [
-            {"quest_type":"investigate_site","title":"A Mark","site_label":"Marker","objective":"Study it.","discovery":"The surveyor carried the Civic Seal."},
-            {"quest_type":"retrieve_memento","title":"A Plate","item_name":"Plate","objective":"Find it.","discovery":"It aligns with the mark."},
-            {"quest_type":"investigate_site","title":"The Boundary","site_label":"Boundary","objective":"Trace it.","discovery":"The marks indicate a boundary."}
+            {"quest_type":"investigate_site","title":"A Mark","site_label":"Marker","briefing":"The Guild needs to know who surveyed these tunnels.","objective":"Study it.","discovery":"The surveyor carried the Civic Seal."},
+            {"quest_type":"retrieve_memento","title":"A Plate","item_name":"Plate","briefing":"The seal's outline suggests a matching plate is missing.","objective":"Find it.","discovery":"It aligns with the mark."},
+            {"quest_type":"investigate_site","title":"The Boundary","site_label":"Boundary","briefing":"The plate shows where the marks stop.","objective":"Trace it.","discovery":"The marks indicate a boundary."}
         ],
         "finale": {
             "kind": "unlock_location",
-            "threshold": {"quest_type":"unlock_location","title":"The Threshold","site_label":"Arch","objective":"Study it.","discovery":"It opens into the square."},
+            "threshold": {"quest_type":"unlock_location","title":"The Threshold","site_label":"Arch","briefing":"The only break in the drawn boundary is the arch.","objective":"Study it.","discovery":"It opens into the square."},
             "room_title":"Lost Square","room_description":"An empty square.",
             "anticipation":"The plate turns.","revelation":"A wall opens.",
             "artifact":{"name":"Civic Seal","description":"An engraved bronze seal.","template":"trade_good"}
@@ -142,9 +142,12 @@ fn rescue_requires_four_phases_and_a_playable_revival_finale() {
         json!({"kind":"aftermath","scene":"Trace the route the rescued delver found."});
     draft["beats"].as_array_mut().unwrap().push(json!({
         "quest_type":"revive_delver", "title":"Bring Them Home", "delver_name":"Neral",
-        "objective":"Revive Neral.", "discovery":"Neral found another route.",
+        "briefing":"The marks lead to a fallen surveyor.", "objective":"Revive Neral.",
+        "discovery":"The Plate records a service passage beneath the floodgate.",
         "appearance":"A traveler in a patched blue cloak.", "persona":"Blunt; surveys routes for others.", "profile_id":"scout",
-        "revival_speech":"I found another route."
+        "background":"Neral surveys routes so their apprentice never has to risk the old flood stair.",
+        "recruitment_line":"Lead on. I know which stairs to trust.",
+        "revival_speech":"The Plate shows a service passage under the floodgate. I drowned trying the main stair before I saw it."
     }));
     assert!(
         request
@@ -154,6 +157,15 @@ fn rescue_requires_four_phases_and_a_playable_revival_finale() {
     );
     request.can_revive_delvers = true;
     assert!(request.accept(parse(&draft)).is_ok());
+    let account = draft["beats"][3]["revival_speech"].clone();
+    draft["beats"][3]["revival_speech"] = json!("The shadow is a fragment of what stirs deeper.");
+    assert!(
+        request
+            .accept(parse(&draft))
+            .unwrap_err()
+            .contains("earlier quest's exact subject name")
+    );
+    draft["beats"][3]["revival_speech"] = account;
     draft["beats"][3]["profile_id"] = json!("invented_profile");
     assert!(
         request

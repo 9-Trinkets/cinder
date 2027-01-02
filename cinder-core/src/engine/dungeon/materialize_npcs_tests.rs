@@ -43,7 +43,7 @@ fn generated_npc_keeps_dialogue_in_conversation_and_only_materializes_mechanics(
         },
     ]);
 
-    let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
+    let actor = build_floor_npc(2, "lounge", &npc, &[], &[], &content, None);
 
     assert_eq!(actor.interactions.len(), 1);
     assert_eq!(actor.interactions[0].id, "chart");
@@ -86,7 +86,7 @@ fn generated_exchange_hands_over_item_renders_speech_and_rejects_cost_only_trade
             ..Default::default()
         },
     ]);
-    let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
+    let actor = build_floor_npc(2, "lounge", &npc, &[], &[], &content, None);
     assert_eq!(
         actor.interactions.len(),
         1,
@@ -285,7 +285,7 @@ fn gold_cost_choice_checks_balance_deducts_gold_and_rejects_unbacked_gold_trade(
         },
     ]);
 
-    let actor = build_wandering_npc(2, "lounge", &npc, &[], &[], &content);
+    let actor = build_floor_npc(2, "lounge", &npc, &[], &[], &content, None);
     assert_eq!(actor.interactions.len(), 1);
     let trade = &actor.interactions[0];
     assert_eq!(trade.id, "buy_draught");
@@ -338,7 +338,7 @@ fn generated_npc_separates_name_and_title_and_surfaces_title_on_inspect() {
         greeting: "Watch the echoes.".to_string(),
         ..Default::default()
     };
-    let sylvaen = build_wandering_npc(1, "lounge", &comma_npc, &[], &[], &content);
+    let sylvaen = build_floor_npc(1, "lounge", &comma_npc, &[], &[], &content, None);
     assert_eq!(sylvaen.name, "Sylvaen");
     assert_eq!(sylvaen.title.as_deref(), Some("the Whispered Scout"));
     assert_eq!(sylvaen.full_name(), "Sylvaen, the Whispered Scout");
@@ -356,7 +356,7 @@ fn generated_npc_separates_name_and_title_and_surfaces_title_on_inspect() {
         inspect_text: "She studies refracted light through a quartz prism.".to_string(),
         ..Default::default()
     };
-    let isera = build_wandering_npc(2, "lounge", &explicit_npc, &[], &[], &content);
+    let isera = build_floor_npc(2, "lounge", &explicit_npc, &[], &[], &content, None);
     assert_eq!(isera.name, "Isera");
     assert_eq!(isera.title.as_deref(), Some("the Crystal Watcher"));
 
@@ -366,7 +366,7 @@ fn generated_npc_separates_name_and_title_and_surfaces_title_on_inspect() {
         inspect_text: "Carries charcoal-stained parchment.".to_string(),
         ..Default::default()
     };
-    let kaelen = build_wandering_npc(1, "lounge", &fallback_npc, &[], &[], &content);
+    let kaelen = build_floor_npc(1, "lounge", &fallback_npc, &[], &[], &content, None);
     assert_eq!(kaelen.name, "Kaelen");
     assert_eq!(kaelen.title.as_deref(), Some("the Cartographer"));
     assert!(
@@ -386,7 +386,7 @@ fn generated_npc_separates_name_and_title_and_surfaces_title_on_inspect() {
         inspect_text: "Still watching the shadows deeper down.".to_string(),
         ..Default::default()
     };
-    let relocated = build_wandering_npc(3, "lounge", &relocated_spec, &[], &[], &content);
+    let relocated = build_floor_npc(3, "lounge", &relocated_spec, &[], &[], &content, None);
     assert_eq!(relocated.id, sylvaen.id);
     assert_eq!(relocated.name, "Sylvaen");
     assert_eq!(relocated.title.as_deref(), Some("the Whispered Scout"));

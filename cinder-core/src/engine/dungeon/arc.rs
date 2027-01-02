@@ -11,7 +11,7 @@ use crate::engine::campaign::{CampaignCharacter, CampaignCharter, CampaignLore};
 use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::gameplay_events::GameplayEventKind;
 use crate::engine::generation::structured::{self, DraftError, GenerationError, ProviderRetry};
-use crate::engine::narrative::NarrativeLines;
+use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +42,8 @@ pub struct ArcPlan {
 pub struct ArcBeat {
     quest_type: ArcQuestType,
     title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    briefing: Option<String>,
     objective: String,
     target: String,
     discovery: String,
@@ -84,14 +86,15 @@ impl ArcBeat {
         if let Some(brief) = self.warning_brief() {
             return brief;
         }
+        let context = self.briefing.as_deref().unwrap_or(&self.objective);
         if !self.uses_storyteller_slot() {
             return format!(
                 "Planned rescue: the engine places the body of {} in a room on this floor. Context: {}. Do not create this NPC, their body, or another commission about them.",
-                self.target, self.objective,
+                self.target, context,
             );
         }
         format!(
-            "Planned commission (first slot): {}. Objective: {}. Target: {}. Fit it to the floor without changing the objective, revealing the discovery early, or linking other commissions to it.",
+            "Planned commission (first slot): {}. Objective: {}. Target: {}. Context: {context}. Fit it to the floor without changing the objective, revealing the discovery early, or linking other commissions to it.",
             self.archetype(),
             self.objective,
             self.target,
@@ -263,6 +266,7 @@ enum PlannerFinale {
 struct ThresholdDraft {
     title: String,
     site_label: String,
+    briefing: String,
     objective: String,
     discovery: String,
 }
@@ -284,6 +288,7 @@ impl PlannerDraft {
                     quest_type: ArcQuestType::InvestigateSite,
                     title: threshold.title,
                     target: threshold.site_label,
+                    briefing: Some(threshold.briefing),
                     objective: threshold.objective,
                     discovery: threshold.discovery,
                     delivery_recipient_id: None,
@@ -336,7 +341,7 @@ pub(crate) fn place_beat(
     quarry_flavors: &[GeneratedQuarryFlavor],
     unlocked_damage_kinds: &[String],
     draft: Option<GeneratedCommissionSpec>,
-) -> Option<String> {
+) -> Option<NarrativeLine> {
     let arc = state.generated_world.active_arc.as_ref()?;
     let beat = arc.ready_beat(&state.generated_world.quests)?;
     let step = arc.quest_ids.len() + 1;
@@ -346,7 +351,10 @@ pub(crate) fn place_beat(
         .unwrap_or_default();
     spec.archetype = beat.archetype().into();
     spec.title = beat.title.clone();
-    spec.story = beat.objective.clone();
+    spec.story = beat
+        .briefing
+        .clone()
+        .unwrap_or_else(|| beat.objective.clone());
     spec.target_label = beat.target.clone();
     spec.discovery_note.clear();
     spec.lore_statement.clear();
@@ -412,6 +420,12 @@ pub(crate) fn place_beat(
     if step == arc.plan.beats.len() {
         finale::attach(floor, &quest, &arc.plan.finale, content)?;
     }
+    let briefing = beat.briefing.as_ref().map(|text| {
+        NarrativeLine::note(
+            Some(beat.title.clone()),
+            format!("{text}\n\n{}", beat.objective),
+        )
+    });
     state.emit_gameplay_event(GameplayEventKind::QuestAssigned {
         quest_id: id.clone(),
         quest_type: quest_kind_str(&quest),
@@ -424,7 +438,7 @@ pub(crate) fn place_beat(
         .as_mut()?
         .quest_ids
         .push(id.clone());
-    Some(id)
+    briefing
 }
 
 fn gate_id(quest_id: &str) -> String {

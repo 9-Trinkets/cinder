@@ -63,10 +63,12 @@ pub(super) fn play(
             }
         }
         ArcFinale::Aftermath { scene } => {
+            let scene = scene.clone();
+            let discovery = discovery_note(beat);
             let spoken = if let QuestObjective::ReviveDelver {
                 actor_id,
+                actor_name,
                 delver: Some(delver),
-                ..
             } = &quest.objective
             {
                 state.generated_world.chronicle.record_personal_memory(
@@ -76,17 +78,22 @@ pub(super) fn play(
                         delver.revival_speech.trim()
                     ),
                 );
-                Some((actor_id, delver.revival_speech.trim()))
+                Some((
+                    state
+                        .actor_display_name(content, actor_id)
+                        .unwrap_or(actor_name),
+                    delver.revival_speech.trim(),
+                ))
             } else {
                 None
             };
             if let Some(lines) = lines {
-                if let Some((actor_id, speech)) = spoken {
-                    lines.speech(actor_id, None, speech);
+                if let Some((name, speech)) = spoken {
+                    lines.speech(name, None, speech);
                 } else {
-                    lines.0.push(discovery_note(beat));
+                    lines.0.push(discovery);
                 }
-                lines.0.push(NarrativeLine::note(None, scene.clone()));
+                lines.0.push(NarrativeLine::note(None, scene));
                 state.pending_paced_reveal = true;
             }
         }

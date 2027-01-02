@@ -17,18 +17,19 @@ pub(super) const JSON_LAYOUT: &str = r#"JSON layout (metavariables indicate valu
   "beats": [<quest objects in order>],
   "finale": <one finale object>
 }
-Every quest object contains {"quest_type":"<one key below>","title":"...","objective":"...","discovery":"..."} plus the matching fields below at the SAME nesting level:
+Every quest object contains {"quest_type":"<one key below>","title":"...","briefing":"...","objective":"...","discovery":"..."} plus the matching fields below at the SAME nesting level:
 investigate_site -> {"site_label":"..."}
 retrieve_memento -> {"item_name":"..."}
 avenge_foe -> {"quarry_name":"..."}
 gather_flora -> {"plant_name":"..."}
 deliver_parcel -> {"recipient_name":"..."} (the Carry the Warning finale also needs "warning":{"label":"...","message":"..."} on that quest object)
-revive_delver -> {"delver_name":"...","appearance":"...","persona":"...","profile_id":"...","revival_speech":"..."}
+revive_delver -> {"delver_name":"...","appearance":"...","background":"...","persona":"...","profile_id":"...","recruitment_line":"...","revival_speech":"..."}
 Do not wrap these fields in a separate object. Do not omit them or rename keys, even when writing localized prose."#;
 
 #[derive(Deserialize)]
 pub(super) struct BeatDraft {
     title: String,
+    briefing: String,
     objective: String,
     discovery: String,
     #[serde(flatten)]
@@ -57,8 +58,10 @@ enum Subject {
     ReviveDelver {
         delver_name: String,
         appearance: String,
+        background: String,
         persona: String,
         profile_id: String,
+        recruitment_line: String,
         revival_speech: String,
     },
 }
@@ -79,8 +82,10 @@ impl From<BeatDraft> for ArcBeat {
             ReviveDelver {
                 delver_name,
                 appearance,
+                background,
                 persona,
                 profile_id,
+                recruitment_line,
                 revival_speech,
             } => (
                 Kind::ReviveDelver,
@@ -88,8 +93,10 @@ impl From<BeatDraft> for ArcBeat {
                 None,
                 Some(RescuedDelver {
                     appearance,
+                    background,
                     persona,
                     profile_id,
+                    recruitment_line,
                     revival_speech,
                 }),
             ),
@@ -97,6 +104,7 @@ impl From<BeatDraft> for ArcBeat {
         Self {
             quest_type,
             title: draft.title,
+            briefing: Some(draft.briefing),
             objective: draft.objective,
             target,
             discovery: draft.discovery,

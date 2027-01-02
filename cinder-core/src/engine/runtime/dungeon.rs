@@ -13,7 +13,7 @@ use crate::engine::dungeon::{
     strip_protected_actors_from_floor,
 };
 use crate::engine::generation::Failure;
-use crate::engine::narrative::NarrativeLines;
+use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::{GamePhase, TurnOutcome, WorldState};
 use std::error::Error;
 use std::sync::Arc;
@@ -50,7 +50,7 @@ fn commit_floor_quests(
     floor: &mut GeneratedFloor,
     spec: &mut GeneratedFloorSpec,
     request: &DungeonFloorRequest,
-) {
+) -> Option<NarrativeLine> {
     let standalone_budget = 2 - usize::from(request.planned_arc_beat.is_some());
     if state.generated_world.planned_quest_arcs {
         for commission in &mut spec.next_floor_commissions {
@@ -73,7 +73,7 @@ fn commit_floor_quests(
         &spec.quest_quarries,
         &request.tactical_profile.unlocked_damage_kinds,
     );
-    if request.planned_arc_beat.is_some() {
+    request.planned_arc_beat.as_ref().and_then(|_| {
         place_beat(
             state,
             content,
@@ -81,8 +81,8 @@ fn commit_floor_quests(
             &spec.quest_quarries,
             &request.tactical_profile.unlocked_damage_kinds,
             spec.planned_commission.take(),
-        );
-    }
+        )
+    })
 }
 
 impl CinderRuntime {
@@ -287,7 +287,7 @@ impl CinderRuntime {
                 &mut floor,
                 &spec.npc_movements,
             );
-            commit_floor_quests(
+            let briefing = commit_floor_quests(
                 &mut state,
                 self.content.as_ref(),
                 &mut floor,
@@ -340,6 +340,7 @@ impl CinderRuntime {
             let mut updated_pack = (*self.content).clone();
             state.generated_world.apply_to(&mut updated_pack);
             enter_existing_floor(&mut state, &updated_pack, &floor, Some(&mut lines));
+            lines.0.extend(briefing);
             if !floor.waves.is_empty() {
                 let _ = crate::engine::waves::step_wave_controllers(&mut state, &updated_pack);
             }

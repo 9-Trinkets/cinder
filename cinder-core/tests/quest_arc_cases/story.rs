@@ -1,9 +1,13 @@
 use super::*;
 
-pub(super) const RESCUE_SCENE: &str = "Neral asks you to follow the lower road to the floodgate.";
-pub(super) const RESCUE_SPEECH: &str = "I saw the Civic Seal down on the lower road.";
-pub(super) const DELVER_APPEARANCE: &str =
-    "Their rain-dark cloak is pinned with a bent copper brooch.";
+pub(super) const RESCUE_SCENE: &str = "Neral returns the survey slate to their apprentice. Before you leave, they scratch a lantern mark beside the North Sluice so you can find the bypass.";
+pub(super) const RESCUE_SPEECH: &str = "The Lower road was a spillway. When the flood bell rang I mistook it for a signal to cross, but it was the gate opening. The Civic Seal on the North Sluice marks a bypass the water never reaches.";
+pub(super) const RESCUE_FACT: &str = "The floodgate bell signals release, and the Civic Seal at the North Sluice marks a dry bypass.";
+pub(super) const RESCUE_BRIEFING: &str = "The flood cut off Neral's return. Their apprentice can read the survey, but only Neral saw where the lower road went.";
+pub(super) const DELVER_APPEARANCE: &str = "Their rain-dark cloak is pinned with a bent copper brooch. Old flood heights are scratched into the brass buckle of their left boot.";
+pub(super) const DELVER_BACKGROUND: &str = "Neral taught their apprentice to sound flood stairs with a weighted line after a partner drowned on an unmarked route.";
+pub(super) const RECRUITMENT_LINE: &str =
+    "I'll walk with you. If I stop to sound a stair, stop with me.";
 pub(super) const WARNING_SCENE: &str =
     "Maren marks the west drain on your map as the place to investigate next.";
 
@@ -41,8 +45,8 @@ pub(super) fn draft(rescue: bool, request: &ArcPlanningRequest) -> Result<ArcPla
             "rescue",
             json!({
                 "quest_type":"revive_delver","title":"A Missing Surveyor","target":"Neral",
-                "objective":"Bring Neral back to the altar.","discovery":"Neral saw a Civic Seal on the lower road.",
-                "rescue": {"appearance": DELVER_APPEARANCE, "persona":"Neral speaks plainly and surveys safer routes for other delvers.", "profile_id":"delver_spellblade", "revival_speech":RESCUE_SPEECH}
+                "briefing": RESCUE_BRIEFING, "objective":"Bring Neral back to the altar.","discovery": RESCUE_FACT,
+                "rescue": {"appearance": DELVER_APPEARANCE, "background": DELVER_BACKGROUND, "persona":"Neral speaks plainly and measures hazards by familiar distances.", "profile_id":"delver_spellblade", "recruitment_line": RECRUITMENT_LINE, "revival_speech":RESCUE_SPEECH}
             }),
             RESCUE_SCENE,
         )

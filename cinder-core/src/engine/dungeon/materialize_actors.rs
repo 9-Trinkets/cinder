@@ -1,6 +1,6 @@
 use super::materialize::{FloorIds, humanize_label, non_empty, normalize_element};
 use super::materialize_drops::{guardian_drops, regular_monster_drops};
-use super::materialize_npcs::build_wandering_npc;
+use super::materialize_npcs::build_floor_npc;
 use super::skeleton::{FloorRoomRole, FloorSkeleton};
 use super::spec::{GeneratedFloorSpec, GeneratedGuardianFlavor, GeneratedMonsterFlavor};
 use super::tactics::{ResolvedTacticalPlan, TacticalTag, ensure_solvable_resistance};
@@ -71,13 +71,14 @@ pub(super) fn build_floor_actors(
     if spec.has_npc()
         && let Some(npc_room) = skeleton.room_by_role(FloorRoomRole::Npc)
     {
-        actors.push(build_wandering_npc(
+        actors.push(build_floor_npc(
             f,
             &npc_room.room_id,
             &spec.npc,
             item_ids.merchant_stock,
             item_ids.choice_rewards,
             content,
+            None,
         ));
     }
 

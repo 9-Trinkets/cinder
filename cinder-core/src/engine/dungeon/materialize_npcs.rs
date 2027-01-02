@@ -81,17 +81,27 @@ pub(crate) fn dynamic_recruitment_interactions_for_actor(
     }]
 }
 
-pub(super) fn build_wandering_npc(
+pub(super) fn build_floor_npc(
     floor: u32,
     room_id: &str,
     npc: &GeneratedNpcFlavor,
     merchant_stock_ids: &[String],
     choice_reward_ids: &[Option<String>],
     content: &ContentPack,
+    quest_actor_id: Option<&str>,
 ) -> ActorDefinition {
     let raw_name = non_empty(&npc.name, "Wandering Delver");
-    let (parsed_name, parsed_title) = split_name_and_title(&raw_name, npc.title.as_deref());
-    let (actor_id, existing) = resolve_persistent_npc_identity(npc, &parsed_name, content);
+    let ((actor_id, existing), parsed_name, parsed_title) = match quest_actor_id {
+        Some(id) => ((id.to_string(), None), raw_name, npc.title.clone()),
+        None => {
+            let (name, title) = split_name_and_title(&raw_name, npc.title.as_deref());
+            (
+                resolve_persistent_npc_identity(npc, &name, content),
+                name,
+                title,
+            )
+        }
+    };
     let name = existing
         .map(|actor| actor.name.clone())
         .filter(|existing_name| !existing_name.trim().is_empty())
@@ -101,10 +111,12 @@ pub(super) fn build_wandering_npc(
         .filter(|existing_title| !existing_title.trim().is_empty())
         .or(parsed_title);
     let aliases = merge_npc_aliases(existing, &name, title.as_deref());
-    let greeting = non_empty(
-        &npc.greeting,
-        "Stay sharp down here, adventurer. Watch for elemental weaknesses.",
-    );
+    let greeting = npc.greeting.trim();
+    let greeting = if greeting.is_empty() && quest_actor_id.is_none() {
+        "Stay sharp down here, adventurer. Watch for elemental weaknesses."
+    } else {
+        greeting
+    };
 
     let mut tags = existing
         .map(|actor| actor.tags.clone())
@@ -134,7 +146,7 @@ pub(super) fn build_wandering_npc(
             .map(|actor| actor.inspect_text.as_str())
             .unwrap_or("A weathered dungeon explorer resting by lantern light."),
     );
-    let mut character_notes = merge_character_notes(existing, npc, title.as_deref(), &greeting);
+    let mut character_notes = merge_character_notes(existing, npc, title.as_deref(), greeting);
     character_notes.extend(
         npc.choices
             .iter()
@@ -144,7 +156,10 @@ pub(super) fn build_wandering_npc(
                 (!response.is_empty()).then(|| response.to_string())
             }),
     );
-    let profiles = resolve_npc_profiles(npc, existing, &actor_id, content);
+    let profiles = quest_actor_id.map_or_else(
+        || resolve_npc_profiles(npc, existing, &actor_id, content),
+        |_| npc.profiles.clone(),
+    );
     let level = existing.map_or(floor, |actor| floor.max(actor.level));
     let mut actor = ActorDefinition {
         id: actor_id,
@@ -186,10 +201,18 @@ pub(super) fn build_wandering_npc(
             .insert(RECRUITMENT_LINE_KEY.to_string(), line.to_string());
     }
     content.apply_actor_profiles(&mut actor);
+    let health = &content.settings.combat.health_stat_id;
+    let default_hp = quest_actor_id.map_or(30, |_| {
+        content
+            .stats
+            .actor
+            .get(health)
+            .map_or(1, |stat| stat.default.max(1))
+    });
     actor
         .initial_stats
-        .entry(content.settings.combat.health_stat_id.clone())
-        .or_insert(30);
+        .entry(health.clone())
+        .or_insert(default_hp);
     if actor.has_capability(ActorCapability::Merchant) {
         actor
             .shop_inventory
@@ -393,7 +416,9 @@ fn merge_character_notes(
         let drain_count = notes.len() - 6;
         notes.drain(0..drain_count);
     }
-    notes.push(format!("Opening conversational context: {greeting}"));
+    if !greeting.is_empty() {
+        notes.push(format!("Opening conversational context: {greeting}"));
+    }
     notes
 }
 
