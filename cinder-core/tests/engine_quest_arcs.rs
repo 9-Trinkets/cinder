@@ -75,8 +75,8 @@ impl DialogueGenerator for ArcDialogue {
             "opening": "The Guild has returned with a fragment of a map.",
             "lore": kinds.iter().enumerate().map(|(n, kind)| json!({
                 "id": format!("source_{n}"), "kind": kind,
-                "statement": "The lower roads used to bear survey marks.",
-                "topics": ["lower roads"],
+                "statement": if n == 8 { "An abandoned bell foundry signaled changes in floodwater." } else { "The lower roads used to bear survey marks." },
+                "topics": [if n == 8 { "bell foundry" } else { "lower roads" }],
                 "visibility": if n == 8 { "gm_only" } else { "public" },
             })).collect::<Vec<_>>(),
             "cast": cast,
@@ -104,17 +104,40 @@ impl DialogueGenerator for ArcDialogue {
                     .any(|fact| fact.statement == "The marks were street addresses.")
             );
             assert_eq!(request.recent_arcs, ["The Survey"]);
+            assert_eq!(request.available_primary_lore_ids, ["source_8"]);
             assert_eq!(
                 feedback,
                 if follow_up_attempt % 2 == 1 {
-                    Some("title repeats a recent arc")
+                    Some("lore_ids[0] must use an eligible primary source: source_8")
                 } else {
                     None
                 }
             );
         }
+        if request.ordinal == 2 && follow_up_attempt >= 3 {
+            return serde_json::from_value(json!({
+                "title": "The Drowned Bells",
+                "central_question": "Why did the last flood bell fall silent?",
+                "lore_ids": ["source_8", "source_6"],
+                "beats": [
+                    {"quest_type":"investigate_site","title":"A Silent Bell","target":"Flood Bell",
+                     "objective":"Study the mounting.","discovery":"Someone cut the warning rope."},
+                    {"quest_type":"retrieve_memento","title":"The Bell Founder's Order","target":"Wax Tablet",
+                     "objective":"Recover the order.","discovery":"The founders moved the warnings underground."},
+                    {"quest_type":"investigate_site","title":"The Flood Gate","target":"Sluice Frame",
+                     "objective":"Read the frame.","discovery":"The bell was wired to open a bypass sluice."}
+                ],
+                "finale": {
+                    "kind":"unlock_location","room_title":"The Bell Foundry",
+                    "room_description":"An iron cradle spans a dry channel.",
+                    "anticipation":"The old bell hums.",
+                    "revelation":"Its lever still controls a hidden sluice that could divert the next flood."
+                }
+            })).map_err(|error| DraftError::InvalidResponse(error.to_string()));
+        }
         serde_json::from_value(json!({
-            "title": if request.ordinal == 1 || follow_up_attempt < 3 { "The Survey" } else { "The Second Road" },
+            "title": if request.ordinal == 1 { "The Survey" } else { "The Second Road" },
+            "central_question": "What did the survey marks identify?",
             "lore_ids": ["source_6"],
             "beats": [
                 {"quest_type":"investigate_site","title":"A Survey Mark","target":"Survey Mark",
@@ -294,6 +317,10 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
     assert_eq!(
         after.generated_world.quests.last().unwrap().id,
         "planned_arc_2_beat_1"
+    );
+    assert_eq!(
+        after.generated_world.quests.last().unwrap().title,
+        "A Silent Bell"
     );
     assert!(
         runtime

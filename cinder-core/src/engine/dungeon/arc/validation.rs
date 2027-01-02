@@ -1,9 +1,9 @@
 use super::{ActiveArc, ArcFinale, ArcPlan, ArcPlanningRequest, ArcQuestType};
-use crate::engine::campaign::CampaignLoreKind;
 
 impl ArcPlanningRequest {
     pub(super) fn accept(&self, plan: ArcPlan) -> Result<ActiveArc, String> {
         validate_text("title", &plan.title, 100)?;
+        validate_text("central_question", &plan.central_question, 350)?;
         if self
             .recent_arcs
             .iter()
@@ -40,11 +40,13 @@ impl ArcPlanningRequest {
             }
         }
         plan.finale.validate()?;
+        self.validate_novelty(&plan)?;
         Ok(ActiveArc {
             ordinal: self.ordinal,
             plan,
             quest_ids: Vec::new(),
             resolved: false,
+            history: self.history.clone(),
         })
     }
 
@@ -55,19 +57,24 @@ impl ArcPlanningRequest {
         if ids.iter().any(|id| {
             !self.lore.iter().any(|lore| lore.id == *id)
                 && !self.facts.iter().any(|fact| fact.id == *id)
+                && !self.history.has_discovery(id)
         }) {
             return Err(
                 "lore_ids includes an unknown ID; copy IDs verbatim from the context".into(),
             );
         }
-        if !self
-            .lore
+        if !self.available_primary_lore_ids.contains(&ids[0]) {
+            return Err(format!(
+                "lore_ids[0] must use an eligible primary source: {}",
+                self.available_primary_lore_ids.join(", ")
+            ));
+        }
+        if ids
             .iter()
-            .any(|lore| lore.kind == CampaignLoreKind::Dungeon && ids.contains(&lore.id))
+            .enumerate()
+            .any(|(index, id)| ids[..index].contains(id))
         {
-            return Err(
-                "lore_ids must cite at least one charter lore entry of kind dungeon".into(),
-            );
+            return Err("lore_ids must not contain duplicates".into());
         }
         Ok(())
     }

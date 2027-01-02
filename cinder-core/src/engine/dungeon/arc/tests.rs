@@ -1,10 +1,14 @@
-use super::{ArcPlanningRequest, ArcQuestType};
+use super::{
+    ActiveArc, ArcFinale, ArcPlanningRequest, ArcQuestType, WorldFactVisibility,
+    continuity::ArcHistory,
+};
+use crate::engine::campaign::{CampaignLore, CampaignLoreKind};
 use serde_json::json;
 
-#[test]
-fn planner_draft_cannot_choose_the_threshold_quest_type() {
-    let raw = json!({
+fn survey_draft() -> serde_json::Value {
+    json!({
         "title": "The Survey",
+        "central_question": "Who made the marks?",
         "lore_ids": ["old_city"],
         "beats": [
             {"quest_type":"investigate_site","title":"A Mark","target":"Marker","objective":"Study it.","discovery":"It names a surveyor."},
@@ -15,8 +19,12 @@ fn planner_draft_cannot_choose_the_threshold_quest_type() {
             "room_title":"Lost Square","room_description":"An empty square.",
             "anticipation":"The plate turns.","revelation":"A wall opens."
         }
-    });
-    let plan = ArcPlanningRequest::parse_plan(&raw.to_string()).unwrap();
+    })
+}
+
+#[test]
+fn planner_draft_cannot_choose_the_threshold_quest_type() {
+    let plan = ArcPlanningRequest::parse_plan(&survey_draft().to_string()).unwrap();
     assert_eq!(
         plan.beats
             .iter()
@@ -29,4 +37,101 @@ fn planner_draft_cannot_choose_the_threshold_quest_type() {
         ]
     );
     assert_eq!(plan.beats.last().unwrap().title, "The Threshold");
+}
+
+fn planning_request() -> ArcPlanningRequest {
+    let lore = ["old_city", "floodplain"].map(|id| CampaignLore {
+        id: id.into(),
+        kind: CampaignLoreKind::Dungeon,
+        statement: "A buried place.".into(),
+        topics: vec![],
+        visibility: WorldFactVisibility::Public,
+    });
+    let history = ArcHistory::default();
+    ArcPlanningRequest {
+        ordinal: 1,
+        locale: "en".into(),
+        available_primary_lore_ids: history.primary_sources(&lore),
+        lore: lore.into(),
+        cast: vec![],
+        surface_residents: vec![],
+        facts: vec![],
+        recent_deeds: vec![],
+        recent_arcs: vec![],
+        history,
+    }
+}
+
+fn resolve(arc: &mut ActiveArc) {
+    arc.resolved = true;
+    arc.quest_ids = (1..=arc.plan.beats.len())
+        .map(|step| format!("{}_beat_{step}", arc.id()))
+        .collect();
+}
+
+#[test]
+fn old_save_rotates_then_continues_from_new_discoveries_after_lore_runs_out() {
+    let mut request = planning_request();
+    let plan = ArcPlanningRequest::parse_plan(&survey_draft().to_string()).unwrap();
+    let mut original = request.accept(plan.clone()).unwrap();
+    resolve(&mut original);
+    let mut saved = serde_json::to_value(original).unwrap();
+    saved["plan"]
+        .as_object_mut()
+        .unwrap()
+        .remove("central_question");
+    let mut resolved: ActiveArc = serde_json::from_value(saved).unwrap();
+
+    for ordinal in 2..=9 {
+        request.ordinal = ordinal;
+        request.focus_on_successor(&resolved);
+        let expected = if ordinal == 2 {
+            "floodplain".into()
+        } else {
+            format!("planned_arc_{}_beat_3_discovery", ordinal - 1)
+        };
+        assert_eq!(request.available_primary_lore_ids, [expected.clone()]);
+        let mut next = plan.clone();
+        next.title = format!("Arc {ordinal}");
+        next.central_question = format!("What happened at marker {ordinal}?");
+        next.lore_ids = vec![expected, "old_city".into()];
+        next.beats.last_mut().unwrap().discovery = format!("Marker {ordinal} is a gauge.");
+        let ArcFinale::UnlockLocation {
+            room_title,
+            revelation,
+            ..
+        } = &mut next.finale;
+        *room_title = format!("Chamber {ordinal}");
+        *revelation = format!("The gauge reveals the depth of chamber {ordinal}.");
+        let mut arc = request.accept(next).unwrap();
+        resolve(&mut arc);
+        resolved = serde_json::from_value(serde_json::to_value(arc).unwrap()).unwrap();
+    }
+}
+
+#[test]
+fn changing_the_title_and_source_does_not_allow_a_repeated_mystery_or_payoff() {
+    let mut request = planning_request();
+    let mut plan = ArcPlanningRequest::parse_plan(&survey_draft().to_string()).unwrap();
+    let mut original = request.accept(plan.clone()).unwrap();
+    resolve(&mut original);
+    request.focus_on_successor(&original);
+    plan.title = "A Different Survey".into();
+    plan.lore_ids = vec!["floodplain".into()];
+    plan.central_question = "WHO made the marks!".into();
+    assert_eq!(
+        request.accept(plan.clone()).unwrap_err(),
+        "central_question repeats a resolved mystery"
+    );
+    plan.central_question = "Where did the water go?".into();
+    assert_eq!(
+        request.accept(plan.clone()).unwrap_err(),
+        "finale.room_title repeats a location already uncovered"
+    );
+    let ArcFinale::UnlockLocation { room_title, .. } = &mut plan.finale;
+    *room_title = "The Foundry".into();
+    assert_eq!(
+        request.accept(plan).unwrap_err(),
+        "finale repeats a discovery already revealed"
+    );
 }

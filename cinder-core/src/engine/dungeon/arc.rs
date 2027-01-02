@@ -14,6 +14,7 @@ use crate::engine::narrative::{NarrativeLine, NarrativeLines};
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
+mod continuity;
 mod inspection;
 #[cfg(test)]
 mod tests;
@@ -23,6 +24,8 @@ pub use inspection::PlannedArcSnapshot;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ArcPlan {
     title: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    central_question: String,
     lore_ids: Vec<String>,
     beats: Vec<ArcBeat>,
     finale: ArcFinale,
@@ -85,6 +88,8 @@ pub struct ActiveArc {
     plan: ArcPlan,
     quest_ids: Vec<String>,
     resolved: bool,
+    #[serde(default, skip_serializing_if = "continuity::ArcHistory::is_empty")]
+    history: continuity::ArcHistory,
 }
 
 #[derive(Clone, Serialize)]
@@ -97,6 +102,8 @@ pub struct ArcPlanningRequest {
     pub facts: Vec<WorldFact>,
     pub recent_deeds: Vec<String>,
     pub recent_arcs: Vec<String>,
+    pub available_primary_lore_ids: Vec<String>,
+    history: continuity::ArcHistory,
 }
 
 impl ArcPlanningRequest {
@@ -113,6 +120,9 @@ impl ArcPlanningRequest {
         };
         let mut request = Self::from_charter(content, state, charter, &world.chronicle.facts);
         request.ordinal = ordinal;
+        if let Some(arc) = &world.active_arc {
+            request.focus_on_successor(arc);
+        }
         request.recent_deeds = world.chronicle.player_ledger.clone();
         request.recent_arcs = world
             .quests
@@ -140,6 +150,7 @@ impl ArcPlanningRequest {
         charter: &CampaignCharter,
         facts: &[WorldFact],
     ) -> Self {
+        let history = continuity::ArcHistory::default();
         Self {
             locale: content.locale.clone(),
             ordinal: 1,
@@ -149,6 +160,8 @@ impl ArcPlanningRequest {
             facts: facts.to_vec(),
             recent_deeds: Vec::new(),
             recent_arcs: Vec::new(),
+            available_primary_lore_ids: history.primary_sources(&charter.lore),
+            history,
         }
     }
 
@@ -178,9 +191,9 @@ impl ArcPlanningRequest {
 
     pub(crate) fn prompt(&self) -> String {
         format!(
-            "Plan one complete arc before any of its floors exist. Cite at least one dungeon lore ID; you may also cite other lore or established facts below. Build toward a discovery that reinterprets earlier clues. Continue from settled deeds, but do not repeat a recent arc or undo a completed discovery. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. For deliver_parcel, target must exactly match an available surface resident's name; for other types it names the object, site, plant, or quarry. Never expose the finale in the title, objective, or target. Return only JSON:\n\
-            {{\"title\":\"...\",\"lore_ids\":[\"existing_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"...\",\"anticipation\":\"one short paragraph before the revelation\",\"revelation\":\"one short paragraph revealing the location and why it matters\"}}}}\n\
-            Copy IDs verbatim. Use 1–4 lore IDs. Titles, targets, and room_title: 100 characters max. Objective, discovery, and anticipation: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
+            "Plan one complete arc before any of its floors exist. Put exactly one ID from available_primary_lore_ids first in lore_ids and build the central question, beats, and finale around it. Other citations only provide context. If that source is a recent resolution's discovery, treat it as settled and ask what new consequence, danger, or opportunity it created. Never retell a resolved mystery, location, or discovery in new words; make the new question and its answer materially different. Build toward a discovery that reinterprets earlier clues. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. For deliver_parcel, target must exactly match an available surface resident's name; for other types it names the object, site, plant, or quarry. Never expose the finale in the title, objective, or target. Return only JSON:\n\
+            {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"...\",\"anticipation\":\"one short paragraph before the revelation\",\"revelation\":\"one short paragraph revealing the location and why it matters\"}}}}\n\
+            Copy IDs verbatim. Use 1–4 unique lore IDs total. Titles, targets, and room_title: 100 characters max. Central_question, objective, discovery, and anticipation: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
             serde_json::to_string(self).expect("arc planning context is serializable")
         )
     }
@@ -189,6 +202,7 @@ impl ArcPlanningRequest {
 #[derive(Deserialize)]
 struct PlannerDraft {
     title: String,
+    central_question: String,
     lore_ids: Vec<String>,
     beats: Vec<ArcBeat>,
     finale: PlannerFinale,
@@ -229,6 +243,7 @@ impl PlannerDraft {
         });
         ArcPlan {
             title: self.title,
+            central_question: self.central_question,
             lore_ids: self.lore_ids,
             beats,
             finale: ArcFinale::UnlockLocation {

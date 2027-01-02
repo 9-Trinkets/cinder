@@ -58,6 +58,7 @@ impl DialogueGenerator for Designer {
         }
         Ok(serde_json::from_value(json!({
             "title": "The Lost Road",
+            "central_question": "Where did the Guild's missing road lead?",
             "lore_ids": ["fact_6"],
             "beats": [
                 {"quest_type":"investigate_site","title":"A Survey Mark","target":"Marker","objective":"Study it.","discovery":"It names a surveyor."},
