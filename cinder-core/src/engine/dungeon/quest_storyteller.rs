@@ -43,7 +43,7 @@ Each dungeon floor is a new chapter in an unfolding world. You are given the Gui
 the campaign chronicle, recent conversations, past quests, the newly created floor, and the exact
 quest archetype(s) rolled for this chapter.
 Match each assigned archetype in order. Use campaign dungeon lore and active arc ids/titles when
-they fit, but make objectives playable with this floor's real landmarks, creatures, and cast.
+they fit, but make objectives playable with this floor's actual room features, creatures, and cast.
 Reveal GM-only lore only as an earned discovery. Preserve continuity with completed quest chapters.
 Treat completed outcomes as settled facts: advance their consequences or reveal a new objective,
 never ask the player to recover the same object or imply the original task remains undone.
@@ -114,7 +114,7 @@ pub fn build_storyteller_prompt(
     let residents_section = format_surface_residents(&request.surface_residents);
     let chronicle_section = format_chronicle_section(request);
     let (open_section, completed_section) = format_quest_board_sections(request);
-    let landmarks = rooms
+    let notable_features = rooms
         .iter()
         .filter(|r| !r.landmark_name.trim().is_empty())
         .take(4)
@@ -141,7 +141,7 @@ pub fn build_storyteller_prompt(
 People at the Guild:\n{residents_section}\n\n\
 Current Chapter (Floor {floor} — {floor_title}, {biome}):\n\
 - Summary: {summary}\n\
-- Landmarks: {landmarks}\n\
+- Notable room features (context only): {notable_features}\n\
 - Creatures: {creatures}\n\
 - Guardian: {guardian}\n\
 - Floor Character(s): {npc_summary}\n\n\
@@ -189,10 +189,10 @@ Return ONLY a valid JSON object matching this schema:\n\
         floor_title = pitch.title,
         biome = pitch.biome,
         summary = pitch.summary,
-        landmarks = if landmarks.is_empty() {
+        notable_features = if notable_features.is_empty() {
             "none".to_string()
         } else {
-            landmarks.join(", ")
+            notable_features.join(", ")
         },
         creatures = if creatures.is_empty() {
             "none".to_string()
