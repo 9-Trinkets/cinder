@@ -375,7 +375,7 @@ fn build_objective_from_spec(
             item_description: item_desc.clone(),
             required_count: spec.required_count.clamp(2, 3),
             source: GatherSource::Flora {
-                feature_label: humanize_label(&spec.location_label, &item_label),
+                feature_label: item_label,
                 feature_inspect: non_empty(&spec.location_inspect, &item_desc),
             },
         }),

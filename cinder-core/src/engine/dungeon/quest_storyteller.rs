@@ -259,7 +259,7 @@ fn format_assigned_primitives(
                     "\"avenge_foe\": an elite creature prowling Floor {floor}. Use quarry_name and quarry_inspect for the creature. Use target_label and target_description for a distinct physical trophy dropped by that creature, never its name alone. For example: quarry_name \"Ash Wyrm\", target_label \"Ash Wyrm Scale\". Name that same trophy as proof in the story."
                 ),
                 "gather_flora" => format!(
-                    "\"gather_flora\": 2-3 harvestable plants/nodes on Floor {floor} (fields: target_label, target_description, required_count, location_label, location_inspect)"
+                    "\"gather_flora\": collect 2-3 specimens on Floor {floor}. Use target_label for the short name of the plant, without directions or landmarks, and target_description for the collected specimen. The same name labels the harvestable feature. Set required_count to 2 or 3. In location_inspect, describe the living growth and its surroundings. Leave location_label empty."
                 ),
                 "gather_monster_drop" => format!(
                     "\"gather_monster_drop\": 2-3 drops collected from creatures on Floor {floor} (fields: target_label, target_description, required_count)"

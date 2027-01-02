@@ -9,9 +9,9 @@ use cinder_core::engine::dialogue::{
     MenuIntentRequest,
 };
 use cinder_core::engine::dungeon::{
-    DungeonFloorRequest, GatherSource, GeneratedFloorSpec, GeneratedQuest, QuestObjective,
-    QuestReward, QuestStatus, WorldFactVisibility, build_floor_skeleton, fallback_floor_spec,
-    materialize_floor, materialize_floor_quests,
+    DungeonFloorRequest, GatherSource, GeneratedCommissionSpec, GeneratedFloorSpec, GeneratedQuest,
+    QuestObjective, QuestReward, QuestStatus, WorldFactVisibility, build_floor_skeleton,
+    commission_from_spec, fallback_floor_spec, materialize_floor, materialize_floor_quests,
 };
 use cinder_core::engine::narrative::NarrativeLineKind;
 use cinder_core::engine::runtime::CinderRuntime;
@@ -78,40 +78,32 @@ fn flora_gathering_quest_materializes_on_floor_1_and_auto_completes_on_harvest()
         state.generated_world.quests.is_empty(),
         "new run should start with no hardcoded starter quest"
     );
-    state.generated_world.quests.push(GeneratedQuest {
-        id: "f1_luminous_moss".to_string(),
-        title: "Luminous Moss for the Exchange".to_string(),
-        patron_name: "Maren".to_string(),
-        patron_actor_id: Some("maren".to_string()),
-        story: "Maren needs fresh caps of pale bioluminescent moss from Floor 1.".to_string(),
-        target_floor: 1,
-        status: QuestStatus::Active,
-        objective: QuestObjective::GatherItems {
-            item_id: "quest_luminous_moss_cap".to_string(),
-            item_label: "Luminous Moss Cap".to_string(),
-            item_description: "A velvety cap of subterranean moss.".to_string(),
-            required_count: 2,
-            source: GatherSource::Flora {
-                feature_label: "Luminous Moss Cluster".to_string(),
-                feature_inspect: "Pale emerald moss clings to the damp flagstones.".to_string(),
-            },
-        },
-        reward: QuestReward {
-            gold: 45,
-            xp: 35,
-            reward_item_id: Some("herb_draught".to_string()),
-        },
-        lore: Some(cinder_core::engine::dungeon::QuestLorePayoff {
-            fact_id: "maren_luminous_draughts".to_string(),
-            topics: vec!["Maren".to_string(), "luminous moss".to_string()],
-            statement: "Maren brews night-sight draughts from Floor 1 bioluminescent moss."
-                .to_string(),
-        }),
-        arc_id: None,
-        arc_title: None,
-        follows_quest_id: None,
-        chain_step: None,
-    });
+    let spec = GeneratedCommissionSpec {
+        archetype: "gather_flora".into(),
+        title: "Luminous Moss for the Exchange".into(),
+        patron_name: "Maren".into(),
+        story: "Maren needs fresh caps of pale bioluminescent moss from Floor 1.".into(),
+        target_label: "Luminous Moss Cap".into(),
+        target_description: "A velvety cap of subterranean moss.".into(),
+        location_label: "Near the damp flagstones by the stairs".into(),
+        location_inspect: "Pale emerald moss clings to the damp flagstones.".into(),
+        required_count: 2,
+        lore_fact_id: "maren_luminous_draughts".into(),
+        lore_topics: vec!["Maren".into(), "luminous moss".into()],
+        lore_statement: "Maren brews night-sight draughts from Floor 1 bioluminescent moss.".into(),
+        ..Default::default()
+    };
+    let mut quest = commission_from_spec(&spec, 1, &pack).expect("build flora commission");
+    quest.status = QuestStatus::Active;
+    quest.patron_actor_id = Some("maren".into());
+    quest.reward = QuestReward {
+        gold: 45,
+        xp: 35,
+        reward_item_id: Some("herb_draught".into()),
+    };
+    let flora_id_prefix = format!("quest_flora_{}_", quest.id);
+    let item_id = format!("item_{}", quest.id);
+    state.generated_world.quests.push(quest);
     let prompts = Arc::new(Mutex::new(Vec::new()));
     let dialogue: Arc<dyn DialogueGenerator> = Arc::new(RecordingDialogue {
         prompts: Arc::clone(&prompts),
@@ -136,12 +128,17 @@ fn flora_gathering_quest_materializes_on_floor_1_and_auto_completes_on_harvest()
         floor
             .rooms
             .iter()
-            .flat_map(|room| {
-                room.features
-                    .iter()
-                    .filter(|f| f.id.starts_with("quest_flora_f1_luminous_moss_"))
-                    .map(|f| (room.id.clone(), f.id.clone(), f.interactions[0].id.clone()))
-                    .collect::<Vec<_>>()
+            .flat_map(|room| room.features.iter().map(move |feature| (room, feature)))
+            .filter(|(_, feature)| feature.id.starts_with(&flora_id_prefix))
+            .map(|(room, feature)| {
+                assert_eq!(feature.label, spec.target_label);
+                assert_eq!(feature.inspect_text, spec.location_inspect);
+                assert_eq!(feature.interactions[0].label, "Harvest Luminous Moss Cap");
+                (
+                    room.id.clone(),
+                    feature.id.clone(),
+                    feature.interactions[0].id.clone(),
+                )
             })
             .collect()
     };
@@ -174,7 +171,7 @@ fn flora_gathering_quest_materializes_on_floor_1_and_auto_completes_on_harvest()
     }
 
     let after_state = runtime.export_state().expect("state after auto-complete");
-    assert_eq!(after_state.item_count("quest_luminous_moss_cap"), 0);
+    assert_eq!(after_state.item_count(&item_id), 0);
     assert_eq!(after_state.actor_stat("player", "gold"), gold_before + 45);
     assert_eq!(after_state.item_count("herb_draught"), draught_before + 1);
     assert!(
