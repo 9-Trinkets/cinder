@@ -11,13 +11,14 @@ use crate::engine::campaign::{CampaignCharacter, CampaignCharter, CampaignLore};
 use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::gameplay_events::GameplayEventKind;
 use crate::engine::generation::structured::{self, DraftError, GenerationError, ProviderRetry};
-use crate::engine::narrative::{NarrativeLine, NarrativeLines};
+use crate::engine::narrative::NarrativeLines;
 use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
 mod continuity;
 mod finale;
 mod inspection;
+mod story;
 #[cfg(test)]
 mod tests;
 mod validation;
@@ -32,6 +33,8 @@ pub struct ArcPlan {
     lore_ids: Vec<String>,
     beats: Vec<ArcBeat>,
     finale: ArcFinale,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    story: Option<story::StoryOutline>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -96,6 +99,9 @@ impl ArcBeat {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum ArcFinale {
+    Aftermath {
+        scene: String,
+    },
     UnlockLocation {
         room_title: String,
         room_description: String,
@@ -216,23 +222,6 @@ impl ArcPlanningRequest {
             |draft| self.accept(draft).map_err(DraftError::Validation),
         )
     }
-
-    pub(crate) fn prompt(&self) -> String {
-        let rescue_type = if self.can_revive_delvers {
-            "|revive_delver"
-        } else {
-            ""
-        };
-        format!(
-            "Plan one complete arc before any of its floors exist. Put exactly one ID from available_primary_lore_ids first in lore_ids and build the central question, beats, and finale around it. Other citations only provide context. If that source is a recent resolution's discovery, treat it as settled and ask what new consequence, danger, or opportunity it created. Never retell a resolved mystery, location, or discovery in new words; make the new question and its answer materially different. Build toward a discovery that reinterprets earlier clues. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. The target names the object, site, plant, quarry, or person. For deliver_parcel, it must exactly match an available surface resident's name. Never expose the finale in the title, objective, or target. Return only JSON:\n\
-            The hidden chamber contains one claimable artifact that matters to the mystery. Use a template from artifact_templates; the engine sets all mechanics. Mention the artifact by its exact name in an earlier beat's discovery, without giving away where it is. On entering the chamber, explain its significance without saying the player already took it.\n\
-            If revive_delver is available, use it when rescuing someone is central to a beat. Use at most one, before the threshold. Give the fallen delver a new name, not one from the cast or surface residents. The task is to recover their body and have them revived at a surface altar. Their survival is the immediate payoff; let what they learned point to a concrete lead deeper. Do not promise recruitment or reveal what they know before revival.\n\
-            Carry the Warning uses deliver_parcel: a dungeon witness sends a written warning about a specific danger to a surface resident who can use it. Set target to that resident. For this pattern include \"warning\": {{\"label\":\"physical dispatch name, up to 100 characters\",\"message\":\"the warning itself, up to 350 characters\"}}. Omit warning for other beats. Leave the sender to the floor designer. The discovery is what the recipient confirms or points the player toward after handoff; do not claim the delivery already changed events or saved anyone.\n\
-            {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel{rescue_type}\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"describe the chamber from inside without listing loose items\",\"anticipation\":\"what the player experiences at the threshold before the passage opens; do not describe entering\",\"revelation\":\"a short paragraph revealing why the chamber and artifact matter, shown on first entry\",\"artifact\":{{\"name\":\"...\",\"description\":\"...\",\"template\":\"one listed artifact template\"}}}}}}\n\
-            Copy IDs verbatim. Use 1–4 unique lore IDs total. Titles, targets, room_title, and artifact.name: 100 characters max. Central_question, objective, discovery, anticipation, and artifact.description: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
-            serde_json::to_string(self).expect("arc planning context is serializable")
-        )
-    }
 }
 
 #[derive(Deserialize)]
@@ -241,17 +230,24 @@ struct PlannerDraft {
     central_question: String,
     lore_ids: Vec<String>,
     beats: Vec<ArcBeat>,
+    story: story::StoryOutline,
     finale: PlannerFinale,
 }
 
 #[derive(Deserialize)]
-struct PlannerFinale {
-    threshold: ThresholdDraft,
-    room_title: String,
-    room_description: String,
-    anticipation: String,
-    revelation: String,
-    artifact: finale::ArtifactDraft,
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum PlannerFinale {
+    Aftermath {
+        scene: String,
+    },
+    UnlockLocation {
+        threshold: ThresholdDraft,
+        room_title: String,
+        room_description: String,
+        anticipation: String,
+        revelation: String,
+        artifact: finale::ArtifactDraft,
+    },
 }
 
 #[derive(Deserialize)]
@@ -265,33 +261,41 @@ struct ThresholdDraft {
 impl PlannerDraft {
     fn into_plan(self) -> ArcPlan {
         let mut beats = self.beats;
-        let ThresholdDraft {
-            title,
-            target,
-            objective,
-            discovery,
-        } = self.finale.threshold;
-        beats.push(ArcBeat {
-            quest_type: ArcQuestType::InvestigateSite,
-            title,
-            target,
-            objective,
-            discovery,
-            delivery_recipient_id: None,
-            warning: None,
-        });
+        let finale = match self.finale {
+            PlannerFinale::Aftermath { scene } => ArcFinale::Aftermath { scene },
+            PlannerFinale::UnlockLocation {
+                threshold,
+                room_title,
+                room_description,
+                anticipation,
+                revelation,
+                artifact,
+            } => {
+                beats.push(ArcBeat {
+                    quest_type: ArcQuestType::InvestigateSite,
+                    title: threshold.title,
+                    target: threshold.target,
+                    objective: threshold.objective,
+                    discovery: threshold.discovery,
+                    delivery_recipient_id: None,
+                    warning: None,
+                });
+                ArcFinale::UnlockLocation {
+                    room_title,
+                    room_description,
+                    anticipation,
+                    revelation,
+                    artifact: Some(artifact.into()),
+                }
+            }
+        };
         ArcPlan {
             title: self.title,
             central_question: self.central_question,
             lore_ids: self.lore_ids,
             beats,
-            finale: ArcFinale::UnlockLocation {
-                room_title: self.finale.room_title,
-                room_description: self.finale.room_description,
-                anticipation: self.finale.anticipation,
-                revelation: self.finale.revelation,
-                artifact: Some(self.finale.artifact.into()),
-            },
+            finale,
+            story: Some(self.story),
         }
     }
 }
@@ -441,35 +445,11 @@ pub(super) fn complete_beat(
         },
     );
     if finished {
-        let ArcFinale::UnlockLocation {
-            room_title,
-            anticipation,
-            revelation,
-            ..
-        } = &arc.plan.finale;
-        arc.resolved = true;
-        state.story_vars.set_unchecked(&gate_id(&quest.id), "true");
-        state
-            .generated_world
-            .pending_arc_arrivals
-            .insert(chamber_id(&quest.id), revelation.clone());
-        if let Some(lines) = lines {
-            lines
-                .0
-                .push(NarrativeLine::note(None, anticipation.clone()));
-            let passage = content
-                .render_message("quest.arc_passage_opened", &[("room_title", room_title)])
-                .unwrap_or_else(|| format!("A passage opens to {room_title}."));
-            lines.narration(passage);
-            state.pending_paced_reveal = true;
-        }
+        finale::play(state, content, &quest.id, lines);
     } else if beat.quest_type != ArcQuestType::InvestigateSite
         && let Some(lines) = lines
     {
-        lines.0.push(NarrativeLine::note(
-            Some(beat.title.clone()),
-            beat.discovery.clone(),
-        ));
+        lines.0.push(finale::discovery_note(beat));
     }
     true
 }

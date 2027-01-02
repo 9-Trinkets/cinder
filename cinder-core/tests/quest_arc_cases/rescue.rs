@@ -19,12 +19,13 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
         *runtime = load(state);
         runtime.generate_pending_floor().unwrap();
     };
-    descend(&mut runtime, 1);
+    runtime = load(story::reach_finale(&mut runtime, &dialogue));
+    runtime.generate_pending_floor().unwrap();
     let mut state = runtime.export_state().unwrap();
     let QuestObjective::ReviveDelver {
         actor_id,
         actor_name,
-    } = &state.generated_world.quests[0].objective
+    } = &state.generated_world.quests[3].objective
     else {
         panic!("expected a targeted revival");
     };
@@ -42,15 +43,15 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
         .insert("another_delver".into(), 1);
     runtime = load(state);
     runtime.run_turn(&format!("take {corpse}")).unwrap();
-    descend(&mut runtime, 2);
+    descend(&mut runtime, 5);
 
     let mut carried: WorldState =
         serde_json::from_value(serde_json::to_value(runtime.export_state().unwrap()).unwrap())
             .unwrap();
     assert!(carried.has_item(&corpse));
-    assert_eq!(carried.generated_world.quests.len(), 1);
+    assert_eq!(carried.generated_world.quests.len(), 4);
     assert_eq!(
-        carried.generated_world.quests[0].status,
+        carried.generated_world.quests[3].status,
         QuestStatus::Active
     );
     let clue = "Neral saw a Civic Seal on the lower road.";
@@ -68,9 +69,16 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
         .run_turn(&format!("do seraphine:revive_{target}"))
         .unwrap();
     assert!(revival.lines.iter().any(|line| line.text == clue));
+    assert!(
+        revival
+            .lines
+            .iter()
+            .any(|line| line.text == story::RESCUE_SCENE)
+    );
+    assert!(runtime.consume_pending_paced_reveal().unwrap());
     let saved = runtime.export_state().unwrap();
     assert_eq!(
-        saved.generated_world.quests[0].status,
+        saved.generated_world.quests[3].status,
         QuestStatus::Completed
     );
     assert!(!saved.has_item(&corpse));
@@ -80,8 +88,9 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
         "revival_altar"
     );
 
-    descend(&mut runtime, 3);
+    story::assert_resolved_without_chamber(&saved);
+    descend(&mut runtime, 6);
     let later = runtime.export_state().unwrap();
-    assert_eq!(later.generated_world.quests[1].target_floor, 3);
+    assert_eq!(later.generated_world.quests[4].id, "planned_arc_2_beat_1");
     assert!(!later.generated_world.fallen_delvers.contains_key(&corpse));
 }

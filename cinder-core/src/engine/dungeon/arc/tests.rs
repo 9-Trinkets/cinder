@@ -7,15 +7,25 @@ use crate::engine::dungeon::item_blueprints::GeneratedItemTemplate;
 use serde_json::json;
 
 fn survey_draft() -> serde_json::Value {
+    let phase = |action: &str, change: &str, next: &str| json!({"action":action,"change":change,"next":next});
     json!({
         "title": "The Survey",
         "central_question": "Who made the marks?",
         "lore_ids": ["old_city"],
+        "story": {
+            "shape": "hidden_chamber",
+            "qi": phase("Study the marker", "Learn whose marks these were", "Trace the missing plate"),
+            "cheng": phase("Recover the plate", "Restore the original survey", "Compare against the marks"),
+            "zhuan": phase("Compare the marks", "Discover they aren't a route", "Look for the boundary"),
+            "he": phase("Open the boundary arch", "Uncover the square", "Follow the road out of the square")
+        },
         "beats": [
             {"quest_type":"investigate_site","title":"A Mark","target":"Marker","objective":"Study it.","discovery":"The surveyor carried the Civic Seal."},
-            {"quest_type":"retrieve_memento","title":"A Plate","target":"Plate","objective":"Find it.","discovery":"It aligns with the mark."}
+            {"quest_type":"retrieve_memento","title":"A Plate","target":"Plate","objective":"Find it.","discovery":"It aligns with the mark."},
+            {"quest_type":"investigate_site","title":"The Boundary","target":"Boundary","objective":"Trace it.","discovery":"The marks indicate a boundary."}
         ],
         "finale": {
+            "kind": "unlock_location",
             "threshold": {"quest_type":"unlock_location","title":"The Threshold","target":"Arch","objective":"Study it.","discovery":"It opens into the square."},
             "room_title":"Lost Square","room_description":"An empty square.",
             "anticipation":"The plate turns.","revelation":"A wall opens.",
@@ -35,6 +45,7 @@ fn planner_draft_cannot_choose_the_threshold_quest_type() {
         [
             ArcQuestType::InvestigateSite,
             ArcQuestType::RetrieveMemento,
+            ArcQuestType::InvestigateSite,
             ArcQuestType::InvestigateSite
         ]
     );
@@ -43,7 +54,6 @@ fn planner_draft_cannot_choose_the_threshold_quest_type() {
 
 #[test]
 fn warning_requires_a_written_message_and_a_delivery_beat() {
-    let request = planning_request();
     let mut plan = ArcPlanningRequest::parse_plan(&survey_draft().to_string()).unwrap();
     let parse = |quest_type: &str, message: &str| {
         serde_json::from_value(json!({
@@ -55,8 +65,8 @@ fn warning_requires_a_written_message_and_a_delivery_beat() {
     };
     plan.beats[0] = parse("investigate_site", "Water is rising.");
     assert!(
-        request
-            .accept(plan.clone())
+        plan.beats[0]
+            .validate_warning()
             .unwrap_err()
             .contains("only valid for deliver_parcel")
     );
@@ -115,12 +125,24 @@ fn a_new_plan_requires_a_supported_and_foreshadowed_artifact() {
 }
 
 #[test]
-fn planner_rejects_rescues_without_a_reviver_or_with_two_targets() {
+fn rescue_requires_four_phases_and_a_playable_revival_finale() {
     let mut request = planning_request();
     let mut draft = survey_draft();
-    draft["beats"][1]["quest_type"] = json!("revive_delver");
+    draft["story"]["shape"] = json!("rescue");
     let parse =
         |draft: &serde_json::Value| ArcPlanningRequest::parse_plan(&draft.to_string()).unwrap();
+    assert!(
+        request
+            .accept(parse(&draft))
+            .unwrap_err()
+            .contains("not a chamber")
+    );
+    draft["finale"] =
+        json!({"kind":"aftermath","scene":"Trace the route the rescued delver found."});
+    draft["beats"].as_array_mut().unwrap().push(json!({
+        "quest_type":"revive_delver", "title":"Bring Them Home", "target":"Neral",
+        "objective":"Revive Neral.", "discovery":"Neral found another route."
+    }));
     assert!(
         request
             .accept(parse(&draft))
@@ -129,13 +151,15 @@ fn planner_rejects_rescues_without_a_reviver_or_with_two_targets() {
     );
     request.can_revive_delvers = true;
     assert!(request.accept(parse(&draft)).is_ok());
-    draft["beats"][0]["quest_type"] = json!("revive_delver");
+    draft["story"]["zhuan"]["next"] = json!("");
     assert!(
         request
             .accept(parse(&draft))
             .unwrap_err()
-            .contains("at most one")
+            .contains("story.zhuan: next")
     );
+    draft["story"].as_object_mut().unwrap().remove("zhuan");
+    assert!(ArcPlanningRequest::parse_plan(&draft.to_string()).is_err());
 }
 
 fn resolve(arc: &mut ActiveArc) {
@@ -156,6 +180,7 @@ fn old_save_rotates_then_continues_from_new_discoveries_after_lore_runs_out() {
         .as_object_mut()
         .unwrap()
         .remove("central_question");
+    saved["plan"].as_object_mut().unwrap().remove("story");
     let mut resolved: ActiveArc = serde_json::from_value(saved).unwrap();
 
     for ordinal in 2..=9 {
@@ -164,7 +189,7 @@ fn old_save_rotates_then_continues_from_new_discoveries_after_lore_runs_out() {
         let expected = if ordinal == 2 {
             "floodplain".into()
         } else {
-            format!("planned_arc_{}_beat_3_discovery", ordinal - 1)
+            format!("planned_arc_{}_beat_4_discovery", ordinal - 1)
         };
         assert_eq!(request.available_primary_lore_ids, [expected.clone()]);
         let mut next = plan.clone();
@@ -176,7 +201,10 @@ fn old_save_rotates_then_continues_from_new_discoveries_after_lore_runs_out() {
             room_title,
             revelation,
             ..
-        } = &mut next.finale;
+        } = &mut next.finale
+        else {
+            unreachable!()
+        };
         *room_title = format!("Chamber {ordinal}");
         *revelation = format!("The gauge reveals the depth of chamber {ordinal}.");
         let mut arc = request.accept(next).unwrap();
@@ -204,7 +232,9 @@ fn changing_the_title_and_source_does_not_allow_a_repeated_mystery_or_payoff() {
         request.accept(plan.clone()).unwrap_err(),
         "finale.room_title repeats a location already uncovered"
     );
-    let ArcFinale::UnlockLocation { room_title, .. } = &mut plan.finale;
+    let ArcFinale::UnlockLocation { room_title, .. } = &mut plan.finale else {
+        unreachable!()
+    };
     *room_title = "The Foundry".into();
     assert_eq!(
         request.accept(plan).unwrap_err(),

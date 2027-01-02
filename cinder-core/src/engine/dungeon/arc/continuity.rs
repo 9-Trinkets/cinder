@@ -1,4 +1,4 @@
-use super::{ActiveArc, ArcFinale, ArcPlan, ArcPlanningRequest};
+use super::{ActiveArc, ArcPlan, ArcPlanningRequest};
 use crate::engine::campaign::{CampaignLore, CampaignLoreKind};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -40,11 +40,7 @@ impl ArcHistory {
         }) {
             history.explored_charter_lore.insert(id.clone());
         }
-        let ArcFinale::UnlockLocation {
-            room_title,
-            revelation,
-            ..
-        } = &arc.plan.finale;
+        let (room_title, revelation) = arc.plan.finale.resolution();
         if let Some((quest_id, beat)) = arc.quest_ids.last().zip(arc.plan.beats.last()) {
             history.recent_resolutions.insert(
                 0,
@@ -53,8 +49,8 @@ impl ArcHistory {
                     central_question: arc.plan.central_question.clone(),
                     discovery_id: format!("{quest_id}_discovery"),
                     discovery: beat.discovery.clone(),
-                    location: room_title.clone(),
-                    revelation: revelation.clone(),
+                    location: room_title.to_string(),
+                    revelation: revelation.to_string(),
                 },
             );
             history.recent_resolutions.truncate(RECENT_ARC_LIMIT);
@@ -89,12 +85,13 @@ impl ArcHistory {
     }
 
     fn validate_novelty(&self, plan: &ArcPlan) -> Result<(), String> {
-        let ArcFinale::UnlockLocation {
-            room_title,
-            revelation,
-            ..
-        } = &plan.finale;
-        let final_discovery = &plan.beats.last().expect("validated beat count").discovery;
+        let (room_title, revelation) = plan.finale.resolution();
+        let final_discovery = plan
+            .beats
+            .last()
+            .expect("validated beat count")
+            .discovery
+            .as_str();
         for arc in &self.recent_resolutions {
             if same_content(&plan.central_question, &arc.central_question) {
                 return Err("central_question repeats a resolved mystery".into());

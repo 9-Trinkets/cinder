@@ -15,8 +15,15 @@ impl ArcPlanningRequest {
         if !(3..=5).contains(&plan.beats.len()) {
             return Err("beats must contain 3 to 5 quests".into());
         }
-        if plan.beats.last().map(|beat| beat.quest_type) != Some(ArcQuestType::InvestigateSite) {
+        if matches!(plan.finale, ArcFinale::UnlockLocation { .. })
+            && plan.beats.last().map(|beat| beat.quest_type) != Some(ArcQuestType::InvestigateSite)
+        {
             return Err("the last beat must use investigate_site".into());
+        }
+        if let Some(story) = &plan.story {
+            story.validate(&plan.beats, &plan.finale)?;
+        } else if matches!(plan.finale, ArcFinale::Aftermath { .. }) {
+            return Err("an aftermath finale requires a story outline".into());
         }
         self.validate_beats(&mut plan)?;
         plan.finale
@@ -122,7 +129,13 @@ impl ArcFinale {
             anticipation,
             revelation,
             artifact,
-        } = self;
+        } = self
+        else {
+            let Self::Aftermath { scene } = self else {
+                unreachable!()
+            };
+            return validate_text("finale.scene", scene, 500);
+        };
         validate_text("finale.room_title", room_title, 100)?;
         validate_text("finale.room_description", room_description, 500)?;
         validate_text("finale.anticipation", anticipation, 350)?;

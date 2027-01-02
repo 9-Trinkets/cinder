@@ -37,11 +37,10 @@ fn a_planned_warning_keeps_its_message_and_advances_only_at_the_named_recipient(
         CinderRuntime::with_dialogue_generator(load_lyra_pack(), state, Arc::clone(&dialogue))
             .unwrap()
     };
-    let start =
+    let mut start =
         CinderRuntime::new_game_with_dialogue_generator(load_lyra_pack(), Arc::clone(&dialogue), 1)
             .unwrap();
-    let mut state = start.export_state().unwrap();
-    state.pending_floor_generation = Some(1);
+    let state = story::reach_finale(&mut start, &dialogue);
     let mut relocalized = load_lyra_pack();
     relocalized
         .actors
@@ -54,7 +53,7 @@ fn a_planned_warning_keeps_its_message_and_advances_only_at_the_named_recipient(
     runtime.generate_pending_floor().unwrap();
 
     let mut state = runtime.export_state().unwrap();
-    let quest = &state.generated_world.quests[0];
+    let quest = &state.generated_world.quests[3];
     let quest_id = quest.id.clone();
     let QuestObjective::DeliverParcel {
         parcel_item_id,
@@ -86,7 +85,7 @@ fn a_planned_warning_keeps_its_message_and_advances_only_at_the_named_recipient(
 
     let mut state = runtime.export_state().unwrap();
     assert!(state.has_item(&item_id));
-    assert_eq!(state.generated_world.quests[0].status, QuestStatus::Active);
+    assert_eq!(state.generated_world.quests[3].status, QuestStatus::Active);
     assert!(
         !state
             .generated_world
@@ -122,6 +121,14 @@ fn a_planned_warning_keeps_its_message_and_advances_only_at_the_named_recipient(
         .position(|line| line.text == CLUE)
         .unwrap();
     assert!(handoff < clue);
+    assert!(
+        delivered
+            .lines
+            .iter()
+            .skip(clue + 1)
+            .any(|line| line.text == story::WARNING_SCENE)
+    );
+    assert!(runtime.consume_pending_paced_reveal().unwrap());
     let state = runtime.export_state().unwrap();
     assert!(!state.has_item(&item_id));
     assert!(
@@ -130,7 +137,8 @@ fn a_planned_warning_keeps_its_message_and_advances_only_at_the_named_recipient(
             .any(|memory| memory.contains(MESSAGE) && memory.contains(CLUE))
     );
     assert_eq!(
-        state.generated_world.quests[0].status,
+        state.generated_world.quests[3].status,
         QuestStatus::Completed
     );
+    story::assert_resolved_without_chamber(&state);
 }

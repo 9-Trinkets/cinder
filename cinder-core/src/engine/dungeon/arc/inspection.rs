@@ -1,4 +1,4 @@
-use super::{ActiveArc, ArcFinale};
+use super::ActiveArc;
 use crate::engine::dungeon::quests::{GeneratedQuest, QuestStatus};
 use serde::Serialize;
 
@@ -27,7 +27,7 @@ struct PlannedQuestSnapshot {
 impl ActiveArc {
     /// Includes unfinished beats, even if unrevealed, for admin inspection.
     pub fn inspection_snapshot(&self, quests: &[GeneratedQuest]) -> PlannedArcSnapshot {
-        let ArcFinale::UnlockLocation { room_title, .. } = &self.plan.finale;
+        let (room_title, _) = self.plan.finale.resolution();
         let mut completed = 0;
         let mut beats = Vec::new();
         for (index, beat) in self.plan.beats.iter().enumerate() {
@@ -53,7 +53,7 @@ impl ActiveArc {
             ordinal: self.ordinal,
             title: self.plan.title.clone(),
             resolved: self.resolved,
-            finale_location: room_title.clone(),
+            finale_location: room_title.to_string(),
             completed,
             total: self.plan.beats.len(),
             beats,

@@ -77,7 +77,7 @@ function PlannedQuests({ arc }: { arc: PlannedArc }) {
           </li>
         ))}
       </ol>}
-      <Labeled label={t('admin.finaleLocation')}>{arc.finale_location}</Labeled>
+      {arc.finale_location && <Labeled label={t('admin.finaleLocation')}>{arc.finale_location}</Labeled>}
     </div>
   )
 }

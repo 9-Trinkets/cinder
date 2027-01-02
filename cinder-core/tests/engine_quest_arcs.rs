@@ -19,6 +19,8 @@ use serde_json::json;
 use std::sync::{Arc, Mutex};
 #[path = "quest_arc_cases/rescue.rs"]
 mod rescue;
+#[path = "quest_arc_cases/story.rs"]
+mod story;
 #[path = "quest_arc_cases/warning.rs"]
 mod warning;
 fn load_lyra_pack() -> ContentPack {
@@ -101,6 +103,9 @@ impl DialogueGenerator for ArcDialogue {
         if request.ordinal == 1 && *self.fail_opening.lock().unwrap() {
             return Err(DraftError::InvalidResponse("invalid opening draft".into()));
         }
+        if self.rescue || self.warning {
+            return story::draft(self.rescue, request);
+        }
         if request.ordinal == 2 {
             assert!(
                 request
@@ -141,22 +146,13 @@ impl DialogueGenerator for ArcDialogue {
                 }
             })).map_err(|error| DraftError::InvalidResponse(error.to_string()));
         }
-        let first_beat = if self.rescue {
-            assert!(request.can_revive_delvers);
-            json!({"quest_type":"revive_delver","title":"A Missing Surveyor","target":"Neral",
-                   "objective":"Bring Neral back to the altar.","discovery":"Neral saw a Civic Seal on the lower road."})
-        } else if self.warning {
-            warning::beat()
-        } else {
-            json!({"quest_type":"investigate_site","title":"A Survey Mark","target":"Survey Mark",
-                   "objective":"Study the mark.","discovery":"The surveyor authenticated each address with the Civic Seal."})
-        };
         serde_json::from_value(json!({
             "title": if request.ordinal == 1 { "The Survey" } else { "The Second Road" },
             "central_question": "What did the survey marks identify?",
             "lore_ids": ["source_6"],
             "beats": [
-                first_beat,
+                {"quest_type":"investigate_site","title":"A Survey Mark","target":"Survey Mark",
+                   "objective":"Study the mark.","discovery":"The surveyor authenticated each address with the Civic Seal."},
                 {"quest_type":"retrieve_memento","title":"A Missing Plate","target":"Route Plate",
                  "objective":"Recover the plate.","discovery":"The plate aligns with the mark."},
                 {"quest_type":"investigate_site","title":"A Sealed Threshold","target":"Sealed Threshold",
@@ -183,7 +179,7 @@ impl DialogueGenerator for ArcDialogue {
         }
         let mut floor = fallback_floor_spec(request)?;
         floor.next_floor_commissions.clear();
-        if self.warning && request.floor_number == 1 {
+        if self.warning && request.floor_number == 4 {
             warning::supply_sender(&mut floor);
         } else if request.floor_number == 1 {
             floor.planned_commission = Some(GeneratedCommissionSpec {
