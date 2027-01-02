@@ -61,13 +61,14 @@ impl DialogueGenerator for Designer {
             "central_question": "Where did the Guild's missing road lead?",
             "lore_ids": ["fact_6"],
             "beats": [
-                {"quest_type":"investigate_site","title":"A Survey Mark","target":"Marker","objective":"Study it.","discovery":"It names a surveyor."},
+                {"quest_type":"investigate_site","title":"A Survey Mark","target":"Marker","objective":"Study it.","discovery":"It names the Civic Seal."},
                 {"quest_type":"retrieve_memento","title":"The Route Plate","target":"Plate","objective":"Recover it.","discovery":"It aligns with the mark."},
                 {"quest_type":"investigate_site","title":"The Threshold","target":"Arch","objective":"Study it.","discovery":"It leads to a square."}
             ],
             "finale": {
                 "kind":"unlock_location","room_title":"Lost Square","room_description":"An old square.",
-                "anticipation":"The plate turns.","revelation":"The wall opens."
+                "anticipation":"The plate turns.","revelation":"The Civic Seal once marked the city's borders.",
+                "artifact":{"name":"Civic Seal","description":"An engraved bronze seal.","template":"trade_good"}
             }
         })).unwrap())
     }

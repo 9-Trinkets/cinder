@@ -3,6 +3,7 @@ use super::{
     continuity::ArcHistory,
 };
 use crate::engine::campaign::{CampaignLore, CampaignLoreKind};
+use crate::engine::dungeon::item_blueprints::GeneratedItemTemplate;
 use serde_json::json;
 
 fn survey_draft() -> serde_json::Value {
@@ -11,13 +12,14 @@ fn survey_draft() -> serde_json::Value {
         "central_question": "Who made the marks?",
         "lore_ids": ["old_city"],
         "beats": [
-            {"quest_type":"investigate_site","title":"A Mark","target":"Marker","objective":"Study it.","discovery":"It names a surveyor."},
+            {"quest_type":"investigate_site","title":"A Mark","target":"Marker","objective":"Study it.","discovery":"The surveyor carried the Civic Seal."},
             {"quest_type":"retrieve_memento","title":"A Plate","target":"Plate","objective":"Find it.","discovery":"It aligns with the mark."}
         ],
         "finale": {
             "threshold": {"quest_type":"unlock_location","title":"The Threshold","target":"Arch","objective":"Study it.","discovery":"It opens into the square."},
             "room_title":"Lost Square","room_description":"An empty square.",
-            "anticipation":"The plate turns.","revelation":"A wall opens."
+            "anticipation":"The plate turns.","revelation":"A wall opens.",
+            "artifact":{"name":"Civic Seal","description":"An engraved bronze seal.","template":"trade_good"}
         }
     })
 }
@@ -52,6 +54,7 @@ fn planning_request() -> ArcPlanningRequest {
         ordinal: 1,
         locale: "en".into(),
         available_primary_lore_ids: history.primary_sources(&lore),
+        artifact_templates: vec![GeneratedItemTemplate::TradeGood],
         lore: lore.into(),
         cast: vec![],
         surface_residents: vec![],
@@ -60,6 +63,26 @@ fn planning_request() -> ArcPlanningRequest {
         recent_arcs: vec![],
         history,
     }
+}
+
+#[test]
+fn a_new_plan_requires_a_supported_and_foreshadowed_artifact() {
+    let request = planning_request();
+    let mut draft = survey_draft();
+    draft["finale"]["artifact"]["template"] = json!("healing_tonic");
+    let accept = |draft: &serde_json::Value| {
+        request.accept(ArcPlanningRequest::parse_plan(&draft.to_string()).unwrap())
+    };
+    assert!(
+        accept(&draft)
+            .unwrap_err()
+            .contains("listed artifact template")
+    );
+    draft["finale"]["artifact"]["template"] = json!("trade_good");
+    draft["finale"]["artifact"]["name"] = json!("Unmentioned Relic");
+    assert!(accept(&draft).unwrap_err().contains("earlier beat"));
+    draft["finale"].as_object_mut().unwrap().remove("artifact");
+    assert!(ArcPlanningRequest::parse_plan(&draft.to_string()).is_err());
 }
 
 fn resolve(arc: &mut ActiveArc) {

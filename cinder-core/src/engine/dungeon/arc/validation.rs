@@ -39,7 +39,8 @@ impl ArcPlanningRequest {
                 ));
             }
         }
-        plan.finale.validate()?;
+        plan.finale
+            .validate(self, &plan.beats[..plan.beats.len() - 1])?;
         self.validate_novelty(&plan)?;
         Ok(ActiveArc {
             ordinal: self.ordinal,
@@ -81,17 +82,38 @@ impl ArcPlanningRequest {
 }
 
 impl ArcFinale {
-    fn validate(&self) -> Result<(), String> {
+    fn validate(
+        &self,
+        request: &ArcPlanningRequest,
+        earlier_beats: &[super::ArcBeat],
+    ) -> Result<(), String> {
         let Self::UnlockLocation {
             room_title,
             room_description,
             anticipation,
             revelation,
+            artifact,
         } = self;
         validate_text("finale.room_title", room_title, 100)?;
         validate_text("finale.room_description", room_description, 500)?;
         validate_text("finale.anticipation", anticipation, 350)?;
-        validate_text("finale.revelation", revelation, 500)
+        validate_text("finale.revelation", revelation, 500)?;
+        let artifact = artifact.as_ref().ok_or("finale.artifact is required")?;
+        validate_text("finale.artifact.name", &artifact.name, 100)?;
+        validate_text("finale.artifact.description", &artifact.description, 350)?;
+        if !request.artifact_templates.contains(&artifact.template) {
+            return Err("finale.artifact.template must use a listed artifact template".into());
+        }
+        let name = artifact.name.trim().to_lowercase();
+        if !earlier_beats
+            .iter()
+            .any(|beat| beat.discovery.to_lowercase().contains(&name))
+        {
+            return Err(
+                "mention finale.artifact.name verbatim in an earlier beat's discovery".into(),
+            );
+        }
+        Ok(())
     }
 }
 

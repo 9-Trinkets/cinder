@@ -300,7 +300,7 @@ fn materialize_consumable(
     }
 }
 
-fn materialize_blueprint(
+pub(super) fn materialize_blueprint(
     id: &str,
     blueprint: &GeneratedItemBlueprint,
     floor: u32,

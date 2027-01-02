@@ -121,7 +121,7 @@ impl DialogueGenerator for ArcDialogue {
                 "lore_ids": ["source_8", "source_6"],
                 "beats": [
                     {"quest_type":"investigate_site","title":"A Silent Bell","target":"Flood Bell",
-                     "objective":"Study the mounting.","discovery":"Someone cut the warning rope."},
+                     "objective":"Study the mounting.","discovery":"The warnings were sounded with a Bronze Clapper."},
                     {"quest_type":"retrieve_memento","title":"The Bell Founder's Order","target":"Wax Tablet",
                      "objective":"Recover the order.","discovery":"The founders moved the warnings underground."},
                     {"quest_type":"investigate_site","title":"The Flood Gate","target":"Sluice Frame",
@@ -131,7 +131,8 @@ impl DialogueGenerator for ArcDialogue {
                     "kind":"unlock_location","room_title":"The Bell Foundry",
                     "room_description":"An iron cradle spans a dry channel.",
                     "anticipation":"The old bell hums.",
-                    "revelation":"Its lever still controls a hidden sluice that could divert the next flood."
+                    "revelation":"Its lever still controls a hidden sluice that could divert the next flood.",
+                    "artifact":{"name":"Bronze Clapper","description":"An etched clapper from the flood bell.","template":"trade_good"}
                 }
             })).map_err(|error| DraftError::InvalidResponse(error.to_string()));
         }
@@ -141,7 +142,7 @@ impl DialogueGenerator for ArcDialogue {
             "lore_ids": ["source_6"],
             "beats": [
                 {"quest_type":"investigate_site","title":"A Survey Mark","target":"Survey Mark",
-                 "objective":"Study the mark.","discovery":"The mark names a surveyor."},
+                 "objective":"Study the mark.","discovery":"The surveyor authenticated each address with the Civic Seal."},
                 {"quest_type":"retrieve_memento","title":"A Missing Plate","target":"Route Plate",
                  "objective":"Recover the plate.","discovery":"The plate aligns with the mark."},
                 {"quest_type":"investigate_site","title":"A Sealed Threshold","target":"Sealed Threshold",
@@ -151,7 +152,8 @@ impl DialogueGenerator for ArcDialogue {
                 "kind":"unlock_location","room_title":"The Lost Square",
                 "room_description":"Old street addresses ring an empty square.",
                 "anticipation":"The plate slips into the frame.",
-                "revelation":"The marks were street addresses. The square was once the heart of a city."
+                "revelation":"The marks were street addresses. The Civic Seal authenticated each one.",
+                "artifact":{"name":"Civic Seal","description":"An engraved bronze seal.","template":"accessory"}
             }
         })).map_err(|error| DraftError::InvalidResponse(error.to_string()))
     }
@@ -320,11 +322,25 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
             .text
             .contains("Old street addresses ring an empty square.")
     );
+    assert!(arrival.lines[room_card + 1].text.contains("Civic Seal"));
     assert!(
         arrival.lines[room_card + 2]
             .text
             .starts_with("The marks were street addresses.")
     );
+    let artifact_id = "planned_arc_1_beat_3_artifact";
+    assert_eq!(runtime.export_state().unwrap().item_count(artifact_id), 0);
+    runtime.run_turn("take Civic Seal").unwrap();
+    let claimed: WorldState =
+        serde_json::from_str(&serde_json::to_string(&runtime.export_state().unwrap()).unwrap())
+            .unwrap();
+    assert_eq!(claimed.item_count(artifact_id), 1);
+    runtime = CinderRuntime::with_dialogue_generator(
+        runtime.content().clone(),
+        claimed,
+        Arc::clone(&dialogue),
+    )
+    .unwrap();
     runtime.run_turn("go back").unwrap();
     let revisit = runtime.run_turn("go The Lost Square").unwrap();
     assert!(
@@ -333,6 +349,14 @@ fn planned_arc_waits_for_leads_and_rolls_over_after_the_paced_finale() {
             .iter()
             .any(|line| line.text.starts_with("The marks were street addresses."))
     );
+    assert!(
+        !revisit
+            .lines
+            .iter()
+            .any(|line| line.text.contains("Civic Seal"))
+    );
+    runtime.run_turn("take Civic Seal").unwrap();
+    assert_eq!(runtime.export_state().unwrap().item_count(artifact_id), 1);
     assert!(descend(&mut runtime, 5).is_err());
     assert_eq!(*recorder.plans.lock().unwrap(), [1, 2, 2]);
     let pending = runtime.export_state().unwrap();

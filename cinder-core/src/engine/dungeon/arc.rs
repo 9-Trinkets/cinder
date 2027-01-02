@@ -5,7 +5,7 @@ use super::quests::{
     QuestStatus, materialize_floor_quests, quest_kind_str,
 };
 use super::types::GeneratedFloor;
-use crate::content::types::{Condition, ContentPack, RoomDefinition, RoomExitDefinition};
+use crate::content::types::ContentPack;
 use crate::engine::campaign::{CampaignCharacter, CampaignCharter, CampaignLore};
 use crate::engine::dialogue::DialogueGenerator;
 use crate::engine::gameplay_events::GameplayEventKind;
@@ -15,6 +15,7 @@ use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
 mod continuity;
+mod finale;
 mod inspection;
 #[cfg(test)]
 mod tests;
@@ -79,6 +80,8 @@ enum ArcFinale {
         room_description: String,
         anticipation: String,
         revelation: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        artifact: Option<super::item_blueprints::GeneratedItemBlueprint>,
     },
 }
 
@@ -103,6 +106,7 @@ pub struct ArcPlanningRequest {
     pub recent_deeds: Vec<String>,
     pub recent_arcs: Vec<String>,
     pub available_primary_lore_ids: Vec<String>,
+    pub artifact_templates: Vec<super::item_blueprints::GeneratedItemTemplate>,
     history: continuity::ArcHistory,
 }
 
@@ -161,6 +165,7 @@ impl ArcPlanningRequest {
             recent_deeds: Vec::new(),
             recent_arcs: Vec::new(),
             available_primary_lore_ids: history.primary_sources(&charter.lore),
+            artifact_templates: finale::artifact_templates(content),
             history,
         }
     }
@@ -192,8 +197,9 @@ impl ArcPlanningRequest {
     pub(crate) fn prompt(&self) -> String {
         format!(
             "Plan one complete arc before any of its floors exist. Put exactly one ID from available_primary_lore_ids first in lore_ids and build the central question, beats, and finale around it. Other citations only provide context. If that source is a recent resolution's discovery, treat it as settled and ask what new consequence, danger, or opportunity it created. Never retell a resolved mystery, location, or discovery in new words; make the new question and its answer materially different. Build toward a discovery that reinterprets earlier clues. Localize prose. Leave exact rooms, routes, and floor numbers to the floor designers. Supply 2–4 beats before the finale, each with a distinct concrete discovery. The finale has its own threshold quest; the engine assigns its type. Express its discovery in the revelation. For deliver_parcel, target must exactly match an available surface resident's name; for other types it names the object, site, plant, or quarry. Never expose the finale in the title, objective, or target. Return only JSON:\n\
-            {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"describe the chamber from inside\",\"anticipation\":\"what the player experiences at the threshold before the passage opens; do not describe entering\",\"revelation\":\"a short paragraph revealing why the chamber matters, shown on first entry\"}}}}\n\
-            Copy IDs verbatim. Use 1–4 unique lore IDs total. Titles, targets, and room_title: 100 characters max. Central_question, objective, discovery, and anticipation: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
+            The hidden chamber contains one claimable artifact that matters to the mystery. Use a template from artifact_templates; the engine sets all mechanics. Mention the artifact by its exact name in an earlier beat's discovery, without giving away where it is. On entering the chamber, explain its significance without saying the player already took it.\n\
+            {{\"title\":\"...\",\"central_question\":\"the new mystery this arc resolves\",\"lore_ids\":[\"primary_id\"],\"beats\":[{{\"quest_type\":\"investigate_site|retrieve_memento|avenge_foe|gather_flora|deliver_parcel\",\"title\":\"...\",\"objective\":\"player-facing task\",\"target\":\"...\",\"discovery\":\"one durable fact established on completion\"}}],\"finale\":{{\"threshold\":{{\"title\":\"...\",\"objective\":\"study the threshold\",\"target\":\"...\",\"discovery\":\"the final discovery\"}},\"room_title\":\"...\",\"room_description\":\"describe the chamber from inside without listing loose items\",\"anticipation\":\"what the player experiences at the threshold before the passage opens; do not describe entering\",\"revelation\":\"a short paragraph revealing why the chamber and artifact matter, shown on first entry\",\"artifact\":{{\"name\":\"...\",\"description\":\"...\",\"template\":\"one listed artifact template\"}}}}}}\n\
+            Copy IDs verbatim. Use 1–4 unique lore IDs total. Titles, targets, room_title, and artifact.name: 100 characters max. Central_question, objective, discovery, anticipation, and artifact.description: 350 max. Room_description and revelation: 500 max. All must be nonblank.\n{}",
             serde_json::to_string(self).expect("arc planning context is serializable")
         )
     }
@@ -215,6 +221,7 @@ struct PlannerFinale {
     room_description: String,
     anticipation: String,
     revelation: String,
+    artifact: finale::ArtifactDraft,
 }
 
 #[derive(Deserialize)]
@@ -251,6 +258,7 @@ impl PlannerDraft {
                 room_description: self.finale.room_description,
                 anticipation: self.finale.anticipation,
                 revelation: self.finale.revelation,
+                artifact: Some(self.finale.artifact.into()),
             },
         }
     }
@@ -351,7 +359,7 @@ pub(crate) fn place_beat(
         unlocked_damage_kinds,
     );
     if step == arc.plan.beats.len() {
-        attach_finale(floor, &quest, &arc.plan.finale)?;
+        finale::attach(floor, &quest, &arc.plan.finale, content)?;
     }
     state.emit_gameplay_event(GameplayEventKind::QuestAssigned {
         quest_id: id.clone(),
@@ -374,52 +382,6 @@ fn gate_id(quest_id: &str) -> String {
 
 fn chamber_id(quest_id: &str) -> String {
     format!("{quest_id}_chamber")
-}
-
-fn attach_finale(
-    floor: &mut GeneratedFloor,
-    quest: &GeneratedQuest,
-    finale: &ArcFinale,
-) -> Option<()> {
-    let QuestObjective::InvestigateSite { sites, .. } = &quest.objective else {
-        return None;
-    };
-    let site = sites.last()?;
-    let threshold = floor
-        .rooms
-        .iter_mut()
-        .find(|room| room.features.iter().any(|feature| feature.id == site.id))?;
-    let ArcFinale::UnlockLocation {
-        room_title,
-        room_description,
-        ..
-    } = finale;
-    let room_id = chamber_id(&quest.id);
-    threshold.exits.push(RoomExitDefinition {
-        room_id: room_id.clone(),
-        label: room_title.clone(),
-        aliases: Vec::new(),
-        menu_label: None,
-        when: vec![Condition::StoryVar(gate_id(&quest.id))],
-    });
-    let room = RoomDefinition {
-        id: room_id,
-        title: room_title.clone(),
-        summary: room_description.clone(),
-        inspect_text: room_description.clone(),
-        safe: true,
-        floor: threshold.floor.clone(),
-        exits: vec![RoomExitDefinition {
-            room_id: threshold.id.clone(),
-            label: threshold.title.clone(),
-            aliases: vec!["back".into()],
-            menu_label: None,
-            when: Vec::new(),
-        }],
-        ..Default::default()
-    };
-    floor.rooms.push(room);
-    Some(())
 }
 
 pub(super) fn complete_beat(
