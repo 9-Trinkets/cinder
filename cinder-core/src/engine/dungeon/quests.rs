@@ -25,6 +25,7 @@ pub(crate) use super::quests_interactions::{
     dynamic_quest_registrar_interactions, quest_grounding_notes_for_actor, read_quest_board,
 };
 pub use super::quests_materialize::materialize_floor_quests;
+pub use super::quests_rescue::RescuedDelver;
 pub use super::quests_rewards::quest_reward_summary;
 pub use super::quests_spec::{
     GeneratedCommissionSpec, GeneratedQuarryFlavor, QuestHistoryBrief, QuestObligation,
@@ -127,6 +128,8 @@ pub enum QuestObjective {
     ReviveDelver {
         actor_id: String,
         actor_name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        delver: Option<Box<RescuedDelver>>,
     },
     DeliverParcel {
         parcel_item_id: String,
@@ -460,6 +463,7 @@ pub fn quest_progress_text(state: &WorldState, quest: &GeneratedQuest) -> String
         QuestObjective::ReviveDelver {
             actor_id,
             actor_name,
+            ..
         } => super::quests_rescue::progress_text(state, quest.status, actor_id, actor_name),
         QuestObjective::DeliverParcel {
             parcel_item_id,

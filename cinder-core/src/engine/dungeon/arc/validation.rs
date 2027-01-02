@@ -58,7 +58,7 @@ impl ArcPlanningRequest {
                 if rescue_seen {
                     return Err("use at most one revive_delver beat per arc".into());
                 }
-                self.validate_rescue_target(&beat.target)
+                self.validate_rescue_target(beat)
                     .map_err(|problem| format!("beat {}: {problem}", index + 1))?;
                 rescue_seen = true;
             }
@@ -66,11 +66,22 @@ impl ArcPlanningRequest {
         Ok(())
     }
 
-    fn validate_rescue_target(&self, target: &str) -> Result<(), &'static str> {
+    fn validate_rescue_target(&self, beat: &super::ArcBeat) -> Result<(), String> {
         if !self.can_revive_delvers {
-            return Err("revive_delver requires an available surface reviver");
+            return Err(
+                "revive_delver requires an available surface reviver and delver profile".into(),
+            );
         }
-        let target = target.trim().to_lowercase();
+        let normalize = super::super::quests_delivery::normalized_name;
+        let target = normalize(&beat.target);
+        if target.is_empty()
+            || self
+                .reserved_places
+                .iter()
+                .any(|place| normalize(place) == target)
+        {
+            return Err("delver_name must be a person's name, not a room or destination".into());
+        }
         if self
             .cast
             .iter()
@@ -80,9 +91,17 @@ impl ArcPlanningRequest {
                     .iter()
                     .map(|actor| actor.name.as_str()),
             )
-            .any(|name| name.trim().to_lowercase() == target)
+            .any(|name| normalize(name) == target)
         {
-            return Err("revive_delver target must be a new delver, not a listed character");
+            return Err("delver_name must name a new delver, not a listed character".into());
+        }
+        if let Some(delver) = &beat.rescue {
+            validate_text("appearance", &delver.appearance, 350)?;
+            validate_text("persona", &delver.persona, 350)?;
+            validate_text("revival_speech", &delver.revival_speech, 350)?;
+            if !self.rescue_profiles.contains(&delver.profile_id) {
+                return Err("profile_id must be an exact ID from rescue_profiles".into());
+            }
         }
         Ok(())
     }

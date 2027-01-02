@@ -25,6 +25,7 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
     let QuestObjective::ReviveDelver {
         actor_id,
         actor_name,
+        ..
     } = &state.generated_world.quests[3].objective
     else {
         panic!("expected a targeted revival");
@@ -68,11 +69,21 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
     let revival = runtime
         .run_turn(&format!("do seraphine:revive_{target}"))
         .unwrap();
-    assert!(revival.lines.iter().any(|line| line.text == clue));
+    let speech = revival
+        .lines
+        .iter()
+        .position(|line| {
+            line.kind == cinder_core::engine::narrative::NarrativeLineKind::Speech
+                && line.speaker.as_deref() == Some(target.as_str())
+                && line.text == story::RESCUE_SPEECH
+        })
+        .unwrap();
+    assert!(!revival.lines.iter().any(|line| line.text == clue));
     assert!(
         revival
             .lines
             .iter()
+            .skip(speech + 1)
             .any(|line| line.text == story::RESCUE_SCENE)
     );
     assert!(runtime.consume_pending_paced_reveal().unwrap());
@@ -89,6 +100,13 @@ fn a_rescue_beat_advances_only_after_the_named_delver_is_revived() {
     );
 
     story::assert_resolved_without_chamber(&saved);
+    let actor = runtime.content().actor(&target).unwrap();
+    assert_eq!(actor.inspect_text, story::DELVER_APPEARANCE);
+    assert!(!actor.skills.is_empty());
+    runtime
+        .run_turn(&format!("do {target}:recruit_to_party"))
+        .unwrap();
+    assert!(runtime.export_state().unwrap().follows_player(&target));
     descend(&mut runtime, 6);
     let later = runtime.export_state().unwrap();
     assert_eq!(later.generated_world.quests[4].id, "planned_arc_2_beat_1");

@@ -6,6 +6,24 @@ use super::recovery::{corpse_item_id_for_actor, place_fallen_delver};
 use super::types::GeneratedFloor;
 use crate::content::types::{ActorCapability, ActorDefinition, ContentPack};
 use crate::engine::state::WorldState;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RescuedDelver {
+    pub(super) appearance: String,
+    pub(super) persona: String,
+    pub(super) profile_id: String,
+    pub(super) revival_speech: String,
+}
+
+pub(super) fn profile_ids(content: &ContentPack) -> Vec<String> {
+    content
+        .actor_profiles_with_capability(ActorCapability::DungeonDelver)
+        .into_iter()
+        .filter(|profile| profile.capabilities.contains(&ActorCapability::Recoverable))
+        .map(|profile| profile.id.clone())
+        .collect()
+}
 
 pub(super) fn can_plan(content: &ContentPack, state: &WorldState) -> bool {
     let health = &content.settings.combat.health_stat_id;
@@ -30,10 +48,12 @@ pub(super) fn commission(
     floor_number: u32,
     content: &ContentPack,
     id: String,
+    delver: Option<Box<RescuedDelver>>,
 ) -> Option<GeneratedQuest> {
     let objective = QuestObjective::ReviveDelver {
         actor_id: format!("{id}_delver"),
         actor_name: spec.target_label.trim().to_string(),
+        delver,
     };
     commission_with_objective(spec, floor_number, content, &[], id, objective)
 }
@@ -43,6 +63,7 @@ pub(super) fn place_actor(
     content: &ContentPack,
     actor_id: &str,
     actor_name: &str,
+    delver: Option<&RescuedDelver>,
 ) {
     let Some(index) = candidate_room_indices(floor).first().copied() else {
         return;
@@ -53,16 +74,36 @@ pub(super) fn place_actor(
         .actor
         .get(health)
         .map_or(1, |stat| stat.default.max(1));
-    floor.actors.push(ActorDefinition {
+    let mut actor = ActorDefinition {
         id: actor_id.into(),
         name: actor_name.into(),
         aliases: vec![actor_name.to_lowercase()],
         room_id: floor.rooms[index].id.clone(),
         level: floor.floor_number.max(1),
         capabilities: vec![ActorCapability::Recoverable],
-        initial_stats: [(health.clone(), max_hp)].into(),
         ..Default::default()
-    });
+    };
+    if let Some(delver) = delver {
+        actor.inspect_text = delver.appearance.trim().to_string();
+        actor.appearance = Some(actor.inspect_text.clone());
+        actor
+            .prompt_context
+            .character_notes
+            .push(delver.persona.trim().to_string());
+        actor.profiles.push(delver.profile_id.clone());
+        content.apply_actor_profiles(&mut actor);
+    }
+    actor.initial_stats.entry(health.clone()).or_insert(max_hp);
+    floor.actors.push(actor);
+}
+
+pub(super) fn has_scripted_revival(state: &WorldState, revived_id: &str) -> bool {
+    state.generated_world.quests.iter().any(|quest| {
+        quest.status == QuestStatus::Active
+            && matches!(&quest.objective, QuestObjective::ReviveDelver {
+                actor_id, delver: Some(_), ..
+            } if actor_id == revived_id)
+    })
 }
 
 pub(crate) fn seed_corpse(state: &mut WorldState, content: &ContentPack, floor: &GeneratedFloor) {

@@ -1,6 +1,9 @@
 use super::*;
 
 pub(super) const RESCUE_SCENE: &str = "Neral asks you to follow the lower road to the floodgate.";
+pub(super) const RESCUE_SPEECH: &str = "I saw the Civic Seal down on the lower road.";
+pub(super) const DELVER_APPEARANCE: &str =
+    "Their rain-dark cloak is pinned with a bent copper brooch.";
 pub(super) const WARNING_SCENE: &str =
     "Maren marks the west drain on your map as the place to investigate next.";
 
@@ -38,7 +41,8 @@ pub(super) fn draft(rescue: bool, request: &ArcPlanningRequest) -> Result<ArcPla
             "rescue",
             json!({
                 "quest_type":"revive_delver","title":"A Missing Surveyor","target":"Neral",
-                "objective":"Bring Neral back to the altar.","discovery":"Neral saw a Civic Seal on the lower road."
+                "objective":"Bring Neral back to the altar.","discovery":"Neral saw a Civic Seal on the lower road.",
+                "rescue": {"appearance": DELVER_APPEARANCE, "persona":"Neral speaks plainly and surveys safer routes for other delvers.", "profile_id":"delver_spellblade", "revival_speech":RESCUE_SPEECH}
             }),
             RESCUE_SCENE,
         )

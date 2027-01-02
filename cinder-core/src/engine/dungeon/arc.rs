@@ -16,6 +16,7 @@ use crate::engine::state::WorldState;
 use serde::{Deserialize, Serialize};
 
 mod continuity;
+mod draft;
 mod finale;
 mod inspection;
 mod story;
@@ -48,6 +49,8 @@ pub struct ArcBeat {
     delivery_recipient_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     warning: Option<warning::Warning>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rescue: Option<super::quests::RescuedDelver>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -135,6 +138,9 @@ pub struct ArcPlanningRequest {
     pub available_primary_lore_ids: Vec<String>,
     pub artifact_templates: Vec<super::item_blueprints::GeneratedItemTemplate>,
     pub can_revive_delvers: bool,
+    rescue_profiles: Vec<String>,
+    #[serde(skip)]
+    reserved_places: Vec<String>,
     history: continuity::ArcHistory,
 }
 
@@ -183,6 +189,7 @@ impl ArcPlanningRequest {
         facts: &[WorldFact],
     ) -> Self {
         let history = continuity::ArcHistory::default();
+        let rescue_profiles = quests_rescue::profile_ids(content);
         Self {
             locale: content.locale.clone(),
             ordinal: 1,
@@ -194,7 +201,14 @@ impl ArcPlanningRequest {
             recent_arcs: Vec::new(),
             available_primary_lore_ids: history.primary_sources(&charter.lore),
             artifact_templates: finale::artifact_templates(content),
-            can_revive_delvers: quests_rescue::can_plan(content, state),
+            can_revive_delvers: !rescue_profiles.is_empty()
+                && quests_rescue::can_plan(content, state),
+            rescue_profiles,
+            reserved_places: content
+                .rooms
+                .iter()
+                .flat_map(|room| [room.id.clone(), room.title.clone()])
+                .collect(),
             history,
         }
     }
@@ -229,7 +243,7 @@ struct PlannerDraft {
     title: String,
     central_question: String,
     lore_ids: Vec<String>,
-    beats: Vec<ArcBeat>,
+    beats: Vec<draft::BeatDraft>,
     story: story::StoryOutline,
     finale: PlannerFinale,
 }
@@ -253,14 +267,14 @@ enum PlannerFinale {
 #[derive(Deserialize)]
 struct ThresholdDraft {
     title: String,
-    target: String,
+    site_label: String,
     objective: String,
     discovery: String,
 }
 
 impl PlannerDraft {
     fn into_plan(self) -> ArcPlan {
-        let mut beats = self.beats;
+        let mut beats: Vec<_> = self.beats.into_iter().map(ArcBeat::from).collect();
         let finale = match self.finale {
             PlannerFinale::Aftermath { scene } => ArcFinale::Aftermath { scene },
             PlannerFinale::UnlockLocation {
@@ -274,11 +288,12 @@ impl PlannerDraft {
                 beats.push(ArcBeat {
                     quest_type: ArcQuestType::InvestigateSite,
                     title: threshold.title,
-                    target: threshold.target,
+                    target: threshold.site_label,
                     objective: threshold.objective,
                     discovery: threshold.discovery,
                     delivery_recipient_id: None,
                     warning: None,
+                    rescue: None,
                 });
                 ArcFinale::UnlockLocation {
                     room_title,
@@ -364,7 +379,13 @@ pub(crate) fn place_beat(
     }
     let id = format!("{arc_id}_beat_{step}");
     let mut quest = if beat.quest_type == ArcQuestType::ReviveDelver {
-        quests_rescue::commission(&spec, floor.floor_number, content, id.clone())?
+        quests_rescue::commission(
+            &spec,
+            floor.floor_number,
+            content,
+            id.clone(),
+            beat.rescue.clone().map(Box::new),
+        )?
     } else {
         super::quests_spec::commission_from_spec_with_id(
             &spec,
@@ -445,7 +466,7 @@ pub(super) fn complete_beat(
         },
     );
     if finished {
-        finale::play(state, content, &quest.id, lines);
+        finale::play(state, content, quest, lines);
     } else if beat.quest_type != ArcQuestType::InvestigateSite
         && let Some(lines) = lines
     {

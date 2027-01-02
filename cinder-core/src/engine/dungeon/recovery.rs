@@ -246,11 +246,13 @@ pub(crate) fn revive_fallen_delver(
             record.floor_number
         )
     };
-    state.pending_actor_reactions.push(PendingActorReaction {
-        actor_id: record.actor_id.clone(),
-        room_id: revive_room.clone(),
-        situation_note,
-    });
+    if !super::quests_rescue::has_scripted_revival(state, &record.actor_id) {
+        state.pending_actor_reactions.push(PendingActorReaction {
+            actor_id: record.actor_id.clone(),
+            room_id: revive_room.clone(),
+            situation_note,
+        });
+    }
 
     if let Some(lines) = lines {
         let reviver_name = find_reviver_name_in_room(content, state, &revive_room);

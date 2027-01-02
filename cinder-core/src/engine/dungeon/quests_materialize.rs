@@ -117,8 +117,15 @@ fn materialize_single_quest(
         QuestObjective::ReviveDelver {
             actor_id,
             actor_name,
+            delver,
         } => {
-            super::quests_rescue::place_actor(floor, content, actor_id, actor_name);
+            super::quests_rescue::place_actor(
+                floor,
+                content,
+                actor_id,
+                actor_name,
+                delver.as_deref(),
+            );
         }
         QuestObjective::DeliverParcel {
             recipient_name,

@@ -26,9 +26,10 @@ impl ArcFinale {
 pub(super) fn play(
     state: &mut WorldState,
     content: &ContentPack,
-    quest_id: &str,
+    quest: &GeneratedQuest,
     lines: Option<&mut NarrativeLines>,
 ) {
+    let quest_id = &quest.id;
     let arc = state
         .generated_world
         .active_arc
@@ -62,8 +63,29 @@ pub(super) fn play(
             }
         }
         ArcFinale::Aftermath { scene } => {
+            let spoken = if let QuestObjective::ReviveDelver {
+                actor_id,
+                delver: Some(delver),
+                ..
+            } = &quest.objective
+            {
+                state.generated_world.chronicle.record_personal_memory(
+                    content.actor_memory_id(actor_id),
+                    format!(
+                        "After being revived, I told the adventurer: {}",
+                        delver.revival_speech.trim()
+                    ),
+                );
+                Some((actor_id, delver.revival_speech.trim()))
+            } else {
+                None
+            };
             if let Some(lines) = lines {
-                lines.0.push(discovery_note(beat));
+                if let Some((actor_id, speech)) = spoken {
+                    lines.speech(actor_id, None, speech);
+                } else {
+                    lines.0.push(discovery_note(beat));
+                }
                 lines.0.push(NarrativeLine::note(None, scene.clone()));
                 state.pending_paced_reveal = true;
             }

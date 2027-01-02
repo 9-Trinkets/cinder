@@ -20,13 +20,13 @@ fn survey_draft() -> serde_json::Value {
             "he": phase("Open the boundary arch", "Uncover the square", "Follow the road out of the square")
         },
         "beats": [
-            {"quest_type":"investigate_site","title":"A Mark","target":"Marker","objective":"Study it.","discovery":"The surveyor carried the Civic Seal."},
-            {"quest_type":"retrieve_memento","title":"A Plate","target":"Plate","objective":"Find it.","discovery":"It aligns with the mark."},
-            {"quest_type":"investigate_site","title":"The Boundary","target":"Boundary","objective":"Trace it.","discovery":"The marks indicate a boundary."}
+            {"quest_type":"investigate_site","title":"A Mark","site_label":"Marker","objective":"Study it.","discovery":"The surveyor carried the Civic Seal."},
+            {"quest_type":"retrieve_memento","title":"A Plate","item_name":"Plate","objective":"Find it.","discovery":"It aligns with the mark."},
+            {"quest_type":"investigate_site","title":"The Boundary","site_label":"Boundary","objective":"Trace it.","discovery":"The marks indicate a boundary."}
         ],
         "finale": {
             "kind": "unlock_location",
-            "threshold": {"quest_type":"unlock_location","title":"The Threshold","target":"Arch","objective":"Study it.","discovery":"It opens into the square."},
+            "threshold": {"quest_type":"unlock_location","title":"The Threshold","site_label":"Arch","objective":"Study it.","discovery":"It opens into the square."},
             "room_title":"Lost Square","room_description":"An empty square.",
             "anticipation":"The plate turns.","revelation":"A wall opens.",
             "artifact":{"name":"Civic Seal","description":"An engraved bronze seal.","template":"trade_good"}
@@ -94,6 +94,8 @@ fn planning_request() -> ArcPlanningRequest {
         available_primary_lore_ids: history.primary_sources(&lore),
         artifact_templates: vec![GeneratedItemTemplate::TradeGood],
         can_revive_delvers: false,
+        rescue_profiles: vec!["scout".into()],
+        reserved_places: vec!["Adventurers' Guild Hall".into()],
         lore: lore.into(),
         cast: vec![],
         surface_residents: vec![],
@@ -140,8 +142,10 @@ fn rescue_requires_four_phases_and_a_playable_revival_finale() {
     draft["finale"] =
         json!({"kind":"aftermath","scene":"Trace the route the rescued delver found."});
     draft["beats"].as_array_mut().unwrap().push(json!({
-        "quest_type":"revive_delver", "title":"Bring Them Home", "target":"Neral",
-        "objective":"Revive Neral.", "discovery":"Neral found another route."
+        "quest_type":"revive_delver", "title":"Bring Them Home", "delver_name":"Neral",
+        "objective":"Revive Neral.", "discovery":"Neral found another route.",
+        "appearance":"A traveler in a patched blue cloak.", "persona":"Blunt; surveys routes for others.", "profile_id":"scout",
+        "revival_speech":"I found another route."
     }));
     assert!(
         request
@@ -151,6 +155,28 @@ fn rescue_requires_four_phases_and_a_playable_revival_finale() {
     );
     request.can_revive_delvers = true;
     assert!(request.accept(parse(&draft)).is_ok());
+    draft["beats"][3]["profile_id"] = json!("invented_profile");
+    assert!(
+        request
+            .accept(parse(&draft))
+            .unwrap_err()
+            .contains("rescue_profiles")
+    );
+    draft["beats"][3]["profile_id"] = json!("scout");
+    draft["beats"][3]["delver_name"] = json!("Adventurers’ Guild Hall");
+    assert!(
+        request
+            .accept(parse(&draft))
+            .unwrap_err()
+            .contains("not a room")
+    );
+    draft["beats"][3]
+        .as_object_mut()
+        .unwrap()
+        .remove("delver_name");
+    draft["beats"][3]["target"] = json!("Neral");
+    assert!(ArcPlanningRequest::parse_plan(&draft.to_string()).is_err());
+    draft["beats"][3]["delver_name"] = json!("Neral");
     draft["story"]["zhuan"]["next"] = json!("");
     assert!(
         request
