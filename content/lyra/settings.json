@@ -115,8 +115,8 @@
         "delver_arcanist": 100,
         "merchant": 100
       },
-      "new_npc_chance_numerator": 1,
-      "new_npc_chance_denominator": 3
+      "new_npc_chance_numerator": 2,
+      "new_npc_chance_denominator": 5
     },
     "fallback_themes": [
       {
